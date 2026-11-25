@@ -138,6 +138,7 @@ Web M1 memakai PIN lokal 6–12 digit, hash Argon2id melalui `Bun.password`, dan
 | `PATCH` | `/areas/{areaId}` | Ubah nama, tipe, atau planning defaults | `200` |
 | `POST` | `/areas/{areaId}/archive` | Arsipkan Area | `200` |
 | `POST` | `/captures` | Natural-language capture; M4, belum aktif di M1 | `201` / `200` |
+| `GET` | `/task-drafts` | List draft dengan cursor dan filter status | `200` |
 | `POST` | `/task-drafts` | Buat draft manual terstruktur | `201` |
 | `GET` | `/task-drafts/{draftId}` | Ambil draft | `200` |
 | `PATCH` | `/task-drafts/{draftId}` | Edit field draft | `200` |

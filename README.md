@@ -47,8 +47,9 @@ bun install
 bun --bun run dev:server
 bun --bun run dev:web
 bun --bun run check
-bun --bun run generate:api
 ```
+
+`bun --bun run generate:api` tersedia setelah export OpenAPI backend M1 selesai.
 
 - API default: `http://127.0.0.1:3040`
 - Web default: `http://127.0.0.1:5173`
