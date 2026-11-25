@@ -1,0 +1,297 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-25T04:20:00Z",
+  "title": "Design System: MalamIn",
+  "extensions": {
+    "colorMeta": {
+      "paper-warm": {
+        "role": "neutral",
+        "displayName": "Warm Paper",
+        "canonical": "oklch(97.9% 0.008 91)",
+        "tonalRamp": ["#24221D", "#454139", "#696459", "#8E887B", "#B3ACA0", "#D5CFC4", "#ECE7DE", "#FAF8F3"]
+      },
+      "sand-tray": {
+        "role": "neutral",
+        "displayName": "Sand Tray",
+        "canonical": "oklch(94.8% 0.014 82)",
+        "tonalRamp": ["#25211B", "#474035", "#6A6152", "#8E8473", "#B2A796", "#D2C9BA", "#E8E1D5", "#F3EEE5"]
+      },
+      "surface-white": {
+        "role": "neutral",
+        "displayName": "Surface White",
+        "canonical": "oklch(100% 0 0)",
+        "tonalRamp": ["#212121", "#424242", "#666666", "#8A8A8A", "#B0B0B0", "#D4D4D4", "#EEEEEE", "#FFFFFF"]
+      },
+      "ink-charcoal": {
+        "role": "neutral",
+        "displayName": "Ink Charcoal",
+        "canonical": "oklch(27.5% 0.022 248)",
+        "tonalRamp": ["#11171D", "#1F2933", "#364350", "#52606D", "#72808D", "#9AA5B1", "#CBD2D9", "#F0F4F8"]
+      },
+      "slate-muted": {
+        "role": "neutral",
+        "displayName": "Slate Muted",
+        "canonical": "oklch(46.8% 0.021 248)",
+        "tonalRamp": ["#191E23", "#2F373F", "#424B54", "#525C66", "#74808B", "#9AA4AE", "#C7CED4", "#EDF0F2"]
+      },
+      "deep-teal": {
+        "role": "primary",
+        "displayName": "Deep Teal",
+        "canonical": "oklch(39.4% 0.056 225)",
+        "tonalRamp": ["#10252E", "#1C3A46", "#244B5A", "#356475", "#4D8092", "#76A4B4", "#B2D0DA", "#E6EEF1"]
+      },
+      "teal-mist": {
+        "role": "primary",
+        "displayName": "Teal Mist",
+        "canonical": "oklch(94.2% 0.013 218)",
+        "tonalRamp": ["#14262D", "#25404B", "#3A5B68", "#577A87", "#7D9EA9", "#A7C1CA", "#CEE0E6", "#E6EEF1"]
+      },
+      "warm-coral": {
+        "role": "secondary",
+        "displayName": "Warm Coral",
+        "canonical": "oklch(66.8% 0.138 32)",
+        "tonalRamp": ["#3B1810", "#61291B", "#8B3E2B", "#B75840", "#E07A5F", "#EB9A85", "#F5C4B7", "#FBEAE5"]
+      },
+      "coral-blush": {
+        "role": "secondary",
+        "displayName": "Coral Blush",
+        "canonical": "oklch(94.6% 0.024 32)",
+        "tonalRamp": ["#361A13", "#592D22", "#7E4537", "#A46454", "#C98979", "#E3B0A3", "#F3D3CB", "#FBEAE5"]
+      },
+      "sage-lime": {
+        "role": "tertiary",
+        "displayName": "Sage Lime",
+        "canonical": "oklch(72.8% 0.058 126)",
+        "tonalRamp": ["#1E2517", "#36492B", "#4F643E", "#6E855B", "#8FA57B", "#A3B18A", "#CAD5B9", "#ECF1E6"]
+      },
+      "sage-mist": {
+        "role": "tertiary",
+        "displayName": "Sage Mist",
+        "canonical": "oklch(95.1% 0.016 126)",
+        "tonalRamp": ["#1D2618", "#35442C", "#4E6142", "#6D8260", "#90A583", "#B4C4AA", "#D5DFCE", "#ECF1E6"]
+      },
+      "amber-ochre": {
+        "role": "tertiary",
+        "displayName": "Amber Ochre",
+        "canonical": "oklch(66.2% 0.132 75)",
+        "tonalRamp": ["#332208", "#54390E", "#7B5516", "#A4721E", "#C58B2A", "#D9A852", "#ECCB8D", "#FDF4E3"]
+      },
+      "amber-wash": {
+        "role": "tertiary",
+        "displayName": "Amber Wash",
+        "canonical": "oklch(96.8% 0.026 84)",
+        "tonalRamp": ["#32240E", "#523D1A", "#765A2B", "#9C7B42", "#BF9F66", "#DAC192", "#EFE0C1", "#FDF4E3"]
+      },
+      "terracotta-danger": {
+        "role": "tertiary",
+        "displayName": "Terracotta Danger",
+        "canonical": "oklch(53.4% 0.145 27)",
+        "tonalRamp": ["#38120D", "#602017", "#8B3225", "#B84A39", "#D16958", "#E39184", "#F2C0B8", "#FBE9E7"]
+      },
+      "terracotta-wash": {
+        "role": "tertiary",
+        "displayName": "Terracotta Wash",
+        "canonical": "oklch(94.3% 0.024 27)",
+        "tonalRamp": ["#361511", "#592620", "#7F3B33", "#A6584E", "#C97E75", "#E2AAA3", "#F3D0CB", "#FBE9E7"]
+      },
+      "stone-hairline": {
+        "role": "neutral",
+        "displayName": "Stone Hairline",
+        "canonical": "oklch(91.1% 0.014 78)",
+        "tonalRamp": ["#24211C", "#443E35", "#655E51", "#887F70", "#ABA293", "#C9C1B4", "#E7E1D8", "#F7F4EF"]
+      },
+      "ink-amber": {
+        "role": "tertiary",
+        "displayName": "Ink Amber",
+        "canonical": "oklch(42.5% 0.092 75)",
+        "tonalRamp": ["#281A05", "#4A310A", "#6E4A10", "#91661D", "#B58634", "#CFA75F", "#E6CCA0", "#F9EEDB"]
+      },
+      "ink-coral": {
+        "role": "secondary",
+        "displayName": "Ink Coral",
+        "canonical": "oklch(39.2% 0.104 32)",
+        "tonalRamp": ["#2E120B", "#522216", "#7A3524", "#A04B36", "#C36851", "#DA8E7A", "#EBBAB0", "#FAE5DF"]
+      },
+      "ink-sage": {
+        "role": "tertiary",
+        "displayName": "Ink Sage",
+        "canonical": "oklch(38.6% 0.052 132)",
+        "tonalRamp": ["#161F11", "#25341D", "#36492B", "#4D653E", "#6B845B", "#8EA480", "#BACAB0", "#E6EDE1"]
+      },
+      "ink-teal": {
+        "role": "primary",
+        "displayName": "Ink Teal",
+        "canonical": "oklch(33.2% 0.048 225)",
+        "tonalRamp": ["#0D1E25", "#152D37", "#1C3A46", "#2B5160", "#426E7F", "#6892A2", "#A2C2CE", "#E0ECF0"]
+      }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Judul kanvas utama (Hari Ini, Kalender, Tugas) dan digit timer sesi fokus 48px tnum." },
+      "headline": { "displayName": "Headline", "purpose": "Judul kegiatan prioritas pada hero card dan panel Pratinjau Rencana." },
+      "title": { "displayName": "Title", "purpose": "Judul kartu tugas, langkah persiapan aktif, dan modal konfirmasi." },
+      "body": { "displayName": "Body", "purpose": "Teks isi utama, input composer, dan alasan planner (maksimal 65–75ch)." },
+      "label": { "displayName": "Label", "purpose": "Chip Area, penanda deadline, jam timeline tabular, dan label aksi." },
+      "mono": { "displayName": "Mono Metadata", "purpose": "Metadata deterministik (planHash, contextVersion, requestId, dan endpoint lokal)." }
+    },
+    "shadows": [
+      { "name": "flat", "value": "none", "purpose": "Permukaan diam standar (kartu, sidebar, timeline, input)." },
+      { "name": "ambient-overlay", "value": "0 8px 24px rgba(31, 41, 51, 0.08)", "purpose": "Hanya untuk lapisan mengambang: PlanPreviewPanel, ModalConfirm, drawer, dan Mobile FAB." }
+    ],
+    "motion": [
+      { "name": "ease-standard", "value": "cubic-bezier(0.2, 0, 0, 1)", "purpose": "Transisi status hover, fokus, dan buka/tutup drawer pratinjau." },
+      { "name": "duration-fast", "value": "150ms", "purpose": "Respon cepat pada tombol, chip filter, dan item navigasi." },
+      { "name": "duration-medium", "value": "220ms", "purpose": "Kemunculan panel pratinjau dan dialog konfirmasi." },
+      { "name": "reduced-motion", "value": "prefers-reduced-motion: reduce", "purpose": "Menonaktifkan transisi gerak dan menjaga timer fokus selalu statis." }
+    ],
+    "breakpoints": [
+      { "name": "mobile", "value": "412px" },
+      { "name": "tablet", "value": "768px" },
+      { "name": "desktop", "value": "1280px" },
+      { "name": "wide", "value": "1440px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Aksi komitmen atau konfirmasi utama seperti Setujui Rencana dan Mulai Sesi Fokus.",
+      "html": "<button class=\"ds-btn-primary\" type=\"button\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 16 16\" fill=\"none\" aria-hidden=\"true\"><path d=\"M3.5 8.5L6.5 11.5L12.5 4.5\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg><span>Setujui Rencana</span></button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 10px 18px; border: none; border-radius: 8px; background: #244B5A; color: #FFFFFF; font-family: 'Open Sans', 'Roboto', sans-serif; font-size: 14px; font-weight: 600; line-height: 20px; cursor: pointer; transition: background 150ms cubic-bezier(0.2, 0, 0, 1); } .ds-btn-primary:hover { background: #1C3A46; } .ds-btn-primary:focus-visible { outline: 2px solid #244B5A; outline-offset: 2px; } .ds-btn-primary:active { transform: translateY(1px); }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Aksi penyesuaian atau sekunder seperti Ubah Rencana dan Sesuaikan Rencana.",
+      "html": "<button class=\"ds-btn-secondary\" type=\"button\">Ubah Rencana</button>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 10px 18px; border: 1px solid #E7E1D8; border-radius: 8px; background: #FFFFFF; color: #1F2933; font-family: 'Open Sans', 'Roboto', sans-serif; font-size: 14px; font-weight: 600; line-height: 20px; cursor: pointer; transition: background 150ms cubic-bezier(0.2, 0, 0, 1), border-color 150ms cubic-bezier(0.2, 0, 0, 1); } .ds-btn-secondary:hover { background: #F3EEE5; border-color: #244B5A; } .ds-btn-secondary:focus-visible { outline: 2px solid #244B5A; outline-offset: 2px; } .ds-btn-secondary:active { background: #FAF8F3; }"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Aksi destruktif permanen setelah dialog konfirmasi eksplisit.",
+      "html": "<button class=\"ds-btn-danger\" type=\"button\">Hapus Kegiatan</button>",
+      "css": ".ds-btn-danger { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 10px 18px; border: none; border-radius: 8px; background: #B84A39; color: #FFFFFF; font-family: 'Open Sans', 'Roboto', sans-serif; font-size: 14px; font-weight: 600; line-height: 20px; cursor: pointer; transition: background 150ms cubic-bezier(0.2, 0, 0, 1); } .ds-btn-danger:hover { background: #963B2D; } .ds-btn-danger:focus-visible { outline: 2px solid #B84A39; outline-offset: 2px; }"
+    },
+    {
+      "name": "Area & Deadline Chips",
+      "kind": "chip",
+      "refersTo": "chip-area-active",
+      "description": "Penanda koleksi Area dan batas target deadline dengan ikon serta hue-tinted ink.",
+      "html": "<div class=\"ds-chip-row\"><span class=\"ds-chip-area\"><span class=\"ds-chip-dot\" aria-hidden=\"true\"></span>Semester 5</span><span class=\"ds-chip-deadline\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 14 14\" fill=\"none\" aria-hidden=\"true\"><path d=\"M3 2.5V12M3 2.5H10.5L8.75 5L10.5 7.5H3\" stroke=\"#E07A5F\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>Target: Jum, 27 Nov · 10.00</span></div>",
+      "css": ".ds-chip-row { display: inline-flex; flex-wrap: wrap; gap: 8px; align-items: center; font-family: 'Open Sans', 'Roboto', sans-serif; font-variant-numeric: tabular-nums; } .ds-chip-area { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 6px 12px; border-radius: 999px; background: #E6EEF1; border: 1px solid #244B5A; color: #244B5A; font-size: 12px; font-weight: 600; line-height: 16px; } .ds-chip-dot { width: 8px; height: 8px; border-radius: 999px; background: #244B5A; } .ds-chip-deadline { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 6px 12px; border-radius: 999px; background: #FBEAE5; border: 1px solid #E07A5F; color: #7A3524; font-size: 12px; font-weight: 600; line-height: 16px; }"
+    },
+    {
+      "name": "NL Activity Composer",
+      "kind": "input",
+      "refersTo": "input-composer",
+      "description": "Input tangkap cepat bahasa alami yang memisahkan prompt bebas dari chip Area/Target terstruktur.",
+      "html": "<div class=\"ds-composer\"><textarea class=\"ds-composer-input\" rows=\"2\" aria-label=\"Tangkap kegiatan bahasa alami\">Susun ringkasan makalah Etika Profesi sebelum Jumat, 27 Nov jam 10.00, pecah jadi langkah persiapan...</textarea><div class=\"ds-composer-bar\"><div class=\"ds-composer-chips\"><span class=\"ds-chip-area\">Semester 5</span><span class=\"ds-chip-deadline\">Jum, 27 Nov · 10.00</span></div><button class=\"ds-btn-primary\" type=\"button\">Buat Draft &amp; Langkah</button></div></div>",
+      "css": ".ds-composer { display: flex; flex-direction: column; gap: 12px; max-width: 680px; padding: 16px; border-radius: 12px; background: #FFFFFF; border: 1px solid #E7E1D8; font-family: 'Open Sans', 'Roboto', sans-serif; } .ds-composer-input { width: 100%; min-height: 66px; padding: 10px 12px; border-radius: 8px; border: 1px solid #E7E1D8; background: #FAF8F3; color: #1F2933; font-family: inherit; font-size: 14px; line-height: 20px; resize: vertical; } .ds-composer-input:focus-visible { outline: 2px solid #244B5A; outline-offset: 1px; border-color: #244B5A; } .ds-composer-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; } .ds-composer-chips { display: inline-flex; gap: 8px; flex-wrap: wrap; } .ds-chip-area { display: inline-flex; align-items: center; padding: 5px 11px; border-radius: 999px; background: #E6EEF1; border: 1px solid #244B5A; color: #244B5A; font-size: 12px; font-weight: 600; } .ds-chip-deadline { display: inline-flex; align-items: center; padding: 5px 11px; border-radius: 999px; background: #FBEAE5; border: 1px solid #E07A5F; color: #7A3524; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; } .ds-btn-primary { padding: 8px 16px; border: none; border-radius: 8px; background: #244B5A; color: #FFFFFF; font-size: 13px; font-weight: 600; cursor: pointer; } .ds-btn-primary:hover { background: #1C3A46; } .ds-btn-primary:focus-visible { outline: 2px solid #244B5A; outline-offset: 2px; }"
+    },
+    {
+      "name": "Web Sidebar Navigation",
+      "kind": "nav",
+      "refersTo": "web-sidebar-nav",
+      "description": "Bilah navigasi kiri Web 232px berlatar Sand Tray dengan tombol tangkap kegiatan dan ringkasan Ruang Aktif.",
+      "html": "<aside class=\"ds-sidebar\" aria-label=\"Navigasi utama\"><button class=\"ds-sidebar-cta\" type=\"button\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 14 14\" fill=\"none\" aria-hidden=\"true\"><path d=\"M7 2V12M2 7H12\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"/></svg>Tambah Kegiatan</button><nav class=\"ds-sidebar-menu\"><a class=\"ds-sidebar-item ds-sidebar-item-active\" href=\"#hari-ini\" aria-current=\"page\">Hari Ini</a><a class=\"ds-sidebar-item\" href=\"#kalender\">Kalender</a><a class=\"ds-sidebar-item\" href=\"#tugas\">Tugas</a><a class=\"ds-sidebar-item\" href=\"#area\">Area</a><a class=\"ds-sidebar-item\" href=\"#pengingat\">Pengingat</a><a class=\"ds-sidebar-item\" href=\"#pengaturan\">Pengaturan</a></nav><div class=\"ds-sidebar-footer\"><div class=\"ds-sidebar-footer-title\">Ruang Aktif</div><div class=\"ds-sidebar-footer-sub\">Semester 5 · Pekerjaan · Pribadi</div></div></aside>",
+      "css": ".ds-sidebar { display: flex; flex-direction: column; gap: 16px; width: 232px; padding: 20px 16px; background: #F3EEE5; border-right: 1px solid #E7E1D8; font-family: 'Open Sans', sans-serif; } .ds-sidebar-cta { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 8px 12px; border: none; border-radius: 8px; background: #244B5A; color: #FFFFFF; font-size: 13px; font-weight: 600; cursor: pointer; } .ds-sidebar-cta:hover { background: #1C3A46; } .ds-sidebar-cta:focus-visible { outline: 2px solid #244B5A; outline-offset: 2px; } .ds-sidebar-menu { display: flex; flex-direction: column; gap: 4px; } .ds-sidebar-item { display: flex; align-items: center; height: 40px; padding: 9px 12px; border-radius: 8px; color: #1F2933; font-size: 14px; font-weight: 400; text-decoration: none; border: 1px solid transparent; transition: background 150ms cubic-bezier(0.2, 0, 0, 1); } .ds-sidebar-item:hover { background: #FAF8F3; } .ds-sidebar-item:focus-visible { outline: 2px solid #244B5A; outline-offset: 2px; } .ds-sidebar-item-active { background: #FFFFFF; border-color: #E7E1D8; font-weight: 600; color: #244B5A; } .ds-sidebar-footer { padding: 12px; border-radius: 8px; background: #FAF8F3; border: 1px solid #E7E1D8; } .ds-sidebar-footer-title { font-size: 12px; font-weight: 600; color: #1F2933; } .ds-sidebar-footer-sub { margin-top: 4px; font-size: 11px; color: #525C66; }"
+    },
+    {
+      "name": "Calendar Event: Active vs DraftGhost",
+      "kind": "custom",
+      "refersTo": "calendar-event-draft-ghost",
+      "description": "Pasangan blok kalender yang membedakan rencana aktif solid dari usulan draft bergaris putus-putus.",
+      "html": "<div class=\"ds-event-pair\"><div class=\"ds-event-active\"><div class=\"ds-event-title\">Kumpulkan 3 referensi jurnal</div><div class=\"ds-event-meta\">19.00–19.45 WIB · Rencana Aktif</div></div><div class=\"ds-event-draft\"><div class=\"ds-event-title\">Susun kerangka Bab 3 Metode <span class=\"ds-badge-draft\">Draft</span></div><div class=\"ds-event-meta-muted\">20.00–20.45 WIB · Pratinjau Draft</div></div></div>",
+      "css": ".ds-event-pair { display: flex; flex-direction: column; gap: 10px; max-width: 280px; font-family: 'Open Sans', 'Roboto', sans-serif; font-variant-numeric: tabular-nums; } .ds-event-active { display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 8px; background: #E6EEF1; border: 1px solid #244B5A; } .ds-event-draft { display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 8px; background: #FFFFFF; border: 1.5px dashed #244B5A; } .ds-event-title { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 13px; font-weight: 600; color: #1F2933; } .ds-event-meta { font-size: 12px; color: #1C3A46; } .ds-event-meta-muted { font-size: 12px; color: #525C66; } .ds-badge-draft { padding: 2px 8px; border-radius: 999px; background: #FDF4E3; border: 1px solid #C58B2A; color: #6E4A10; font-size: 11px; font-weight: 600; }"
+    },
+    {
+      "name": "Plan Preview Panel",
+      "kind": "card",
+      "refersTo": "plan-preview-panel",
+      "description": "Panel overlay satu pintu approval untuk meninjau diff jadwal, alasan planner, planHash, dan tiga tombol keputusan.",
+      "html": "<section class=\"ds-preview-panel\" aria-label=\"Pratinjau Rencana\"><div class=\"ds-preview-head\"><h3 class=\"ds-preview-title\">Pratinjau Rencana</h3><span class=\"ds-badge-pending\">Menunggu Persetujuan</span></div><div class=\"ds-window-pill\">Jendela: 19.00–21.45 WIB</div><div class=\"ds-diff-item\"><div class=\"ds-diff-title\">+ Sesi 1: Kumpulkan 3 referensi jurnal</div><div class=\"ds-diff-meta\">19.00–19.45 WIB (45m) · Usulan baru</div></div><div class=\"ds-reason-tray\"><div class=\"ds-reason-title\">Alasan &amp; Asumsi Planner</div><p class=\"ds-reason-body\">Diprioritaskan karena target Jumat, 27 Nov · 10.00 WIB tanpa benturan komitmen malam ini.</p></div><div class=\"ds-mono-meta\">planHash: 8f3a91c · contextVersion: v14</div><div class=\"ds-preview-actions\"><button class=\"ds-btn-sec\" type=\"button\">Ubah</button><button class=\"ds-btn-reject\" type=\"button\">Tolak</button><button class=\"ds-btn-approve\" type=\"button\">Setujui Rencana</button></div></section>",
+      "css": ".ds-preview-panel { display: flex; flex-direction: column; gap: 12px; max-width: 420px; padding: 20px; border-radius: 16px; background: #FFFFFF; border: 1px solid #E7E1D8; box-shadow: 0 8px 24px rgba(31, 41, 51, 0.08); font-family: 'Open Sans', sans-serif; font-variant-numeric: tabular-nums; } .ds-preview-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; } .ds-preview-title { margin: 0; font-size: 18px; font-weight: 600; color: #1F2933; } .ds-badge-pending { padding: 4px 10px; border-radius: 999px; background: #FDF4E3; border: 1px solid #C58B2A; color: #6E4A10; font-size: 11px; font-weight: 600; } .ds-window-pill { align-self: flex-start; padding: 5px 10px; border-radius: 8px; background: #E6EEF1; color: #244B5A; font-size: 12px; font-weight: 600; } .ds-diff-item { padding: 10px 12px; border-radius: 8px; background: #FAF8F3; border: 1.5px dashed #244B5A; } .ds-diff-title { font-size: 13px; font-weight: 600; color: #1F2933; } .ds-diff-meta { margin-top: 4px; font-size: 12px; color: #244B5A; } .ds-reason-tray { padding: 12px; border-radius: 8px; background: #F3EEE5; border: 1px solid #E7E1D8; } .ds-reason-title { font-size: 12px; font-weight: 600; color: #1F2933; } .ds-reason-body { margin: 4px 0 0; font-size: 12px; line-height: 17px; color: #525C66; } .ds-mono-meta { font-family: 'Cascadia Mono', monospace; font-size: 11px; color: #525C66; } .ds-preview-actions { display: flex; gap: 8px; } .ds-btn-sec { padding: 8px 14px; border-radius: 8px; background: #FFFFFF; border: 1px solid #E7E1D8; color: #1F2933; font-size: 13px; font-weight: 600; cursor: pointer; } .ds-btn-sec:hover { background: #F3EEE5; } .ds-btn-sec:focus-visible { outline: 2px solid #244B5A; outline-offset: 2px; } .ds-btn-reject { padding: 8px 14px; border-radius: 8px; background: #FFFFFF; border: 1px solid #B84A39; color: #B84A39; font-size: 13px; font-weight: 600; cursor: pointer; } .ds-btn-reject:hover { background: #FBE9E7; } .ds-btn-reject:focus-visible { outline: 2px solid #B84A39; outline-offset: 2px; } .ds-btn-approve { flex: 1; padding: 8px 14px; border-radius: 8px; border: none; background: #244B5A; color: #FFFFFF; font-size: 13px; font-weight: 600; cursor: pointer; } .ds-btn-approve:hover { background: #1C3A46; } .ds-btn-approve:focus-visible { outline: 2px solid #244B5A; outline-offset: 2px; }"
+    },
+    {
+      "name": "Quiet Hours Horizon",
+      "kind": "custom",
+      "refersTo": "quiet-hours-horizon",
+      "description": "Garis batas penutup timeline harian yang menandakan awal Jam Tenang dan jeda pengingat.",
+      "html": "<div class=\"ds-quiet-horizon\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 14 14\" fill=\"none\" aria-hidden=\"true\"><path d=\"M11.5 8.2A4.8 4.8 0 0 1 5.8 2.5a4.8 4.8 0 1 0 5.7 5.7Z\" stroke=\"#525C66\" stroke-width=\"1.5\" stroke-linejoin=\"round\"/></svg><span>22.00 WIB · Jam Tenang dimulai — pengingat dijeda hingga 06.00 WIB</span></div>",
+      "css": ".ds-quiet-horizon { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 8px 12px; border-radius: 8px; background: #F3EEE5; color: #525C66; font-family: 'Open Sans', 'Roboto', sans-serif; font-size: 12px; font-weight: 400; font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Focus Timer Statis",
+      "kind": "custom",
+      "refersTo": "focus-timer",
+      "description": "Kartu sesi fokus tenang dengan digit hitung mundur statis 48px tnum, progress pill, dan kontrol jeda/selesai.",
+      "html": "<section class=\"ds-focus-card\" aria-label=\"Sesi Fokus\"><div class=\"ds-focus-head\"><span class=\"ds-focus-title\">Sesi Fokus · Bab 3 Metode</span><span class=\"ds-focus-pill\">Berjalan</span></div><div class=\"ds-focus-digits\">38:15</div><div class=\"ds-progress-track\" role=\"progressbar\" aria-valuenow=\"35\" aria-valuemin=\"0\" aria-valuemax=\"100\"><div class=\"ds-progress-fill\"></div></div><div class=\"ds-focus-actions\"><button class=\"ds-btn-pause\" type=\"button\">Jeda</button><button class=\"ds-btn-done\" type=\"button\">Selesai</button></div></section>",
+      "css": ".ds-focus-card { display: flex; flex-direction: column; gap: 12px; max-width: 440px; padding: 20px; border-radius: 12px; background: #FFFFFF; border: 1px solid #E7E1D8; font-family: 'Open Sans', 'Roboto', sans-serif; } .ds-focus-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; } .ds-focus-title { font-size: 14px; font-weight: 600; color: #1F2933; } .ds-focus-pill { padding: 4px 10px; border-radius: 999px; background: #ECF1E6; color: #36492B; font-size: 11px; font-weight: 600; } .ds-focus-digits { font-size: 48px; font-weight: 700; line-height: 56px; color: #244B5A; font-variant-numeric: tabular-nums; } .ds-progress-track { width: 100%; height: 8px; border-radius: 999px; background: #F3EEE5; overflow: hidden; } .ds-progress-fill { width: 35%; height: 100%; border-radius: 999px; background: #244B5A; } .ds-focus-actions { display: flex; gap: 10px; } .ds-btn-pause { flex: 1; height: 38px; border-radius: 8px; background: #FFFFFF; border: 1px solid #E7E1D8; color: #1F2933; font-size: 13px; font-weight: 600; cursor: pointer; } .ds-btn-pause:hover { background: #F3EEE5; } .ds-btn-pause:focus-visible { outline: 2px solid #244B5A; outline-offset: 2px; } .ds-btn-done { flex: 1; height: 38px; border-radius: 8px; border: none; background: #244B5A; color: #FFFFFF; font-size: 13px; font-weight: 600; cursor: pointer; } .ds-btn-done:hover { background: #1C3A46; } .ds-btn-done:focus-visible { outline: 2px solid #244B5A; outline-offset: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Ritual Meja Sore & Jendela Tenang",
+    "overview": "MalamIn dirancang dengan kepadatan kerja Operate yang fokus pada kejelasan keputusan harian tanpa kebisingan visual. Seperti catatan meja sore yang tertata rapi di atas kertas hangat, antarmuka memisahkan waktu yang tersisa, komitmen tetap, dan usulan langkah persiapan secara tenang agar pengguna langsung tahu apa yang harus dikerjakan sekarang.\n\nSeluruh sistem menggunakan material kertas hangat dan batu lembut yang datar, bersih, dan terukur tanpa gradasi dekoratif maupun bayangan berat. Struktur halaman menolak label kicker/eyebrow di atas judul serta menolak kartu bersarang (nested cards): pengelompokan isi di dalam kartu cukup menggunakan baki tonal pasir atau garis pemisah tipis agar hirarki tetap lapang pada layar Web 1440×900 maupun Android 412×915.",
+    "keyCharacteristics": [
+      "Kepadatan kerja Operate yang mengutamakan aksi sesi berikutnya, kejelasan jendela waktu tersisa, dan persetujuan rencana satu pintu.",
+      "Material kertas hangat dan batu tanpa gradasi, tanpa glow, dan tanpa bayangan berat pada elemen diam.",
+      "Pembeda status berbasis geometri dan label: rencana aktif tampil solid, sedangkan draft atau usulan AI selalu tampil bergaris putus (dashed) sampai disetujui manusia.",
+      "Nol kicker/eyebrow dan nol nested cards di seluruh kanvas Web dan Android Material 3.",
+      "Angka waktu yang selalu sejajar (tabular numerals) dan metadata teknis jujur untuk planHash, contextVersion, dan alamat server lokal."
+    ],
+    "rules": [
+      {
+        "name": "The Quiet Paper Rule",
+        "body": "Kanvas #FAF8F3 dan baki #F3EEE5 memikul 80%+ area layar; warna jenuh (#244B5A, #E07A5F, #C58B2A, #B84A39) hanya dipakai pada kontrol aksi, status aktif, konflik, atau batas deadline.",
+        "section": "colors"
+      },
+      {
+        "name": "The Hue-Tinted Ink Rule",
+        "body": "Setiap permukaan soft-tint wajib memakai pasangan tinta bernada gelapnya sendiri (#1C3A46 di #E6EEF1, #7A3524 di #FBEAE5, #36492B di #ECF1E6, #6E4A10 di #FDF4E3) agar kontras tetap tinggi dan bebas warna abu-abu kusam.",
+        "section": "colors"
+      },
+      {
+        "name": "The Non-Color Signal Rule",
+        "body": "Warna tidak pernah menjadi satu-satunya pembeda status; jadwal draft, aktif, komitmen tetap, konflik, dan deadline wajib dipasangkan dengan gaya garis (solid vs putus-putus), ikon vektor, dan label status eksplisit.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Time Rule",
+        "body": "Seluruh rentang jam (19.00–21.45 WIB), durasi (45m), dan hitung mundur timer (38:15) wajib mengaktifkan tnum (font-variant-numeric: tabular-nums) agar kolom waktu selalu lurus vertikal.",
+        "section": "typography"
+      },
+      {
+        "name": "The Honest Mono Metadata Rule",
+        "body": "Cascadia Mono hanya dipakai untuk jejak verifikasi teknis (planHash, contextVersion, kode error, endpoint lokal), tidak pernah dipakai untuk hiasan judul atau label marketing.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat-By-Default Rule",
+        "body": "Permukaan diam tidak memakai bayangan; kedalaman hanya muncul saat sebuah elemen benar-benar melayang di atas konteks utama (modal pratinjau approval, dialog konfirmasi destruktif, drawer, atau FAB).",
+        "section": "elevation"
+      },
+      {
+        "name": "The Solid-vs-Dashed Authority Rule",
+        "body": "Garis solid 1px menandakan data resmi atau jadwal yang sudah disetujui manusia (#244B5A untuk sesi aktif, #E7E1D8 untuk komitmen/kartu diam). Garis putus-putus 1.5px dashed dengan pola [6, 4] menandakan Draft atau Usulan AI yang belum disetujui (DraftGhost, item diff pratinjau).",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "Do bedakan secara visual antara usulan/draft (1.5px dashed [6, 4] + label Pratinjau Draft / Menunggu Persetujuan) dan rencana resmi (1px solid + #E6EEF1).",
+      "Do gunakan hue-tinted ink (#1C3A46, #7A3524, #36492B, #6E4A10) di atas permukaan tint lembut serta pertahankan #525C66 (>=4.5:1) untuk teks sekunder.",
+      "Do aktifkan tnum pada seluruh jam, rentang waktu, dan timer sesi fokus, serta tampilkan planHash dan contextVersion dalam Cascadia Mono pada panel pratinjau dan error.",
+      "Do sediakan target sentuh minimal 48×48dp pada seluruh kontrol Android Mobile dan satu kartu per sesi agar nyaman dipakai satu tangan.",
+      "Do tampilkan status koneksi/BYOK tanpa pernah membocorkan isi secret, API key, atau password ke DOM, input, log, maupun ekspor data."
+    ],
+    "donts": [
+      "Don't tambahkan teks kicker atau eyebrow (label huruf kecil/kapital tipis) di atas judul halaman atau judul kartu.",
+      "Don't gunakan aksen border-left tebal (>1px) sebagai dekorasi kartu; gunakan pembeda solid/putus seluruh sisi atau baki tonal #F3EEE5.",
+      "Don't pakai emoji sebagai ikon antarmuka; seluruh ikon wajib berupa SVG vektor seragam dengan ketebalan stroke konsisten (1.6px–2px).",
+      "Don't letakkan kartu putih berborder di dalam kartu putih lainnya (nested cards); pakai latar #F3EEE5 atau garis pemisah 1px #E7E1D8.",
+      "Don't menampilkan nilai API key BYOK, token sesi, atau password LMS secara plaintext di layar mana pun, maupun menggeser jadwal secara diam-diam tanpa PlanPreviewPanel."
+    ]
+  }
+}

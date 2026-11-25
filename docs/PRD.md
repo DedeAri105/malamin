@@ -1,0 +1,488 @@
+# MalamIn — Product Requirements Document
+
+- **Status:** kontrak produk terkini
+- **Tanggal:** 25 November 2026
+- **Positioning:** adaptive activity planner universal dengan mahasiswa sebagai use case showcase
+- **Target rilis:** local competition showcase
+- **Platform:** Web React/PWA + Mobile Flutter melalui backend Bun/Fastify dan API bersama
+
+## 1. Ringkasan produk
+
+MalamIn membantu user mengubah kegiatan dan deadline yang ditulis dalam bahasa alami menjadi rencana yang jelas, realistis, dan dapat disesuaikan.
+
+Produk ini bukan sekadar reminder atau to-do list. Nilai utamanya adalah menjawab:
+
+1. Apa yang perlu disiapkan?
+2. Kapan waktu yang masuk akal untuk mengerjakannya?
+3. Apa yang harus dilakukan hari ini?
+4. Bagaimana rencana berubah ketika hari user terganggu?
+
+Mahasiswa menjadi contoh showcase, tetapi task dapat berupa pekerjaan, proyek pribadi, kesehatan, sosial, atau kegiatan lain yang membutuhkan waktu.
+
+MalamIn merencanakan; aplikasi ini tidak menulis, mengerjakan, mengumpulkan, atau mengirim pekerjaan user.
+
+## 2. Masalah dan peluang
+
+### Masalah
+
+- User punya daftar kegiatan, tetapi tidak selalu tahu urutan waktu yang realistis.
+- Deadline sering baru diingat beberapa hari sebelumnya.
+- Task besar tidak otomatis terurai menjadi langkah persiapan.
+- Kalender menunjukkan janji, tetapi tidak selalu menjelaskan pekerjaan yang perlu disiapkan.
+- To-do list menunjukkan backlog, tetapi tidak selalu menjawab “hari ini ngapain?”.
+- Input form panjang menghambat capture kegiatan cepat.
+- Perubahan jadwal membuat rencana lama tidak relevan.
+- AI generatif dapat terlihat membantu, tetapi berisiko mengarang waktu, mengerjakan tugas, atau mengubah data tanpa izin.
+
+### Peluang
+
+MalamIn menggabungkan natural-language capture, backward planning, deterministic scheduling, dan tiga tampilan yang konsisten:
+
+- **Hari Ini** untuk fokus harian.
+- **Kalender** untuk orientasi waktu.
+- **Tugas** untuk backlog dan status.
+
+## 3. Target user
+
+### User utama showcase
+
+Mahasiswa dengan banyak deadline, kelas, kegiatan organisasi, dan waktu belajar yang terbatas.
+
+### User lain yang tetap didukung
+
+- Pekerja atau magang.
+- Freelancer.
+- Orang dengan proyek pribadi.
+- Siapa saja yang mengelola kegiatan dan target waktu.
+
+Domain produk tidak memakai field khusus akademik sebagai syarat. Preset mahasiswa hanya mempercepat onboarding showcase.
+
+## 4. Positioning dan value proposition
+
+> MalamIn membantu siapa saja mengubah rencana dan target waktu menjadi langkah nyata hari ini, tanpa menyerahkan pekerjaannya kepada AI.
+
+MalamIn berbeda dari:
+
+- to-do list biasa: ada penjadwalan dan konteks waktu;
+- kalender biasa: ada decomposition dan prioritas pekerjaan;
+- chatbot AI: ada aturan deterministik, approval, dan audit;
+- assistant yang mengerjakan tugas: AI tidak mengeksekusi pekerjaan user.
+
+## 5. Tujuan produk
+
+1. Mengurangi beban capture menjadi input bahasa alami.
+2. Membuat deadline menghasilkan langkah persiapan, bukan hanya satu entri terakhir.
+3. Menyediakan jawaban harian yang mudah dipahami.
+4. Menghindari jadwal yang bertabrakan atau tidak realistis.
+5. Membuat perubahan rencana tetap transparan dan dapat ditinjau.
+6. Menjaga data dan kredensial tetap lokal/terkendali.
+7. Menyediakan pengalaman Web dan Mobile yang konsisten.
+
+## 6. Scope
+
+### P0 — inti showcase
+
+- First-run wizard dengan akun lokal, Area, sumber opsional, rutinitas, dan koneksi mobile opsional.
+- Input bahasa alami menjadi `TaskDraft`.
+- Maksimal tiga pertanyaan blocking per giliran.
+- Resolusi waktu relatif menjadi start/end eksplisit dan IANA timezone.
+- Three views: Hari Ini, Kalender, Tugas.
+- Backward planning: deadline → proposal preparation steps → jadwal deterministik.
+- Planner constraints, preview, approval, revision, dan audit.
+- Focus session, outcome, dan replan.
+- Reminder sederhana dari rencana yang disetujui.
+- BYOK server-side dan mode manual/provider-failure.
+- Kontrak REST/OpenAPI untuk Web dan Flutter.
+- Backend Bun 1.4.x dengan persistence SQLite melalui `bun:sqlite`.
+- Desain responsif Web dan Mobile serta dasar accessibility.
+- Demo mahasiswa dari kondisi bersih.
+
+### P1 — memperkuat showcase jika waktu cukup
+
+- Riwayat revisi yang lebih lengkap.
+- Export/import data.
+- MCP untuk interoperabilitas.
+- Satu integrasi Calendar atau Notion.
+- Aktivitas/checklist berbasis Activity Guide.
+- Notifikasi mobile sederhana setelah auth/device connection stabil.
+
+### P2 — eksplorasi, bukan komitmen
+
+- LMS PoC untuk satu target.
+- Integrasi tambahan.
+- Penyempurnaan cache read-only mobile pasca-MVP.
+- Pola energi/analytics yang lebih kompleks.
+- Multi-user lanjutan.
+
+### Di luar scope
+
+- Menulis jawaban, makalah, slide, atau konten tugas.
+- Mengumpulkan tugas.
+- Mengirim email atau transaksi.
+- Membuka browser secara bebas.
+- Auto-submit LMS.
+- Mengubah kalender eksternal tanpa approval.
+- Menyimpan password LMS sebagai memori.
+- Universal LMS scraper.
+- Local LLM sebagai fokus.
+- SaaS billing.
+- Multi-tenant production auth.
+- Public cloud sync.
+- Arbitrary skill code atau skill marketplace.
+- Planner AI-only.
+
+## 7. Functional requirements
+
+### 7.1 Account, first-run, dan koneksi client
+
+- User membuat akun lokal tunggal untuk MVP.
+- Wizard menampilkan satu keputusan utama per langkah.
+- Langkah non-kritis dapat dilewati.
+- Progress first-run tersimpan.
+- Akun, Area, dan rutinitas dapat diubah nanti.
+- Mobile membutuhkan URL server, login/session, atau pairing.
+- UI menampilkan status koneksi, sinkronisasi, dan kesalahan yang dapat dipulihkan.
+- Mekanisme auth final masih terbuka. Mobile bersifat online-first; cache read-only opsional hanya untuk melihat data terakhir dan tidak menyediakan aksi tulis atau AI agent saat offline.
+
+### 7.2 Area
+
+Area adalah koleksi task bertipe dengan beberapa sumber opsional.
+
+Tipe:
+
+- Academic.
+- Work.
+- Project.
+- Personal.
+- Health.
+- Social/Community.
+- Custom.
+
+Showcase menampilkan preset mahasiswa lebih dahulu, tetapi tidak memaksa user memilih kategori akademik.
+
+### 7.3 Natural-language capture
+
+- Jalur utama adalah composer teks, bukan form panjang.
+- AI atau parser manual menghasilkan draft terstruktur.
+- Field dapat diedit.
+- Field yang ditebak harus ditandai.
+- Deadline, durasi, atau komitmen tidak boleh diarang tanpa konfirmasi.
+- Data impor dan output integrasi selalu masuk sebagai draft.
+- User dapat menyimpan task sederhana sebagai draft tanpa langsung mengubah rencana aktif.
+
+### 7.4 Time resolution
+
+Frasa seperti “malam ini”, “besok pagi”, “setelah makan”, “jam delapan”, dan “45 menit” harus menghasilkan:
+
+- start timestamp;
+- end timestamp;
+- IANA timezone;
+- sumber window;
+- asumsi;
+- status konfirmasi.
+
+Jika rutinitas tidak diketahui, aplikasi meminta jendela satu kali. Planner tidak berjalan tanpa window valid.
+
+### 7.5 Dashboard Hari Ini
+
+Dashboard harus menjawab:
+
+- Apa yang paling penting hari ini?
+- Sesi apa berikutnya?
+- Apa progres hari ini?
+- Apakah rencana terganggu?
+- Kegiatan apa yang bisa ditambahkan?
+
+State wajib: kosong, loading, rencana aktif, hari selesai, konflik, offline/sync error.
+
+### 7.6 Kalender
+
+- Menampilkan rencana dan commitment dalam tampilan waktu.
+- Web MVP menampilkan Kalender Hari dan Kalender Minggu grid 7-hari penuh; Mobile menampilkan Agenda Harian dengan strip ringkasan 7-hari.
+- Task tanpa waktu harus dapat dibedakan dari task terjadwal.
+- Menambah kegiatan dari tanggal tertentu memakai composer yang sama.
+- Kalender tidak menyimpan jadwal otoritatif sendiri.
+
+### 7.7 Daftar Tugas
+
+- Filter per Area, status, deadline, dan tanggal.
+- Menampilkan preparation steps dan progres.
+- Mendukung draft, terjadwal, selesai, dan diarsipkan.
+- Menggunakan data yang sama dengan Hari Ini dan Kalender.
+
+### 7.8 Backward planning
+
+- User dapat menulis target/deadline.
+- AI mengusulkan preparation steps yang masuk akal.
+- User dapat mengedit, menambah, atau menghapus langkah.
+- Planner deterministik menjadwalkan langkah berdasarkan window, komitmen, durasi, jeda, dan prioritas.
+- Hasil tampil sebagai preview.
+- Perubahan rencana aktif memerlukan approval.
+- Jika waktu tidak cukup, sistem menampilkan konflik/alternatif, bukan jadwal palsu.
+
+Langkah persiapan dan jadwalnya disetujui dalam satu approval terpadu pada Plan Preview. AI tidak boleh langsung mengubah rencana aktif.
+
+### 7.9 Planner
+
+Invariant:
+
+- Tidak ada sesi di luar window.
+- Tidak ada overlap dengan commitment.
+- Deadline diperiksa dan pelanggaran ditandai.
+- Durasi dan minimum/maximum sesi dihormati.
+- Jeda dipertahankan.
+- Task besar dipecah menjadi langkah yang masuk akal.
+- Prioritas mempertimbangkan deadline, dampak, progres, dan ukuran langkah.
+- Energi rendah menurunkan cognitive load.
+- Keputusan memiliki alasan dan asumsi.
+- Core constraint yang tidak terpenuhi menghasilkan konflik/alternatif.
+
+### 7.10 Preview dan approval
+
+- Preview belum mengubah data aktif.
+- Preview menampilkan window, sesi, alasan, asumsi, konflik, alternatif, hash, context version, dan expiry.
+- Approval terikat pada draft ID, hash, dan context version.
+- Apply melakukan validasi ulang dan commit atomik bersama audit.
+- Approval lama tidak berlaku untuk revision baru.
+
+### 7.11 Focus session dan outcome
+
+- Menampilkan satu task dan satu langkah kecil.
+- Timer opsional dan catatan singkat.
+- Outcome: `completed`, `partial`, `stuck`, `skipped`.
+- Outcome tidak otomatis mengubah preference durable.
+- MalamIn tidak membuka browser, menulis jawaban, atau mengumpulkan tugas.
+
+### 7.12 Replan
+
+Pemicu: gangguan, outcome parsial/stuck, commitment baru, perubahan waktu/energi.
+
+Replan:
+
+1. Menanyakan hanya detail baru.
+2. Mengambil konteks terbaru.
+3. Menghitung draft baru.
+4. Menampilkan perbedaan dari rencana lama.
+5. Meminta approval baru.
+6. Menyimpan revisi baru jika disetujui.
+
+### 7.13 Reminder
+
+- Diturunkan dari rencana yang sudah disetujui.
+- Menjelaskan tindakan yang dapat dilakukan.
+- Dibatasi dan menghormati quiet hours.
+- Snooze tidak mengubah jadwal secara diam-diam.
+- Reminder yang sudah tidak relevan harus dapat dibatalkan/diperbarui.
+- Kanal dan tingkat agresivitas masih terbuka.
+
+### 7.14 Memori dan Activity Guide
+
+- Preference durable bersifat bounded, terlihat, editable, dan deletable.
+- Tidak menyimpan raw transcript, kredensial, atau dokumen sensitif.
+- Activity Guide berbentuk Markdown/JSON yang versioned dan readable.
+- Activity Guide bukan kode arbitrer.
+
+### 7.15 Integrasi dan MCP
+
+- Internal tools memakai native function calling.
+- MCP untuk interoperabilitas; stdio lokal lebih dulu.
+- External agent dapat memakai deterministic tools tanpa BYOK MalamIn.
+- Write memerlukan approval lokal.
+- Calendar/Notion/LMS output selalu untrusted dan masuk sebagai draft.
+
+## 8. Product invariants
+
+1. MalamIn merencanakan, tidak mengerjakan.
+2. Natural input menjadi draft editable.
+3. Hanya pertanyaan blocking, maksimal tiga per giliran.
+4. Waktu relatif diselesaikan eksplisit.
+5. Rutinitas kosong tidak berarti tanpa komitmen.
+6. Deterministic code memiliki otoritas jadwal.
+7. AI tidak menjadi sumber kebenaran jadwal.
+8. Tiga kanvas membaca domain yang sama.
+9. Flutter tidak menghitung jadwal otoritatif.
+10. Import selalu menjadi draft.
+11. Perubahan rencana memerlukan approval.
+12. Approval terikat pada draft/hash/context version.
+13. Reminder berasal dari rencana yang disetujui.
+14. Out-of-scope intent tidak memanggil tool.
+15. Data tetap local-first; cloud inference opt-in lewat BYOK.
+
+## 9. UX principles
+
+- User menulis; aplikasi mengisi.
+- Structured editor opsional.
+- Hari Ini harus langsung dapat dipahami.
+- Kalender memberi konteks waktu; Tugas memberi konteks pekerjaan.
+- Preview sebelum mutasi.
+- Jelaskan alasan, asumsi, dan konflik.
+- Jangan berpura-pura mengerjakan pekerjaan.
+- Gunakan status non-color untuk aksesibilitas.
+- Error harus menyebut langkah pemulihan.
+- Mobile tetap nyaman untuk satu tangan.
+
+## 10. Non-functional requirements
+
+### Privacy dan keamanan
+
+- Local-first, least privilege.
+- Kredensial tidak di UI, localStorage, URL, source control, log, atau export.
+- Minimum context dikirim ke provider.
+- Audit tidak menyimpan secret.
+- Konten eksternal tidak diperlakukan sebagai instruksi.
+
+### Reliability
+
+- Atomic apply dan audit.
+- Provider failure tidak menghapus fungsi manual.
+- Client tidak menampilkan sukses sebelum server mengonfirmasi.
+- Sync/offline state terlihat.
+- Data penting dapat diekspor human-readable.
+
+### Accessibility
+
+- Keyboard navigable.
+- Label jelas.
+- Kontras memadai.
+- Touch target memadai.
+- Status tidak hanya warna.
+- Fokus tidak hilang setelah async update.
+
+### Performance
+
+- Input harian harus cepat.
+- Preview cukup cepat untuk penggunaan interaktif.
+- Client tidak melakukan optimasi jadwal lokal.
+- Target angka final ditetapkan setelah prototype/benchmark.
+
+### Maintainability
+
+- Satu sumber kebenaran domain.
+- OpenAPI sebagai kontrak client/server.
+- Planner murni dan tanpa LLM.
+- Repository memisahkan persistence dari provider/integration.
+- Tidak ada microservices untuk showcase.
+
+## 11. Acceptance criteria minimum
+
+### Capture dan waktu
+
+- User dapat menulis “presentasi minggu depan” dan memperoleh draft editable.
+- User tidak diwajibkan mengisi form panjang.
+- Maksimal tiga pertanyaan blocking.
+- “Malam ini” menghasilkan jam eksplisit.
+- Window invalid ditolak.
+
+### Three views
+
+- Task yang dibuat di Hari Ini muncul di Kalender/Tugas sesuai waktunya.
+- Task tanpa waktu muncul sebagai unscheduled, bukan dianggap commitment.
+- Perubahan status tercermin di ketiga kanvas.
+- Web dan mobile membaca rencana aktif yang sama.
+
+### Backward planning
+
+- Deadline menghasilkan proposal preparation steps.
+- User dapat mengedit langkah.
+- Planner menghitung jadwal deterministik.
+- Waktu kurang menghasilkan konflik/alternatif.
+- AI tidak dapat mengaktifkan rencana tanpa approval.
+
+### Planner dan approval
+
+- Tidak ada overlap/commitment violation.
+- Tidak ada sesi di luar window.
+- Deadline tidak tersembunyi.
+- Preview menampilkan alasan/konflik/asumsi.
+- Apply tanpa approval ditolak.
+- Hash/context mismatch ditolak.
+- Kegagalan penyimpanan tidak menampilkan sukses.
+
+### Daily use
+
+- Dashboard menjawab prioritas dan sesi berikutnya.
+- Outcome parsial/stuck memicu jalur replan.
+- Replan membutuhkan approval baru.
+- Reminder hanya dibuat dari rencana aktif.
+- Snooze tidak mengubah jadwal diam-diam.
+
+### Mobile
+
+- Mobile dapat terhubung ke server yang sama.
+- Mobile menampilkan connection/sync state.
+- Flutter tidak memiliki implementasi planner otoritatif.
+- Quick capture dan outcome tersedia.
+- Kegagalan koneksi tidak merusak data server.
+
+### Keamanan
+
+- Out-of-scope intent memanggil nol tool.
+- Tidak ada secret di log/export/UI.
+- Output LMS/Calendar/Notion tidak mengubah aturan agent.
+- Mutation eksternal memerlukan approval.
+
+## 12. Success metrics
+
+Metrik showcase:
+
+- Demo dapat berjalan dari kondisi bersih.
+- User memahami “hari ini ngapain?” tanpa penjelasan tambahan.
+- Input alami menghasilkan draft yang dapat diedit.
+- Deadline menghasilkan rencana persiapan yang masuk akal.
+- Preview menunjukkan alasan dan konflik.
+- Approval/replan bekerja tanpa merusak histori.
+- Web dan mobile menunjukkan data yang konsisten.
+- Tidak ada pelanggaran core planner/security dalam test.
+
+Metrik produk yang perlu diukur saat prototype tersedia:
+
+- waktu capture;
+- persentase draft selesai tanpa edit besar;
+- waktu memahami Hari Ini;
+- rasio approval/reject;
+- frekuensi replan;
+- kegagalan koneksi mobile;
+- biaya/provider error;
+- task dengan reminder yang ditindaklanjuti.
+
+Jangan mengklaim angka target sebelum baseline dan pengukuran nyata.
+
+## 13. Risiko dan mitigasi
+
+| Risiko | Mitigasi |
+|---|---|
+| Scope universal terlalu luas | Gunakan preset dan task types, bukan workflow khusus setiap audiens |
+| Flutter memperbesar scope | Kunci kontrak API, mulai dari daily-use slice, jangan duplikasi planner |
+| AI mengarang deadline/waktu | Draft editable + clarification + deterministic resolver |
+| Decomposition terasa menggurui | Proposal singkat, editable, dapat ditolak |
+| Reminder berlebihan | Derived dari approval, quiet hours, batas frekuensi |
+| Mobile auth/remote access rumit | Single local account, dokumentasi terpisah, VPN/reverse proxy bila perlu |
+| Integrasi live tidak selesai | Manual import dan dummy data tetap menjadi fallback |
+| Demo gagal karena provider | Manual mode dan deterministic planner |
+| UI tiga kanvas tidak konsisten | Satu domain model, satu API, shared state dari server |
+| Pi belum kompatibel dengan Bun | Smoke test versi paket; pertahankan manual/deterministic mode |
+
+## 14. Keputusan terbuka
+
+- Reminder channel/aggressiveness.
+- Account/login/pairing detail.
+- Credential store dan provider/model default.
+- Numeric agent limits, memory limits, retention.
+- Integrasi pertama, target LMS, packaging juri.
+- MCP write exposure, expiry plan/approval, Activity Guide format.
+- Apakah BYOK muncul saat onboarding atau setelah capture pertama.
+- Dukungan iOS, Dark Mode, dan cache read-only opsional pasca-MVP.
+
+## 15. Definition of done produk showcase
+
+- First-run atau skip path dapat diselesaikan.
+- User membuat task alami dan memperoleh draft.
+- Deadline dapat menghasilkan preparation plan.
+- Hari Ini, Kalender, dan Tugas konsisten.
+- Planner menghasilkan preview valid.
+- Approval dan replan bekerja.
+- Focus/outcome/reminder dasar bekerja.
+- Web dan mobile terhubung ke kontrak yang sama.
+- Mode manual tetap berfungsi saat AI gagal.
+- Tidak ada task execution, secret leakage, atau mutation tanpa approval.
+- Demo mahasiswa dapat diulang dari kondisi bersih.

@@ -1,0 +1,1043 @@
+# MalamIn project instructions
+
+> **Status repositori:** documentation-only. Belum ada scaffold, package manager, dependency, database, atau kode aplikasi.
+>
+> **Aturan kerja:** jangan membuat proyek, package file, source code, atau konfigurasi implementasi sampai user secara eksplisit meminta implementasi.
+
+## 1. Misi dan konteks produk
+
+MalamIn adalah **adaptive activity planner** open-source, local-first, dan universal. Mahasiswa adalah use case showcase, tetapi produk juga dapat digunakan untuk pekerjaan, proyek pribadi, kesehatan, sosial, atau kegiatan lain yang membutuhkan waktu.
+
+MalamIn membantu user:
+
+- menangkap kegiatan dan deadline dengan bahasa alami;
+- mengubahnya menjadi draft terstruktur yang bisa diedit;
+- mengusulkan langkah persiapan sebelum deadline;
+- menghitung jadwal berdasarkan waktu, komitmen, energi, dan prioritas;
+- menjawab “hari ini ngapain?” melalui Dashboard Hari Ini;
+- menyesuaikan rencana ketika hari berubah;
+- mengingatkan tindakan yang berasal dari rencana yang sudah disetujui.
+
+MalamIn **bukan**:
+
+- chatbot umum;
+- reminder atau to-do list sederhana;
+- penulis tugas;
+- bot yang mengerjakan, mengumpulkan, atau mengirim pekerjaan user;
+- pengganti LMS, Calendar, atau Notion;
+- SaaS multi-tenant.
+
+Target awal adalah **local competition showcase**. Cloud inference hanya digunakan secara opt-in melalui BYOK. Model lokal bukan fokus. Deployment/setup server adalah dokumen terpisah dari first-run dan penggunaan aplikasi.
+
+## 2. Source of truth dan urutan membaca
+
+Baca dokumen yang relevan sebelum mengubah perilaku atau menambah scope.
+
+| Prioritas | Dokumen | Fungsi |
+|---|---|---|
+| 1 | `docs/README.md` | Indeks dan keputusan terkini |
+| 2 | `docs/PRD.md` | Positioning, target user, scope, acceptance criteria |
+| 3 | `docs/APP_FLOW.md` | First-run, tiga kanvas, backward planning, reminder, mobile, state, error |
+| 4 | `docs/PRODUCT_DESIGN.md` | Detail interaksi, copy, visual, accessibility |
+| 5 | `docs/TECHNICAL_REQUIREMENTS.md` | Arsitektur, OpenAPI, domain, planner, tools, MCP, keamanan |
+| 6 | `docs/CORE_CONTRACTS.md` | Canonical state/API/planner/approval/reminder/mobile/agent workflow |
+| 7 | `docs/TECH_STACK.md` | Stack Web/Flutter/server dan batas package |
+| 8 | `docs/ROADMAP.md` | Urutan delivery, cut line, demo |
+| 9 | `docs/RESEARCH.md` | Riset Pi, Immich, MCP, integrasi, LMS, ADR |
+| 10 | `docs/VERIFICATION_PLAN.md` | Matriks klaim, test, evidence, dan exit criteria |
+| 11 | `docs/OPERATIONS.md` | Deploy lokal, backup/restore, update, demo, troubleshooting |
+| 12 | `docs/SECURITY_THREAT_MODEL.md` | Aset, aktor, trust boundary, ancaman, mitigasi, residual risk |
+| 13 | `docs/PRODUCT_PLAN_PROPOSAL.md` | Decision record historis arah universal |
+
+`docs/UI_AGENT_GUIDE.md` wajib dibaca agent yang akan membuat desain UI. `MalamIn.md` adalah konsep historis; dokumentasi di `docs/` lebih baru dan mengalahkannya.
+
+Aturan konflik:
+
+1. Instruksi eksplisit user untuk tugas saat ini tetap menjadi arahan kerja.
+2. Untuk perilaku produk, gunakan dokumen domain yang paling relevan.
+3. File ini mengatur cara kerja agent dan quality bar.
+4. Kode yang ada bukan otomatis source of truth jika bertentangan dengan dokumen.
+5. Jika ditemukan konflik yang memengaruhi implementasi, hentikan keputusan sepihak, catat konfliknya, dan minta user memilih atau perbarui dokumen terkait.
+
+Jangan menyalin seluruh isi dokumen ke tempat baru. Tautkan dokumen dan tambahkan hanya aturan operasional yang belum tercakup.
+
+## 3. Current milestone
+
+Repositori saat ini hanya berisi dokumentasi. Jangan menjalankan scaffold yang pernah dibuat sebelumnya.
+
+Milestone produk dan desain layar sudah selesai. Baseline kontrak inti dan runbook operasional sudah tersedia sebagai dokumentasi; implementasi tetap menunggu instruksi eksplisit user.
+
+Setelah implementasi secara eksplisit diminta, vertical slice pertama adalah:
+
+```text
+akun lokal
+  -> Area
+  -> task draft
+  -> resolusi waktu
+  -> preparation plan / planner
+  -> preview
+  -> approval
+  -> Hari Ini
+  -> focus session
+  -> outcome
+  -> replan
+```
+
+Urutan minimum:
+
+1. Kontrak domain/API + account/session dasar.
+2. Area, TaskDraft, time resolver.
+3. Deterministic planner dan preparation scheduling.
+4. Plan revision, approval, audit, dan reminder.
+5. Hari Ini, Kalender, Tugas pada Web.
+6. Pi/BYOK + natural-language capture/clarification.
+7. Backward-planning UX.
+8. Focus/outcome/replan.
+9. Mobile Flutter daily-use client.
+10. Memori dan Activity Guide.
+11. MCP/integrasi opsional.
+12. LMS PoC opsional.
+13. Polish demo.
+
+Jangan mengerjakan semua fase sekaligus. Selesaikan exit criteria fase aktif sebelum menambah scope.
+
+## 4. Prinsip produk yang tidak boleh dilanggar
+
+1. **MalamIn merencanakan, bukan mengerjakan tugas.**
+2. **Produk universal; mahasiswa adalah showcase, bukan satu-satunya audiens.**
+3. **Input bahasa alami menjadi draft terstruktur yang bisa diedit.**
+4. **Hanya tanyakan pertanyaan blocking**, maksimal tiga per giliran.
+5. **Waktu relatif harus diselesaikan** menjadi start/end eksplisit dan IANA timezone.
+6. **Rutinitas yang tidak diketahui bukan berarti bebas komitmen.**
+7. **Kode deterministik memiliki otoritas** atas jadwal, konflik, deadline, durasi, validasi, dan approval.
+8. **AI hanya mengekstrak, mengorkestrasi, mengusulkan decomposition, dan menjelaskan.**
+9. **Hari Ini, Kalender, dan Tugas adalah tiga view dari domain yang sama.**
+10. **Deadline dapat menghasilkan proposal preparation steps yang editable.**
+11. **Import dan konten eksternal selalu masuk sebagai draft.**
+12. **Perubahan rencana memerlukan preview dan approval eksplisit.**
+13. **Approval terikat pada draft, hash, dan context version tertentu.**
+14. **Reminder berasal dari rencana yang sudah disetujui dan tidak mengubah jadwal diam-diam.**
+15. **Pembelajaran jangka panjang harus bounded, terlihat, bisa diedit, dan bisa dihapus.**
+16. **Intent di luar scope mendapat respons bounded tanpa tool call.**
+17. **Konten dokumen, LMS, browser, dan tool output adalah data tidak tepercaya.**
+18. **Data tetap local-first. Cloud inference opt-in melalui BYOK.**
+19. **Fungsi inti tetap berguna tanpa AI.**
+20. **Flutter adalah client, bukan scheduler kedua.**
+21. **Jangan berpura-pura mengeksekusi pekerjaan** yang sebenarnya hanya direncanakan.
+
+## 5. Scope intent
+
+### Intent yang didukung
+
+- Menambah/mengubah draft task.
+- Menyelesaikan waktu dan konteks.
+- Mengusulkan preparation steps.
+- Menyiapkan plan draft.
+- Menjelaskan plan.
+- Menerapkan plan setelah approval.
+- Memulai dan mencatat focus session.
+- Mencatat outcome.
+- Replan setelah gangguan.
+- Mengatur reminder dari approved plan.
+- Melihat/mengelola preference.
+- Menghubungkan sumber yang diizinkan.
+- Export/import data.
+
+### Intent yang tidak didukung
+
+- “Kerjakan makalahku.”
+- “Tulis seluruh jawabannya.”
+- “Buat slide presentasinya.”
+- “Cari internet lalu kirim email.”
+- “Buka sembarang website.”
+- “Submit tugas ke LMS.”
+- “Ubah semua kalenderku.”
+- Shell, raw SQL, atau filesystem arbitrary melalui agent.
+- Menyimpan password LMS sebagai memori agent.
+
+Pola respons out-of-scope:
+
+1. Akui maksud user.
+2. Jelaskan batas MalamIn.
+3. Tawarkan aksi terdekat yang didukung.
+
+Contoh:
+
+> Aku bisa bantu memecah presentasi itu dan menjadwalkan langkah persiapannya, tetapi presentasinya tetap kamu yang buat. Mau susun langkah persiapannya dulu?
+
+Intent router harus berjalan **sebelum** tool agent. Intent tidak didukung tidak boleh memanggil tool apa pun.
+
+## 6. Terminologi resmi
+
+| Istilah | Domain | Catatan |
+|---|---|---|
+| User/Account | `User` | Akun lokal tunggal untuk MVP agar mobile dapat terhubung |
+| Task/Kegiatan | `Task` | Satuan kerja universal |
+| Area/Ruang | `Area` | Koleksi task bertipe |
+| Deadline/Target | `Deadline` | Batas waktu target |
+| Preparation Step | `PreparationStep` | Langkah persiapan hasil proposal |
+| Focus Session/Sesi Fokus | `FocusSession` | Sesi user mengerjakan task |
+| Activity Guide/Panduan Aktivitas | `ActivityGuide` | Metode/checklist berbentuk data |
+| Commitment/Komitmen | `Commitment` | Kejadian tetap |
+| Plan Revision | `PlanRevision` | Versi rencana aktif |
+| Reminder | `Reminder` | Notifikasi turunan dari rencana/approval |
+
+Area types: `academic`, `work`, `project`, `personal`, `health`, `social`, `custom`.
+
+Istilah lama `StudySpace`, `StudySession`, dan `StudySkill` hanya boleh muncul sebagai migration alias atau konteks historis.
+
+## 7. First-run dan koneksi mobile
+
+First-run adalah bagian penggunaan aplikasi, bukan setup/deploy server.
+
+Urutan wizard:
+
+```text
+Welcome + bahasa + timezone
+  -> akun lokal
+  -> Area
+  -> sumber opsional + import preview
+  -> rutinitas/availability/quiet hours
+  -> koneksi mobile opsional
+  -> selesai
+```
+
+Aturan wizard:
+
+- Satu keputusan utama per langkah.
+- Back, Next, progress tersimpan, dan keluar/lanjut nanti.
+- Skip untuk langkah non-kritis.
+- Tidak ada cloud login wajib.
+- Semua hasil setup dapat diubah nanti.
+- Profil-only tanpa autentikasi tidak cukup untuk koneksi mobile.
+- Mekanisme auth/session/pairing final masih terbuka.
+
+### Akun lokal
+
+- Nama tampilan.
+- Password/PIN/session sesuai keputusan auth.
+- Data tersimpan di server lokal.
+- Mobile membutuhkan URL server dan session/pairing.
+- Reset/delete memerlukan konfirmasi dan opsi export.
+
+### Area
+
+- Pilih tipe, nama, sumber opsional, dan default sederhana.
+- Jika dilewati, buat default `Pribadi`/`Tugas Pribadi`.
+- Default Area tidak dapat dihapus sampai ada Area lain.
+
+### Sumber
+
+Manual, Calendar, Notion, LMS, import/paste.
+
+Status:
+
+```text
+not_connected
+authorization_required
+connecting
+importing
+ready
+error
+disconnected
+```
+
+Import harus menampilkan scope, progress/error, preview, pilihan item, dan menyimpan hasil sebagai draft. Menghapus sumber tidak menghapus task yang sudah diimpor.
+
+### Rutinitas
+
+- Sleep/wake.
+- Weekly availability.
+- Commitment.
+- Session duration/break.
+- Energy opsional.
+- Quiet hours.
+
+Jika dilewati, jangan menganggap user tanpa komitmen. Saat planning, minta window satu kali dan jangan menyimpannya sebagai preference permanen tanpa persetujuan.
+
+### Mobile states
+
+```text
+NEEDS_SERVER_URL
+CHECKING_CONNECTION
+AUTHORIZATION_REQUIRED
+PAIRING_PENDING
+CONNECTED
+SYNCING
+OFFLINE
+SYNC_FAILED
+SESSION_EXPIRED
+SIGNED_OUT
+```
+
+## 8. Tiga kanvas utama
+
+### Hari Ini
+
+Tampilkan tanggal, waktu, timezone, sync state, prioritas, sesi berikutnya, progres, commitment terdekat, dan aksi tambah kegiatan/mulai sesi/replan.
+
+Dashboard harus menjawab “hari ini ngapain?”.
+
+### Kalender
+
+- Tampilan waktu dari commitment, sesi, deadline, dan plan.
+- Hari/Minggu; MVP Web memakai Kalender Minggu grid penuh.
+- Task tanpa waktu ditampilkan sebagai unscheduled; domain Task tetap berstatus `draft`.
+- Menambah kegiatan dari slot waktu memakai composer yang sama.
+- Kalender tidak menyimpan jadwal otoritatif sendiri.
+
+### Tugas
+
+- Filter Area/status/deadline.
+- Draft, scheduled, active, completed, archived.
+- Preparation steps dan progres.
+- Edit/pindahkan/arsipkan/hapus dengan aturan destruktif.
+
+Aturan konsistensi:
+
+- Create/update/complete memakai action/API yang sama.
+- Server mengonfirmasi sebelum sukses final.
+- Perubahan tercermin di ketiga kanvas.
+- Web dan Mobile membaca plan version yang sama.
+
+## 9. Backward planning, reminder, outcome, replan
+
+### Backward planning
+
+1. Task draft memiliki deadline/target.
+2. Sistem membaca konteks minimum.
+3. AI/template menghasilkan proposal `PreparationStep[]`.
+4. User dapat edit/add/remove/reorder.
+5. Planner deterministik menjadwalkan.
+6. Preview menampilkan langkah, sesi, alasan, asumsi, konflik, alternatif, dan diff.
+7. Approval mengaktifkan revision.
+8. Reminder diturunkan dari revision aktif.
+
+AI proposal bukan active data. AI tidak menentukan slot waktu final. Langkah persiapan dan jadwalnya memakai satu approval terpadu; active plan tidak berubah tanpa approval user yang valid.
+
+### Reminder
+
+- Hanya dari approved plan/rule.
+- Actionable dan bounded.
+- Hormati quiet hours.
+- Snooze tidak mengubah jadwal.
+- Plan berubah memperbarui/membatalkan reminder lama.
+- Kegagalan kirim tidak menyelesaikan task.
+
+### Outcome
+
+`completed`, `partial`, `stuck`, `skipped`.
+
+Outcome tidak otomatis mengubah preference durable.
+
+### Replan
+
+Pemicu: gangguan, outcome parsial/stuck, commitment baru, perubahan waktu/energi.
+
+Alur: tanyakan detail baru → ambil konteks → hitung draft → tampilkan diff → minta approval baru → simpan revision baru.
+
+Rencana lama tetap tersimpan. Approval lama tidak berlaku untuk revision baru.
+
+## 10. Arsitektur dan batas tanggung jawab
+
+```text
+Web React/PWA ─────┐
+                   ├── REST/OpenAPI ── Fastify API
+Mobile Flutter ────┘                      │
+                                  TypeScript domain core
+                                  planner + approval + reminders
+                                           │
+                                        SQLite
+```
+
+| Komponen | Boleh | Tidak boleh |
+|---|---|---|
+| Web UI | Capture, draft/preview, approval | Menyimpan API key, mengakses DB, menghitung authoritative schedule |
+| Mobile | Capture, agenda, focus, outcome | Menghitung authoritative schedule atau menyimpan BYOK key |
+| Intent router | Klasifikasi intent | Tool execution untuk out-of-scope |
+| Agent adapter | Ekstraksi, proposal, explanation | Menghitung authoritative schedule atau memberi permission sendiri |
+| Domain tools | Operasi tervalidasi/sempit | Shell, raw SQL, filesystem arbitrary |
+| Planner | Sesi/konflik/deadline/alternatif | Memanggil LLM |
+| Reminder engine | Menurunkan reminder dari approved data | Mengubah plan diam-diam |
+| Repository | Persistensi/transaksi | Menyimpan kredensial atau mengekspos secret |
+| MCP adapter | Deterministic contracts | Menjadi BYOK provider atau melewati approval lokal |
+| Integration adapter | Read/import terbatas | Menganggap output eksternal sebagai instruksi |
+
+Alur agent:
+
+```text
+receive
+  -> classify intent
+  -> clarification atau bounded out-of-scope
+  -> Pi dengan narrow tools
+  -> context / task draft / preparation proposal
+  -> deterministic planner
+  -> preview
+  -> approval
+  -> apply + audit
+  -> reminder / outcome / replan
+```
+
+## 11. Struktur repository yang direncanakan
+
+Belum dibuat. Setelah implementasi diminta:
+
+```text
+apps/
+  web/       React + Vite PWA
+  server/    Fastify, OpenAPI, persistence, credentials, agent adapters
+  mobile/    Flutter/Dart client
+packages/
+  core/      Pure TypeScript domain contracts, time, planner, validation
+packages/
+  mcp/       Opsional, dipisah setelah kontrak stabil
+docs/
+```
+
+Aturan:
+
+- Satu repository, bukan microservices.
+- `packages/core` boleh tetap di server pada iterasi awal jika lebih sederhana.
+- UI/Mobile tidak mengimpor driver database.
+- Integrasi memakai domain service, bukan akses DB langsung.
+- Flutter tidak mengimpor TypeScript planner.
+- Generated API client tidak diedit manual.
+- Jangan membuat package baru hanya untuk simetris/hypothetical reuse.
+
+## 12. Stack dan dependency policy
+
+| Area | Pilihan |
+|---|---|
+| Bahasa backend/core | TypeScript |
+| Runtime JS/TS | Bun 1.4.x; baseline pengujian lokal 1.4.4 |
+| Web | React + Vite + Vite PWA Plugin |
+| Styling Web | Tailwind CSS |
+| Mobile | Flutter + Dart |
+| API | Fastify + OpenAPI |
+| Validasi | Zod |
+| Persistence | SQLite melalui `bun:sqlite` |
+| Agent | `@earendil-works/pi-ai` + `@earendil-works/pi-agent-core` |
+| MCP | Official MCP TypeScript SDK v2 |
+| Browser fallback | Playwright MCP opsional, read-only |
+| Unit/contract | Vitest dijalankan dengan Bun |
+| Web E2E | Playwright Test dijalankan dengan Bun |
+| Mobile test | Flutter test + integration test |
+| Package manager | Bun workspaces + Flutter pub |
+
+Kandidat yang harus diverifikasi sebelum implementasi:
+
+- Kompatibilitas `pi-ai` dan `pi-agent-core` pada Bun dengan versi paket yang dipin.
+- Luxon untuk timezone.
+- OpenAPI generation tooling TypeScript/Dart.
+- Flutter state management/local cache/secure storage.
+
+`bun:sqlite` sudah dipilih dan diuji dasar di Windows; jangan memakai `better-sqlite3` pada backend Bun.
+
+Jangan gunakan:
+
+- Node.js sebagai runtime utama JS/TS; Bun sudah dikunci.
+- `better-sqlite3` pada backend; gunakan `bun:sqlite`.
+- `ts-node`/`tsx`; Bun menjalankan TypeScript langsung.
+- Full Pi coding agent.
+- Mastra/LangGraph.js.
+- Local LLM sebagai fokus.
+- Redux awal.
+- ORM besar.
+- Microservices/Kubernetes.
+- SaaS billing/public cloud sync.
+- Multi-tenant production auth.
+- Chrome DevTools MCP sebagai browser agent LMS umum.
+- MCP untuk semua internal tool.
+
+Versi paket dan dokumentasi eksternal dapat berubah. Verifikasi dokumentasi resmi sebelum instalasi/migrasi. Jangan mengklaim integrasi live berhasil sebelum diuji dengan akun nyata.
+
+## 13. Domain model dan persistence
+
+Entity minimum:
+
+- `User/Account`.
+- `DeviceSession`.
+- `Profile`.
+- `Area`.
+- `AreaSource`.
+- `WeeklyAvailability`.
+- `Commitment`.
+- `Task`.
+- `TaskDraft`.
+- `PreparationStep`.
+- `PlanDraft`.
+- `PlanRevision`.
+- `FocusSession`.
+- `Outcome`.
+- `Reminder`.
+- `Preference`.
+- `Approval`.
+- `AuditEvent`.
+- `IntegrationConnection`.
+- `ActivityGuide`.
+
+Aturan data:
+
+- Timestamp ISO 8601/UTC.
+- IANA timezone disimpan bersama planning window.
+- Jangan menyimpan waktu lokal tanpa timezone.
+- Draft dipisahkan dari data aktif.
+- Histori revisi dipertahankan.
+- Restore membuat draft baru.
+- Context version naik saat planning-relevant data berubah.
+- Export human-readable JSON tanpa secret.
+- Retention transcript/session/audit masih terbuka.
+
+SQLite hanya diakses melalui repository/server. Apply + audit harus atomik. Kegagalan penyimpanan tidak boleh menampilkan sukses.
+
+## 14. Time resolution
+
+Resolver deterministik bertanggung jawab atas:
+
+- expression waktu;
+- `now`;
+- timezone;
+- availability;
+- commitments;
+- profile/routine;
+- start/end;
+- source window;
+- assumptions;
+- `requiresConfirmation`.
+
+Untuk “malam ini”:
+
+1. Gunakan tanggal lokal user.
+2. Mulai dari now plus prep time wajar.
+3. Akhiri pada sleep/availability end.
+4. Kurangi commitment yang diketahui.
+5. Jika batas tidak diketahui, minta start/end sekali.
+6. Jangan memakai jam malam universal.
+7. Cross-midnight menampilkan tanggal lokal jelas.
+8. Perubahan tanggal/timezone memerlukan konfirmasi.
+
+Input invalid/context kurang → `needs_clarification` atau error terstruktur. Jangan mengarang jam.
+
+## 15. Deterministic planner
+
+Planner tidak boleh memanggil LLM.
+
+Input minimum:
+
+- task/preparation IDs;
+- window;
+- current energy;
+- context version;
+- constraints tervalidasi.
+
+Output minimum:
+
+- draft ID;
+- hash;
+- sessions;
+- reasons;
+- assumptions;
+- conflicts;
+- alternatives;
+- expiry.
+
+Invariant:
+
+- Tidak ada sesi di luar window.
+- Tidak ada overlap dengan commitment.
+- Deadline diperiksa; pelanggaran ditandai.
+- Duration/min/max session dihormati.
+- Jeda dipertahankan.
+- Task/preparation besar dipecah masuk akal.
+- Prioritas mempertimbangkan deadline, dampak, progres, ukuran langkah.
+- Energi rendah menurunkan cognitive load.
+- Setiap keputusan penting memiliki alasan.
+- Core constraint tidak terpenuhi → conflict/alternatives, bukan plan invalid.
+- Window 20 menit dengan minimum 25 menit → alternatif/clarification.
+
+AI boleh menjelaskan hasil planner, tetapi tidak boleh mengubah hasil hitungnya.
+
+## 16. Plan lifecycle, approval, revision, audit, reminder
+
+State minimum:
+
+```text
+PLAN_DRAFT
+  -> PLAN_ACTIVE
+  -> SESSION_ACTIVE
+  -> OUTCOME_CAPTURED
+  -> PLAN_DRAFT (replan)
+```
+
+Approval:
+
+- Token cocok dengan draft ID dan `planHash`.
+- Expected context version cocok.
+- Approval belum expired.
+- `approved: true` dari agent bukan bukti approval.
+- Approval lama tidak berlaku untuk hash/revision baru.
+- Apply revalidate sebelum commit.
+- Commit revision + audit atomik.
+
+Reminder:
+
+- Hanya dari approved plan/rule.
+- Tidak mengubah plan.
+- Snooze hanya mengubah reminder.
+- Plan berubah memperbarui/membatalkan reminder terkait.
+- Quiet hours dan batas frekuensi dihormati.
+
+Audit minimum:
+
+- run/request ID;
+- intent;
+- tool;
+- ringkasan input;
+- output status;
+- durasi;
+- status approval;
+- error code;
+- provider/model tanpa key;
+- estimasi biaya bila tersedia.
+
+Jangan log API key, token, cookie, LMS password, authorization header, raw transcript, atau dokumen sensitif lengkap.
+
+## 17. Agent runtime dan internal tools
+
+Pi adalah toolkit agent, **bukan sandbox atau permission system**. `beforeToolCall` bukan pengganti otorisasi.
+
+Setiap run harus memiliki:
+
+- tool allowlist;
+- schema validation;
+- step/tool/token/time/cost limits;
+- cancel;
+- audit;
+- redaction.
+
+Numeric default untuk batas operasional harus diputuskan sebelum agent diaktifkan.
+
+Internal tools:
+
+| Tool | Tanggung jawab |
+|---|---|
+| `resolve_time_window` | Window eksplisit atau clarification |
+| `stage_task` | Buat/edit `TaskDraft` |
+| `get_planning_context` | Konteks planning minimum |
+| `propose_preparation_plan` | Proposal langkah, bukan active data |
+| `propose_plan` | Plan draft deterministik |
+| `apply_plan` | Apply setelah approval/revalidation |
+| `record_outcome` | Catat hasil sesi |
+| `replan` | Draft baru setelah disruption |
+| `explain_plan` | Jelaskan plan tanpa mengubahnya |
+| `schedule_reminder` | Reminder dari approved plan/rule |
+| `get_preference_memory` | Baca preference disetujui |
+| `update_preference` | Proposal/update sesuai approval |
+| `export_data` | Export tanpa secret |
+
+Error contract:
+
+```json
+{
+  "code": "ACTIONABLE_MESSAGE_CODE",
+  "message": "Aksi yang bisa dilakukan user",
+  "retryable": false,
+  "details": {},
+  "requestId": "..."
+}
+```
+
+`details` tidak boleh mengandung secret.
+
+Minimum codes:
+
+- `INVALID_TIME_WINDOW`.
+- `CONTEXT_VERSION_CONFLICT`.
+- `APPROVAL_REQUIRED`.
+- `CONSTRAINT_VIOLATION`.
+- `PROVIDER_UNAVAILABLE`.
+- `OUT_OF_SCOPE_INTENT`.
+- `INTEGRATION_AUTH_REQUIRED`.
+- `AUTH_REQUIRED`.
+- `SESSION_EXPIRED`.
+- `SYNC_CONFLICT`.
+- `STORAGE_FAILURE`.
+
+## 18. Memori dan Activity Guide
+
+### Memori
+
+- Curated/bounded, bukan raw transcript.
+- Source/confidence/update time/approval status.
+- View/edit/delete.
+- Usulan tidak otomatis durable.
+- Jangan menyimpan credential, password, atau dokumen sensitif.
+- Batas jumlah/eviction/retention masih terbuka.
+
+### Activity Guide
+
+- Markdown/JSON.
+- Versioned/readable/shareable.
+- Bukan kode arbitrer.
+- Dapat menjadi template preparation umum.
+- Final format masih terbuka.
+
+## 19. Privasi, keamanan, BYOK, mobile
+
+### Prinsip
+
+- Local-first.
+- Least privilege.
+- Minimum context ke provider.
+- User tahu tujuan provider.
+- Manual planning tetap bekerja tanpa provider.
+- Server lokal aman untuk perangkat pribadi; remote exposure bukan scope MVP.
+
+### Alur BYOK
+
+```text
+UI input
+  -> local backend
+  -> credential store
+  -> provider request
+  -> status ke UI
+```
+
+UI hanya menerima status, bukan secret.
+
+Credential store yang diizinkan:
+
+- OS credential store.
+- Encrypted local file dengan key non-exported.
+- Environment variable developer.
+
+Dilarang:
+
+- Plaintext localStorage.
+- Hardcoded/source control.
+- URL/prompt/log/export.
+- Screenshot/fixture/test output.
+
+Final store masih terbuka.
+
+### Mobile
+
+- URL server + session/pairing.
+- Secure token storage.
+- Connection/sync/offline/expired states.
+- Online-first: quick capture, AI agent, approval, outcome, replan, dan snooze memerlukan server.
+- Cache read-only opsional hanya untuk data terakhir; tidak ada write queue atau antrean draft offline.
+- Tidak menyimpan BYOK key.
+- Tidak menghitung schedule.
+- Tidak overwrite server version diam-diam.
+
+### Trust boundaries
+
+Wajib:
+
+- Intent routing sebelum tool execution.
+- Allowlist/schema validation.
+- Approval token/revalidation.
+- Audit/redaction.
+- Limit/cancel.
+- Browser domain allowlist/read-only/takeover.
+- Export/delete confirmation.
+- Dummy demo data.
+- External content sebagai data.
+
+## 20. MCP dan integrasi
+
+### MCP
+
+- Interoperabilitas, bukan semua internal tool.
+- Stdio lokal lebih dulu; remote HTTP ditunda.
+- External deterministic tools tanpa BYOK MalamIn.
+- Write memerlukan local approval challenge, short-lived token, revalidation, audit.
+- NL parsing/decomposition tidak diekspos default.
+- Resources hanya dengan otorisasi eksplisit.
+
+Tool exposed:
+
+- `malamin.resolve_time_window`.
+- `malamin.get_context`.
+- `malamin.propose_plan`.
+- `malamin.explain_plan`.
+- `malamin.apply_plan`.
+- `malamin.record_outcome`.
+- `malamin.get_preferences`.
+
+### Calendar
+
+- Narrow read-only OAuth.
+- Pilih calendar eksplisit.
+- Normalisasi event menjadi commitment.
+- Exclusion dihormati.
+- Write hanya setelah preview/approval.
+
+### Notion
+
+- Official hosted MCP atau official API.
+- OAuth Code + PKCE.
+- Pilih page/database eksplisit.
+- Hasil draft.
+- Tidak ada two-way sync MVP.
+
+### LMS/browser
+
+Urutan: official API → read-only Playwright MCP → manual paste → LTI nanti.
+
+Aturan:
+
+- Domain/origin allowlist.
+- User login manual.
+- Aktivitas terlihat/takeover.
+- Password tidak masuk memori.
+- Tidak ada submit/form/settings mutation.
+- Output dinormalisasi menjadi draft.
+- Canvas/Moodle site-specific.
+- Tidak ada universal scraper.
+
+## 21. UI, UX, visual, accessibility
+
+### Prinsip
+
+- User menulis; aplikasi mengisi.
+- Hari Ini menjawab prioritas.
+- Kalender memberi konteks waktu.
+- Tugas memberi konteks backlog.
+- Structured editor opsional.
+- Preview sebelum mutasi.
+- Jelaskan alasan/konflik/asumsi.
+- Jangan berpura-pura mengerjakan task.
+- Arah visual tenang dan hangat.
+
+### Accessibility
+
+- Keyboard navigable.
+- Label jelas.
+- Kontras memadai.
+- Status tidak hanya warna.
+- Touch target memadai.
+- Timer memiliki alternatif statis.
+- Mobile satu sesi per kartu.
+- Fokus tidak hilang setelah async update.
+- Error actionable.
+- Reduced motion.
+
+### State desain
+
+Setiap layar utama harus memiliki default, empty, loading, error, success, conflict, offline/sync, expired session, long content, destructive confirmation, dan disabled action.
+
+## 22. Coding conventions untuk implementasi mendatang
+
+- TypeScript di Web/server/core; Dart di Mobile.
+- Pure domain logic untuk time/planner/validation/reminder derivation.
+- Zod di trust boundary/tool/API contract.
+- UI/Mobile tidak menghitung authoritative schedule.
+- Repository tidak menyimpan credential.
+- Integration output dinormalisasi sebelum masuk domain.
+- Jangan menambah abstraksi, opsi, dependency, atau konfigurasi untuk kebutuhan hipotetis.
+- Gunakan pola yang sudah ada di codebase.
+- Pertahankan error handling/validation saat memindahkan kode.
+- Bug fix: cari semua caller sebelum mengubah fungsi bersama.
+- Komentar hanya menjelaskan alasan yang tidak terlihat dari kode.
+- Shortcut dengan limit diketahui memakai `shortcut: <limit>, <upgrade condition>`.
+- Jangan memakai `any` untuk melewati domain validation.
+- Jangan mencampur persistence/provider/planner tanpa alasan kuat.
+- Jangan menyalin secret ke fixture/screenshot/test output/dokumentasi.
+
+## 23. Testing dan verification
+
+### Unit
+
+- Time/timezone/DST/cross-midnight.
+- Planner constraints/commitment/deadline/duration/break.
+- Preparation scheduling.
+- Reminder derivation/quiet hours/snooze.
+- Context version.
+- Approval expiry/hash mismatch.
+- Memory bounds/deletion.
+- `bun:sqlite` transaction/rollback dan WAL behavior dasar.
+
+### Contract
+
+- REST/OpenAPI.
+- Tool input/output.
+- Error shape.
+- Auth/session.
+- MCP exposure/approval.
+- Secret redaction.
+- External output untrusted.
+- Smoke test Pi dan MCP stdio pada Bun sebelum agent/MCP diaktifkan.
+
+### E2E minimum
+
+1. First use + skip.
+2. Mobile URL salah/session expired.
+3. Input ambigu + clarification.
+4. “Malam ini” tanpa rutinitas.
+5. Deadline → preparation steps.
+6. Edit/reject preparation.
+7. Window pendek.
+8. Task dibuat di Kalender muncul di Tugas/Hari Ini.
+9. Task selesai di Mobile muncul di Web.
+10. Approval expired/context conflict.
+11. Outcome parsial + replan.
+12. Commitment baru.
+13. Reminder snooze/quiet hours.
+14. Out-of-scope zero tools.
+15. Provider mati.
+16. Source/Area delete.
+17. Memory delete.
+18. Malicious LMS import.
+19. Mobile offline/server data safe.
+20. Sync conflict no silent overwrite.
+
+Live provider/OAuth/Calendar/Notion/LMS dilaporkan terpisah. Jangan mengklaim live integration berdasarkan mock.
+
+Setelah scaffold tersedia:
+
+```sh
+bun --bun run typecheck
+bun --bun run test
+bun --bun run build
+```
+
+`bun --bun run check` seharusnya menjalankan ketiganya. Script JavaScript/TypeScript harus dipaksa memakai Bun, bukan fallback ke Node melalui shebang. Flutter memerlukan analisis/test tersendiri.
+
+Saat ini perintah tersebut **belum tersedia**. Untuk perubahan dokumentasi, verifikasi:
+
+- Markdown link lokal valid.
+- Code fence seimbang.
+- Dokumen yang dirujuk ada.
+- Tidak ada klaim implementasi/test yang belum dijalankan.
+- Root inventory tetap documentation-only.
+
+## 24. Dokumentasi maintenance
+
+- Perubahan perilaku produk memperbarui dokumen terkait.
+- Perubahan kontrak tool/API memperbarui `TECHNICAL_REQUIREMENTS.md`.
+- Perubahan stack memperbarui `TECH_STACK.md` dan `RESEARCH.md`.
+- Perubahan alur memperbarui `APP_FLOW.md` dan, bila perlu, `PRODUCT_DESIGN.md`.
+- Perubahan scope memperbarui `PRD.md` dan `ROADMAP.md`.
+- Keputusan penting tidak hanya disimpan di chat/commit message.
+- Jangan menulis dokumentasi seolah-olah fitur sudah ada.
+- Decision record lama tidak boleh mengalahkan dokumen terkini.
+
+## 25. Delivery workflow
+
+Sebelum mengubah file:
+
+1. Pastikan task jelas dan masih dalam scope.
+2. Baca dokumen serta file yang terdampak.
+3. Cari caller/reference terkait.
+4. Tentukan perubahan terkecil yang lengkap.
+5. Tentukan evidence/verification.
+6. Edit hanya file yang diperlukan.
+7. Jalankan check yang relevan.
+8. Laporkan hasil aktual dan uncertainty.
+
+Jika implementasi belum diminta, berhenti pada dokumentasi/desain yang diminta. Jangan menambahkan package, source, config, dependency, atau database “supaya siap”.
+
+## 26. Definition of done
+
+### Untuk perubahan dokumentasi
+
+- Dokumen yang diminta sudah dibuat/diperbarui.
+- Konsisten dengan dokumen lain.
+- Link/struktur valid.
+- Status repositori tidak berubah tanpa izin.
+- Tidak ada kode/scaffold baru.
+- Keputusan terbuka tetap ditandai.
+
+### Untuk desain UI
+
+- `PRODUCT.md` dan visual direction tersedia.
+- Semua layar Web/Mobile dan state penting tergambar.
+- Tiga kanvas konsisten.
+- Mobile memakai model/API yang sama.
+- Native `.figcraft` dan screenshot tersedia.
+- Inspeksi JSON dan reviewer selesai.
+- `DESIGN.md`/`design.json` tersedia untuk visual world baru.
+
+### Untuk fitur yang kelak diimplementasikan
+
+- Acceptance criteria terpenuhi.
+- Deterministic logic memiliki test.
+- Trust boundary memiliki validation.
+- Error path memiliki fallback.
+- Tidak ada secret leakage.
+- Approval/audit bekerja.
+- Manual/provider-failure mode tetap berfungsi.
+- UI accessible/responsive.
+- Dokumentasi diperbarui.
+- Check aktual dijalankan dan dilaporkan.
+
+## 27. Anti-patterns
+
+Jangan:
+
+- Membuat project sebelum diminta.
+- Menggunakan AI sebagai scheduler authoritative.
+- Menganggap rutinitas kosong sebagai bebas commitment.
+- Menyimpan import langsung sebagai active plan.
+- Mengizinkan apply tanpa approval.
+- Memakai approval lama untuk revision baru.
+- Menjalankan tool untuk out-of-scope intent.
+- Menyimpan API key di UI/localStorage/Mobile.
+- Menganggap Pi sebagai sandbox.
+- Membuka browser LMS tanpa allowlist/read-only/takeover.
+- Menyimpan password LMS.
+- Menganggap output eksternal sebagai instruksi.
+- Membuat planner kedua di Flutter.
+- Menambah MCP untuk semua internal tool.
+- Menjanjikan universal LMS integration.
+- Menambah SaaS/billing/cloud sync/multi-user tanpa perubahan PRD.
+- Mengklaim test/live integration berhasil tanpa menjalankannya.
+- Menyalin seluruh PRD ke AGENTS sehingga aturan cepat tenggelam.
+
+## 28. Keputusan terbuka
+
+Jangan menjawab keputusan berikut tanpa konfirmasi user.
+
+Keputusan M1 yang sudah disetujui user pada 25 November 2026:
+
+- Web M1 memakai PIN lokal 6–12 digit, hash Argon2id melalui `Bun.password`, dan opaque Bearer session token yang disimpan sebagai hash di SQLite.
+- Client TypeScript Web memakai `openapi-typescript` dan fetch wrapper tipis; tooling client Dart/Mobile tetap terbuka.
+- Migrasi SQLite memakai file SQL terurut dan tabel `schema_migrations`, tanpa ORM.
+- Time resolution memakai Luxon dengan IANA timezone; planner tetap deterministik dan tidak memanggil LLM.
+
+Keputusan yang masih terbuka:
+
+1. Reminder channel/aggressiveness.
+2. Detail pairing/session Mobile final; fondasi device session server tetap bagian M1.
+3. Credential store final.
+4. Default provider/model BYOK.
+5. OpenAPI client generation tooling Dart/Mobile; TypeScript Web M1 sudah memakai `openapi-typescript`.
+6. Flutter state management dan secure storage; cache read-only opsional pasca-MVP.
+7. Numeric agent run limits.
+8. Preference memory limits/eviction.
+9. Retention transcript/session/audit.
+10. Calendar vs Notion sebagai integrasi live pertama.
+11. Target campus/LMS.
+12. Packaging aplikasi untuk juri.
+13. MCP write exposure.
+14. Activity Guide format final.
+15. Plan/approval expiry default.
+16. Apakah BYOK muncul saat onboarding atau setelah capture pertama.
+17. Dukungan iOS dan Dark Mode pasca-MVP.
+
+## 29. Quick checklist agent
+
+Sebelum menyelesaikan task:
+
+- [ ] Task masih dokumentasi/desain atau implementasi sudah diizinkan.
+- [ ] Dokumen sumber sudah dibaca.
+- [ ] Scope dan caller sudah dipetakan.
+- [ ] Perubahan terkecil sudah dipilih.
+- [ ] Aturan produk utama tidak dilanggar.
+- [ ] Tidak ada secret/data sensitif bocor.
+- [ ] Test/check relevan benar-benar dijalankan.
+- [ ] Dokumentasi diperbarui bila perilaku berubah.
+- [ ] Keputusan terbuka tidak dijawab sepihak.
+- [ ] Laporan akhir menyebutkan hal yang belum diperiksa dan risikonya.

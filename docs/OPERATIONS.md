@@ -1,0 +1,202 @@
+# MalamIn — Operations, Deployment & Demo Runbook
+
+- **Status:** rencana operasional; perintah final dibuat bersama scaffold
+- **Tanggal:** 25 November 2026
+- **Acuan:** [TECH_STACK.md](TECH_STACK.md), [TECHNICAL_REQUIREMENTS.md](TECHNICAL_REQUIREMENTS.md), [ROADMAP.md](ROADMAP.md)
+- **Audience:** operator lokal, developer, dan penyelenggara demo
+
+Dokumen ini terpisah dari first-run user. First-run menjelaskan penggunaan aplikasi; dokumen ini menjelaskan cara menjalankan, memelihara, memulihkan, dan menyiapkan demo. Belum ada aplikasi atau perintah operasional yang dapat dijalankan, jadi bagian perintah di bawah sengaja tidak mengarang CLI.
+
+## 1. Target operasional MVP
+
+- Satu akun lokal dan satu server lokal untuk Web + Mobile Android.
+- Backend Bun 1.4.x + Fastify + `bun:sqlite`; client tidak mengakses database langsung.
+- Windows/Linux lokal atau LAN pribadi. Remote exposure dan SaaS multi-tenant bukan scope MVP.
+- Provider AI bersifat opt-in BYOK; manual planning dan deterministic planner tetap bekerja tanpa provider.
+- Operasi normal tidak memerlukan cloud login.
+- Data demo harus terpisah dari data user dan dapat direset tanpa menyentuh akun lokal.
+
+## 2. Komponen runtime
+
+| Komponen | Tanggung jawab | State/data |
+|---|---|---|
+| Web PWA | Setup, planning lengkap, preview/approval, admin | Session browser; tidak menyimpan BYOK key |
+| Local API | Auth/session, validation, domain commands, OpenAPI | SQLite melalui repository |
+| TypeScript core | Time resolver, planner, approval, reminder derivation | Pure logic; tidak memanggil LLM |
+| SQLite | Persistence dan transaksi | File data lokal + WAL |
+| Agent adapter | Ekstraksi/proposal/explanation dengan narrow tools | Opt-in; bukan sandbox |
+| Mobile Android | Capture online, agenda, focus, outcome, reminder | Secure session; tanpa BYOK key atau scheduler kedua |
+
+## 3. Install, start, stop
+
+Urutan yang harus tersedia setelah implementasi:
+
+1. Verifikasi Bun 1.4.x dan Flutter SDK sesuai versi yang dipin.
+2. Install dependency hanya melalui workspace yang disetujui.
+3. Inisialisasi database dan migration pada data directory user, bukan source directory.
+4. Jalankan API pada host/port yang terlihat di Web.
+5. Jalankan Web development server atau sajikan build PWA.
+6. Jalankan Mobile ke perangkat/emulator Android dan pair ke URL server.
+
+Kontrak CLI yang harus dibuat saat scaffold:
+
+- satu perintah start development;
+- satu perintah start production/local;
+- satu perintah stop;
+- satu perintah menjalankan `typecheck`, `test`, `build`, dan `check` dengan Bun;
+- exit code nonzero saat startup/migration gagal.
+
+Nama perintah final mengikuti package scripts yang nanti dibuat; jangan menganggap contoh perintah di dokumen lama sebagai perintah yang sudah tersedia.
+
+## 4. Konfigurasi dan data directory
+
+Konfigurasi minimum yang harus dikunci saat implementasi:
+
+| Kategori | Nilai yang harus diketahui operator |
+|---|---|
+| Bind | Host dan port API; default aman hanya loopback/LAN pribadi |
+| Public URL | URL yang dipakai Web/Mobile, termasuk skema dan port |
+| Data | Path SQLite, WAL/SHM, backup, dan migration |
+| Logs | Path, level, rotasi, dan redaction |
+| Timezone | Default profile dan IANA timezone |
+| Security | Session expiry, pairing expiry, credential store |
+| Provider | Status BYOK tanpa pernah mencetak secret |
+
+Aturan:
+
+- Jangan menaruh database, kredensial, token, atau log sensitif di source control.
+- Jangan mengekspos server ke internet sebagai bagian MVP.
+- Binding host harus terlihat jelas bagi operator; jangan diam-diam mengubah loopback menjadi `0.0.0.0`.
+- UI hanya menerima status credential/provider, bukan secret.
+
+## 5. Backup dan restore
+
+Backup minimum:
+
+1. Hentikan write atau gunakan mekanisme SQLite backup yang konsisten; jangan menyalin file database aktif secara mentah saat ada transaksi.
+2. Simpan database beserta versi schema/migration.
+3. Sertakan manifest versi aplikasi, waktu backup, dan checksum.
+4. Jangan menyertakan kredensial, token, cookie, provider key, atau transcript mentah.
+5. Uji backup dengan restore ke data directory sementara.
+
+Restore:
+
+1. Hentikan server.
+2. Cadangkan data saat ini sebelum menimpa.
+3. Pulihkan database dan verifikasi schema/versi.
+4. Jalankan migration hanya bila didukung dan tercatat.
+5. Buka aplikasi, periksa account/areas/tasks/active revision, lalu aktifkan server.
+6. Jika validasi gagal, kembalikan cadangan sebelumnya; jangan menampilkan sukses separuh.
+
+Import/export data user mengikuti kontrak domain; backup operasional tidak otomatis mengembalikan secret.
+
+## 6. Update, migration, dan rollback
+
+- Pin versi Bun dan dependency saat scaffold.
+- Setiap migration memiliki versi monotonik, dapat dijalankan ulang secara aman, dan diuji pada salinan data.
+- Migration berjalan sebelum server menerima traffic.
+- Kegagalan migration menghentikan startup; server tidak berjalan dengan schema parsial.
+- Rollback aplikasi harus kompatibel dengan schema atau memiliki migration turun yang teruji.
+- Jangan menghapus histori PlanRevision/audit hanya untuk menyederhanakan update.
+
+## 7. Demo seed dan reset
+
+Demo harus memakai dummy data:
+
+- minimal satu Area akademik showcase dan satu Area universal non-akademik;
+- task sederhana, task berdeadline, commitment tetap, availability, dan quiet hours;
+- satu PlanDraft dengan konflik/alternatif;
+- satu approved PlanRevision dengan sesi dan reminder;
+- outcome parsial/stuck untuk menunjukkan replan;
+- provider unavailable dan out-of-scope response;
+- mobile state online, offline, session expired, dan sync failed.
+
+Reset demo:
+
+1. Minta konfirmasi eksplisit dan tampilkan cakupan data yang akan dihapus.
+2. Hentikan proses demo atau masuki maintenance mode.
+3. Hapus hanya namespace/database demo yang ditandai.
+4. Jalankan seed yang idempotent.
+5. Verifikasi jumlah data, active revision, dan tidak adanya secret.
+6. Kembalikan server dan catat reset di audit operasional.
+
+Jangan pernah mencampur dummy data dengan data user nyata atau memakai kredensial asli dalam screenshot/fixture.
+
+## 8. Packaging untuk juri
+
+Checklist packaging yang belum final:
+
+- build Web dan APK Android dari commit/versi yang sama;
+- sertakan README penggunaan singkat, kebutuhan runtime, dan cara start;
+- sertakan demo seed/reset;
+- pastikan tidak ada `.env`, database user, token, API key, password, atau log sensitif;
+- uji pada mesin bersih dan perangkat Android target;
+- siapkan fallback manual/deterministic bila provider mati;
+- cantumkan versi aplikasi dan checksum artefak;
+- dokumentasikan fitur yang mock dan fitur yang live secara terpisah.
+
+Platform dan format packaging final untuk juri masih terbuka.
+
+## 9. Monitoring dan log
+
+Minimum log operasional:
+
+- startup/shutdown, bind address, versi runtime/schema;
+- request ID, route, status, durasi;
+- migration/backup/restore;
+- planner/approval/apply audit sesuai `TECHNICAL_REQUIREMENTS.md`;
+- reminder delivery status;
+- error code tanpa payload sensitif.
+
+Dilarang dicatat:
+
+- API key, password, PIN, token, cookie, authorization header;
+- raw transcript atau dokumen sensitif lengkap;
+- credential store content;
+- payload LMS/browser yang belum diredaksi.
+
+Health/readiness harus memeriksa proses dan database, bukan mengklaim provider AI sehat. Provider unavailable tidak boleh membuat manual planner gagal.
+
+## 10. Troubleshooting
+
+| Gejala | Pemeriksaan | Aksi |
+|---|---|---|
+| Web tidak bisa membuka API | Host/port, proses, firewall, URL yang disimpan Mobile | Perbaiki bind/URL; jangan mematikan firewall secara membabi buta |
+| Port conflict | Proses lain memakai port | Pilih port yang dikonfigurasi dan update URL client |
+| Mobile `NEEDS_SERVER_URL` | URL kosong/tidak valid | Pair ulang via QR atau URL + PIN |
+| Mobile `CHECKING_CONNECTION` terus | Server mati/LAN berbeda/firewall | Periksa server dan jaringan lokal |
+| `AUTHORIZATION_REQUIRED` / `PAIRING_PENDING` | Session/pairing belum selesai | Selesaikan pairing dari Web atau minta session baru |
+| `SESSION_EXPIRED` | Token kedaluwarsa/revoked | Login/pair ulang; jangan mengaktifkan write offline |
+| `SYNC_FAILED` / `SYNC_CONFLICT` | Versi server berubah atau response hilang | Refresh; retry dengan idempotency/version yang sama |
+| `OFFLINE` | Tidak ada koneksi server | AI dan semua write nonaktif; cache read-only hanya bila fitur opsional aktif |
+| `PROVIDER_UNAVAILABLE` | BYOK/key/network/provider | Gunakan manual/template; jangan cetak secret |
+| `STORAGE_FAILURE` | Disk, permission, lock, transaksi | Hentikan write; periksa log; rollback; jangan tampilkan sukses |
+| Apply ditolak | Hash/context/expiry/constraint berubah | Muat ulang preview dan minta approval baru |
+| Reminder tidak terkirim | Channel, quiet hours, retry exhausted | Periksa status reminder; kegagalan tidak menyelesaikan Task |
+| MCP/Pi gagal pada Bun | Versi paket/stdio | Jalankan smoke test; manual/deterministic mode tetap berjalan |
+
+## 11. Pre-implementation smoke tests
+
+Sebelum mengaktifkan fitur terkait:
+
+- Fastify `inject()` dan server nyata pada Bun 1.4.x;
+- `bun:sqlite` transaction/rollback/WAL pada alur repository;
+- MCP stdio Windows melalui `child_process`;
+- `pi-ai` dan `pi-agent-core` dengan versi paket yang dipin;
+- OpenAPI generation TypeScript/Dart dijalankan dengan Bun;
+- Android secure storage dan session expiry;
+- backup/restore dan migration pada database contoh.
+
+Hasil smoke test harus dicatat sebagai bukti lokal, mocked, atau live. Jangan mengklaim integrasi live sebelum diuji dengan akun nyata.
+
+## 12. Keputusan operasional yang masih terbuka
+
+- Mekanisme auth/session/pairing final dan credential store.
+- Provider/model BYOK default serta waktu onboarding BYOK.
+- Reminder channel dan agresivitas.
+- Packaging aplikasi untuk juri.
+- Target integrasi live pertama dan target LMS.
+- Retention transcript/session/audit.
+- Cache read-only mobile pasca-MVP dan dukungan iOS/Dark Mode.
+
+Status ini mengikuti [AGENTS.md](../AGENTS.md) §28 dan tidak diputuskan oleh runbook ini.
