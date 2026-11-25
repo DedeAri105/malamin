@@ -1,6 +1,6 @@
 # MalamIn — Operations, Deployment & Demo Runbook
 
-- **Status:** scaffold M1 tersedia; implementasi backend M1 masih berjalan dan verifikasi runtime penuh belum selesai
+- **Status:** M1 backend + Web implemented and locally verified; M2+ belum dimulai
 - **Tanggal:** 25 November 2026
 - **Acuan:** [TECH_STACK.md](TECH_STACK.md), [TECHNICAL_REQUIREMENTS.md](TECHNICAL_REQUIREMENTS.md), [ROADMAP.md](ROADMAP.md)
 - **Audience:** operator lokal, developer, dan penyelenggara demo
@@ -175,32 +175,25 @@ Health/readiness harus memeriksa proses dan database, bukan mengklaim provider A
 | Reminder tidak terkirim | Channel, quiet hours, retry exhausted | Periksa status reminder; kegagalan tidak menyelesaikan Task |
 | MCP/Pi gagal pada Bun | Versi paket/stdio | Jalankan smoke test; manual/deterministic mode tetap berjalan |
 
-## 11. Status smoke test M1
+## 11. Status verifikasi M1
 
-Baseline Git dan smoke scaffold lulus sebelum implementasi worker M1. Ini adalah bukti scaffold, bukan verifikasi seluruh fitur M1:
+M1 backend dan Web sudah diverifikasi lokal pada 25 November 2026:
 
-- Fastify `inject()` lulus pada Bun 1.4.4;
-- `typecheck` lulus;
-- test suite lulus dengan 5 test scaffold;
-- build core, server, dan Web lulus.
+- `bun --bun run check` lulus: typecheck, 96 test, dan build core/server/Web.
+- Fastify `inject()` dan server nyata berjalan pada Bun 1.4.4.
+- SQLite migration, WAL, foreign key, transaksi, dan rollback diuji dengan database sementara.
+- OpenAPI 3.1 dihasilkan dan client TypeScript Web dibangkitkan dari artifact tersebut.
+- Smoke API 24/24 lulus: auth/register, bootstrap, onboarding, Area, draft, Task, availability, commitment, time resolution, device pairing/list/revoke, dan logout.
+- Browser proof desktop dan mobile tersedia; login nyata ke server lokal berhasil.
 
-Masih pending dan wajib diuji sebelum M1 dinyatakan selesai:
+Masih pending sebelum showcase final:
 
-- transaksi/rollback/WAL `bun:sqlite` pada alur repository nyata;
-- server nyata pada Bun 1.4.4, termasuk startup, bind, shutdown, dan kegagalan startup/migration;
-- OpenAPI generation setelah `apps/server/src/export-openapi.ts` tersedia, termasuk konsumsi client Web;
-- migration dan backup/restore pada database contoh;
-- full M1 gates dan alur domain end-to-end sesuai requirement, bukan hanya test scaffold.
+- Playwright E2E untuk seluruh alur tiga kanvas dan approval M2–M5.
+- Backup/restore pada database contoh dan packaging juri.
+- M2 planner/approval/reminder; M3 tiga kanvas; M4 AI/BYOK; M5 focus/outcome/replan.
+- MCP, live Calendar/Notion, LMS/browser, dan Mobile Android.
 
-Smoke test yang keputusan implementasinya ditunda:
-
-- MCP stdio Windows melalui `child_process`;
-- `pi-ai` dan `pi-agent-core`, termasuk pengujian provider live;
-- Android secure storage dan session expiry;
-- integrasi LMS/browser live;
-- packaging pada mesin bersih dan perangkat Android target.
-
-Setiap hasil baru harus dicatat sebagai bukti lokal, mocked, atau live. Jangan mengklaim integrasi live, perilaku database, atau full M1 verification sebelum diuji; hasil baseline di atas tidak menggantikan verifikasi implementasi worker.
+Setiap hasil baru harus dicatat sebagai bukti lokal, mocked, atau live. Jangan mengklaim integrasi live, perilaku provider, atau full showcase verification sebelum diuji.
 
 ## 12. Keputusan operasional yang masih terbuka
 

@@ -63,9 +63,9 @@ Jangan menyalin seluruh isi dokumen ke tempat baru. Tautkan dokumen dan tambahka
 
 ## 3. Current milestone
 
-User telah mengizinkan implementasi pada 25 November 2026. Repositori sekarang memiliki Git, scaffold Bun workspace, shared contracts, dan smoke test; backend M1 serta Web M1 sedang diimplementasikan.
+M1 backend dan Web telah diimplementasikan serta diverifikasi lokal: 96 test lulus, typecheck/build lulus, OpenAPI generation berhasil, smoke API 24/24 lulus, dan browser proof desktop/mobile tersedia. Fase aktif berikutnya adalah M2 setelah review user.
 
-M0 selesai. Fase aktif adalah **M1 — Domain & API Foundation** dengan target BE + Web terlebih dahulu; Mobile/Flutter ditunda ke M6.
+M0 dan M1 selesai. Fase aktif berikutnya adalah **M2 — Deterministic Planning** setelah review user; Mobile/Flutter tetap ditunda ke M6.
 
 Vertical slice M1:
 

@@ -42,3 +42,34 @@ export function storageFailure(cause: unknown): AppError {
     cause
   });
 }
+
+export function authRequired(message = "Sesi tidak valid. Masuk kembali."): AppError {
+  return new AppError(401, "AUTH_REQUIRED", message);
+}
+
+export function sessionExpired(message = "Sesi sudah berakhir. Masuk kembali."): AppError {
+  return new AppError(401, "SESSION_EXPIRED", message);
+}
+
+export function idempotencyConflict(message = "Idempotency-Key sudah dipakai untuk payload berbeda."): AppError {
+  return new AppError(409, "IDEMPOTENCY_CONFLICT", message);
+}
+
+export function constraintViolation(
+  message: string,
+  details: Record<string, unknown> = {}
+): AppError {
+  return new AppError(409, "CONSTRAINT_VIOLATION", message, { details });
+}
+
+export function invalidTimeWindow(message: string, details: Record<string, unknown> = {}): AppError {
+  return new AppError(422, "INVALID_TIME_WINDOW", message, { details });
+}
+
+export function internalError(message = "Terjadi kesalahan internal."): AppError {
+  return new AppError(500, "INTERNAL_ERROR", message);
+}
+
+export function rateLimited(message = "Terlalu banyak percobaan. Coba lagi nanti."): AppError {
+  return new AppError(429, "RATE_LIMITED", message, { retryable: true });
+}

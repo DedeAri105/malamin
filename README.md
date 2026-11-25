@@ -2,7 +2,7 @@
 
 > Rencana yang tidak hancur ketika harimu berantakan.
 
-Repository ini berisi **dokumentasi produk, desain, kontrak, dan implementasi M1 yang sedang dikerjakan** untuk backend Bun/Fastify serta Web React/PWA. Mobile dan fase M2+ belum dimulai.
+Repository ini berisi **dokumentasi produk, desain, kontrak, dan implementasi M1** untuk backend Bun/Fastify serta Web React/PWA. M1 sudah diverifikasi lokal; Mobile dan fase M2+ belum dimulai.
 
 MalamIn adalah **adaptive activity planner** open-source dan local-first. Produk ini dapat digunakan untuk kegiatan sehari-hari, dengan mahasiswa sebagai use case utama showcase.
 
@@ -61,5 +61,5 @@ bun --bun run check
 - Platform: Web React/PWA dan Mobile Flutter, terhubung ke backend/API bersama.
 - Runtime backend/tooling JS-TS: Bun 1.4.x dengan SQLite via `bun:sqlite`.
 - Scaffold repository: tersedia dan ter-commit.
-- Implementasi aplikasi: M1 backend dan Web sedang berjalan.
+- Implementasi aplikasi: M1 backend + Web verified locally; M2 belum dimulai.
 - Integrasi, BYOK, MCP, dan LMS: masih berupa rencana.

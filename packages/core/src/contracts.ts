@@ -1,5 +1,5 @@
 import { DateTime } from "luxon";
-import { z } from "zod";
+import { z } from "./zod";
 
 export const utcDateTimeSchema = z.string().datetime({ offset: false });
 export const localDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -190,17 +190,24 @@ export const taskSchema = z.object({
   progress: z.number().int().min(0).max(100),
   priority: prioritySchema,
   energy_requirement: energySchema,
+  commitment_id: idSchema.nullable(),
+  notes: z.string(),
+  source: z.enum(["manual", "capture", "import"]),
   status: taskStatusSchema,
   version: z.number().int().positive(),
   created_at: utcDateTimeSchema,
   updated_at: utcDateTimeSchema
 });
 
-export const availabilityWindowSchema = z.object({
-  day: z.number().int().min(0).max(6),
-  start: localTimeSchema,
-  end: localTimeSchema
-});
+export const availabilityWindowSchema = z
+  .object({
+    day: z.number().int().min(0).max(6),
+    start: localTimeSchema,
+    end: localTimeSchema
+  })
+  .refine((value) => value.start !== value.end, {
+    message: "Window availability tidak boleh berdurasi nol."
+  });
 
 export const availabilitySchema = z.object({
   id: idSchema,
@@ -208,6 +215,8 @@ export const availabilitySchema = z.object({
   timezone: z.string(),
   sleep_start: localTimeSchema,
   sleep_end: localTimeSchema,
+  quiet_hours_start: localTimeSchema,
+  quiet_hours_end: localTimeSchema,
   weekly_windows: z.array(availabilityWindowSchema),
   version: z.number().int().positive(),
   created_at: utcDateTimeSchema,
@@ -218,6 +227,8 @@ export const saveAvailabilitySchema = z.object({
   timezone: z.string().min(1).max(64),
   sleep_start: localTimeSchema,
   sleep_end: localTimeSchema,
+  quiet_hours_start: localTimeSchema,
+  quiet_hours_end: localTimeSchema,
   weekly_windows: z.array(availabilityWindowSchema).max(21)
 });
 
@@ -260,9 +271,7 @@ export const timeResolutionRequestSchema = z.object({
   start_at: utcDateTimeSchema.optional(),
   end_at: utcDateTimeSchema.optional(),
   now: utcDateTimeSchema.optional(),
-  timezone: z.string().min(1).max(64),
-  availability: availabilitySchema.optional(),
-  commitments: z.array(commitmentSchema).optional()
+  timezone: z.string().min(1).max(64)
 });
 
 export const timeResolutionSchema = z.object({
@@ -281,6 +290,23 @@ export const captureSchema = z.object({
   source: z.enum(["manual", "capture", "import"]).optional(),
   timezone: z.string().min(1).max(64),
   now: utcDateTimeSchema.optional()
+});
+
+export const deviceSessionSchema = z.object({
+  id: idSchema,
+  device_name: z.string(),
+  platform: z.string(),
+  is_current: z.boolean(),
+  created_at: utcDateTimeSchema,
+  last_used_at: utcDateTimeSchema,
+  expires_at: utcDateTimeSchema,
+  revoked_at: utcDateTimeSchema.nullable()
+});
+
+export const pairDeviceSchema = z.object({
+  device_name: z.string().trim().min(1).max(80),
+  display_name: z.string().trim().min(1).max(80),
+  pin: z.string().regex(/^\d{6,12}$/)
 });
 
 export const bootstrapSchema = z.object({
@@ -308,9 +334,14 @@ export type ErrorEnvelope = z.infer<typeof errorEnvelopeSchema>;
 export type Account = z.infer<typeof accountSchema>;
 export type SessionResponse = z.infer<typeof sessionResponseSchema>;
 export type Area = z.infer<typeof areaSchema>;
+export type AreaStatus = z.infer<typeof areaStatusSchema>;
+export type PlanningDefaults = z.infer<typeof planningDefaultsSchema>;
+export type CommitmentStatus = z.infer<typeof commitmentStatusSchema>;
 export type TaskDraft = z.infer<typeof taskDraftSchema>;
 export type Task = z.infer<typeof taskSchema>;
 export type Availability = z.infer<typeof availabilitySchema>;
 export type Commitment = z.infer<typeof commitmentSchema>;
 export type TimeResolution = z.infer<typeof timeResolutionSchema>;
+export type DeviceSession = z.infer<typeof deviceSessionSchema>;
+export type PairDevice = z.infer<typeof pairDeviceSchema>;
 export type Bootstrap = z.infer<typeof bootstrapSchema>;

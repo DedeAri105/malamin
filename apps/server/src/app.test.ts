@@ -1,13 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { createApp } from "./app";
+import { createTestApp } from "./test-support";
 
 describe("Fastify on Bun", () => {
   it("serves health check", async () => {
-    const app = await createApp();
-    const response = await app.inject({ method: "GET", url: "/healthz" });
+    const context = await createTestApp();
+    try {
+      const response = await context.app.inject({ method: "GET", url: "/healthz" });
 
-    expect(response.statusCode).toBe(200);
-    expect(response.json()).toEqual({ status: "ok" });
-    await app.close();
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toEqual({ status: "ok" });
+    } finally {
+      await context.close();
+    }
   });
 });

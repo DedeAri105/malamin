@@ -7,15 +7,21 @@
   --color-ink: #1f2933;
   --color-muted: #525c66;
   --color-primary: #244b5a;
+  --color-primary-hover: #1c3a46;
   --color-primary-soft: #e6eef1;
+  --color-ink-teal: #1c3a46;
   --color-coral: #e07a5f;
   --color-coral-soft: #fbeae5;
+  --color-ink-coral: #7a3524;
   --color-sage: #a3b18a;
   --color-sage-soft: #ecf1e6;
+  --color-ink-sage: #36492b;
   --color-warning: #c58b2a;
   --color-warning-soft: #fdf4e3;
+  --color-ink-amber: #6e4a10;
   --color-danger: #b84a39;
   --color-danger-soft: #fbe9e7;
+  --color-ink-danger: #7f291c;
   --color-border: #e7e1d8;
   --font-sans: "Open Sans Variable", "Open Sans", sans-serif;
   --font-mono: "Cascadia Mono", ui-monospace, monospace;
@@ -37,6 +43,8 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
 }
 
 button,
@@ -54,4 +62,27 @@ select {
 ::selection {
   color: var(--color-ink);
   background: var(--color-primary-soft);
+}
+
+.tabular-time {
+  font-variant-numeric: tabular-nums;
+}
+
+.overlay-lift {
+  box-shadow: 0 8px 24px rgba(31, 41, 51, 0.08);
+}
+
+.draft-dashed {
+  border: 1.5px dashed var(--color-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

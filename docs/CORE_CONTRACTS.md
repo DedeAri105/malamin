@@ -17,7 +17,7 @@ Dokumen ini menetapkan **intended contract** agar Web, Flutter, backend, test, d
 - ID bersifat opaque dan stabil. Client tidak menyusun ID server.
 - List utama memakai cursor pagination: `limit` default `50`, maksimum `100`, dan `cursor` opaque. Response berisi `items`, `next_cursor`, dan `has_more`.
 - Resource mutable membawa `version` dan `ETag`. `PATCH` dan action endpoint yang mengubah resource memerlukan `If-Match`; mismatch menghasilkan `412 SYNC_CONFLICT`, bukan overwrite diam-diam.
-- Semua POST yang mengubah state, menjalankan agent, atau menghasilkan efek samping memerlukan `Idempotency-Key`. Replay key yang sama dengan payload canonical yang sama mengembalikan hasil awal; key yang sama dengan payload berbeda menghasilkan `409 IDEMPOTENCY_CONFLICT`.
+- Semua POST yang mengubah state, menjalankan agent, atau menghasilkan efek samping memerlukan `Idempotency-Key`. Replay key yang sama dengan payload canonical yang sama mengembalikan hasil awal; key yang sama dengan payload berbeda menghasilkan `409 IDEMPOTENCY_CONFLICT`. Endpoint yang menerbitkan token (`/auth/register`, `/auth/sessions`, `/devices/pair`) dikecualikan dari replay karena response berisi token plaintext; client harus menangani `409 account_exists` atau membuat session baru secara eksplisit.
 - Idempotency dicakup per account, method, dan path; endpoint pra-autentikasi dicakup per method/path dan payload hash. Retensi minimum 24 jam. Replay diperiksa sebelum validasi version agar retry setelah response hilang tetap aman.
 - Error memakai envelope yang sudah ditetapkan di `TECHNICAL_REQUIREMENTS.md`; `details` tidak boleh berisi secret atau dokumen sensitif.
 - API tidak pernah mengembalikan provider key, password, PIN, token pairing, cookie, atau authorization header.
@@ -45,8 +45,8 @@ Nilai berikut adalah nama kanonis untuk persistence, OpenAPI, audit, dan client.
 
 ```text
 TaskDraft:
-  draft -> incomplete | ready | discarded
-  incomplete -> ready | discarded
+  draft -> incomplete | ready | staged | discarded
+  incomplete -> ready | staged | discarded
   ready -> staged | discarded
 
 Task:
@@ -251,7 +251,7 @@ Nilai `expires_at` wajib dikembalikan server; default durasi expiry masih terbuk
 
 | HTTP | Code | Kapan dipakai |
 |---|---|---|
-| `400` | `INVALID_REQUEST` | JSON/schema/header tidak valid |
+| `400` | `INVALID_REQUEST` | JSON, header, cursor, atau bentuk request tidak valid |
 | `401` | `AUTH_REQUIRED` | Session tidak ada atau tidak valid |
 | `401` | `SESSION_EXPIRED` | Session kedaluwarsa; client harus re-authenticate |
 | `403` | `OUT_OF_SCOPE_INTENT` | Operasi yang secara policy dilarang; intent chat out-of-scope memakai respons bounded `200` |
@@ -263,7 +263,7 @@ Nilai `expires_at` wajib dikembalikan server; default durasi expiry masih terbuk
 | `409` | `IDEMPOTENCY_CONFLICT` | Key dipakai ulang dengan payload berbeda |
 | `410` | `PLAN_EXPIRED` | PlanDraft/Approval expired; buat draft baru |
 | `422` | `INVALID_TIME_WINDOW` | Bentuk waktu valid tetapi tidak dapat diterima domain |
-| `422` | `VALIDATION_FAILED` | Field lengkap tetapi melanggar aturan domain |
+| `422` | `VALIDATION_FAILED` | Schema field lengkap tetapi melanggar aturan domain |
 | `429` | `RATE_LIMITED` | Batas request/agent tercapai; `retryable` mengikuti kondisi |
 | `500` | `INTERNAL_ERROR` | Kegagalan tak terduga tanpa detail sensitif |
 | `503` | `PROVIDER_UNAVAILABLE` | AI provider tidak tersedia; manual/template tetap tersedia |
