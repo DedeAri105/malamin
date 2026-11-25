@@ -1,11 +1,11 @@
 # MalamIn — Operations, Deployment & Demo Runbook
 
-- **Status:** rencana operasional; perintah final dibuat bersama scaffold
+- **Status:** scaffold M1 tersedia; implementasi backend M1 masih berjalan dan verifikasi runtime penuh belum selesai
 - **Tanggal:** 25 November 2026
 - **Acuan:** [TECH_STACK.md](TECH_STACK.md), [TECHNICAL_REQUIREMENTS.md](TECHNICAL_REQUIREMENTS.md), [ROADMAP.md](ROADMAP.md)
 - **Audience:** operator lokal, developer, dan penyelenggara demo
 
-Dokumen ini terpisah dari first-run user. First-run menjelaskan penggunaan aplikasi; dokumen ini menjelaskan cara menjalankan, memelihara, memulihkan, dan menyiapkan demo. Belum ada aplikasi atau perintah operasional yang dapat dijalankan, jadi bagian perintah di bawah sengaja tidak mengarang CLI.
+Dokumen ini terpisah dari first-run user. First-run menjelaskan penggunaan aplikasi; dokumen ini menjelaskan cara menjalankan, memelihara, memulihkan, dan menyiapkan demo. Saat ini sudah ada scaffold TypeScript dengan Fastify, `bun:sqlite`, serta React/Vite PWA, tetapi itu bukan bukti bahwa seluruh alur M1 atau operasi produksi sudah siap. Bagian perintah di bawah hanya mencantumkan entry point yang benar-benar tersedia; perintah, path database, dan perilaku runtime yang belum dikunci tidak dikarang.
 
 ## 1. Target operasional MVP
 
@@ -29,24 +29,24 @@ Dokumen ini terpisah dari first-run user. First-run menjelaskan penggunaan aplik
 
 ## 3. Install, start, stop
 
-Urutan yang harus tersedia setelah implementasi:
+Scaffold memakai Bun **1.4.4** sesuai `packageManager` di root. Jalankan script berikut dari root workspace; jangan menganggap script lama atau contoh CLI di dokumen lain sebagai perintah yang tersedia.
 
-1. Verifikasi Bun 1.4.x dan Flutter SDK sesuai versi yang dipin.
-2. Install dependency hanya melalui workspace yang disetujui.
-3. Inisialisasi database dan migration pada data directory user, bukan source directory.
-4. Jalankan API pada host/port yang terlihat di Web.
-5. Jalankan Web development server atau sajikan build PWA.
-6. Jalankan Mobile ke perangkat/emulator Android dan pair ke URL server.
+| Perintah root | Fungsi | Status/default |
+|---|---|---|
+| `bun run typecheck` | Pemeriksaan TypeScript tanpa emit | Tersedia pada scaffold |
+| `bun run test` | Menjalankan test suite | Tersedia pada scaffold; baseline hanya 5 test |
+| `bun run build` | Build `packages/core`, `apps/server`, dan `apps/web` | Tersedia pada scaffold |
+| `bun run check` | Menjalankan `typecheck`, lalu `test`, lalu `build` | Tersedia pada scaffold |
+| `bun run dev:server` | Menjalankan API Fastify | Default `http://127.0.0.1:3040` |
+| `bun run dev:web` | Menjalankan Web React/Vite | Default `http://127.0.0.1:5173` |
 
-Kontrak CLI yang harus dibuat saat scaffold:
+Untuk development lokal, jalankan `dev:server` dan `dev:web` di terminal terpisah. Default bind API dan Web adalah `127.0.0.1` (loopback); jangan mengubahnya menjadi `0.0.0.0` atau mengekspos server ke internet tanpa keputusan operasional yang eksplisit. URL API yang dipakai client harus sesuai host/port server yang benar-benar dijalankan.
 
-- satu perintah start development;
-- satu perintah start production/local;
-- satu perintah stop;
-- satu perintah menjalankan `typecheck`, `test`, `build`, dan `check` dengan Bun;
-- exit code nonzero saat startup/migration gagal.
+Belum ada root script untuk start production/local, stop, Mobile, atau inisialisasi/migration database. Hentikan proses development melalui terminal/prosesnya masing-masing; jangan mengarang perintah untuk operasi yang belum tersedia. Path data, migration, backup, dan restore tetap mengikuti keputusan pada §4–§6.
 
-Nama perintah final mengikuti package scripts yang nanti dibuat; jangan menganggap contoh perintah di dokumen lama sebagai perintah yang sudah tersedia.
+Root script `bun run generate:api` sudah terdaftar, tetapi **belum siap dijalankan**: export OpenAPI backend masih pending sampai `apps/server/src/export-openapi.ts` diimplementasikan. Setelah itu tersedia, script akan mengekspor OpenAPI dan menjalankan generator client Web; generation Dart menunggu scope Mobile.
+
+Kontrak startup/migration harus tetap diverifikasi pada implementasi backend: kegagalan harus menghasilkan exit code nonzero dan tidak boleh menerima traffic dengan schema parsial.
 
 ## 4. Konfigurasi dan data directory
 
@@ -175,28 +175,44 @@ Health/readiness harus memeriksa proses dan database, bukan mengklaim provider A
 | Reminder tidak terkirim | Channel, quiet hours, retry exhausted | Periksa status reminder; kegagalan tidak menyelesaikan Task |
 | MCP/Pi gagal pada Bun | Versi paket/stdio | Jalankan smoke test; manual/deterministic mode tetap berjalan |
 
-## 11. Pre-implementation smoke tests
+## 11. Status smoke test M1
 
-Sebelum mengaktifkan fitur terkait:
+Baseline Git dan smoke scaffold lulus sebelum implementasi worker M1. Ini adalah bukti scaffold, bukan verifikasi seluruh fitur M1:
 
-- Fastify `inject()` dan server nyata pada Bun 1.4.x;
-- `bun:sqlite` transaction/rollback/WAL pada alur repository;
+- Fastify `inject()` lulus pada Bun 1.4.4;
+- `typecheck` lulus;
+- test suite lulus dengan 5 test scaffold;
+- build core, server, dan Web lulus.
+
+Masih pending dan wajib diuji sebelum M1 dinyatakan selesai:
+
+- transaksi/rollback/WAL `bun:sqlite` pada alur repository nyata;
+- server nyata pada Bun 1.4.4, termasuk startup, bind, shutdown, dan kegagalan startup/migration;
+- OpenAPI generation setelah `apps/server/src/export-openapi.ts` tersedia, termasuk konsumsi client Web;
+- migration dan backup/restore pada database contoh;
+- full M1 gates dan alur domain end-to-end sesuai requirement, bukan hanya test scaffold.
+
+Smoke test yang keputusan implementasinya ditunda:
+
 - MCP stdio Windows melalui `child_process`;
-- `pi-ai` dan `pi-agent-core` dengan versi paket yang dipin;
-- OpenAPI generation TypeScript/Dart dijalankan dengan Bun;
+- `pi-ai` dan `pi-agent-core`, termasuk pengujian provider live;
 - Android secure storage dan session expiry;
-- backup/restore dan migration pada database contoh.
+- integrasi LMS/browser live;
+- packaging pada mesin bersih dan perangkat Android target.
 
-Hasil smoke test harus dicatat sebagai bukti lokal, mocked, atau live. Jangan mengklaim integrasi live sebelum diuji dengan akun nyata.
+Setiap hasil baru harus dicatat sebagai bukti lokal, mocked, atau live. Jangan mengklaim integrasi live, perilaku database, atau full M1 verification sebelum diuji; hasil baseline di atas tidak menggantikan verifikasi implementasi worker.
 
 ## 12. Keputusan operasional yang masih terbuka
 
 - Mekanisme auth/session/pairing final dan credential store.
-- Provider/model BYOK default serta waktu onboarding BYOK.
+- Implementasi Mobile Android, perintah operasionalnya, secure storage, serta target perangkat/emulator.
+- Provider/model BYOK default, waktu onboarding BYOK, dan hasil smoke `pi-ai`/`pi-agent-core`.
+- Kompatibilitas MCP stdio Windows dan pemilihan paket/versi final.
+- Target integrasi live pertama dan target LMS/browser.
 - Reminder channel dan agresivitas.
-- Packaging aplikasi untuk juri.
-- Target integrasi live pertama dan target LMS.
+- Packaging aplikasi untuk juri, platform Mobile, format artefak, dan uji mesin bersih.
 - Retention transcript/session/audit.
+- Path database, mekanisme migration/backup/restore final, rotasi log, dan redaksi.
 - Cache read-only mobile pasca-MVP dan dukungan iOS/Dark Mode.
 
-Status ini mengikuti [AGENTS.md](../AGENTS.md) §28 dan tidak diputuskan oleh runbook ini.
+Keputusan-keputusan tersebut tetap deferred sampai ada implementasi dan bukti yang relevan. Status ini mengikuti [AGENTS.md](../AGENTS.md) §28 dan tidak diputuskan oleh runbook ini.
