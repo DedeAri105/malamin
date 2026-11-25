@@ -1,0 +1,26 @@
+{
+  "name": "malamin",
+  "private": true,
+  "packageManager": "bun@1.4.4",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "build": "bun run build:core && bun run build:server && bun run build:web",
+    "build:core": "bun run --cwd packages/core build",
+    "build:server": "bun run --cwd apps/server build",
+    "build:web": "bun run --cwd apps/web build",
+    "generate:api": "bun run --cwd apps/server export:openapi && bun run --cwd apps/web generate:api",
+    "dev:server": "bun run --cwd apps/server dev",
+    "dev:web": "bun run --cwd apps/web dev",
+    "check": "bun --bun run typecheck && bun --bun run test && bun --bun run build"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.5",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}

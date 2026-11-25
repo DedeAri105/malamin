@@ -1,0 +1,16 @@
+{
+  "name": "@malamin/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun run src/main.ts",
+    "build": "bun build src/main.ts --target bun --outdir dist",
+    "export:openapi": "bun run src/export-openapi.ts"
+  },
+  "dependencies": {
+    "@asteasolutions/zod-to-openapi": "9.1.0",
+    "@malamin/core": "workspace:*",
+    "fastify": "5.12.8"
+  }
+}
