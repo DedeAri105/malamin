@@ -18,7 +18,7 @@ Batas produk yang memengaruhi model:
 - Agent/Pi bukan sandbox atau permission system.
 - Konten dokumen, LMS, Calendar, Notion, browser, dan tool output adalah data tidak tepercaya.
 - Cloud inference opt-in melalui BYOK; fungsi inti harus bekerja tanpa provider.
-- Keputusan auth/pairing, credential store, provider default, reminder channel, dan retention masih terbuka di `AGENTS.md` §28.
+- Keputusan auth/session Web M1 sudah diputuskan; detail pairing Mobile final, credential store, provider default, reminder channel, dan retention masih terbuka di `AGENTS.md` §28.
 
 ## 2. Aset yang dilindungi
 
@@ -205,9 +205,9 @@ Test secret memakai sentinel palsu. Jangan memakai credential nyata dalam fixtur
 
 ## 10. Keputusan terbuka dan residual risk
 
-Keputusan berikut berasal dari `AGENTS.md` §28 dan tidak diputuskan dokumen ini:
+Keputusan berikut berasal dari [AGENTS.md](../AGENTS.md) §28 dan tidak diputuskan dokumen ini:
 
-- Auth/session/pairing dan secure storage Mobile.
+- Detail pairing/session Mobile final; auth/session Web M1 sudah diputuskan.
 - Credential store dan provider/model BYOK default.
 - Plan/approval expiry.
 - Numeric agent limits.
