@@ -44,7 +44,7 @@ Untuk development lokal, jalankan `dev:server` dan `dev:web` di terminal terpisa
 
 Belum ada root script untuk start production/local, stop, Mobile, atau inisialisasi/migration database. Hentikan proses development melalui terminal/prosesnya masing-masing; jangan mengarang perintah untuk operasi yang belum tersedia. Path data, migration, backup, dan restore tetap mengikuti keputusan pada §4–§6.
 
-Root script `bun run generate:api` sudah terdaftar, tetapi **belum siap dijalankan**: export OpenAPI backend masih pending sampai `apps/server/src/export-openapi.ts` diimplementasikan. Setelah itu tersedia, script akan mengekspor OpenAPI dan menjalankan generator client Web; generation Dart menunggu scope Mobile.
+Root script `bun run generate:api` sudah siap: script mengekspor OpenAPI 3.1 ke `apps/server/openapi.json` dan membangkitkan tipe client TypeScript Web. Generation Dart menunggu scope Mobile.
 
 Kontrak startup/migration harus tetap diverifikasi pada implementasi backend: kegagalan harus menghasilkan exit code nonzero dan tidak boleh menerima traffic dengan schema parsial.
 

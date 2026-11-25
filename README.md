@@ -49,7 +49,7 @@ bun --bun run dev:web
 bun --bun run check
 ```
 
-`bun --bun run generate:api` tersedia setelah export OpenAPI backend M1 selesai.
+`bun --bun run generate:api` menghasilkan `apps/server/openapi.json` dan tipe client Web dari kontrak server.
 
 - API default: `http://127.0.0.1:3040`
 - Web default: `http://127.0.0.1:5173`
