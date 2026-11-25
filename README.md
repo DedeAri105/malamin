@@ -2,7 +2,7 @@
 
 > Rencana yang tidak hancur ketika harimu berantakan.
 
-Repository ini berisi **dokumentasi produk, desain, dan kontrak implementasi**. Implementasi aplikasi, scaffold, dependency, dan database belum dimulai.
+Repository ini berisi **dokumentasi produk, desain, kontrak, dan implementasi M1 yang sedang dikerjakan** untuk backend Bun/Fastify serta Web React/PWA. Mobile dan fase M2+ belum dimulai.
 
 MalamIn adalah **adaptive activity planner** open-source dan local-first. Produk ini dapat digunakan untuk kegiatan sehari-hari, dengan mahasiswa sebagai use case utama showcase.
 
@@ -38,7 +38,20 @@ Untuk agent yang akan membuat UI, baca [`docs/UI_AGENT_GUIDE.md`](docs/UI_AGENT_
 
 ## Instruksi untuk agent
 
-[`AGENTS.md`](AGENTS.md) berisi aturan kerja yang wajib dibaca. Jangan membuat kode, package, source, atau konfigurasi implementasi sampai user secara eksplisit meminta implementasi.
+[`AGENTS.md`](AGENTS.md) berisi aturan kerja yang wajib dibaca. Fase aktif adalah M1; jangan menambah Mobile, planner M2, AI, MCP, atau integrasi sebelum exit criteria M1 lulus.
+
+## Development M1
+
+```sh
+bun install
+bun --bun run dev:server
+bun --bun run dev:web
+bun --bun run check
+bun --bun run generate:api
+```
+
+- API default: `http://127.0.0.1:3040`
+- Web default: `http://127.0.0.1:5173`
 
 ## Status
 
@@ -46,6 +59,6 @@ Untuk agent yang akan membuat UI, baca [`docs/UI_AGENT_GUIDE.md`](docs/UI_AGENT_
 - Desain UI: selesai dibangun dan diverifikasi di FigCraft (64 frame Web/Mobile/state); arah visual tenang dan hangat.
 - Platform: Web React/PWA dan Mobile Flutter, terhubung ke backend/API bersama.
 - Runtime backend/tooling JS-TS: Bun 1.4.x dengan SQLite via `bun:sqlite`.
-- Scaffold repository: belum dibuat.
-- Implementasi aplikasi: belum dimulai.
+- Scaffold repository: tersedia dan ter-commit.
+- Implementasi aplikasi: M1 backend dan Web sedang berjalan.
 - Integrasi, BYOK, MCP, dan LMS: masih berupa rencana.

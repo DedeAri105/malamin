@@ -120,13 +120,14 @@ Endpoint action dipakai hanya ketika operasi tidak dinyatakan dengan aman sebaga
 | `POST` | `/auth/register` | Membuat akun lokal tunggal dan session awal | `201` |
 | `POST` | `/auth/sessions` | Membuat session akun lokal | `201` |
 | `DELETE` | `/auth/sessions/current` | Logout/revoke session saat ini | `204` |
-| `POST` | `/devices/pair` | Menukar QR pairing atau URL + PIN dengan session perangkat | `201` |
+| `GET` | `/devices` | List metadata session perangkat yang aman | `200` |
+| `POST` | `/devices/pair` | Pairing URL + PIN lokal menjadi session perangkat | `201` |
 | `DELETE` | `/devices/{deviceSessionId}` | Revoke device session | `204` |
 | `GET` | `/bootstrap` | Account, profile, preferences, areas, connection/sync metadata | `200` |
 | `POST` | `/onboarding/complete` | Menandai first-run selesai atau dilewati | `200` |
 | `POST` | `/onboarding/restart` | Membuka ulang first-run tanpa menghapus data aktif | `200` |
 
-Web M1 memakai PIN lokal 6–12 digit, hash Argon2id melalui `Bun.password`, dan opaque Bearer token yang hanya disimpan sebagai hash. Fondasi device session disiapkan di M1; detail QR/PIN pairing Mobile final tetap terbuka. API tidak pernah mengembalikan token pada response list device selain metadata aman.
+Web M1 memakai PIN lokal 6–12 digit, hash Argon2id melalui `Bun.password`, dan opaque Bearer token yang hanya disimpan sebagai hash. Pairing Mobile M1 memakai URL server + PIN lokal tanpa QR; detail QR/pairing final tetap terbuka. API tidak pernah mengembalikan token pada response list device selain metadata aman.
 
 ### 3.2 Area, draft, dan time
 
@@ -136,24 +137,24 @@ Web M1 memakai PIN lokal 6–12 digit, hash Argon2id melalui `Bun.password`, dan
 | `POST` | `/areas` | Buat Area | `201` |
 | `PATCH` | `/areas/{areaId}` | Ubah nama, tipe, atau planning defaults | `200` |
 | `POST` | `/areas/{areaId}/archive` | Arsipkan Area | `200` |
-| `POST` | `/captures` | Capture manual menjadi draft; NL/AI baru aktif di M4 | `201` / `200` |
+| `POST` | `/captures` | Natural-language capture; M4, belum aktif di M1 | `201` / `200` |
 | `POST` | `/task-drafts` | Buat draft manual terstruktur | `201` |
 | `GET` | `/task-drafts/{draftId}` | Ambil draft | `200` |
 | `PATCH` | `/task-drafts/{draftId}` | Edit field draft | `200` |
 | `POST` | `/task-drafts/{draftId}/stage` | Jadikan Task aktif; draft sederhana boleh berhenti di sini | `201` |
 | `GET` | `/tasks` | List Task | `200` |
 | `GET` | `/tasks/{taskId}` | Detail Task | `200` |
-| `GET` | `/availability` | Ambil rutinitas/availability mingguan | `200` |
-| `PUT` | `/availability` | Simpan rutinitas/availability mingguan | `200` |
+| `GET` | `/availability` | Ambil rutinitas/availability mingguan dan quiet hours | `200` |
+| `PUT` | `/availability` | Create-first dengan `If-None-Match: *`; update wajib `If-Match` | `200` |
 | `GET` | `/commitments` | List commitment aktif/cancelled | `200` |
 | `POST` | `/commitments` | Buat commitment tetap | `201` |
 | `PATCH` | `/commitments/{commitmentId}` | Ubah commitment | `200` |
 | `POST` | `/commitments/{commitmentId}/cancel` | Batalkan commitment | `200` |
 | `POST` | `/time-resolutions` | Resolusi deterministik waktu relatif | `201` |
 
-`POST /captures` menerima `input_text`, `source`, `timezone`, dan `now` opsional. Pada M1 input disimpan sebagai draft manual tanpa klaim parsing AI. Response sukses membawa `TaskDraft`. Intent out-of-scope baru berlaku ketika intent router M4 aktif; respons bounded membawa `disposition: "out_of_scope"`, penjelasan batas, aksi terdekat, `draft: null`, dan `tools_used: []`.
+`POST /captures` baru aktif pada M4. Pada M1 input manual memakai `POST /task-drafts` dan tidak mengklaim parsing AI. Ketika intent router M4 aktif, intent out-of-scope membawa `disposition: "out_of_scope"`, penjelasan batas, aksi terdekat, `draft: null`, dan `tools_used: []`.
 
-`POST /time-resolutions` menerima expression atau start/end eksplisit beserta konteks minimum. Response: `resolution_id`, `status` (`resolved`, `needs_clarification`, `invalid`), `start_at`, `end_at`, `timezone`, `source_window`, `assumptions`, `requires_confirmation`. Status `invalid` memakai error terstruktur, bukan timestamp karangan.
+`POST /time-resolutions` hanya menerima expression atau start/end eksplisit, `timezone`, dan `now` opsional. Server memuat availability dan commitment dari SQLite; client tidak dapat mengganti constraint. Response: `resolution_id`, `status` (`resolved`, `needs_clarification`, `invalid`), `start_at`, `end_at`, `timezone`, `source_window`, `assumptions`, `requires_confirmation`. Status `invalid` memakai error terstruktur, bukan timestamp karangan.
 
 ### 3.3 Planning, approval, dan replan
 
@@ -257,8 +258,7 @@ Nilai `expires_at` wajib dikembalikan server; default durasi expiry masih terbuk
 | `409` | `CONTEXT_VERSION_CONFLICT` | Planning context berubah sebelum apply |
 | `409` | `APPROVAL_REQUIRED` | Approval hilang, rejected, atau tidak cocok |
 | `409` | `CONSTRAINT_VIOLATION` | Constraint inti belum terpenuhi |
-| `412` | `SYNC_CONFLICT` | `If-Match`/ETag tidak cocok; client harus refresh |
-| `409` | `SYNC_CONFLICT` | Version/resource berubah pada command non-`If-Match`; client harus refresh |
+| `412` | `SYNC_CONFLICT` | Semua kegagalan `If-Match`/version resource; client harus refresh |
 | `409` | `IDEMPOTENCY_CONFLICT` | Key dipakai ulang dengan payload berbeda |
 | `410` | `PLAN_EXPIRED` | PlanDraft/Approval expired; buat draft baru |
 | `422` | `INVALID_TIME_WINDOW` | Bentuk waktu valid tetapi tidak dapat diterima domain |

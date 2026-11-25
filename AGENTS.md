@@ -1,8 +1,8 @@
 # MalamIn project instructions
 
-> **Status repositori:** documentation-only. Belum ada scaffold, package manager, dependency, database, atau kode aplikasi.
+> **Status repositori:** M1 implementation in progress, user-authorized. Scaffold Bun, shared contracts, dan smoke test sudah tersedia; implementasi backend/Web sedang berjalan.
 >
-> **Aturan kerja:** jangan membuat proyek, package file, source code, atau konfigurasi implementasi sampai user secara eksplisit meminta implementasi.
+> **Aturan kerja:** lanjutkan hanya fase M1 sampai exit criteria terpenuhi. Jangan menambah Mobile, M2 planner, AI, MCP, atau integrasi sebelum gate M1 lulus.
 
 ## 1. Misi dan konteks produk
 
@@ -63,43 +63,32 @@ Jangan menyalin seluruh isi dokumen ke tempat baru. Tautkan dokumen dan tambahka
 
 ## 3. Current milestone
 
-Repositori saat ini hanya berisi dokumentasi. Jangan menjalankan scaffold yang pernah dibuat sebelumnya.
+User telah mengizinkan implementasi pada 25 November 2026. Repositori sekarang memiliki Git, scaffold Bun workspace, shared contracts, dan smoke test; backend M1 serta Web M1 sedang diimplementasikan.
 
-Milestone produk dan desain layar sudah selesai. Baseline kontrak inti dan runbook operasional sudah tersedia sebagai dokumentasi; implementasi tetap menunggu instruksi eksplisit user.
+M0 selesai. Fase aktif adalah **M1 — Domain & API Foundation** dengan target BE + Web terlebih dahulu; Mobile/Flutter ditunda ke M6.
 
-Setelah implementasi secara eksplisit diminta, vertical slice pertama adalah:
+Vertical slice M1:
 
 ```text
-akun lokal
+akun lokal + session/device foundation
   -> Area
   -> task draft
-  -> resolusi waktu
-  -> preparation plan / planner
-  -> preview
-  -> approval
-  -> Hari Ini
-  -> focus session
-  -> outcome
-  -> replan
+  -> stage Task
+  -> availability/commitment
+  -> resolusi waktu deterministik
+  -> OpenAPI + Web client M1
 ```
 
-Urutan minimum:
+Urutan setelah M1:
 
-1. Kontrak domain/API + account/session dasar.
-2. Area, TaskDraft, time resolver.
-3. Deterministic planner dan preparation scheduling.
-4. Plan revision, approval, audit, dan reminder.
-5. Hari Ini, Kalender, Tugas pada Web.
-6. Pi/BYOK + natural-language capture/clarification.
-7. Backward-planning UX.
-8. Focus/outcome/replan.
-9. Mobile Flutter daily-use client.
-10. Memori dan Activity Guide.
-11. MCP/integrasi opsional.
-12. LMS PoC opsional.
-13. Polish demo.
+1. M2: deterministic planner, preparation scheduling, preview, approval, audit, reminder derivation.
+2. M3: Hari Ini, Kalender, Tugas pada Web.
+3. M4: Pi/BYOK + natural-language capture/clarification.
+4. M5: focus, outcome, replan, reminder UX.
+5. M6: Mobile Flutter daily-use client.
+6. M7–M8: hardening, memory/export, MCP/integrasi/LMS opsional.
 
-Jangan mengerjakan semua fase sekaligus. Selesaikan exit criteria fase aktif sebelum menambah scope.
+Jangan mengerjakan semua fase sekaligus. Selesaikan exit criteria M1 sebelum menambah scope.
 
 ## 4. Prinsip produk yang tidak boleh dilanggar
 

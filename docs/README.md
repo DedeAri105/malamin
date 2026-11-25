@@ -1,6 +1,6 @@
 # MalamIn — Dokumentasi Produk
 
-- **Status:** dokumentasi aktif, implementasi belum dimulai
+- **Status:** M1 implementation in progress, user-authorized
 - **Tanggal:** 25 November 2026
 - **Positioning:** adaptive activity planner universal dengan mahasiswa sebagai use case showcase
 - **Platform:** Web React/PWA + Mobile Flutter, terhubung ke backend/API bersama
@@ -152,10 +152,10 @@ Mobile Flutter ────┘                      │
 
 Saat ini:
 
-- Scaffold belum dibuat.
-- Belum ada `package.json`, dependency, database, atau source code aplikasi.
+- M1 implementation in progress setelah instruksi eksplisit user.
+- Git sudah diinisialisasi; scaffold Bun workspace, shared Zod contracts, Fastify health smoke, dan Vite PWA shell sudah tersedia.
 - Desain FigCraft selesai: 64 frame (34 Web + 18 Mobile + 12 State Matrix), native `.figcraft`, screenshot review, `DESIGN.md`, dan `design.json` tersedia.
-- Kontrak inti dan operasional didokumentasikan lebih dulu; implementasi hanya boleh dimulai setelah instruksi eksplisit user.
+- Backend M1 dan Web M1 sedang diimplementasikan; Mobile serta M2+ tetap ditunda.
 
 ## Keputusan terbuka
 
