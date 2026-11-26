@@ -275,7 +275,7 @@ Daftar kanonis keputusan terbuka tetap `AGENTS.md` §28.
 
 - Integrasi provider/OAuth/LMS live belum diuji dengan akun nyata (suite default memakai `fauxProvider` dan fallback deterministik).
 - Kualitas prototype/interaction FigCraft belum diaudit penuh.
-- Target performa, packaging juri, numeric agent limits (keputusan terbuka #7), reminder channel, dan auth/pairing Mobile final belum diputuskan.
+- Target performa, packaging juri, numeric agent limits (keputusan terbuka #6), reminder channel, dan auth/pairing Mobile final belum diputuskan.
 
 ### Catatan kompatibilitas Pi/Bun (terverifikasi)
 

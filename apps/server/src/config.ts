@@ -1,7 +1,7 @@
 import type { PlannerPolicy } from "@malamin/core";
 
 /**
- * Open product decision #15 (AGENTS.md §28 / TECHNICAL_REQUIREMENTS.md §22):
+ * Open product decision #14 (AGENTS.md §28 / TECHNICAL_REQUIREMENTS.md §22):
  * Default plan draft & approval expiry TTL is still open.
  * Kept as a single server-side constant; the server always returns `expires_at`
  * and clients must never hardcode this TTL.
@@ -58,7 +58,7 @@ export const DEFAULT_AGENT_LIMITS: AgentLimits = {
 
 /**
  * Rate limits for AI settings mutations and capture runs (per route + client IP).
- * Also part of open decision #7; centralized here.
+ * Also part of open decision #6; centralized here.
  */
 export const AI_RATE_LIMITS = {
   credentialWrite: { max: 20, windowMs: 15 * 60 * 1000 },

@@ -139,6 +139,8 @@ Pekerjaan lanjutan pada tahap ini hanya sinkronisasi dokumentasi dan kontrak wor
 
 ## 7. Fase 4 — AI capture dan backward planning
 
+**Status:** selesai dan diverifikasi lokal — 163 test, `typecheck`/`build` lulus, 10/10 Playwright. Deterministik fallback jalan tanpa provider; Pi + BYOK diverifikasi di Bun 1.4.4 (`pi-ai@1.6.1`, `pi-agent-core@1.6.1`). Live provider/OAuth belum diuji dengan akun nyata.
+
 ### Pekerjaan
 
 - Pi adapters.

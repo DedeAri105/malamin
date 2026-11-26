@@ -1,6 +1,6 @@
 # MalamIn — Dokumentasi Produk
 
-- **Status:** M1–M3 verified locally; M4 capture/agent in progress
+- **Status:** M1–M4 verified locally; M5 daily lifecycle next
 - **Tanggal:** 25 November 2026
 - **Positioning:** adaptive activity planner universal dengan mahasiswa sebagai use case showcase
 - **Platform:** Web React/PWA + Mobile Flutter, terhubung ke backend/API bersama
@@ -158,7 +158,8 @@ Saat ini:
 - M2 deterministik sudah merged: planner, preparation step, plan draft/hash/expiry, approval terpadu, apply atomik + audit, revisi, dan derivasi reminder. Verifikasi: 117 test lulus, `typecheck`/`build` lulus, 10 endpoint baru di OpenAPI.
 - M3 tiga kanvas sudah merged: `GET /v1/today`, `GET /v1/calendar`, layar Hari Ini/Kalender/Tugas, Plan Preview + approval, dan Playwright E2E. Verifikasi: 124 test lulus, `typecheck`/`build` lulus, 6/6 E2E (desktop + mobile), 8 screenshot di `apps/web/screenshots/m3/`.
 - Desain FigCraft selesai: 64 frame (34 Web + 18 Mobile + 12 State Matrix), native `.figcraft`, screenshot review, `DESIGN.md`, dan `design.json` tersedia.
-- M4 capture/agent sedang berjalan; Mobile belum dimulai.
+- M4 sudah merged: `POST /v1/captures` (intent router deterministik sebelum tool, klarifikasi multi-giliran, fallback tanpa provider), agent Pi dengan allowlist sempit + redaction + audit, BYOK `CredentialStore` DPAPI, `/v1/ai/*`, composer bahasa alami di Hari Ini + navigasi otomatis ke Tugas, dan endpoint tulis Task. Verifikasi: 163 test lulus, `typecheck`/`build` lulus, 10/10 Playwright E2E (desktop + 390px), 18 screenshot di `apps/web/screenshots/m3|m4/`. Pi terverifikasi di Bun 1.4.4 dengan `pi-ai@1.6.1` + `pi-agent-core@1.6.1`.
+- Mobile serta M5 (sesi fokus, outcome, replan UI, reminder UX) belum dimulai.
 
 ## Keputusan terbuka
 

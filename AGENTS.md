@@ -1,8 +1,8 @@
 # MalamIn project instructions
 
-> **Status repositori:** M1 implementation in progress, user-authorized. Scaffold Bun, shared contracts, dan smoke test sudah tersedia; implementasi backend/Web sedang berjalan.
+> **Status repositori:** M1–M4 delivered dan terverifikasi lokal (163 test, build, 10/10 Playwright). Fase aktif berikutnya adalah M5 setelah review user; Mobile/Flutter tetap M6.
 >
-> **Aturan kerja:** lanjutkan hanya fase M1 sampai exit criteria terpenuhi. Jangan menambah Mobile, M2 planner, AI, MCP, atau integrasi sebelum gate M1 lulus.
+> **Aturan kerja:** lanjutkan hanya fase yang disetujui user. Jangan menambah M5/M6, MCP, atau integrasi live sebelum exit criteria fase aktif terpenuhi.
 
 ## 1. Misi dan konteks produk
 
@@ -63,9 +63,7 @@ Jangan menyalin seluruh isi dokumen ke tempat baru. Tautkan dokumen dan tambahka
 
 ## 3. Current milestone
 
-M1 backend dan Web telah diimplementasikan serta diverifikasi lokal: 96 test lulus, typecheck/build lulus, OpenAPI generation berhasil, smoke API 24/24 lulus, dan browser proof desktop/mobile tersedia. Fase aktif berikutnya adalah M2 setelah review user.
-
-M0 dan M1 selesai. Fase aktif berikutnya adalah **M2 — Deterministic Planning** setelah review user; Mobile/Flutter tetap ditunda ke M6.
+M1–M4 sudah diimplementasikan dan diverifikasi lokal: M2 planner deterministik + approval + reminder (117 test), M3 tiga kanvas + `/v1/today` + `/v1/calendar` + task write (156 test), M4 capture/agent/BYOK (163 test), ditutup 10/10 Playwright desktop + mobile. Fase aktif berikutnya adalah **M5 — Daily Lifecycle** setelah review user; Mobile/Flutter tetap ditunda ke M6.
 
 Vertical slice M1:
 
@@ -88,7 +86,7 @@ Urutan setelah M1:
 5. M6: Mobile Flutter daily-use client.
 6. M7–M8: hardening, memory/export, MCP/integrasi/LMS opsional.
 
-Jangan mengerjakan semua fase sekaligus. Selesaikan exit criteria M1 sebelum menambah scope.
+Jangan mengerjakan semua fase sekaligus. Selesaikan exit criteria fase aktif (sekarang M5) sebelum menambah scope.
 
 ## 4. Prinsip produk yang tidak boleh dilanggar
 
@@ -996,25 +994,31 @@ Keputusan M1 yang sudah disetujui user pada 25 November 2026:
 - Migrasi SQLite memakai file SQL terurut dan tabel `schema_migrations`, tanpa ORM.
 - Time resolution memakai Luxon dengan IANA timezone; planner tetap deterministik dan tidak memanggil LLM.
 
+Keputusan M4 yang sudah disetujui user pada 26 November 2026:
+
+- Credential store BYOK memakai file terenkripsi AES-256-GCM dengan master key dilindungi Windows DPAPI per-user (bukan environment variable, bukan plaintext).
+- Provider dan model tidak di-hardcode: katalog diambil dari pi-ai (`builtinModels()`), user memilih sekali di Pengaturan, dan default-nya kosong (mode deterministik jalan penuh tanpa provider).
+- Kotak capture bahasa alami berada di layar utama Hari Ini; setelah capture berhasil user diarahkan ke Tugas dengan draft terpilih.
+- Round-trip klarifikasi dibatasi 3 giliran dengan `clarification_id` terikat akun + teks asli.
+
 Keputusan yang masih terbuka:
 
 1. Reminder channel/aggressiveness.
 2. Detail pairing/session Mobile final; fondasi device session server tetap bagian M1.
-3. Credential store final.
-4. Default provider/model BYOK.
-5. OpenAPI client generation tooling Dart/Mobile; TypeScript Web M1 sudah memakai `openapi-typescript`.
-6. Flutter state management dan secure storage; cache read-only opsional pasca-MVP.
-7. Numeric agent run limits.
-8. Preference memory limits/eviction.
-9. Retention transcript/session/audit.
-10. Calendar vs Notion sebagai integrasi live pertama.
-11. Target campus/LMS.
-12. Packaging aplikasi untuk juri.
-13. MCP write exposure.
-14. Activity Guide format final.
-15. Plan/approval expiry default.
-16. Apakah BYOK muncul saat onboarding atau setelah capture pertama.
-17. Dukungan iOS dan Dark Mode pasca-MVP.
+3. Provider AI mana yang diuji live dengan akun nyata (katalog + credential store sudah diputuskan di atas).
+4. OpenAPI client generation tooling Dart/Mobile; TypeScript Web M1 sudah memakai `openapi-typescript`.
+5. Flutter state management dan secure storage; cache read-only opsional pasca-MVP.
+6. Numeric agent run limits.
+7. Preference memory limits/eviction.
+8. Retention transcript/session/audit.
+9. Calendar vs Notion sebagai integrasi live pertama.
+10. Target campus/LMS.
+11. Packaging aplikasi untuk juri.
+12. MCP write exposure.
+13. Activity Guide format final.
+14. Plan/approval expiry default.
+15. Apakah BYOK muncul saat onboarding atau setelah capture pertama.
+16. Dukungan iOS dan Dark Mode pasca-MVP.
 
 ## 29. Quick checklist agent
 
