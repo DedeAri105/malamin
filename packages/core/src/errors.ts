@@ -51,7 +51,7 @@ export function sessionExpired(message = "Sesi sudah berakhir. Masuk kembali."):
   return new AppError(401, "SESSION_EXPIRED", message);
 }
 
-export function idempotencyConflict(message = "Idempotency-Key sudah dipakai untuk payload berbeda."): AppError {
+export function idempotencyConflict(message = "Permintaan ini sudah pernah diproses dengan isi berbeda. Muat ulang lalu coba lagi."): AppError {
   return new AppError(409, "IDEMPOTENCY_CONFLICT", message);
 }
 

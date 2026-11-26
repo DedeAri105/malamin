@@ -67,7 +67,7 @@ export function registerAiRoutes(
       const params = request.params as { provider: string };
       const providerId = params.provider.trim();
       if (!ai.hasProvider(providerId)) {
-        throw notFound(`Provider AI '${providerId}' tidak ditemukan di katalog.`);
+        throw notFound("Provider AI ini tidak ada di katalog aplikasi. Pilih provider lain di Pengaturan.");
       }
 
       const input = putAiCredentialRequestSchema.parse(request.body);
@@ -120,7 +120,7 @@ export function registerAiRoutes(
       const params = request.params as { provider: string };
       const providerId = params.provider.trim();
       if (!ai.hasProvider(providerId)) {
-        throw notFound(`Provider AI '${providerId}' tidak ditemukan di katalog.`);
+        throw notFound("Provider AI ini tidak ada di katalog aplikasi. Pilih provider lain di Pengaturan.");
       }
 
       const outcome = await executeIdempotentAsync(
@@ -178,7 +178,7 @@ export function registerAiRoutes(
         },
         () => {
           if (!ai.hasProvider(input.provider)) {
-            throw validationFailed(`Provider AI '${input.provider}' tidak ada di katalog.`, {
+            throw validationFailed("Provider AI ini tidak ada di katalog aplikasi. Pilih provider lain di Pengaturan.", {
               field: "provider"
             });
           }

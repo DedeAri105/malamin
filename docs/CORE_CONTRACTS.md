@@ -155,6 +155,8 @@ Web M1 memakai PIN lokal 6–12 digit, hash Argon2id melalui `Bun.password`, dan
 | `POST` | `/commitments/{commitmentId}/cancel` | Batalkan commitment | `200` |
 | `POST` | `/time-resolutions` | Resolusi deterministik waktu relatif | `201` |
 
+Capture tanpa `area_id` memakai Area default akun (bila ada) supaya draft langsung bisa dipakai. Tenggat/estimasi yang tidak disebut **bukan** pertanyaan blocking: draft tetap dibuat dan kekurangannya muncul di `missing_fields`. Klarifikasi hanya untuk waktu yang tidak bisa diselesaikan (mis. "malam ini" tanpa availability) atau pertanyaan blocking dari agent.
+
 `POST /captures` aktif mulai M4. Request menerima `{ text, timezone, now?, area_id?, source?: "web" | "mobile" | "import", clarification_id?, answers? }` dengan header `Idempotency-Key` wajib. Pipeline berjalan berurutan: (1) intent router deterministik sebelum LLM/tool, (2) ekstraksi deterministik lokal + `time-resolutions` sebagai baseline/fallback, (3) jalur Pi agent + narrow tool allowlist hanya bila provider/model dipilih dan credential tersedia, (4) server-authoritative merge yang membentuk `TaskDraft` editable (dan `proposal` langkah persiapan editable bila deadline ada) atau mengembalikan sesi klarifikasi bila ada informasi blocking yang belum lengkap.
 
 Response `POST /captures` (`200`) membawa:

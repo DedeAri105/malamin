@@ -102,7 +102,7 @@ test.describe("M4 NL Capture on Hari Ini & AI BYOK Settings", () => {
 
     // 2. Needs clarification inline flow -> answer -> land on Tugas with draft selected
     const clarifyTitle = `Rapat Mingguan ${testInfo.project.name} ${Date.now().toString(36)}`;
-    await textarea.fill(`Siapkan ${clarifyTitle}`);
+    await textarea.fill(`Siapkan ${clarifyTitle} malam ini`);
     await composerSection.getByRole("button", { name: "Buat Draft" }).click();
 
     const clarifyRegion = composerSection.getByRole("region", {

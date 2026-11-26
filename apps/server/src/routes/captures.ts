@@ -43,7 +43,7 @@ import {
   insertCaptureClarification,
   updateCaptureClarification
 } from "../repositories/ai";
-import { getArea } from "../repositories/areas";
+import { getArea, getDefaultActiveArea } from "../repositories/areas";
 import { insertTaskDraft, toTaskDraft } from "../repositories/drafts";
 import {
   getAvailability,
@@ -86,10 +86,15 @@ export function registerCaptureRoutes(
 ): void {
   const { db, requireAuth, rateLimit, ai, limits, clock } = deps;
 
+  /**
+   * Resolves the Area for a capture. A capture that names no Area falls back to the
+   * account's default Area, so the resulting draft is immediately usable instead of
+   * landing as `incomplete` and forcing the user to fill the form by hand.
+   */
   function resolveAreaId(accountId: string, areaId: string | null | undefined): string | null {
-    if (!areaId) return null;
+    if (!areaId) return getDefaultActiveArea(db, accountId)?.id ?? null;
     const area = getArea(db, accountId, areaId);
-    if (!area || area.status !== "active") return null;
+    if (!area || area.status !== "active") return getDefaultActiveArea(db, accountId)?.id ?? null;
     return area.id;
   }
 

@@ -36,6 +36,15 @@ import {
   utcIsoToLocalDateTimeInput
 } from "../utils/time";
 
+const CONFLICT_LABELS: Record<string, string> = {
+  WINDOW_TOO_SHORT: "Jendela waktu terlalu pendek",
+  DEADLINE_VIOLATION: "Melewati tenggat",
+  INSUFFICIENT_CAPACITY: "Waktu tidak cukup",
+  NO_AVAILABLE_SLOTS: "Tidak ada slot kosong",
+  COMMITMENT_CONFLICT: "Bentrok dengan komitmen"
+};
+
+
 export interface PlanPreviewModalProps {
   open: boolean;
   task: Task | null;
@@ -697,8 +706,11 @@ export function PlanPreviewModal({
                   <ul className="space-y-1.5 text-xs text-ink">
                     {planDraft.conflicts.map((conflict, idx) => (
                       <li key={idx} className="rounded-lg bg-surface/80 px-3 py-2">
-                        <span className="font-mono text-[11px] font-semibold text-ink-amber">
-                          {conflict.code} ({conflict.severity})
+                        <span className="text-[11px] font-semibold text-ink-amber">
+                          {CONFLICT_LABELS[conflict.code]} ·{" "}
+                          {conflict.severity === "blocking"
+                            ? "harus diselesaikan"
+                            : "perlu diperiksa"}
                         </span>
                         <p className="mt-0.5">{conflict.message}</p>
                       </li>

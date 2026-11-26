@@ -131,6 +131,7 @@ export function registerAuthRoutes(
       });
 
       reply.header("Cache-Control", "no-store");
+      rateLimit.resetForRequest(request);
       setSessionCookie(reply, result.token, result.expires_at);
       return reply.code(201).send(sessionResponseSchema.parse(result));
     }

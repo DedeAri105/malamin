@@ -339,10 +339,30 @@ function splitTitleFromCommentary(rawText: string): { taskText: string; commenta
 }
 
 function cleanTitle(rawText: string): string {
-  let cleaned = rawText
-    .replace(/\s+/g, " ")
-    .replace(/^(tolong\s+|bantu\s+|mau\s+|ingin\s+|tambah(kan)?\s+(tugas|kegiatan)\s+)/i, "")
+  let cleaned = rawText.replace(/\s+/g, " ").trim();
+
+  // Drop a leading meta sentence ("Aku ada tugas yang harus dikumpulkan nih.") when a
+  // following sentence actually names the activity.
+  const sentences = cleaned.split(/(?<=[.!?])\s+/);
+  if (sentences.length > 1 && /^(aku|saya|gue|gw|kami)\b/i.test(sentences[0] ?? "")) {
+    cleaned = sentences.slice(1).join(" ").trim();
+  }
+
+  cleaned = cleaned
+    .replace(
+      /^(?:tolong\s+|bantu\s+|mau\s+|ingin\s+|tambah(kan)?\s+(?:tugas|kegiatan)\s+)/i,
+      ""
+    )
+    // "Saya ada presentasi ..." -> "presentasi ..."
+    .replace(
+      /^(?:aku|saya|gue|gw|kami)\s+(?:ada|punya|harus|mau|ingin|perlu|lagi|sedang)\s+/i,
+      ""
+    )
+    .replace(/\s+(?:nih|sih|ya|deh|dong|kok)\s*$/i, "")
     .trim();
+  if (cleaned.length > 0) {
+    cleaned = cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+  }
 
   // Strip duration clauses (e.g. ", butuh 45 menit", "selama 1,5 jam", "1 jam 30 menit", "90 menit")
   cleaned = cleaned.replace(
@@ -508,22 +528,9 @@ export function buildBlockingClarificationQuestions(input: {
     });
   }
 
-  // Only block when BOTH deadline and estimate are missing (ambiguous capture)
-  if (input.deadline === null && input.estimate_minutes === null) {
-    questions.push({
-      id: createId("q"),
-      code: "MISSING_DEADLINE",
-      question: "Kapan tenggat waktu untuk kegiatan ini?",
-      field: "deadline"
-    });
-    questions.push({
-      id: createId("q"),
-      code: "MISSING_ESTIMATE",
-      question: "Kira-kira butuh berapa menit untuk menyelesaikannya?",
-      field: "estimate_minutes"
-    });
-  }
-
+  // A missing deadline/estimate is NOT blocking: quick capture must still produce an
+  // editable draft (PRODUCT.md "quick capture ... langsung disimpan sebagai draft").
+  // Those gaps surface as `missing_fields` on the draft, not as questions.
   return questions.slice(0, cap);
 }
 

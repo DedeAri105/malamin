@@ -442,7 +442,7 @@ export function TasksScreen({
                     {captureConfirmation.providerErrorCode === "rate_limited"
                       ? "Kuota model AI ini habis. Pilih model lain di Pengaturan; draft ini dibuat oleh parser lokal."
                       : captureConfirmation.providerErrorCode === "auth"
-                        ? "API key ditolak provider. Periksa key di Pengaturan; draft ini dibuat oleh parser lokal."
+                        ? "Provider menolak key atau mematikan akses model ini. Periksa key dan izin model di Pengaturan; draft ini dibuat oleh parser lokal."
                         : captureConfirmation.providerErrorCode === "model_unavailable"
                           ? "Model AI tidak tersedia lagi. Pilih model lain di Pengaturan; draft ini dibuat oleh parser lokal."
                           : "Provider AI sedang tidak tersedia; draf dibuat memakai ekstraksi deterministik lokal."}

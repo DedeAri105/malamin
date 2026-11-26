@@ -164,7 +164,7 @@ export function registerTaskDraftRoutes(
         requireIfMatch(request, row.version);
 
         if (row.status === "staged" || row.status === "discarded") {
-          throw constraintViolation(`TaskDraft berstatus ${row.status} tidak bisa diubah.`, {
+          throw constraintViolation("Draft ini sudah tidak bisa diubah lagi. Muat ulang daftar draft.", {
             status: row.status
           });
         }

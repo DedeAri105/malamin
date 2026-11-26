@@ -117,10 +117,10 @@ export function registerPlanningRoutes(
     for (const taskId of uniqueIds) {
       const row = getTask(db, accountId, taskId);
       if (!row) {
-        throw validationFailed(`Task ${taskId} tidak ditemukan.`, { field: "task_ids", task_id: taskId });
+        throw validationFailed("Kegiatan yang dipilih tidak ditemukan. Muat ulang daftar lalu pilih lagi.", { field: "task_ids", task_id: taskId });
       }
       if (row.status === "archived" || row.status === "completed") {
-        throw constraintViolation(`Task ${taskId} berstatus ${row.status} tidak dapat dijadwalkan.`, {
+        throw constraintViolation("Kegiatan ini belum bisa dijadwalkan pada statusnya sekarang.", {
           task_id: taskId,
           status: row.status
         });
@@ -181,7 +181,7 @@ export function registerPlanningRoutes(
         if (!task) throw notFound("Task tidak ditemukan.");
         if (task.status === "archived" || task.status === "completed") {
           throw constraintViolation(
-            `Task berstatus ${task.status} tidak bisa dibuatkan proposal persiapan.`,
+            "Kegiatan ini belum bisa dibuatkan usulan langkah persiapan pada statusnya sekarang.",
             { task_id: task.id, status: task.status }
           );
         }
@@ -462,14 +462,14 @@ export function registerPlanningRoutes(
           if (!row) throw notFound("PlanDraft tidak ditemukan.");
 
           if (row.status === "applied" || row.status === "rejected" || row.status === "expired") {
-            throw approvalRequired(`PlanDraft berstatus ${row.status} tidak dapat diputuskan lagi.`, {
+            throw approvalRequired("Pratinjau rencana ini sudah tidak bisa diputuskan. Hitung ulang pratinjaunya.", {
               draft_id: row.id,
               status: row.status
             });
           }
 
           if (input.plan_hash !== row.plan_hash) {
-            throw approvalRequired("plan_hash tidak cocok dengan pratinjau terbaru.", {
+            throw approvalRequired("Pratinjau rencana sudah berubah. Muat ulang lalu tinjau kembali.", {
               expected_plan_hash: row.plan_hash,
               received_plan_hash: input.plan_hash
             });
@@ -679,7 +679,7 @@ export function registerPlanningRoutes(
       const input = applyPlanRequestSchema.parse(request.body);
 
       if (input.draft_id !== params.draftId) {
-        throw invalidRequest("draft_id pada body harus sama dengan draftId pada path.", {
+        throw invalidRequest("Permintaan tidak cocok dengan pratinjau yang dibuka. Muat ulang lalu coba lagi.", {
           path_draft_id: params.draftId,
           body_draft_id: input.draft_id
         });
@@ -737,27 +737,27 @@ export function registerPlanningRoutes(
                 };
               }
             }
-            throw approvalRequired("PlanDraft sudah diterapkan dengan persetujuan berbeda.", {
+            throw approvalRequired("Rencana ini sudah diterapkan dengan persetujuan lain. Muat ulang data terbaru.", {
               draft_id: draftRow.id
             });
           }
 
           if (draftRow.status !== "awaiting_approval") {
             throw approvalRequired(
-              `PlanDraft berstatus ${draftRow.status} tidak dapat diterapkan.`,
+              "Pratinjau rencana ini sudah tidak bisa diterapkan. Hitung ulang pratinjaunya.",
               { draft_id: draftRow.id, status: draftRow.status }
             );
           }
 
           if (input.plan_hash !== draftRow.plan_hash) {
-            throw approvalRequired("plan_hash tidak cocok dengan PlanDraft.", {
+            throw approvalRequired("Pratinjau rencana sudah berubah. Muat ulang lalu tinjau kembali.", {
               expected_plan_hash: draftRow.plan_hash,
               received_plan_hash: input.plan_hash
             });
           }
 
           if (!approvalRow || approvalRow.status !== "approved") {
-            throw approvalRequired("Token persetujuan tidak ditemukan, sudah dipakai, atau tidak aktif.", {
+            throw approvalRequired("Persetujuan ini sudah tidak berlaku. Setujui ulang pratinjau rencananya.", {
               draft_id: draftRow.id
             });
           }
@@ -766,7 +766,7 @@ export function registerPlanningRoutes(
             approvalRow.plan_hash !== draftRow.plan_hash ||
             approvalRow.expected_context_version !== input.expected_context_version
           ) {
-            throw approvalRequired("Persetujuan tidak cocok dengan hash atau context version draft.", {
+            throw approvalRequired("Persetujuan ini milik versi rencana yang berbeda. Setujui ulang pratinjaunya.", {
               draft_id: draftRow.id
             });
           }

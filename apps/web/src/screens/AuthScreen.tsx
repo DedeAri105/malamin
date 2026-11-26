@@ -121,9 +121,6 @@ export function AuthScreen({ sessionExpiredNotice, onAuthenticated }: AuthScreen
                   {sessionExpiredNotice.message ||
                     "Masuk kembali dengan akun lokal dan PIN untuk melanjutkan."}
                 </p>
-                <p className="font-mono text-xs text-ink-amber">
-                  {sessionExpiredNotice.code} · req: {sessionExpiredNotice.requestId}
-                </p>
               </div>
             </div>
           </div>

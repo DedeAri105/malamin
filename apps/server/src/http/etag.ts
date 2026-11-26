@@ -24,7 +24,7 @@ function matchesVersion(header: string, version: number): boolean {
 export function requireIfMatch(request: FastifyRequest, version: number): void {
   const header = headerValue(request.headers["if-match"]);
   if (!header) {
-    throw invalidRequest("Header If-Match wajib diisi untuk mengubah data.");
+    throw invalidRequest("Data perlu dimuat ulang sebelum diubah.");
   }
   if (!matchesVersion(header, version)) {
     throw syncConflict();

@@ -96,7 +96,7 @@ export function registerTaskRoutes(
         requireIfMatch(request, row.version);
 
         if (row.status === "archived" || row.status === "completed") {
-          throw constraintViolation(`Task berstatus ${row.status} tidak bisa diubah.`, {
+          throw constraintViolation("Kegiatan ini sudah tidak bisa diubah pada statusnya sekarang.", {
             status: row.status
           });
         }

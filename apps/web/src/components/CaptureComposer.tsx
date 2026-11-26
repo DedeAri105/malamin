@@ -41,7 +41,7 @@ function providerErrorNotice(
     return "Kuota model AI ini habis. Pilih model lain di Pengaturan; hasil di bawah tetap dibuat oleh parser lokal.";
   }
   if (code === "auth") {
-    return "API key ditolak provider. Periksa key di Pengaturan; hasil di bawah memakai parser lokal.";
+    return "Provider menolak key atau mematikan akses model ini. Periksa key dan izin model di Pengaturan; hasil di bawah memakai parser lokal.";
   }
   if (code === "model_unavailable") {
     return "Model AI ini tidak tersedia lagi. Pilih model lain di Pengaturan.";

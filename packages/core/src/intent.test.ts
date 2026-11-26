@@ -56,6 +56,22 @@ describe("Deterministic capture extraction", () => {
     expect(extracted.clarification_questions.length).toBeLessThanOrEqual(3);
   });
 
+  it("drops first-person framing and meta sentences from the title", () => {
+    const framed = extractDeterministicCapture({
+      text: "Saya ada presentasi untuk matakuliah SPK besok jam 9 pagi",
+      timezone: "Asia/Jakarta",
+      now: "2026-11-26T03:00:00Z"
+    });
+    expect(framed.title).toBe("Presentasi untuk matakuliah SPK");
+
+    const meta = extractDeterministicCapture({
+      text: "Aku ada tugas yang harus di kumpulkan nih. Tugas SPK suruh buat presentasi",
+      timezone: "Asia/Jakarta",
+      now: "2026-11-26T03:00:00Z"
+    });
+    expect(meta.title).toBe("Tugas SPK suruh buat presentasi");
+  });
+
   it("keeps first-person commentary out of the title and moves it to notes", () => {
     const extracted = extractDeterministicCapture({
       text: "Presentasi Etika Profesi Kamis depan jam 9 pagi, aku baru punya kerangkanya",

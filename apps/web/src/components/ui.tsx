@@ -118,10 +118,14 @@ export function ErrorBanner({
               </p>
             )}
             {isApi && (
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs text-ink-danger">
-                <span>{error.code}</span>
-                <span>req: {error.requestId}</span>
-              </div>
+              <details className="text-xs text-ink-danger/80">
+                <summary className="cursor-pointer select-none">
+                  Detail untuk dukungan
+                </summary>
+                <p className="mt-1 font-mono text-[11px] break-all">
+                  ID laporan: {error.requestId}
+                </p>
+              </details>
             )}
           </div>
         </div>

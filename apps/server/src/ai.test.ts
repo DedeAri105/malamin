@@ -469,13 +469,14 @@ describe("M4 POST /v1/captures pipeline", () => {
     const { app } = context;
     const { token } = await registerAccount(app);
 
-    // Round 1: ambiguous prompt missing deadline & estimate
+    // Round 1: relative time ("malam ini") cannot be resolved without a known window
+    const originalText = "malam ini siapkan laporan praktikum jaringan 60 menit";
     const round1 = await app.inject({
       method: "POST",
       url: "/v1/captures",
       headers: { ...bearer(token), "idempotency-key": idempotencyKey("clr-r1") },
       payload: {
-        text: "Siapkan laporan praktikum jaringan",
+        text: originalText,
         timezone: TEST_TIMEZONE
       }
     });
@@ -490,10 +491,8 @@ describe("M4 POST /v1/captures pipeline", () => {
     expect(body1.questions.length).toBeGreaterThanOrEqual(1);
     expect(body1.questions.length).toBeLessThanOrEqual(3);
 
-    const deadlineQ = body1.questions.find((q: { field: string }) => q.field === "deadline");
-    const estimateQ = body1.questions.find((q: { field: string }) => q.field === "estimate_minutes");
-    expect(deadlineQ).toBeDefined();
-    expect(estimateQ).toBeDefined();
+    const windowQ = body1.questions.find((q: { field: string }) => q.field === "time_window");
+    expect(windowQ).toBeDefined();
 
     // Round 2: answer asked questions + include an unasked bogus key that must be ignored
     const r2Key = idempotencyKey("clr-r2");
@@ -502,12 +501,11 @@ describe("M4 POST /v1/captures pipeline", () => {
       url: "/v1/captures",
       headers: { ...bearer(token), "idempotency-key": r2Key },
       payload: {
-        text: "Siapkan laporan praktikum jaringan",
+        text: originalText,
         timezone: TEST_TIMEZONE,
         clarification_id: body1.clarification_id,
         answers: {
-          [deadlineQ.id]: "besok jam 10",
-          [estimateQ.id]: "60 menit",
+          [windowQ.id]: "besok jam 10",
           q_unasked_bogus: "should be ignored"
         }
       }
@@ -529,12 +527,11 @@ describe("M4 POST /v1/captures pipeline", () => {
       url: "/v1/captures",
       headers: { ...bearer(token), "idempotency-key": r2Key },
       payload: {
-        text: "Siapkan laporan praktikum jaringan",
+        text: originalText,
         timezone: TEST_TIMEZONE,
         clarification_id: body1.clarification_id,
         answers: {
-          [deadlineQ.id]: "besok jam 10",
-          [estimateQ.id]: "60 menit",
+          [windowQ.id]: "besok jam 10",
           q_unasked_bogus: "should be ignored"
         }
       }
@@ -611,7 +608,7 @@ describe("M4 POST /v1/captures pipeline", () => {
       method: "POST",
       url: "/v1/captures",
       headers: { ...bearer(token), "idempotency-key": idempotencyKey("clr-exp1") },
-      payload: { text: "Buat catatan riset", timezone: TEST_TIMEZONE }
+      payload: { text: "malam ini buat catatan riset 45 menit", timezone: TEST_TIMEZONE }
     });
     const body1 = round1.json();
     expect(body1.disposition).toBe("needs_clarification");
@@ -680,7 +677,7 @@ describe("M4 POST /v1/captures pipeline", () => {
       method: "POST",
       url: "/v1/captures",
       headers: { ...bearer(token), "idempotency-key": idempotencyKey("clr-sec-r1") },
-      payload: { text: "Susun materi seminar", timezone: TEST_TIMEZONE }
+      payload: { text: "malam ini susun materi seminar 45 menit", timezone: TEST_TIMEZONE }
     });
     expect(round1.statusCode).toBe(200);
     const body1 = round1.json();
@@ -704,14 +701,14 @@ describe("M4 POST /v1/captures pipeline", () => {
     // Complete round 2 properly
     const answers: Record<string, string> = {};
     for (const q of body1.questions as Array<{ id: string; field: string }>) {
-      answers[q.id] = q.field === "deadline" ? "besok jam 10" : "45 menit";
+      answers[q.id] = q.field === "time_window" ? "besok jam 10" : "45 menit";
     }
     const round2 = await app.inject({
       method: "POST",
       url: "/v1/captures",
       headers: { ...bearer(token), "idempotency-key": idempotencyKey("clr-sec-r2") },
       payload: {
-        text: "Susun materi seminar",
+        text: "malam ini susun materi seminar 45 menit",
         timezone: TEST_TIMEZONE,
         clarification_id: body1.clarification_id,
         answers
@@ -738,6 +735,25 @@ describe("M4 POST /v1/captures pipeline", () => {
 });
 
 describe("M4 Deterministic Capture Regressions (fixed now = 2026-11-26T10:33+07:00)", () => {
+  it("assigns the account default Area so the captured draft is usable immediately", async () => {
+    context = await createTestApp();
+    const { app } = context;
+    const { token } = await registerAccount(app, { display_name: "Area Test" });
+
+    const res = await app.inject({
+      method: "POST",
+      url: "/v1/captures",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("cap-default-area") },
+      payload: { text: "Rapikan slide presentasi SPK besok jam 9 pagi", timezone: TEST_TIMEZONE }
+    });
+
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.disposition).toBe("draft_created");
+    expect(body.draft.area_id).not.toBeNull();
+    expect(body.draft.missing_fields).not.toContain("area_id");
+  });
+
   const FIXED_NOW = () => new Date("2026-11-26T03:33:00Z");
 
   it("extracts sentence 1 directly as draft_created with clean title, 45m duration, 2026-12-03 10:00 WIB deadline, and no window question", async () => {
@@ -851,7 +867,7 @@ describe("M4 Deterministic Capture Regressions (fixed now = 2026-11-26T10:33+07:
     expect(res.statusCode).toBe(200);
     const body = res.json();
     expect(body.disposition).toBe("draft_created");
-    expect(body.draft.title).toBe("presentasi");
+    expect(body.draft.title).toBe("Presentasi");
     expect(body.draft.deadline).toBe("2026-12-03T10:00:00Z");
     expect(body.draft.assumed_fields).toContain("deadline");
     expect(body.requires_confirmation).toBe(true);

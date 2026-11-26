@@ -47,7 +47,13 @@ type RateLimitRule = {
   windowMs: number;
 };
 
-export type RateLimit = (rule: RateLimitRule) => preHandlerHookHandler;
+export type RateLimit = ((rule: RateLimitRule) => preHandlerHookHandler) & {
+  /**
+   * Clears the counters for the caller's IP after an authenticated success, so a legitimate
+   * user reopening the app is never throttled by their own earlier successful sign-ins.
+   */
+  resetForRequest: (request: FastifyRequest) => void;
+};
 
 type Bucket = {
   count: number;
@@ -63,7 +69,7 @@ export const AUTH_RATE_LIMITS = {
 export function createRateLimiter(): RateLimit {
   const buckets = new Map<string, Bucket>();
 
-  return (rule) =>
+  const limit = (rule: RateLimitRule): preHandlerHookHandler =>
     async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
       const now = Date.now();
 
@@ -80,4 +86,13 @@ export function createRateLimiter(): RateLimit {
       }
       bucket.count += 1;
     };
+
+  const resetForRequest = (request: FastifyRequest): void => {
+    const suffix = `|${request.ip}`;
+    for (const key of [...buckets.keys()]) {
+      if (key.endsWith(suffix)) buckets.delete(key);
+    }
+  };
+
+  return Object.assign(limit, { resetForRequest });
 }

@@ -360,7 +360,7 @@ export function App() {
     sessionProbeDone.current = true;
     void (async () => {
       try {
-        const bootstrap = await api.getBootstrap();
+        const bootstrap = await api.getBootstrap(undefined, { silentAuth: true });
         setSessionExpiredNotice(null);
         setAuthenticated(true);
         setAccount(bootstrap.account);

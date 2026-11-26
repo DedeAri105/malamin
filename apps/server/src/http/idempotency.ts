@@ -57,13 +57,13 @@ export function executeIdempotent(
 
   if (!key) {
     if (options.required) {
-      throw invalidRequest("Header Idempotency-Key wajib diisi untuk permintaan ini.");
+      throw invalidRequest("Permintaan tidak lengkap. Coba kirim ulang dari aplikasi.");
     }
     return { ...withTransaction(db, work), replayed: false };
   }
 
   if (!IDEMPOTENCY_KEY_PATTERN.test(key)) {
-    throw invalidRequest("Idempotency-Key tidak valid.");
+    throw invalidRequest("Permintaan tidak valid. Coba kirim ulang dari aplikasi.");
   }
 
   const requestHash = sha256Hex(JSON.stringify(canonicalize(options.payload)));
@@ -121,14 +121,14 @@ export async function executeIdempotentAsync(
 
   if (!key) {
     if (options.required) {
-      throw invalidRequest("Header Idempotency-Key wajib diisi untuk permintaan ini.");
+      throw invalidRequest("Permintaan tidak lengkap. Coba kirim ulang dari aplikasi.");
     }
     const result = await work();
     return { ...result, replayed: false };
   }
 
   if (!IDEMPOTENCY_KEY_PATTERN.test(key)) {
-    throw invalidRequest("Idempotency-Key tidak valid.");
+    throw invalidRequest("Permintaan tidak valid. Coba kirim ulang dari aplikasi.");
   }
 
   const requestHash = sha256Hex(JSON.stringify(canonicalize(options.payload)));

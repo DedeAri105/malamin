@@ -249,6 +249,8 @@ function rememberEtag(resourceKey: string | undefined, response: Response): void
 
 interface RequestOptions {
   method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
+  /** Silent probe (e.g. restoring a session on boot): never surface a session-expired event. */
+  silentAuth?: boolean;
   path: string;
   body?: unknown;
   idempotencyKey?: string;
@@ -271,6 +273,7 @@ async function request<T>(options: RequestOptions): Promise<T> {
     resourceKey,
     cacheResponseEtag = true,
     authenticated = true,
+    silentAuth = false,
     signal
   } = options;
 
@@ -361,6 +364,7 @@ async function request<T>(options: RequestOptions): Promise<T> {
 
     if (
       authenticated &&
+      !silentAuth &&
       response.status === 401 &&
       (apiError.code === "SESSION_EXPIRED" || apiError.code === "AUTH_REQUIRED")
     ) {
@@ -449,10 +453,11 @@ export const api = {
   },
 
   // Bootstrap & Onboarding
-  async getBootstrap(signal?: AbortSignal): Promise<Bootstrap> {
+  async getBootstrap(signal?: AbortSignal, options?: { silentAuth?: boolean }): Promise<Bootstrap> {
     return request<Bootstrap>({
       method: "GET",
       path: "/bootstrap",
+      silentAuth: options?.silentAuth ?? false,
       signal
     });
   },
