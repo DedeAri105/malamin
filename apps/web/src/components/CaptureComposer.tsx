@@ -49,7 +49,9 @@ function providerErrorNotice(
   if (code === "timeout") {
     return "Provider AI tidak merespons tepat waktu. Hasil di bawah memakai parser lokal.";
   }
-  if (message) return `Provider AI gagal: ${message}`;
+  if (message) {
+    return "Provider AI gagal memproses permintaan ini. Hasil di bawah dibuat oleh parser lokal; detail teknis tersimpan di audit.";
+  }
   return null;
 }
 

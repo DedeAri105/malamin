@@ -5,6 +5,7 @@ import {
 } from "@earendil-works/pi-ai";
 import { builtinModels } from "@earendil-works/pi-ai/providers/all";
 import { afterEach, describe, expect, it } from "vitest";
+import { classifyProviderError } from "./ai/capture-agent";
 import { DpapiCredentialStore } from "./ai/credential-store";
 import { listAuditEvents } from "./repositories/platform";
 import {
@@ -958,5 +959,21 @@ describe("M4 Deterministic Capture Regressions (fixed now = 2026-11-26T10:33+07:
       expect(body.draft.estimate_minutes).toBe(expectedMinutes);
       expect(body.questions).toEqual([]);
     }
+  });
+});
+
+describe("Provider error classification", () => {
+  it("maps a real provider 429 body to rate_limited", () => {
+    const message =
+      '429: {"type":"FreeUsageLimitError","message":"Free usage limit reached. Free models work in OpenCode (https://opencode.ai); subscribe to OpenCode Go to keep going: https://opencode.ai/go"}';
+    expect(classifyProviderError(message)).toBe("rate_limited");
+  });
+
+  it("maps auth, missing model, and timeout messages", () => {
+    expect(classifyProviderError("401: invalid api key")).toBe("auth");
+    expect(classifyProviderError("403 forbidden")).toBe("auth");
+    expect(classifyProviderError("404: model not found")).toBe("model_unavailable");
+    expect(classifyProviderError("Provider AI melebihi batas waktu.")).toBe("timeout");
+    expect(classifyProviderError("koneksi terputus")).toBe("provider_error");
   });
 });

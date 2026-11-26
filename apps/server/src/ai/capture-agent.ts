@@ -129,7 +129,7 @@ export type CaptureAgentRunResult =
  * Maps a provider failure message to an actionable class the UI can explain.
  * Heuristic on purpose: the message already comes redacted from the provider.
  */
-function classifyProviderError(message: string): "rate_limited" | "auth" | "model_unavailable" | "timeout" | "provider_error" {
+export function classifyProviderError(message: string): "rate_limited" | "auth" | "model_unavailable" | "timeout" | "provider_error" {
   const text = message.toLowerCase();
   if (text.includes("429") || text.includes("rate limit") || text.includes("usage limit") || text.includes("quota")) {
     return "rate_limited";
@@ -140,7 +140,12 @@ function classifyProviderError(message: string): "rate_limited" | "auth" | "mode
   if (text.includes("404") || text.includes("model not found") || text.includes("unknown model")) {
     return "model_unavailable";
   }
-  if (text.includes("timeout") || text.includes("timed out") || text.includes("aborted")) {
+  if (
+    text.includes("timeout") ||
+    text.includes("timed out") ||
+    text.includes("aborted") ||
+    text.includes("batas waktu")
+  ) {
     return "timeout";
   }
   return "provider_error";
