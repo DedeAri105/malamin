@@ -1,26 +1,41 @@
 import type { Database } from "bun:sqlite";
+import { dirname, join } from "node:path";
+import type { CredentialStore, MutableModels } from "@earendil-works/pi-ai";
 import Fastify from "fastify";
+import { createAiRuntime } from "./ai/catalog";
+import { DpapiCredentialStore } from "./ai/credential-store";
+import { DEFAULT_AGENT_LIMITS, type AgentLimits } from "./config";
 import { openDatabase } from "./db";
 import { createRequireAuth } from "./http/auth";
 import { initializeRequestContext } from "./http/context";
 import { installErrorHandling } from "./http/errors";
 import { createRateLimiter, enforceLocalRequest } from "./http/security-controls";
 import { buildOpenApiDocument } from "./openapi";
+import { registerAiRoutes } from "./routes/ai";
 import { registerAreaRoutes } from "./routes/areas";
 import { registerAuthRoutes } from "./routes/auth";
 import { registerAvailabilityRoutes } from "./routes/availability";
 import { registerBootstrapRoutes } from "./routes/bootstrap";
+import { registerCaptureRoutes } from "./routes/captures";
 import { registerCommitmentRoutes } from "./routes/commitments";
 import { registerDeviceRoutes } from "./routes/devices";
 import { registerOnboardingRoutes } from "./routes/onboarding";
+import { registerPlanningRoutes } from "./routes/planning";
+import { registerReminderRoutes } from "./routes/reminders";
 import { registerTaskDraftRoutes } from "./routes/task-drafts";
 import { registerTaskRoutes } from "./routes/tasks";
 import { registerTimeResolutionRoutes } from "./routes/time-resolutions";
+import { registerViewRoutes } from "./routes/views";
 
 export type AppOptions = {
   database?: Database;
   databasePath?: string;
+  credentialsDir?: string;
+  credentials?: CredentialStore;
+  models?: MutableModels;
+  agentLimits?: Partial<AgentLimits>;
   logger?: boolean;
+  clock?: () => Date;
 };
 
 declare module "fastify" {
@@ -31,9 +46,19 @@ declare module "fastify" {
 
 export async function createApp(options: AppOptions = {}) {
   const ownsDatabase = options.database === undefined;
-  const db =
-    options.database ??
-    openDatabase(options.databasePath ?? process.env.MALAMIN_DB_PATH ?? "malamin.sqlite");
+  const resolvedDbPath = options.databasePath ?? process.env.MALAMIN_DB_PATH ?? "malamin.sqlite";
+  const db = options.database ?? openDatabase(resolvedDbPath);
+
+  const credentialsDir =
+    options.credentialsDir ??
+    process.env.MALAMIN_CREDENTIALS_DIR ??
+    join(dirname(resolvedDbPath), ".malamin-credentials");
+  const credentials = options.credentials ?? new DpapiCredentialStore(credentialsDir);
+  const ai = createAiRuntime({ credentials, models: options.models });
+  const limits: AgentLimits = {
+    ...DEFAULT_AGENT_LIMITS,
+    ...(options.agentLimits ?? {})
+  };
 
   const app = Fastify({ logger: options.logger ?? false });
   app.decorate("db", db);
@@ -53,6 +78,8 @@ export async function createApp(options: AppOptions = {}) {
     return openapiDocument;
   });
 
+  const clock = options.clock ?? (() => new Date());
+
   registerAuthRoutes(app, { db, requireAuth, rateLimit });
   registerBootstrapRoutes(app, { db, requireAuth });
   registerOnboardingRoutes(app, { db, requireAuth });
@@ -63,6 +90,11 @@ export async function createApp(options: AppOptions = {}) {
   registerCommitmentRoutes(app, { db, requireAuth });
   registerTimeResolutionRoutes(app, { db, requireAuth });
   registerDeviceRoutes(app, { db, requireAuth, rateLimit });
+  registerPlanningRoutes(app, { db, requireAuth, clock });
+  registerReminderRoutes(app, { db, requireAuth, clock });
+  registerViewRoutes(app, { db, requireAuth, clock });
+  registerAiRoutes(app, { db, requireAuth, rateLimit, ai });
+  registerCaptureRoutes(app, { db, requireAuth, rateLimit, ai, limits, clock });
 
   installErrorHandling(app);
 

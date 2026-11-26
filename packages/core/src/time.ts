@@ -62,6 +62,39 @@ export function isValidIanaZone(zone: string): boolean {
   return DateTime.now().setZone(zone).isValid;
 }
 
+export type LocalDayBounds = {
+  localDate: string;
+  dayStartIso: string;
+  dayEndIso: string;
+  dayStartMs: number;
+  dayEndMs: number;
+  weekEndIso: string;
+};
+
+export function getLocalDayBounds(now: Date, timezone: string): LocalDayBounds {
+  if (!isValidIanaZone(timezone)) {
+    throw invalidTimeWindow("Timezone IANA tidak valid.", { timezone });
+  }
+  const localNow = DateTime.fromMillis(now.getTime(), { zone: "utc" }).setZone(timezone);
+  const localDate = localNow.toISODate();
+  if (!localDate) {
+    throw invalidTimeWindow("Tidak dapat menentukan tanggal lokal untuk timezone tersebut.", {
+      timezone
+    });
+  }
+  const dayStartUtc = localNow.startOf("day").toUTC();
+  const dayEndUtc = localNow.startOf("day").plus({ days: 1 }).toUTC();
+  const weekEndUtc = dayEndUtc.plus({ days: 7 }).toUTC();
+  return {
+    localDate,
+    dayStartIso: toIso(dayStartUtc),
+    dayEndIso: toIso(dayEndUtc),
+    dayStartMs: dayStartUtc.toMillis(),
+    dayEndMs: dayEndUtc.toMillis(),
+    weekEndIso: toIso(weekEndUtc)
+  };
+}
+
 export function isEndAfterStart(startAt: string, endAt: string): boolean {
   const start = DateTime.fromISO(startAt, { setZone: true });
   const end = DateTime.fromISO(endAt, { setZone: true });

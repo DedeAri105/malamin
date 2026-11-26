@@ -56,7 +56,7 @@ Konfigurasi minimum yang harus dikunci saat implementasi:
 |---|---|
 | Bind | Host dan port API; default aman hanya loopback/LAN pribadi |
 | Public URL | URL yang dipakai Web/Mobile, termasuk skema dan port |
-| Data | Path SQLite, WAL/SHM, backup, dan migration |
+| Data | Path SQLite (`MALAMIN_DB_PATH`, default `malamin.sqlite`), WAL/SHM, backup, dan migration |
 | Logs | Path, level, rotasi, dan redaction |
 | Timezone | Default profile dan IANA timezone |
 | Security | Session expiry, pairing expiry, credential store |

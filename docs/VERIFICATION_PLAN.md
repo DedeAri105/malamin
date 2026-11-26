@@ -273,8 +273,12 @@ Daftar kanonis keputusan terbuka tetap `AGENTS.md` §28.
 
 ## 10. Yang tidak dibuktikan dokumen ini
 
-- Endpoint, planner, reminder, agent, atau database belum dijalankan.
-- Kompatibilitas Pi pada Bun belum dibuktikan.
-- Integrasi provider/OAuth/LMS live belum diuji.
+- Integrasi provider/OAuth/LMS live belum diuji dengan akun nyata (suite default memakai `fauxProvider` dan fallback deterministik).
 - Kualitas prototype/interaction FigCraft belum diaudit penuh.
-- Target performa, packaging juri, dan auth final belum diputuskan.
+- Target performa, packaging juri, numeric agent limits (keputusan terbuka #7), reminder channel, dan auth/pairing Mobile final belum diputuskan.
+
+### Catatan kompatibilitas Pi/Bun (terverifikasi)
+
+- **Runtime:** Windows x64, Bun `1.4.4`.
+- **Versi dipin:** `@earendil-works/pi-ai@1.6.1`, `@earendil-works/pi-agent-core@1.6.1`.
+- **Hasil spike & suite M4:** `builtinModels()` mendaftarkan 43 provider / 1696 chat model (`openai`, `anthropic`, `google`, `openrouter`, `deepseek`, dll.); `fauxProvider()` + `Agent` tool loop dengan `beforeToolCall` gate berjalan pada Bun 1.4.4. Kompatibilitas wajib diuji ulang setiap kali versi paket Pi atau Bun dinaikkan.

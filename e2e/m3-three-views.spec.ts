@@ -1,0 +1,183 @@
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
+import { expect, test, type Page } from "@playwright/test";
+
+const SCREENSHOT_DIR = join(process.cwd(), "apps", "web", "screenshots", "m3");
+const RUN_USER = process.env.E2E_RUN_USER ?? `E2E User ${Date.now().toString(36)}`;
+const RUN_PIN = "246810";
+
+mkdirSync(SCREENSHOT_DIR, { recursive: true });
+
+async function signInOrRegister(page: Page, isMobile: boolean) {
+  await page.goto("/");
+
+  await page.getByLabel("Nama tampilan").fill(RUN_USER);
+  await page.getByLabel("PIN lokal (6–12 digit)").fill(RUN_PIN);
+  await page.getByRole("button", { name: "Masuk" }).click();
+
+  const signedIn = await expect(page.getByRole("heading", { level: 1, name: "Hari Ini" }))
+    .toBeVisible({ timeout: 3000 })
+    .then(() => true)
+    .catch(() => false);
+
+  if (!signedIn) {
+    await page.getByRole("tab", { name: "Buat Akun Lokal" }).click();
+    await page.getByLabel("Nama tampilan").fill(RUN_USER);
+    await page.getByLabel("PIN lokal (6–12 digit)").fill(RUN_PIN);
+    await page.getByLabel("Konfirmasi PIN lokal").fill(RUN_PIN);
+    await page.getByRole("button", { name: "Buat Akun & Masuk" }).click();
+
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Pengaturan Awal MalamIn" })
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Lewati semua & masuk" }).click();
+  }
+
+  await expect(page.getByRole("heading", { level: 1, name: "Hari Ini" })).toBeVisible();
+  if (isMobile) {
+    await expect(page.getByRole("navigation", { name: "Navigasi bawah" })).toBeVisible();
+  }
+}
+
+async function navigateTo(page: Page, label: "Hari Ini" | "Kalender" | "Tugas", isMobile: boolean) {
+  if (isMobile) {
+    await page.getByRole("navigation", { name: "Navigasi bawah" }).getByRole("button", { name: label }).click();
+  } else {
+    await page.getByRole("navigation", { name: "Navigasi utama" }).getByRole("button", { name: label }).click();
+  }
+  await expect(page.getByRole("heading", { level: 1, name: label })).toBeVisible();
+}
+
+async function openComposer(page: Page, isMobile: boolean) {
+  if (isMobile) {
+    await page.getByRole("button", { name: "Buka menu navigasi" }).click();
+    await page.getByRole("dialog", { name: "Menu navigasi MalamIn" }).getByRole("button", { name: "Tambah Kegiatan" }).click();
+  } else {
+    await page.locator("aside").getByRole("button", { name: "Tambah Kegiatan" }).click();
+  }
+  await expect(page.getByRole("dialog", { name: "Tambah Kegiatan" })).toBeVisible();
+}
+
+test.describe("M3 Three-View Web & Plan Preview/Approval", () => {
+  test("1. create a task and see it consistently in Tugas, Hari Ini, and Kalender", async ({
+    page
+  }, testInfo) => {
+    const isMobile = testInfo.project.name === "mobile";
+    await signInOrRegister(page, isMobile);
+
+    const taskTitle = `Makalah Sistem ${testInfo.project.name} ${Date.now().toString(36)}`;
+    await openComposer(page, isMobile);
+
+    await page.getByLabel("Judul kegiatan").fill(taskTitle);
+    await page.getByLabel("Estimasi durasi (menit)").fill("45");
+    await page.getByRole("button", { name: "Simpan Kegiatan" }).click();
+    await expect(page.getByRole("dialog", { name: "Tambah Kegiatan" })).toBeHidden();
+
+    // Visible in Hari Ini (Prioritas Utama)
+    await expect(page.getByText(taskTitle).first()).toBeVisible();
+
+    // Visible in Tugas
+    await navigateTo(page, "Tugas", isMobile);
+    await expect(page.getByText(taskTitle).first()).toBeVisible();
+
+    // Visible in Kalender (Belum terjadwal)
+    await navigateTo(page, "Kalender", isMobile);
+    const unscheduledSection = page.getByRole("region", { name: "Kegiatan Belum Terjadwal" });
+    await expect(unscheduledSection.getByText(taskTitle)).toBeVisible();
+  });
+
+  test("2. unscheduled task never renders as a commitment on Kalender", async ({
+    page
+  }, testInfo) => {
+    const isMobile = testInfo.project.name === "mobile";
+    await signInOrRegister(page, isMobile);
+
+    const unscheduledTitle = `Ide Tanpa Jam ${testInfo.project.name} ${Date.now().toString(36)}`;
+    await openComposer(page, isMobile);
+
+    await page.getByLabel("Judul kegiatan").fill(unscheduledTitle);
+    // Leave deadline blank
+    await page.getByRole("button", { name: "Simpan Kegiatan" }).click();
+    await expect(page.getByRole("dialog", { name: "Tambah Kegiatan" })).toBeHidden();
+
+    await navigateTo(page, "Kalender", isMobile);
+
+    // Must appear in Belum terjadwal section
+    const unscheduledSection = page.getByRole("region", { name: "Kegiatan Belum Terjadwal" });
+    await expect(unscheduledSection.getByText(unscheduledTitle)).toBeVisible();
+
+    // Must NOT appear inside the time grid as a commitment or active session
+    const gridSection = page.getByRole("region", { name: /Grid Kalender/i });
+    await expect(gridSection.getByText(unscheduledTitle)).toHaveCount(0);
+  });
+
+  test("3. plan preview -> approve -> active revision visible across views (+ screenshots)", async ({
+    page
+  }, testInfo) => {
+    const isMobile = testInfo.project.name === "mobile";
+    const suffix = isMobile ? "mobile-390" : "desktop";
+    await signInOrRegister(page, isMobile);
+
+    const plannedTitle = `Presentasi Etika ${testInfo.project.name} ${Date.now().toString(36)}`;
+    // Set deadline 2 days from now so deterministic planner can schedule today's window cleanly
+    const deadlineDate = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000);
+    const pad = (n: number) => String(n).padStart(2, "0");
+    const deadlineLocal = `${deadlineDate.getFullYear()}-${pad(deadlineDate.getMonth() + 1)}-${pad(deadlineDate.getDate())}T17:00`;
+
+    await openComposer(page, isMobile);
+    await page.getByLabel("Judul kegiatan").fill(plannedTitle);
+    await page.getByLabel(/Target \/ Deadline/i).fill(deadlineLocal);
+    await page.getByLabel("Estimasi durasi (menit)").fill("45");
+    await page.getByRole("button", { name: "Simpan Kegiatan" }).click();
+    await expect(page.getByRole("dialog", { name: "Tambah Kegiatan" })).toBeHidden();
+
+    // Go to Tugas, select the task, screenshot Tugas, then open Plan Preview
+    await navigateTo(page, "Tugas", isMobile);
+    await page.getByRole("button", { name: new RegExp(plannedTitle) }).first().click();
+    await page.screenshot({
+      path: join(SCREENSHOT_DIR, `tugas-${suffix}.png`),
+      fullPage: true
+    });
+
+    await page.getByRole("button", { name: "Susun Rencana & Pratinjau" }).click();
+    const previewDialog = page.getByRole("dialog", { name: /Susun Langkah|Pratinjau Rencana/i });
+    await expect(previewDialog).toBeVisible();
+
+    // Wait for proposal steps to load, then compute deterministic plan preview
+    await expect(previewDialog.getByRole("button", { name: "Hitung Pratinjau Rencana" })).toBeEnabled();
+    await previewDialog.getByRole("button", { name: "Hitung Pratinjau Rencana" }).click();
+
+    // Verify Preview UI shows Menunggu Persetujuan, planHash, and sessions
+    await expect(previewDialog.getByText("Menunggu Persetujuan")).toBeVisible();
+    await expect(previewDialog.getByText(/planHash:/)).toBeVisible();
+    await expect(previewDialog.getByText("Alasan & Asumsi Planner")).toBeVisible();
+
+    // Screenshot Plan Preview
+    await page.screenshot({
+      path: join(SCREENSHOT_DIR, `plan-preview-${suffix}.png`),
+      fullPage: false
+    });
+
+    // Approve & apply
+    await previewDialog.getByRole("button", { name: "Setujui Rencana" }).click();
+    await expect(previewDialog).toBeHidden();
+
+    // Verify active revision is visible in Hari Ini
+    await navigateTo(page, "Hari Ini", isMobile);
+    await expect(page.getByText(/Rencana Aktif · Rev #/)).toBeVisible();
+    await expect(page.getByText(plannedTitle).first()).toBeVisible();
+    await page.screenshot({
+      path: join(SCREENSHOT_DIR, `hari-ini-${suffix}.png`),
+      fullPage: true
+    });
+
+    // Verify active session is visible on Kalender
+    await navigateTo(page, "Kalender", isMobile);
+    const gridSection = page.getByRole("region", { name: /Grid Kalender/i });
+    await expect(gridSection.getByText(plannedTitle).first()).toBeVisible();
+    await page.screenshot({
+      path: join(SCREENSHOT_DIR, `kalender-${suffix}.png`),
+      fullPage: true
+    });
+  });
+});

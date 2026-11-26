@@ -29,10 +29,10 @@ export default defineConfig({
   ],
   server: {
     host: "127.0.0.1",
-    port: 5173,
+    port: Number(process.env.VITE_PORT ?? 5173),
     proxy: {
-      "/v1": "http://127.0.0.1:3040",
-      "/openapi.json": "http://127.0.0.1:3040"
+      "/v1": process.env.VITE_API_TARGET ?? "http://127.0.0.1:3040",
+      "/openapi.json": process.env.VITE_API_TARGET ?? "http://127.0.0.1:3040"
     }
   },
   build: {

@@ -1,14 +1,61 @@
 import type {
+  AiModelsResponse,
+  AiProviderCredentialStatus,
+  AiProvidersResponse,
+  AiSelection,
+  AiStatusResponse,
+  ApplyPlanRequest,
+  ApplyPlanResponse,
   AreaType,
+  CalendarResponse,
+  CalendarView,
+  CaptureResponse,
+  CreateCaptureRequest,
+  DeleteAiCredentialResponse,
   Energy,
   ErrorCode,
   ErrorEnvelope,
+  PlanDecisionRequest,
+  PlanDecisionResponse,
+  PlanDraft,
+  PlanDraftInputStep,
+  PlannerPolicy,
+  PlanningWindow,
+  PlanRevision,
+  PreparationProposal,
+  PreparationStep,
+  PreparationStepSource,
   Priority,
+  PutAiCredentialRequest,
   TaskDraftStatus,
-  TaskStatus
+  TaskStatus,
+  TodayResponse
 } from "@malamin/core";
-import { errorEnvelopeSchema } from "@malamin/core";
 import type { components } from "./generated/schema";
+
+function parseErrorEnvelope(value: unknown): ErrorEnvelope | null {
+  if (!value || typeof value !== "object") return null;
+  const obj = value as Record<string, unknown>;
+  if (
+    typeof obj.code !== "string" ||
+    typeof obj.message !== "string" ||
+    typeof obj.retryable !== "boolean" ||
+    typeof obj.requestId !== "string"
+  ) {
+    return null;
+  }
+  const details =
+    obj.details && typeof obj.details === "object" && !Array.isArray(obj.details)
+      ? (obj.details as Record<string, unknown>)
+      : {};
+  return {
+    code: obj.code as ErrorCode,
+    message: obj.message,
+    retryable: obj.retryable,
+    details,
+    requestId: obj.requestId
+  };
+}
 
 type ApiSchemas = components["schemas"];
 type Account = ApiSchemas["Account"];
@@ -82,6 +129,15 @@ export interface UpdateTaskDraftPayload {
   commitment_id?: string | null;
   notes?: string;
   status?: TaskDraftStatus;
+}
+
+export interface UpdateTaskPayload {
+  title?: string;
+  area_id?: string;
+  deadline?: string | null;
+  estimate_minutes?: number | null;
+  priority?: Priority;
+  notes?: string;
 }
 
 export interface SaveAvailabilityPayload {
@@ -232,7 +288,7 @@ async function request<T>(options: RequestOptions): Promise<T> {
     headers["Authorization"] = `Bearer ${memoryToken}`;
   }
 
-  if (method === "POST" || method === "PATCH" || method === "PUT") {
+  if (method === "POST" || method === "PATCH" || method === "PUT" || idempotencyKey !== undefined) {
     headers["Idempotency-Key"] = idempotencyKey ?? generateId("idem");
   }
 
@@ -270,10 +326,7 @@ async function request<T>(options: RequestOptions): Promise<T> {
     let parsedEnvelope: ErrorEnvelope | null = null;
     try {
       const json: unknown = await response.json();
-      const result = errorEnvelopeSchema.safeParse(json);
-      if (result.success) {
-        parsedEnvelope = result.data;
-      }
+      parsedEnvelope = parseErrorEnvelope(json);
     } catch {
       // Fall through to synthesized structured error below.
     }
@@ -543,6 +596,8 @@ export const api = {
   async listTasks(params?: {
     area_id?: string;
     status?: TaskStatus;
+    deadline_from?: string;
+    deadline_to?: string;
     limit?: number;
     cursor?: string;
   }): Promise<CursorPage<Task>> {
@@ -551,6 +606,8 @@ export const api = {
       path: `/tasks${buildQuery({
         area_id: params?.area_id,
         status: params?.status,
+        deadline_from: params?.deadline_from,
+        deadline_to: params?.deadline_to,
         limit: params?.limit,
         cursor: params?.cursor
       })}`
@@ -562,6 +619,36 @@ export const api = {
     return request<Task>({
       method: "GET",
       path: `/tasks/${encodeURIComponent(id)}`,
+      resourceKey: `task:${id}`
+    });
+  },
+
+  async updateTask(id: string, version: number, payload: UpdateTaskPayload): Promise<Task> {
+    return request<Task>({
+      method: "PATCH",
+      path: `/tasks/${encodeURIComponent(id)}`,
+      body: payload,
+      ifMatch: formatIfMatch(`task:${id}`, version),
+      resourceKey: `task:${id}`
+    });
+  },
+
+  async archiveTask(id: string, version: number): Promise<Task> {
+    return request<Task>({
+      method: "POST",
+      path: `/tasks/${encodeURIComponent(id)}/archive`,
+      body: {},
+      ifMatch: formatIfMatch(`task:${id}`, version),
+      resourceKey: `task:${id}`
+    });
+  },
+
+  async completeTask(id: string, version: number): Promise<Task> {
+    return request<Task>({
+      method: "POST",
+      path: `/tasks/${encodeURIComponent(id)}/complete`,
+      body: {},
+      ifMatch: formatIfMatch(`task:${id}`, version),
       resourceKey: `task:${id}`
     });
   },
@@ -666,6 +753,220 @@ export const api = {
       path: "/time-resolutions",
       body: payload,
       idempotencyKey
+    });
+  },
+
+  // M3 Read Views (Hari Ini & Kalender)
+  async getToday(timezone?: string, signal?: AbortSignal): Promise<TodayResponse> {
+    return request<TodayResponse>({
+      method: "GET",
+      path: `/today${buildQuery({ timezone })}`,
+      signal
+    });
+  },
+
+  async getCalendar(
+    params: {
+      start_at: string;
+      end_at: string;
+      timezone: string;
+      view: CalendarView;
+    },
+    signal?: AbortSignal
+  ): Promise<CalendarResponse> {
+    return request<CalendarResponse>({
+      method: "GET",
+      path: `/calendar${buildQuery({
+        start_at: params.start_at,
+        end_at: params.end_at,
+        timezone: params.timezone,
+        view: params.view
+      })}`,
+      signal
+    });
+  },
+
+  // M2 Planning, Preparation Proposals, Unified Approval & Revisions
+  async createPreparationProposal(
+    payload: {
+      task_id: string;
+      source?: PreparationStepSource;
+      steps?: Array<{
+        title: string;
+        description?: string;
+        estimated_minutes: number;
+        order?: number;
+        energy_requirement?: Energy;
+      }>;
+    },
+    idempotencyKey?: string
+  ): Promise<PreparationProposal> {
+    return request<PreparationProposal>({
+      method: "POST",
+      path: "/preparation-proposals",
+      body: payload,
+      idempotencyKey
+    });
+  },
+
+  async updatePreparationStep(
+    stepId: string,
+    version: number,
+    payload: {
+      title?: string;
+      description?: string;
+      estimated_minutes?: number;
+      order?: number;
+      energy_requirement?: Energy;
+      status?: "proposed" | "confirmed" | "skipped";
+      needs_confirmation?: boolean;
+    }
+  ): Promise<PreparationStep> {
+    return request<PreparationStep>({
+      method: "PATCH",
+      path: `/preparation-steps/${encodeURIComponent(stepId)}`,
+      body: payload,
+      ifMatch: formatIfMatch(`prep-step:${stepId}`, version),
+      resourceKey: `prep-step:${stepId}`
+    });
+  },
+
+  async createPlanDraft(
+    payload: {
+      task_ids: string[];
+      preparation_steps?: PlanDraftInputStep[];
+      window: PlanningWindow;
+      current_energy: Energy;
+      expected_context_version?: number;
+      policy?: Partial<PlannerPolicy>;
+    },
+    idempotencyKey?: string
+  ): Promise<PlanDraft> {
+    return request<PlanDraft>({
+      method: "POST",
+      path: "/plans/drafts",
+      body: payload,
+      idempotencyKey
+    });
+  },
+
+  async getPlanDraft(draftId: string): Promise<PlanDraft> {
+    return request<PlanDraft>({
+      method: "GET",
+      path: `/plans/drafts/${encodeURIComponent(draftId)}`,
+      resourceKey: `plan-draft:${draftId}`
+    });
+  },
+
+  async decidePlanDraft(
+    draftId: string,
+    payload: PlanDecisionRequest,
+    idempotencyKey?: string
+  ): Promise<PlanDecisionResponse> {
+    return request<PlanDecisionResponse>({
+      method: "POST",
+      path: `/plans/drafts/${encodeURIComponent(draftId)}/decision`,
+      body: payload,
+      idempotencyKey
+    });
+  },
+
+  async applyPlanDraft(
+    draftId: string,
+    payload: ApplyPlanRequest,
+    idempotencyKey?: string
+  ): Promise<ApplyPlanResponse> {
+    return request<ApplyPlanResponse>({
+      method: "POST",
+      path: `/plans/drafts/${encodeURIComponent(draftId)}/apply`,
+      body: payload,
+      idempotencyKey
+    });
+  },
+
+  async listPlanRevisions(params?: {
+    status?: "active" | "superseded";
+    limit?: number;
+    cursor?: string;
+  }): Promise<CursorPage<PlanRevision>> {
+    const data = await request<CursorPage<PlanRevision> | PlanRevision[]>({
+      method: "GET",
+      path: `/plan-revisions${buildQuery({
+        status: params?.status,
+        limit: params?.limit,
+        cursor: params?.cursor
+      })}`
+    });
+    return normalizeCursorPage(data);
+  },
+
+  // M4 Natural-Language Capture & AI BYOK Settings
+  async createCapture(
+    payload: CreateCaptureRequest,
+    idempotencyKey?: string
+  ): Promise<CaptureResponse> {
+    return request<CaptureResponse>({
+      method: "POST",
+      path: "/captures",
+      body: payload,
+      idempotencyKey
+    });
+  },
+
+  async getAiStatus(signal?: AbortSignal): Promise<AiStatusResponse> {
+    return request<AiStatusResponse>({
+      method: "GET",
+      path: "/ai/status",
+      signal
+    });
+  },
+
+  async listAiProviders(signal?: AbortSignal): Promise<AiProvidersResponse> {
+    return request<AiProvidersResponse>({
+      method: "GET",
+      path: "/ai/providers",
+      signal
+    });
+  },
+
+  async listAiModels(provider: string, signal?: AbortSignal): Promise<AiModelsResponse> {
+    return request<AiModelsResponse>({
+      method: "GET",
+      path: `/ai/models${buildQuery({ provider })}`,
+      signal
+    });
+  },
+
+  async saveAiSelection(payload: AiSelection, idempotencyKey?: string): Promise<AiSelection> {
+    return request<AiSelection>({
+      method: "PUT",
+      path: "/ai/selection",
+      body: payload,
+      idempotencyKey
+    });
+  },
+
+  async saveAiCredential(
+    provider: string,
+    payload: PutAiCredentialRequest,
+    idempotencyKey?: string
+  ): Promise<AiProviderCredentialStatus> {
+    return request<AiProviderCredentialStatus>({
+      method: "PUT",
+      path: `/ai/credentials/${encodeURIComponent(provider)}`,
+      body: payload,
+      idempotencyKey
+    });
+  },
+
+  async deleteAiCredential(
+    provider: string,
+    idempotencyKey?: string
+  ): Promise<DeleteAiCredentialResponse> {
+    return request<DeleteAiCredentialResponse>({
+      method: "DELETE",
+      path: `/ai/credentials/${encodeURIComponent(provider)}`,
+      idempotencyKey: idempotencyKey ?? generateId("idem")
     });
   }
 };

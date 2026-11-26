@@ -85,6 +85,8 @@ Pekerjaan lanjutan pada tahap ini hanya sinkronisasi dokumentasi dan kontrak wor
 
 ## 5. Fase 2 — Deterministic planning
 
+**Status:** selesai dan diverifikasi lokal — 117 test lulus, `typecheck`/`build` lulus, 10 endpoint baru di OpenAPI, smoke apply → revision + reminder.
+
 ### Pekerjaan
 
 - PreparationStep contracts.
@@ -110,6 +112,8 @@ Pekerjaan lanjutan pada tahap ini hanya sinkronisasi dokumentasi dan kontrak wor
 - Advanced optimization ditunda; correctness lebih penting.
 
 ## 6. Fase 3 — Three-view Web
+
+**Status:** tiga kanvas, `GET /v1/today`, `GET /v1/calendar`, shared composer, Plan Preview/approval, serta endpoint tulis Task (`PATCH /v1/tasks/{taskId}`, `POST /v1/tasks/{taskId}/archive`, `POST /v1/tasks/{taskId}/complete`) dan wiring siklus hidup di kanvas Tugas sudah terkirim; 156 test lulus, 8/8 Playwright E2E, 8 screenshot. Edit memisahkan perubahan planning-relevant (menaikkan `context_version`) dari perubahan judul/catatan; selesaikan hanya mengubah status Task; arsip menyimpan riwayat dan membatalkan reminder Task terkait.
 
 ### Pekerjaan
 

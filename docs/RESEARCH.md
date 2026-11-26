@@ -100,7 +100,7 @@ Temuan:
 - MCP TypeScript SDK v2 secara resmi mendukung Node.js, Bun, dan Deno, termasuk stdio.
 - `bun:sqlite` menyediakan transaksi, prepared statement, WAL, rollback, dan dukungan `bigint`.
 - `better-sqlite3` memiliki issue kompatibilitas native module/ABI di Bun, sehingga tidak dipilih.
-- Pi secara keseluruhan memiliki jalur Bun, tetapi `pi-ai` dan `pi-agent-core` hanya mendeklarasikan engine Node; kompatibilitas versi paket yang dipin masih harus di-smoke-test.
+- `@earendil-works/pi-ai@1.6.1` dan `@earendil-works/pi-agent-core@1.6.1` mendeklarasikan engine Node, namun telah diverifikasi berjalan di Bun 1.4.4 pada Windows (`builtinModels()` memuat 43 provider / 1696 chat model, serta `fauxProvider()` + `Agent` tool loop dengan `beforeToolCall` berjalan normal); tetap wajib diuji ulang setiap kali versi paket dinaikkan.
 
 Pengujian lokal yang sudah dijalankan pada Windows dengan Bun 1.4.4:
 

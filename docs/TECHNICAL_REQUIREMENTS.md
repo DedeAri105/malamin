@@ -224,6 +224,12 @@ Aturan “malam ini”:
 
 Resolver tidak boleh memanggil LLM.
 
+### Capture & clarification round-trip (`POST /v1/captures`)
+
+- Bila input bahasa alami tidak memiliki detail blocking yang cukup (misalnya tidak ada deadline dan tidak ada estimasi durasi, atau ekspresi waktu menghasilkan `needs_clarification`), `POST /v1/captures` mengembalikan `200` dengan `disposition: "needs_clarification"`, `clarification_id` (`clr_...`), `expires_at`, dan `questions` (`[{ id, code, question, field }]`, maksimal 3 pertanyaan per giliran, `draft: null`).
+- State pending disimpan di tabel SQLite `capture_clarifications` terikat pada `(account_id, text_hash)` dengan TTL dari config server (`DEFAULT_AGENT_LIMITS.clarificationTtlMinutes`, tidak dihardcode di client).
+- Client mengirim jawaban kembali ke `POST /v1/captures` dengan `text` awal, `clarification_id`, dan `answers: { [questionId]: "<jawaban>" }`. Server hanya memproses field yang ditanyakan, tidak mengarang field lain, membatasi maksimum 3 giliran klarifikasi, dan menolak `clarification_id` milik akun lain (`404 NOT_FOUND`) atau kedaluwarsa (`410 PLAN_EXPIRED`).
+
 ## 8. Backward planning
 
 ### Tujuan
@@ -472,29 +478,25 @@ Kontrak penting:
 ### Alur BYOK
 
 ```text
-UI input
-  -> local backend
-  -> credential store
-  -> provider request
-  -> status ke UI
+UI input (PUT /v1/ai/credentials/{provider})
+  -> local Fastify backend (Bearer auth + rate limit + Idempotency-Key)
+  -> DPAPI-backed CredentialStore (AES-256-GCM ciphertext + DPAPI-wrapped 32-byte key per provider)
+  -> builtinModels({ credentials }) dari @earendil-works/pi-ai (43 provider / 1696 chat model)
+  -> provider request hanya bila selection aktif + credential tersedia
+  -> status-only ke UI ({ provider, type, configured: true })
 ```
 
-UI hanya menerima status.
+Aturan implementasi BYOK M4:
 
-Credential store yang diizinkan:
-
-- OS credential store.
-- Encrypted local file dengan key non-exported.
-- Environment variable developer.
+- Katalog provider dan model berasal dari `@earendil-works/pi-ai@1.6.1` (`GET /v1/ai/providers`, `GET /v1/ai/models?provider=<id>`).
+- Pilihan aktif `{ provider, model }` divalidasi terhadap katalog dan disimpan di SQLite (`ai_selections`) tanpa key.
+- Credential disimpan di server-side `DpapiCredentialStore` (satu file `.cred.json` per provider id): payload dienkripsi dengan AES-256-GCM dan data key 32-byte dibungkus per-user menggunakan Windows DPAPI (`CryptProtectData` / `CryptUnprotectData` melalui `bun:ffi` ke `crypt32.dll` dengan `CRYPTPROTECT_UI_FORBIDDEN`). Menghapus credential (`DELETE /v1/ai/credentials/{provider}`) menghapus file beserta ciphertext dan wrapped key-nya.
+- UI dan endpoint `GET /v1/ai/status` hanya menerima status konfigurasi, tidak pernah menerima secret.
+- Bila belum ada provider terkonfigurasi atau provider gagal/timeout, `POST /v1/captures` jatuh kembali ke ekstraksi deterministik lokal (`provider_status: "not_configured"` atau `"unavailable"`) tanpa kehilangan draf.
 
 Dilarang:
 
-- Plaintext localStorage.
-- Hardcoded/source control.
-- URL/prompt/log/export.
-- Screenshot/fixture/test output.
-
-Final store masih terbuka.
+- Menyimpan key di SQLite, plaintext `localStorage`, hardcoded/source control, URL/prompt/log/audit/export, atau screenshot/fixture/test snapshot.
 
 ### Trust boundaries
 

@@ -1,0 +1,444 @@
+import type { Area, CaptureResponse, Task, TodayResponse } from "@malamin/core";
+import type { ApiError } from "../api/client";
+import type { NavSection } from "../components/AppShell";
+import { CaptureComposer } from "../components/CaptureComposer";
+import {
+  CalendarClockIcon,
+  CalendarGridIcon,
+  CheckCircleIcon,
+  ClockIcon,
+  FlagIcon,
+  LayersIcon,
+  PlusIcon
+} from "../components/Icons";
+import {
+  Button,
+  EmptyState,
+  ErrorBanner,
+  LoadingSkeleton,
+  StatusPill
+} from "../components/ui";
+import { PRIORITY_LABELS, TASK_STATUS_LABELS } from "../utils/labels";
+import { formatDateTimeInZone, formatTimeInZone } from "../utils/time";
+
+export interface TodayScreenProps {
+  today: TodayResponse | null;
+  loading: boolean;
+  error: ApiError | string | null;
+  areas: Area[];
+  tasks: Task[];
+  onRetry: () => void;
+  onNavigate: (section: NavSection) => void;
+  onQuickCreateActivity: () => void;
+  onCaptureDraftCreated: (response: CaptureResponse) => void;
+  onOpenPlanPreview: (task: Task) => void;
+}
+
+type TimelineItem =
+  | {
+      kind: "session";
+      id: string;
+      startAt: string;
+      endAt: string;
+      title: string;
+      subtitle: string;
+      durationMinutes: number;
+      isOngoing: boolean;
+      taskId: string;
+    }
+  | {
+      kind: "commitment";
+      id: string;
+      startAt: string;
+      endAt: string;
+      title: string;
+    };
+
+export function TodayScreen({
+  today,
+  loading,
+  error,
+  areas,
+  tasks,
+  onRetry,
+  onNavigate,
+  onQuickCreateActivity,
+  onCaptureDraftCreated,
+  onOpenPlanPreview
+}: TodayScreenProps) {
+  const getAreaName = (areaId: string) =>
+    areas.find((a) => a.id === areaId)?.display_name ?? "Area";
+
+  if (loading && !today) {
+    return (
+      <div className="space-y-4">
+        <LoadingSkeleton rows={4} />
+      </div>
+    );
+  }
+
+  if (error && !today) {
+    return <ErrorBanner error={error} onRetry={onRetry} retryLabel="Muat Ulang Hari Ini" />;
+  }
+
+  const timezone = today?.timezone ?? "Asia/Jakarta";
+  const nextSession = today?.next_session ?? null;
+  const activeRevision = today?.active_revision ?? null;
+
+  const timelineItems: TimelineItem[] = [
+    ...(today?.sessions ?? []).map((s) => ({
+      kind: "session" as const,
+      id: s.id,
+      startAt: s.start_at,
+      endAt: s.end_at,
+      title: s.task_title,
+      subtitle: s.title,
+      durationMinutes: s.duration_minutes,
+      isOngoing: s.is_ongoing,
+      taskId: s.task_id
+    })),
+    ...(today?.commitments ?? []).map((c) => ({
+      kind: "commitment" as const,
+      id: c.id,
+      startAt: c.start_at,
+      endAt: c.end_at,
+      title: c.title
+    }))
+  ].sort((a, b) => Date.parse(a.startAt) - Date.parse(b.startAt) || a.id.localeCompare(b.id));
+
+  const progress = today?.progress ?? {
+    completed_tasks_count: 0,
+    total_active_tasks_count: 0,
+    scheduled_sessions_count: 0,
+    total_planned_minutes: 0,
+    average_task_progress: 0
+  };
+
+  return (
+    <div className="space-y-6">
+      <ErrorBanner error={error} onRetry={onRetry} retryLabel="Muat Ulang" />
+
+      <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+        {/* Main Column: NL Capture Composer + Priority / Next Session Hero + Alur Waktu Hari Ini */}
+        <div className="space-y-6 min-w-0">
+          <CaptureComposer
+            timezone={timezone}
+            onDraftCreated={onCaptureDraftCreated}
+            onQuickCreateActivity={onQuickCreateActivity}
+            onOpenSettings={() => onNavigate("settings")}
+          />
+
+          {/* Hero: Sesi Berikutnya */}
+          <section
+            aria-label="Sesi Berikutnya"
+            className="rounded-xl border border-border bg-surface p-5 space-y-4"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-semibold text-ink">Sesi Berikutnya</h2>
+              {activeRevision ? (
+                <StatusPill tone="primary" icon={<CheckCircleIcon size={12} />}>
+                  Rencana Aktif · Rev #{activeRevision.revision_number}
+                </StatusPill>
+              ) : (
+                <StatusPill tone="neutral" icon={<ClockIcon size={12} />}>
+                  Belum Ada Rencana Aktif
+                </StatusPill>
+              )}
+            </div>
+
+            {nextSession ? (
+              <div className="space-y-3">
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-semibold text-ink-teal">
+                      {getAreaName(nextSession.area_id)}
+                    </span>
+                    <StatusPill tone={nextSession.is_ongoing ? "sage" : "primary"}>
+                      {nextSession.is_ongoing ? "Berlangsung" : "Terjadwal"}
+                    </StatusPill>
+                  </div>
+                  <h3 className="text-xl font-semibold leading-snug text-ink break-words">
+                    {nextSession.task_title}
+                  </h3>
+                  <p className="text-sm font-medium text-primary break-words">
+                    Langkah: {nextSession.title}
+                  </p>
+                  <p className="tabular-time text-sm text-muted">
+                    {formatTimeInZone(nextSession.start_at, timezone)}–
+                    {formatTimeInZone(nextSession.end_at, timezone)} ({timezone}) ·{" "}
+                    {nextSession.duration_minutes} menit
+                    {nextSession.chunk_count > 1
+                      ? ` · Bagian ${nextSession.chunk_index}/${nextSession.chunk_count}`
+                      : ""}
+                  </p>
+                </div>
+
+                <div className="rounded-xl bg-sand p-3.5 text-xs leading-5 text-ink">
+                  <span className="font-semibold">Alasan planner: </span>
+                  {nextSession.reason}
+                </div>
+
+                {activeRevision && (
+                  <details className="text-xs text-muted">
+                    <summary className="cursor-pointer select-none">
+                      Detail teknis rencana
+                    </summary>
+                    <p className="mt-1 font-mono text-[11px]">
+                      planHash: {activeRevision.plan_hash.slice(0, 19)}… · contextVersion: v
+                      {activeRevision.context_version}
+                    </p>
+                  </details>
+                )}
+
+                <div className="flex flex-wrap gap-2 pt-1">
+                  <Button variant="primary" size="sm" onClick={() => onNavigate("calendar")}>
+                    <CalendarGridIcon size={14} />
+                    <span>Lihat di Kalender</span>
+                  </Button>
+                  <Button variant="secondary" size="sm" onClick={() => onNavigate("tasks")}>
+                    <span>Buka Daftar Tugas</span>
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <EmptyState
+                embedded
+                icon={<LayersIcon size={20} />}
+                title="Belum ada rencana hari ini"
+                description="Belum ada rencana hari ini. Tulis kegiatan atau target yang ingin kamu siapkan, lalu susun pratinjau rencana untuk disetujui."
+                action={
+                  <div className="flex flex-wrap justify-center gap-2">
+                    <Button variant="primary" size="sm" onClick={onQuickCreateActivity}>
+                      <PlusIcon size={15} />
+                      <span>Tambah Kegiatan</span>
+                    </Button>
+                    <Button variant="secondary" size="sm" onClick={() => onNavigate("tasks")}>
+                      <span>Buka Tugas</span>
+                    </Button>
+                  </div>
+                }
+              />
+            )}
+          </section>
+
+          {/* Alur waktu hari ini */}
+          <section
+            aria-label="Alur waktu hari ini"
+            className="rounded-xl border border-border bg-surface p-5 space-y-4"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-semibold text-ink">Alur waktu hari ini</h2>
+              <Button variant="ghost" size="sm" onClick={() => onNavigate("calendar")}>
+                Buka Kalender Minggu
+              </Button>
+            </div>
+
+            {timelineItems.length === 0 ? (
+              <div className="rounded-xl bg-sand p-4 text-sm text-muted">
+                Belum ada komitmen tetap maupun sesi terencana untuk hari ini.
+              </div>
+            ) : (
+              <ol className="space-y-2.5">
+                {timelineItems.map((item) =>
+                  item.kind === "session" ? (
+                    <li
+                      key={item.id}
+                      className="rounded-xl border border-primary bg-primary-soft p-3.5 text-ink-teal"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="tabular-time text-xs font-semibold">
+                          {formatTimeInZone(item.startAt, timezone)}–
+                          {formatTimeInZone(item.endAt, timezone)} · {item.durationMinutes}m
+                        </span>
+                        <StatusPill tone={item.isOngoing ? "sage" : "primary"}>
+                          {item.isOngoing ? "Berlangsung" : "Sesi Terencana"}
+                        </StatusPill>
+                      </div>
+                      <p className="mt-1 text-sm font-semibold text-ink break-words">
+                        {item.title}
+                      </p>
+                      <p className="text-xs text-ink-teal break-words">{item.subtitle}</p>
+                    </li>
+                  ) : (
+                    <li
+                      key={item.id}
+                      className="rounded-xl border border-border bg-sand p-3.5 text-ink"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="tabular-time text-xs font-semibold text-muted">
+                          {formatTimeInZone(item.startAt, timezone)}–
+                          {formatTimeInZone(item.endAt, timezone)}
+                        </span>
+                        <StatusPill tone="neutral" icon={<CalendarClockIcon size={12} />}>
+                          Komitmen Tetap
+                        </StatusPill>
+                      </div>
+                      <p className="mt-1 text-sm font-semibold text-ink break-words">
+                        {item.title}
+                      </p>
+                    </li>
+                  )
+                )}
+              </ol>
+            )}
+
+            {/* Quiet Hours Horizon */}
+            {today?.quiet_hours && (
+              <div className="tabular-time flex items-center gap-2 rounded-lg bg-sand px-3 py-2 text-xs text-muted">
+                <ClockIcon size={14} className="shrink-0" />
+                <span>
+                  {today.quiet_hours.start} · Jam Tenang dimulai hingga {today.quiet_hours.end} (
+                  {timezone})
+                </span>
+              </div>
+            )}
+          </section>
+        </div>
+
+        {/* Right Rail: Progres, Prioritas, Komitmen Terdekat */}
+        <aside className="space-y-4 min-w-0">
+          {/* Progres Hari Ini */}
+          <section className="rounded-xl border border-border bg-surface p-5 space-y-3">
+            <h2 className="text-base font-semibold text-ink">Progres Hari Ini</h2>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="rounded-lg bg-sand p-3">
+                <p className="text-xs text-muted">Sesi Terencana</p>
+                <p className="tabular-time mt-1 text-xl font-bold text-ink">
+                  {progress.scheduled_sessions_count}
+                </p>
+                <p className="tabular-time text-[11px] text-muted">
+                  {progress.total_planned_minutes} menit fokus
+                </p>
+              </div>
+              <div className="rounded-lg bg-sand p-3">
+                <p className="text-xs text-muted">Kegiatan Aktif</p>
+                <p className="tabular-time mt-1 text-xl font-bold text-ink">
+                  {progress.total_active_tasks_count}
+                </p>
+                <p className="tabular-time text-[11px] text-muted">
+                  {today?.unscheduled_tasks_count ?? 0} belum terjadwal
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-muted">Rata-rata progres tugas</span>
+                <span className="tabular-time font-semibold text-ink">
+                  {progress.average_task_progress}%
+                </span>
+              </div>
+              <div
+                className="h-2 w-full overflow-hidden rounded-full bg-sand"
+                role="progressbar"
+                aria-valuenow={progress.average_task_progress}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-label="Rata-rata progres tugas"
+              >
+                <div
+                  className="h-full rounded-full bg-sage"
+                  style={{ width: `${progress.average_task_progress}%` }}
+                />
+              </div>
+            </div>
+          </section>
+
+          {/* Prioritas Utama */}
+          <section className="rounded-xl border border-border bg-surface p-5 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-base font-semibold text-ink">Prioritas Utama</h2>
+              <Button variant="ghost" size="sm" onClick={() => onNavigate("tasks")}>
+                Semua
+              </Button>
+            </div>
+
+            {!today || today.priorities.length === 0 ? (
+              <div className="rounded-xl bg-sand p-4 text-xs leading-5 text-muted">
+                Belum ada kegiatan aktif. Tambahkan kegiatan baru untuk mulai menyusun prioritas.
+              </div>
+            ) : (
+              <ul className="divide-y divide-border">
+                {today.priorities.map((item) => {
+                  const fullTask = tasks.find((t) => t.id === item.task_id) ?? null;
+                  return (
+                    <li key={item.task_id} className="py-3 first:pt-0 last:pb-0 space-y-1.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="text-sm font-semibold text-ink break-words">{item.title}</p>
+                        <StatusPill
+                          tone={item.status === "scheduled" ? "primary" : "draft"}
+                          className="shrink-0"
+                        >
+                          {TASK_STATUS_LABELS[item.status]}
+                        </StatusPill>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+                        <span>{getAreaName(item.area_id)}</span>
+                        <span>· Prioritas {PRIORITY_LABELS[item.priority]}</span>
+                      </div>
+                      {item.deadline && (
+                        <p className="tabular-time inline-flex items-center gap-1 text-xs text-ink-coral">
+                          <FlagIcon size={12} />
+                          <span>{formatDateTimeInZone(item.deadline, timezone)}</span>
+                        </p>
+                      )}
+                      {fullTask && item.status === "draft" && (
+                        <div className="pt-1">
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => onOpenPlanPreview(fullTask)}
+                          >
+                            <LayersIcon size={13} />
+                            <span>Susun Rencana</span>
+                          </Button>
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+
+          {/* Komitmen Terdekat */}
+          <section className="rounded-xl border border-border bg-surface p-5 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-base font-semibold text-ink">Komitmen Terdekat</h2>
+              <Button variant="ghost" size="sm" onClick={() => onNavigate("routine")}>
+                Kelola
+              </Button>
+            </div>
+
+            {!today || today.nearest_commitments.length === 0 ? (
+              <div className="rounded-xl bg-sand p-4 space-y-2">
+                <p className="text-sm font-semibold text-ink">Belum ada komitmen mendatang</p>
+                <p className="text-xs leading-5 text-muted">
+                  Tambahkan jadwal tetap seperti kuliah, rapat, atau janji agar planner tidak
+                  menabraknya.
+                </p>
+                <Button variant="secondary" size="sm" onClick={() => onNavigate("routine")}>
+                  Tambah Komitmen
+                </Button>
+              </div>
+            ) : (
+              <ul className="space-y-2">
+                {today.nearest_commitments.map((commitment) => (
+                  <li key={commitment.id} className="rounded-xl bg-sand p-3 space-y-0.5">
+                    <p className="text-sm font-semibold text-ink break-words">
+                      {commitment.title}
+                    </p>
+                    <p className="tabular-time text-xs text-muted">
+                      {formatDateTimeInZone(commitment.start_at, timezone)} –{" "}
+                      {formatTimeInZone(commitment.end_at, timezone)}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </aside>
+      </div>
+    </div>
+  );
+}

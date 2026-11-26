@@ -73,3 +73,24 @@ export function internalError(message = "Terjadi kesalahan internal."): AppError
 export function rateLimited(message = "Terlalu banyak percobaan. Coba lagi nanti."): AppError {
   return new AppError(429, "RATE_LIMITED", message, { retryable: true });
 }
+
+export function approvalRequired(
+  message = "Persetujuan valid diperlukan sebelum menerapkan rencana.",
+  details: Record<string, unknown> = {}
+): AppError {
+  return new AppError(409, "APPROVAL_REQUIRED", message, { details });
+}
+
+export function contextVersionConflict(
+  message = "Konteks rencana berubah. Muat ulang pratinjau sebelum menyetujui.",
+  details: Record<string, unknown> = {}
+): AppError {
+  return new AppError(409, "CONTEXT_VERSION_CONFLICT", message, { details });
+}
+
+export function planExpired(
+  message = "Draft rencana sudah kedaluwarsa. Buat draft baru.",
+  details: Record<string, unknown> = {}
+): AppError {
+  return new AppError(410, "PLAN_EXPIRED", message, { details });
+}

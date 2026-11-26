@@ -1,0 +1,807 @@
+import { afterEach, describe, expect, it } from "vitest";
+import type { FastifyInstance } from "fastify";
+import {
+  bearer,
+  createTestApp,
+  idempotencyKey,
+  registerAccount,
+  type TestApp
+} from "./test-support";
+
+let context: TestApp | null = null;
+
+afterEach(async () => {
+  if (context) await context.close();
+  context = null;
+});
+
+async function seedPlanningScenario(app: FastifyInstance, token: string) {
+  // 1. Set availability with overnight quiet hours
+  const availRes = await app.inject({
+    method: "PUT",
+    url: "/v1/availability",
+    headers: {
+      ...bearer(token),
+      "idempotency-key": idempotencyKey("avl"),
+      "if-none-match": "*"
+    },
+    payload: {
+      timezone: "Asia/Jakarta",
+      sleep_start: "23:00",
+      sleep_end: "06:30",
+      quiet_hours_start: "22:00",
+      quiet_hours_end: "07:00",
+      weekly_windows: [
+        { day: 4, start: "08:00", end: "22:00" } // Thursday 2026-11-26
+      ]
+    }
+  });
+  expect(availRes.statusCode).toBe(200);
+
+  // 2. Add a commitment inside the day
+  const commitRes = await app.inject({
+    method: "POST",
+    url: "/v1/commitments",
+    headers: {
+      ...bearer(token),
+      "idempotency-key": idempotencyKey("cmt")
+    },
+    payload: {
+      title: "Kuliah Sistem Operasi",
+      start_at: "2026-11-26T04:00:00Z", // 11:00 WIB
+      end_at: "2026-11-26T05:00:00Z" // 12:00 WIB
+    }
+  });
+  expect(commitRes.statusCode).toBe(201);
+
+  // 3. Create task draft and stage into a Task
+  const draftRes = await app.inject({
+    method: "POST",
+    url: "/v1/task-drafts",
+    headers: {
+      ...bearer(token),
+      "idempotency-key": idempotencyKey("tdr")
+    },
+    payload: {
+      title: "Presentasi Arsitektur Perangkat Lunak",
+      deadline: "2026-11-27T10:00:00Z",
+      estimate_minutes: 90,
+      priority: "high",
+      energy_requirement: "medium"
+    }
+  });
+  expect(draftRes.statusCode).toBe(201);
+  const taskDraft = draftRes.json();
+
+  const stageRes = await app.inject({
+    method: "POST",
+    url: `/v1/task-drafts/${taskDraft.id}/stage`,
+    headers: {
+      ...bearer(token),
+      "idempotency-key": idempotencyKey("stg"),
+      "if-match": draftRes.headers.etag as string
+    }
+  });
+  expect(stageRes.statusCode).toBe(201);
+  const task = stageRes.json();
+
+  // 4. Create preparation proposal
+  const propRes = await app.inject({
+    method: "POST",
+    url: "/v1/preparation-proposals",
+    headers: {
+      ...bearer(token),
+      "idempotency-key": idempotencyKey("prp")
+    },
+    payload: {
+      task_id: task.id,
+      source: "template",
+      steps: [
+        {
+          title: "Susun poin utama slide",
+          estimated_minutes: 35,
+          order: 1,
+          energy_requirement: "low"
+        },
+        {
+          title: "Latihan penyampaian",
+          estimated_minutes: 40,
+          order: 2,
+          energy_requirement: "medium"
+        }
+      ]
+    }
+  });
+  expect(propRes.statusCode).toBe(201);
+  const proposal = propRes.json();
+
+  return { task, proposal };
+}
+
+describe("M2 deterministic planning, approval, revision, and reminder API", () => {
+  it("completes full draft -> edit step -> plan draft -> approve -> apply -> revision + reminders flow", async () => {
+    const fixedNow = new Date("2026-11-26T02:00:00Z"); // 09:00 WIB Thursday
+    context = await createTestApp({ clock: () => fixedNow });
+    const { app } = context;
+    const { token } = await registerAccount(app);
+    const { task, proposal } = await seedPlanningScenario(app, token);
+
+    // Edit first preparation step before approval
+    const step0 = proposal.steps[0];
+    const patchStepRes = await app.inject({
+      method: "PATCH",
+      url: `/v1/preparation-steps/${step0.id}`,
+      headers: {
+        ...bearer(token),
+        "idempotency-key": idempotencyKey("step-patch"),
+        "if-match": `"v${step0.version}"`
+      },
+      payload: {
+        title: "Susun kerangka slide inti",
+        estimated_minutes: 40,
+        status: "confirmed"
+      }
+    });
+    expect(patchStepRes.statusCode).toBe(200);
+    expect(patchStepRes.json().title).toBe("Susun kerangka slide inti");
+    expect(patchStepRes.json().version).toBe(2);
+
+    // Create deterministic plan draft
+    const planDraftRes = await app.inject({
+      method: "POST",
+      url: "/v1/plans/drafts",
+      headers: {
+        ...bearer(token),
+        "idempotency-key": idempotencyKey("pln")
+      },
+      payload: {
+        task_ids: [task.id],
+        window: {
+          start_at: "2026-11-26T03:00:00Z", // 10:00 WIB
+          end_at: "2026-11-26T08:00:00Z", // 15:00 WIB
+          timezone: "Asia/Jakarta"
+        },
+        current_energy: "medium"
+      }
+    });
+    expect(planDraftRes.statusCode).toBe(201);
+    const planDraft = planDraftRes.json();
+    expect(planDraft.status).toBe("awaiting_approval");
+    expect(planDraft.plan_hash).toMatch(/^sha256:[a-f0-9]{64}$/);
+    expect(planDraft.expires_at).toBe("2026-11-26T02:15:00Z");
+    expect(planDraft.sessions).toHaveLength(2);
+    expect(planDraft.conflicts).toHaveLength(0);
+
+    // Verify GET /v1/plans/drafts/{draftId}
+    const getDraftRes = await app.inject({
+      method: "GET",
+      url: `/v1/plans/drafts/${planDraft.id}`,
+      headers: bearer(token)
+    });
+    expect(getDraftRes.statusCode).toBe(200);
+    expect(getDraftRes.json().plan_hash).toBe(planDraft.plan_hash);
+
+    // Approve draft (unified approval for steps + schedule)
+    const approveRes = await app.inject({
+      method: "POST",
+      url: `/v1/plans/drafts/${planDraft.id}/decision`,
+      headers: {
+        ...bearer(token),
+        "idempotency-key": idempotencyKey("dec")
+      },
+      payload: {
+        decision: "approve",
+        plan_hash: planDraft.plan_hash,
+        expected_context_version: planDraft.expected_context_version
+      }
+    });
+    expect(approveRes.statusCode).toBe(200);
+    const { approval } = approveRes.json();
+    expect(approval.status).toBe("approved");
+    expect(approval.scope).toBe("plan_and_preparation");
+    expect(typeof approval.approval_token).toBe("string");
+
+    // Apply draft atomically
+    const applyRes = await app.inject({
+      method: "POST",
+      url: `/v1/plans/drafts/${planDraft.id}/apply`,
+      headers: {
+        ...bearer(token),
+        "idempotency-key": idempotencyKey("apply")
+      },
+      payload: {
+        draft_id: planDraft.id,
+        plan_hash: planDraft.plan_hash,
+        expected_context_version: planDraft.expected_context_version,
+        approval_token: approval.approval_token
+      }
+    });
+    expect(applyRes.statusCode).toBe(201);
+    const applied = applyRes.json();
+    expect(applied.revision.status).toBe("active");
+    expect(applied.revision.revision_number).toBe(1);
+    expect(applied.reminders).toHaveLength(2);
+    expect(applied.audit_event_id).toMatch(/^aud_/);
+
+    // Replaying apply (same approval, fresh idempotency key) must return the real audit event
+    const replayRes = await app.inject({
+      method: "POST",
+      url: `/v1/plans/drafts/${planDraft.id}/apply`,
+      headers: {
+        ...bearer(token),
+        "idempotency-key": idempotencyKey("apply-replay")
+      },
+      payload: {
+        draft_id: planDraft.id,
+        plan_hash: planDraft.plan_hash,
+        expected_context_version: planDraft.expected_context_version,
+        approval_token: approval.approval_token
+      }
+    });
+    expect(replayRes.statusCode).toBe(201);
+    const replayed = replayRes.json();
+    expect(replayed.audit_event_id).toBe(applied.audit_event_id);
+    expect(replayed.revision.id).toBe(applied.revision.id);
+
+    // Verify revision readable via GET /v1/plan-revisions and GET /v1/plan-revisions/{revisionId}
+    const listRevRes = await app.inject({
+      method: "GET",
+      url: "/v1/plan-revisions",
+      headers: bearer(token)
+    });
+    expect(listRevRes.statusCode).toBe(200);
+    expect(listRevRes.json().items).toHaveLength(1);
+
+    const getRevRes = await app.inject({
+      method: "GET",
+      url: `/v1/plan-revisions/${applied.revision.id}`,
+      headers: bearer(token)
+    });
+    expect(getRevRes.statusCode).toBe(200);
+    expect(getRevRes.json().plan_hash).toBe(planDraft.plan_hash);
+
+    // Verify reminders readable and snooze/dismiss only change reminder, never task or revision
+    const listRemRes = await app.inject({
+      method: "GET",
+      url: "/v1/reminders",
+      headers: bearer(token)
+    });
+    expect(listRemRes.statusCode).toBe(200);
+    expect(listRemRes.json().items).toHaveLength(2);
+
+    const reminder = listRemRes.json().items[0];
+    const snoozeRes = await app.inject({
+      method: "POST",
+      url: `/v1/reminders/${reminder.id}/snooze`,
+      headers: {
+        ...bearer(token),
+        "idempotency-key": idempotencyKey("snooze"),
+        "if-match": `"v${reminder.version}"`
+      },
+      payload: { minutes: 15 }
+    });
+    expect(snoozeRes.statusCode).toBe(200);
+    expect(snoozeRes.json().status).toBe("snoozed");
+
+    const dismissRes = await app.inject({
+      method: "POST",
+      url: `/v1/reminders/${reminder.id}/dismiss`,
+      headers: {
+        ...bearer(token),
+        "idempotency-key": idempotencyKey("dismiss"),
+        "if-match": snoozeRes.headers.etag as string
+      }
+    });
+    expect(dismissRes.statusCode).toBe(200);
+    expect(dismissRes.json().status).toBe("dismissed");
+
+    // Task must remain scheduled (dismiss never completes task)
+    const taskRes = await app.inject({
+      method: "GET",
+      url: `/v1/tasks/${task.id}`,
+      headers: bearer(token)
+    });
+    expect(taskRes.statusCode).toBe(200);
+    expect(taskRes.json().status).toBe("scheduled");
+
+    // Revision sessions unchanged after snooze/dismiss
+    const revAfterRes = await app.inject({
+      method: "GET",
+      url: `/v1/plan-revisions/${applied.revision.id}`,
+      headers: bearer(token)
+    });
+    expect(revAfterRes.json().sessions).toEqual(applied.revision.sessions);
+  });
+
+  it("rejects hash mismatch with 409 APPROVAL_REQUIRED", async () => {
+    const fixedNow = new Date("2026-11-26T02:00:00Z");
+    context = await createTestApp({ clock: () => fixedNow });
+    const { app } = context;
+    const { token } = await registerAccount(app);
+    const { task } = await seedPlanningScenario(app, token);
+
+    const draftRes = await app.inject({
+      method: "POST",
+      url: "/v1/plans/drafts",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("pln") },
+      payload: {
+        task_ids: [task.id],
+        window: {
+          start_at: "2026-11-26T03:00:00Z",
+          end_at: "2026-11-26T08:00:00Z",
+          timezone: "Asia/Jakarta"
+        },
+        current_energy: "medium"
+      }
+    });
+    const draft = draftRes.json();
+
+    const approveRes = await app.inject({
+      method: "POST",
+      url: `/v1/plans/drafts/${draft.id}/decision`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("dec") },
+      payload: {
+        decision: "approve",
+        plan_hash: draft.plan_hash,
+        expected_context_version: draft.expected_context_version
+      }
+    });
+    const { approval } = approveRes.json();
+
+    const wrongHash = "sha256:" + "0".repeat(64);
+    const applyRes = await app.inject({
+      method: "POST",
+      url: `/v1/plans/drafts/${draft.id}/apply`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("apply-bad-hash") },
+      payload: {
+        draft_id: draft.id,
+        plan_hash: wrongHash,
+        expected_context_version: draft.expected_context_version,
+        approval_token: approval.approval_token
+      }
+    });
+
+    expect(applyRes.statusCode).toBe(409);
+    expect(applyRes.json().code).toBe("APPROVAL_REQUIRED");
+  });
+
+  it("rejects stale context version with 409 CONTEXT_VERSION_CONFLICT when planning context changes", async () => {
+    const fixedNow = new Date("2026-11-26T02:00:00Z");
+    context = await createTestApp({ clock: () => fixedNow });
+    const { app } = context;
+    const { token } = await registerAccount(app);
+    const { task } = await seedPlanningScenario(app, token);
+
+    const draftRes = await app.inject({
+      method: "POST",
+      url: "/v1/plans/drafts",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("pln") },
+      payload: {
+        task_ids: [task.id],
+        window: {
+          start_at: "2026-11-26T03:00:00Z",
+          end_at: "2026-11-26T08:00:00Z",
+          timezone: "Asia/Jakarta"
+        },
+        current_energy: "medium"
+      }
+    });
+    const draft = draftRes.json();
+
+    const approveRes = await app.inject({
+      method: "POST",
+      url: `/v1/plans/drafts/${draft.id}/decision`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("dec") },
+      payload: {
+        decision: "approve",
+        plan_hash: draft.plan_hash,
+        expected_context_version: draft.expected_context_version
+      }
+    });
+    const { approval } = approveRes.json();
+
+    // Mutate planning-relevant context (add a new commitment) before apply
+    const commitRes = await app.inject({
+      method: "POST",
+      url: "/v1/commitments",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("cmt-new") },
+      payload: {
+        title: "Rapat Mendadak",
+        start_at: "2026-11-26T06:00:00Z",
+        end_at: "2026-11-26T06:30:00Z"
+      }
+    });
+    expect(commitRes.statusCode).toBe(201);
+
+    const applyRes = await app.inject({
+      method: "POST",
+      url: `/v1/plans/drafts/${draft.id}/apply`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("apply-stale") },
+      payload: {
+        draft_id: draft.id,
+        plan_hash: draft.plan_hash,
+        expected_context_version: draft.expected_context_version,
+        approval_token: approval.approval_token
+      }
+    });
+
+    expect(applyRes.statusCode).toBe(409);
+    expect(applyRes.json().code).toBe("CONTEXT_VERSION_CONFLICT");
+  });
+
+  it("rejects expired approval with 409 APPROVAL_REQUIRED", async () => {
+    let currentTime = new Date("2026-11-26T02:00:00Z");
+    context = await createTestApp({ clock: () => currentTime });
+    const { app } = context;
+    const { token } = await registerAccount(app);
+    const { task } = await seedPlanningScenario(app, token);
+
+    const draftRes = await app.inject({
+      method: "POST",
+      url: "/v1/plans/drafts",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("pln") },
+      payload: {
+        task_ids: [task.id],
+        window: {
+          start_at: "2026-11-26T03:00:00Z",
+          end_at: "2026-11-26T08:00:00Z",
+          timezone: "Asia/Jakarta"
+        },
+        current_energy: "medium"
+      }
+    });
+    const draft = draftRes.json();
+
+    const approveRes = await app.inject({
+      method: "POST",
+      url: `/v1/plans/drafts/${draft.id}/decision`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("dec") },
+      payload: {
+        decision: "approve",
+        plan_hash: draft.plan_hash,
+        expected_context_version: draft.expected_context_version
+      }
+    });
+    const { approval } = approveRes.json();
+
+    // Advance clock past 15 minute TTL
+    currentTime = new Date("2026-11-26T02:20:00Z");
+
+    const applyRes = await app.inject({
+      method: "POST",
+      url: `/v1/plans/drafts/${draft.id}/apply`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("apply-expired") },
+      payload: {
+        draft_id: draft.id,
+        plan_hash: draft.plan_hash,
+        expected_context_version: draft.expected_context_version,
+        approval_token: approval.approval_token
+      }
+    });
+
+    expect(applyRes.statusCode).toBe(409);
+    expect(applyRes.json().code).toBe("APPROVAL_REQUIRED");
+  });
+
+  it("rolls back revision, reminders, and audit atomically on injected storage failure", async () => {
+    const fixedNow = new Date("2026-11-26T02:00:00Z");
+    context = await createTestApp({ clock: () => fixedNow });
+    const { app } = context;
+    const { token } = await registerAccount(app);
+    const { task } = await seedPlanningScenario(app, token);
+
+    const draftRes = await app.inject({
+      method: "POST",
+      url: "/v1/plans/drafts",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("pln") },
+      payload: {
+        task_ids: [task.id],
+        window: {
+          start_at: "2026-11-26T03:00:00Z",
+          end_at: "2026-11-26T08:00:00Z",
+          timezone: "Asia/Jakarta"
+        },
+        current_energy: "medium"
+      }
+    });
+    const draft = draftRes.json();
+
+    const approveRes = await app.inject({
+      method: "POST",
+      url: `/v1/plans/drafts/${draft.id}/decision`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("dec") },
+      payload: {
+        decision: "approve",
+        plan_hash: draft.plan_hash,
+        expected_context_version: draft.expected_context_version
+      }
+    });
+    const { approval } = approveRes.json();
+
+    // Inject a storage failure right when the final audit event of plan.apply is written
+    app.db.exec(`
+      CREATE TRIGGER fail_audit_on_plan_apply
+      BEFORE INSERT ON audit_events
+      WHEN NEW.action = 'plan.apply'
+      BEGIN
+        SELECT RAISE(ABORT, 'injected storage failure');
+      END;
+    `);
+
+    const applyRes = await app.inject({
+      method: "POST",
+      url: `/v1/plans/drafts/${draft.id}/apply`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("apply-fail") },
+      payload: {
+        draft_id: draft.id,
+        plan_hash: draft.plan_hash,
+        expected_context_version: draft.expected_context_version,
+        approval_token: approval.approval_token
+      }
+    });
+
+    expect(applyRes.statusCode).toBe(500);
+    expect(applyRes.json().code).toBe("STORAGE_FAILURE");
+
+    // Verify full rollback: 0 revisions, 0 reminders, draft still awaiting_approval
+    const revList = await app.inject({
+      method: "GET",
+      url: "/v1/plan-revisions",
+      headers: bearer(token)
+    });
+    expect(revList.json().items).toHaveLength(0);
+
+    const remList = await app.inject({
+      method: "GET",
+      url: "/v1/reminders",
+      headers: bearer(token)
+    });
+    expect(remList.json().items).toHaveLength(0);
+
+    const draftAfter = await app.inject({
+      method: "GET",
+      url: `/v1/plans/drafts/${draft.id}`,
+      headers: bearer(token)
+    });
+    expect(draftAfter.json().status).toBe("awaiting_approval");
+  });
+
+  it("never derives reminders from a rejected draft and invalidates old approval on request_changes", async () => {
+    const fixedNow = new Date("2026-11-26T02:00:00Z");
+    context = await createTestApp({ clock: () => fixedNow });
+    const { app } = context;
+    const { token } = await registerAccount(app);
+    const { task } = await seedPlanningScenario(app, token);
+
+    // Draft 1 -> reject
+    const draft1Res = await app.inject({
+      method: "POST",
+      url: "/v1/plans/drafts",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("pln-rej") },
+      payload: {
+        task_ids: [task.id],
+        window: {
+          start_at: "2026-11-26T03:00:00Z",
+          end_at: "2026-11-26T08:00:00Z",
+          timezone: "Asia/Jakarta"
+        },
+        current_energy: "medium"
+      }
+    });
+    const draft1 = draft1Res.json();
+
+    const rejectRes = await app.inject({
+      method: "POST",
+      url: `/v1/plans/drafts/${draft1.id}/decision`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("dec-rej") },
+      payload: {
+        decision: "reject",
+        plan_hash: draft1.plan_hash,
+        expected_context_version: draft1.expected_context_version
+      }
+    });
+    expect(rejectRes.statusCode).toBe(200);
+    expect(rejectRes.json().draft.status).toBe("rejected");
+
+    const remAfterReject = await app.inject({
+      method: "GET",
+      url: "/v1/reminders",
+      headers: bearer(token)
+    });
+    expect(remAfterReject.json().items).toHaveLength(0);
+
+    // Draft 2 -> approve -> request_changes -> old approval rejected on apply
+    const draft2Res = await app.inject({
+      method: "POST",
+      url: "/v1/plans/drafts",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("pln-rc") },
+      payload: {
+        task_ids: [task.id],
+        window: {
+          start_at: "2026-11-26T03:00:00Z",
+          end_at: "2026-11-26T08:00:00Z",
+          timezone: "Asia/Jakarta"
+        },
+        current_energy: "medium"
+      }
+    });
+    const draft2 = draft2Res.json();
+
+    const approve2Res = await app.inject({
+      method: "POST",
+      url: `/v1/plans/drafts/${draft2.id}/decision`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("dec-app2") },
+      payload: {
+        decision: "approve",
+        plan_hash: draft2.plan_hash,
+        expected_context_version: draft2.expected_context_version
+      }
+    });
+    const oldToken = approve2Res.json().approval.approval_token;
+
+    const rcRes = await app.inject({
+      method: "POST",
+      url: `/v1/plans/drafts/${draft2.id}/decision`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("dec-rc") },
+      payload: {
+        decision: "request_changes",
+        plan_hash: draft2.plan_hash,
+        expected_context_version: draft2.expected_context_version,
+        changes: {
+          current_energy: "low"
+        }
+      }
+    });
+    expect(rcRes.statusCode).toBe(200);
+    const updatedDraft2 = rcRes.json().draft;
+    expect(updatedDraft2.version).toBe(2);
+    expect(updatedDraft2.plan_hash).not.toBe(draft2.plan_hash);
+
+    // Old approval token cannot apply new draft version
+    const staleApply = await app.inject({
+      method: "POST",
+      url: `/v1/plans/drafts/${draft2.id}/apply`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("apply-old-tok") },
+      payload: {
+        draft_id: draft2.id,
+        plan_hash: updatedDraft2.plan_hash,
+        expected_context_version: updatedDraft2.expected_context_version,
+        approval_token: oldToken
+      }
+    });
+    expect(staleApply.statusCode).toBe(409);
+    expect(staleApply.json().code).toBe("APPROVAL_REQUIRED");
+  });
+
+  it("replan supersedes old revision and cancels old reminders on apply", async () => {
+    const fixedNow = new Date("2026-11-26T02:00:00Z");
+    context = await createTestApp({ clock: () => fixedNow });
+    const { app } = context;
+    const { token } = await registerAccount(app);
+    const { task } = await seedPlanningScenario(app, token);
+
+    // Initial plan -> approve -> apply
+    const d1 = (
+      await app.inject({
+        method: "POST",
+        url: "/v1/plans/drafts",
+        headers: { ...bearer(token), "idempotency-key": idempotencyKey("pln1") },
+        payload: {
+          task_ids: [task.id],
+          window: {
+            start_at: "2026-11-26T03:00:00Z",
+            end_at: "2026-11-26T08:00:00Z",
+            timezone: "Asia/Jakarta"
+          },
+          current_energy: "medium"
+        }
+      })
+    ).json();
+
+    const a1 = (
+      await app.inject({
+        method: "POST",
+        url: `/v1/plans/drafts/${d1.id}/decision`,
+        headers: { ...bearer(token), "idempotency-key": idempotencyKey("dec1") },
+        payload: {
+          decision: "approve",
+          plan_hash: d1.plan_hash,
+          expected_context_version: d1.expected_context_version
+        }
+      })
+    ).json().approval;
+
+    const rev1 = (
+      await app.inject({
+        method: "POST",
+        url: `/v1/plans/drafts/${d1.id}/apply`,
+        headers: { ...bearer(token), "idempotency-key": idempotencyKey("app1") },
+        payload: {
+          draft_id: d1.id,
+          plan_hash: d1.plan_hash,
+          expected_context_version: d1.expected_context_version,
+          approval_token: a1.approval_token
+        }
+      })
+    ).json().revision;
+
+    // Replan with shifted window
+    const replanRes = await app.inject({
+      method: "POST",
+      url: "/v1/replans",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("replan") },
+      payload: {
+        reason: "Ada gangguan mendadak di pagi hari",
+        window: {
+          start_at: "2026-11-26T05:30:00Z",
+          end_at: "2026-11-26T09:30:00Z",
+          timezone: "Asia/Jakarta"
+        },
+        current_energy: "medium"
+      }
+    });
+    expect(replanRes.statusCode).toBe(201);
+    const d2 = replanRes.json();
+    expect(d2.diff.before).toHaveLength(2);
+    expect(d2.diff.after).toHaveLength(2);
+
+    const a2 = (
+      await app.inject({
+        method: "POST",
+        url: `/v1/plans/drafts/${d2.id}/decision`,
+        headers: { ...bearer(token), "idempotency-key": idempotencyKey("dec2") },
+        payload: {
+          decision: "approve",
+          plan_hash: d2.plan_hash,
+          expected_context_version: d2.expected_context_version
+        }
+      })
+    ).json().approval;
+
+    const apply2Res = await app.inject({
+      method: "POST",
+      url: `/v1/plans/drafts/${d2.id}/apply`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("app2") },
+      payload: {
+        draft_id: d2.id,
+        plan_hash: d2.plan_hash,
+        expected_context_version: d2.expected_context_version,
+        approval_token: a2.approval_token
+      }
+    });
+    expect(apply2Res.statusCode).toBe(201);
+    expect(apply2Res.json().revision.revision_number).toBe(2);
+
+    // Old revision is now superseded
+    const oldRev = (
+      await app.inject({
+        method: "GET",
+        url: `/v1/plan-revisions/${rev1.id}`,
+        headers: bearer(token)
+      })
+    ).json();
+    expect(oldRev.status).toBe("superseded");
+
+    // Old reminders are cancelled, new reminders are scheduled
+    const cancelledRems = (
+      await app.inject({
+        method: "GET",
+        url: "/v1/reminders?status=cancelled",
+        headers: bearer(token)
+      })
+    ).json().items;
+    expect(cancelledRems).toHaveLength(2);
+
+    const scheduledRems = (
+      await app.inject({
+        method: "GET",
+        url: "/v1/reminders?status=scheduled",
+        headers: bearer(token)
+      })
+    ).json().items;
+    expect(scheduledRems).toHaveLength(2);
+    expect(scheduledRems.every((r: { revision_id: string }) => r.revision_id === apply2Res.json().revision.id)).toBe(
+      true
+    );
+  });
+});

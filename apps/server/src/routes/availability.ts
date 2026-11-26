@@ -14,6 +14,7 @@ import { authOf } from "../http/context";
 import { hasIfNoneMatch, requireIfMatch, requireIfNoneMatchStar, resourceEtag } from "../http/etag";
 import { executeIdempotent } from "../http/idempotency";
 import { sendOutcome } from "../http/respond";
+import { bumpPlanningContextVersion } from "../repositories/planning";
 import {
   getAvailability,
   insertAvailability,
@@ -71,6 +72,8 @@ export function registerAvailabilityRoutes(
             updated_at: updatedAt
           });
 
+          bumpPlanningContextVersion(db, auth.accountId, updatedAt);
+
           recordAudit(db, request, {
             action: "availability.create",
             resourceType: "availability",
@@ -103,6 +106,8 @@ export function registerAvailabilityRoutes(
           created_at: existing.created_at,
           updated_at: updatedAt
         });
+
+        bumpPlanningContextVersion(db, auth.accountId, updatedAt);
 
         recordAudit(db, request, {
           action: "availability.update",

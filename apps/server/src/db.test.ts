@@ -53,7 +53,14 @@ describe("SQLite setup", () => {
         "availability",
         "commitments",
         "audit_events",
-        "idempotency_keys"
+        "idempotency_keys",
+        "planning_contexts",
+        "preparation_proposals",
+        "preparation_steps",
+        "plan_drafts",
+        "approvals",
+        "plan_revisions",
+        "reminders"
       ]) {
         expect(tables.has(table)).toBe(true);
       }
@@ -67,7 +74,7 @@ describe("SQLite setup", () => {
       const applied = db
         .query("SELECT COUNT(*) AS count FROM schema_migrations")
         .get() as { count: number };
-      expect(applied.count).toBe(1);
+      expect(applied.count).toBe(3);
     } finally {
       db.close(true);
     }
@@ -81,7 +88,7 @@ describe("SQLite setup", () => {
       const applied = db
         .query("SELECT COUNT(*) AS count FROM schema_migrations")
         .get() as { count: number };
-      expect(applied.count).toBe(1);
+      expect(applied.count).toBe(3);
     } finally {
       db.close(true);
     }

@@ -196,3 +196,101 @@ export function getTodayHeaderDate(timezone: string): string {
     return new Date().toISOString().slice(0, 10);
   }
 }
+
+export function getLocalDateKeyInZone(isoUtc: string, timezone: string): string {
+  const date = new Date(isoUtc);
+  if (Number.isNaN(date.getTime())) return "";
+  const safeTz = isValidTimezone(timezone) ? timezone : "UTC";
+  const parts = getZoneParts(date, safeTz);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${parts.year}-${pad(parts.month)}-${pad(parts.day)}`;
+}
+
+export function getLocalHourMinuteInZone(
+  isoUtc: string,
+  timezone: string
+): { hour: number; minute: number } {
+  const date = new Date(isoUtc);
+  if (Number.isNaN(date.getTime())) return { hour: 0, minute: 0 };
+  const safeTz = isValidTimezone(timezone) ? timezone : "UTC";
+  const parts = getZoneParts(date, safeTz);
+  return { hour: parts.hour, minute: parts.minute };
+}
+
+export interface CalendarDayColumn {
+  isoDate: string;
+  weekdayShort: string;
+  dayNumber: number;
+  monthShort: string;
+  isToday: boolean;
+}
+
+function addDaysToIsoDate(isoDate: string, deltaDays: number): string {
+  const [y, m, d] = isoDate.split("-").map(Number);
+  const utc = new Date(Date.UTC(y, m - 1, d + deltaDays, 12, 0, 0));
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${utc.getUTCFullYear()}-${pad(utc.getUTCMonth() + 1)}-${pad(utc.getUTCDate())}`;
+}
+
+function describeIsoDate(isoDate: string, todayIsoDate: string): CalendarDayColumn {
+  const [y, m, d] = isoDate.split("-").map(Number);
+  const probe = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
+  const weekdayShort = new Intl.DateTimeFormat("id-ID", {
+    timeZone: "UTC",
+    weekday: "short"
+  }).format(probe);
+  const monthShort = new Intl.DateTimeFormat("id-ID", {
+    timeZone: "UTC",
+    month: "short"
+  }).format(probe);
+  return {
+    isoDate,
+    weekdayShort,
+    dayNumber: d,
+    monthShort,
+    isToday: isoDate === todayIsoDate
+  };
+}
+
+export function getMondayIsoDateInZone(anchorDate: Date, timezone: string): string {
+  const safeTz = isValidTimezone(timezone) ? timezone : "UTC";
+  const anchorIso = getLocalDateKeyInZone(anchorDate.toISOString(), safeTz);
+  const [y, m, d] = anchorIso.split("-").map(Number);
+  const dow = new Date(Date.UTC(y, m - 1, d, 12, 0, 0)).getUTCDay(); // 0=Sun, 1=Mon
+  const diffToMonday = dow === 0 ? -6 : 1 - dow;
+  return addDaysToIsoDate(anchorIso, diffToMonday);
+}
+
+export function buildCalendarRange(
+  anchorIsoDate: string,
+  view: "day" | "week",
+  timezone: string
+): {
+  startAtUtc: string;
+  endAtUtc: string;
+  days: CalendarDayColumn[];
+} {
+  const safeTz = isValidTimezone(timezone) ? timezone : "UTC";
+  const todayIso = getLocalDateKeyInZone(new Date().toISOString(), safeTz);
+  const dayCount = view === "week" ? 7 : 1;
+  const days: CalendarDayColumn[] = [];
+  for (let i = 0; i < dayCount; i += 1) {
+    days.push(describeIsoDate(addDaysToIsoDate(anchorIsoDate, i), todayIso));
+  }
+  const endDateExclusive = addDaysToIsoDate(anchorIsoDate, dayCount);
+  const startAtUtc =
+    localDateTimeToUtcIso(`${anchorIsoDate}T00:00`, safeTz) ?? new Date().toISOString();
+  const endAtUtc =
+    localDateTimeToUtcIso(`${endDateExclusive}T00:00`, safeTz) ??
+    new Date(Date.now() + dayCount * 86400000).toISOString();
+
+  return {
+    startAtUtc: startAtUtc.replace(/\.\d{3}Z$/, "Z"),
+    endAtUtc: endAtUtc.replace(/\.\d{3}Z$/, "Z"),
+    days
+  };
+}
+
+export function shiftIsoDate(isoDate: string, deltaDays: number): string {
+  return addDaysToIsoDate(isoDate, deltaDays);
+}

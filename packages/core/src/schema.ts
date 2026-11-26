@@ -1,10 +1,14 @@
 import { z, ZodError } from "./zod";
 import {
   areaStatusSchema,
+  calendarViewSchema,
   commitmentStatusSchema,
   deviceSessionSchema,
+  planRevisionStatusSchema,
+  reminderStatusSchema,
   taskDraftStatusSchema,
-  taskStatusSchema
+  taskStatusSchema,
+  utcDateTimeSchema
 } from "./contracts";
 
 export type AnyZodType = z.ZodType;
@@ -31,6 +35,30 @@ export const taskListQuerySchema = pageQuerySchema.extend({
 
 export const commitmentListQuerySchema = pageQuerySchema.extend({
   status: commitmentStatusSchema.optional()
+});
+
+export const planRevisionListQuerySchema = pageQuerySchema.extend({
+  status: planRevisionStatusSchema.optional()
+});
+
+export const reminderListQuerySchema = pageQuerySchema.extend({
+  status: reminderStatusSchema.optional(),
+  revision_id: z.string().min(1).max(128).optional()
+});
+
+export const todayQuerySchema = z.object({
+  timezone: z.string().min(1).max(64).optional()
+});
+
+export const calendarQuerySchema = z.object({
+  start_at: utcDateTimeSchema,
+  end_at: utcDateTimeSchema,
+  timezone: z.string().min(1).max(64),
+  view: calendarViewSchema.default("week")
+});
+
+export const aiModelsQuerySchema = z.object({
+  provider: z.string().trim().min(1).max(128)
 });
 
 export const deviceSessionListSchema = z.object({

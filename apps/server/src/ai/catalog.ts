@@ -1,0 +1,88 @@
+import type {
+  Api,
+  CredentialInfo,
+  CredentialStore,
+  Model,
+  MutableModels
+} from "@earendil-works/pi-ai";
+import { builtinModels } from "@earendil-works/pi-ai/providers/all";
+import { notFound, type AiModelInfo, type AiProviderCredentialStatus } from "@malamin/core";
+
+export type AiRuntime = {
+  credentials: CredentialStore;
+  models: MutableModels;
+  listProviders: () => string[];
+  hasProvider: (providerId: string) => boolean;
+  listModels: (providerId: string) => AiModelInfo[];
+  getModel: (providerId: string, modelId: string) => Model<Api> | undefined;
+  listConfiguredCredentials: () => Promise<AiProviderCredentialStatus[]>;
+  hasConfiguredCredential: (providerId: string) => Promise<boolean>;
+};
+
+export function createAiRuntime(options: {
+  credentials: CredentialStore;
+  models?: MutableModels;
+}): AiRuntime {
+  const { credentials } = options;
+  const models = options.models ?? builtinModels({ credentials });
+
+  function listProviders(): string[] {
+    return models
+      .getProviders()
+      .map((provider) => provider.id)
+      .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  }
+
+  function hasProvider(providerId: string): boolean {
+    return models.getProvider(providerId) !== undefined;
+  }
+
+  function listModels(providerId: string): AiModelInfo[] {
+    if (!hasProvider(providerId)) {
+      throw notFound(`Provider AI '${providerId}' tidak ditemukan di katalog.`);
+    }
+    return models
+      .getModels(providerId)
+      .map((model) => ({
+        id: model.id,
+        name: model.name || model.id,
+        contextWindow: Number.isFinite(model.contextWindow) ? Math.max(0, model.contextWindow) : 0
+      }))
+      .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  }
+
+  function getModel(providerId: string, modelId: string): Model<Api> | undefined {
+    return models.getModel(providerId, modelId);
+  }
+
+  async function listConfiguredCredentials(): Promise<AiProviderCredentialStatus[]> {
+    const entries: readonly CredentialInfo[] = await credentials.list();
+    return entries
+      .map((entry) => ({
+        provider: entry.providerId,
+        type: entry.type,
+        configured: true as const
+      }))
+      .sort((a, b) => (a.provider < b.provider ? -1 : a.provider > b.provider ? 1 : 0));
+  }
+
+  async function hasConfiguredCredential(providerId: string): Promise<boolean> {
+    const stored = await credentials.read(providerId);
+    if (!stored) return false;
+    if (stored.type === "api_key") {
+      return typeof stored.key === "string" && stored.key.trim().length > 0;
+    }
+    return true;
+  }
+
+  return {
+    credentials,
+    models,
+    listProviders,
+    hasProvider,
+    listModels,
+    getModel,
+    listConfiguredCredentials,
+    hasConfiguredCredential
+  };
+}

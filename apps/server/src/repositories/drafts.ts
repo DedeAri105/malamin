@@ -269,6 +269,37 @@ export function insertTask(db: Database, values: TaskValues): TaskRow {
   return row;
 }
 
+export function updateTask(db: Database, values: TaskValues): TaskRow {
+  db.prepare(
+    `UPDATE tasks
+     SET origin_draft_id = ?, area_id = ?, commitment_id = ?, title = ?, deadline = ?,
+         estimate_minutes = ?, progress = ?, priority = ?, energy_requirement = ?, notes = ?,
+         source = ?, status = ?, version = ?, updated_at = ?
+     WHERE account_id = ? AND id = ?`
+  ).run(
+    values.origin_draft_id,
+    values.area_id,
+    values.commitment_id,
+    values.title,
+    values.deadline,
+    values.estimate_minutes,
+    values.progress,
+    values.priority,
+    values.energy_requirement,
+    values.notes,
+    values.source,
+    values.status,
+    values.version,
+    values.updated_at,
+    values.account_id,
+    values.id
+  );
+
+  const row = getTask(db, values.account_id, values.id);
+  if (!row) throw storageFailure(new Error("Task hilang setelah update"));
+  return row;
+}
+
 export function listTaskDrafts(
   db: Database,
   accountId: string,
@@ -340,4 +371,10 @@ export function listTasks(
   return db
     .query(`SELECT * FROM tasks WHERE ${where.join(" AND ")} ORDER BY created_at DESC, id DESC LIMIT ?`)
     .all(...params) as TaskRow[];
+}
+
+export function listAllTasksForAccount(db: Database, accountId: string): TaskRow[] {
+  return db
+    .query("SELECT * FROM tasks WHERE account_id = ? ORDER BY created_at DESC, id ASC")
+    .all(accountId) as TaskRow[];
 }

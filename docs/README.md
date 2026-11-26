@@ -1,6 +1,6 @@
 # MalamIn — Dokumentasi Produk
 
-- **Status:** M1 verified locally; M2 pending user approval
+- **Status:** M1–M3 verified locally; M4 capture/agent in progress
 - **Tanggal:** 25 November 2026
 - **Positioning:** adaptive activity planner universal dengan mahasiswa sebagai use case showcase
 - **Platform:** Web React/PWA + Mobile Flutter, terhubung ke backend/API bersama
@@ -155,8 +155,10 @@ Saat ini:
 - M1 backend dan Web sudah diimplementasikan serta diverifikasi lokal.
 - Git initialized; Bun workspace, shared Zod contracts, Fastify API, SQLite migrations, OpenAPI generation, dan Vite PWA tersedia.
 - Verifikasi M1: 96 test lulus, `typecheck`/`build` lulus, OpenAPI client generation berhasil, smoke API 24/24 lulus, dan browser proof desktop/mobile tersedia.
+- M2 deterministik sudah merged: planner, preparation step, plan draft/hash/expiry, approval terpadu, apply atomik + audit, revisi, dan derivasi reminder. Verifikasi: 117 test lulus, `typecheck`/`build` lulus, 10 endpoint baru di OpenAPI.
+- M3 tiga kanvas sudah merged: `GET /v1/today`, `GET /v1/calendar`, layar Hari Ini/Kalender/Tugas, Plan Preview + approval, dan Playwright E2E. Verifikasi: 124 test lulus, `typecheck`/`build` lulus, 6/6 E2E (desktop + mobile), 8 screenshot di `apps/web/screenshots/m3/`.
 - Desain FigCraft selesai: 64 frame (34 Web + 18 Mobile + 12 State Matrix), native `.figcraft`, screenshot review, `DESIGN.md`, dan `design.json` tersedia.
-- Mobile serta M2 planner, approval, dan reminder belum dimulai.
+- M4 capture/agent sedang berjalan; Mobile belum dimulai.
 
 ## Keputusan terbuka
 

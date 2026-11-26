@@ -37,6 +37,7 @@ import {
   updateTaskDraftRow
 } from "../repositories/drafts";
 import { getArea, getDefaultActiveArea } from "../repositories/areas";
+import { bumpPlanningContextVersion } from "../repositories/planning";
 import { getCommitment } from "../repositories/routine";
 
 export function registerTaskDraftRoutes(
@@ -295,6 +296,8 @@ export function registerTaskDraftRoutes(
           version: row.version + 1,
           updated_at: createdAt
         });
+
+        bumpPlanningContextVersion(db, auth.accountId, createdAt);
 
         recordAudit(db, request, {
           action: "task_draft.stage",

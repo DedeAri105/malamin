@@ -104,3 +104,88 @@ export function executeIdempotent(
     return { ...result, replayed: false };
   });
 }
+
+/**
+ * Async-safe idempotency wrapper for routes that perform awaited I/O (DPAPI credential
+ * writes or Pi agent runs) outside a synchronous `bun:sqlite` transaction.
+ */
+export async function executeIdempotentAsync(
+  db: Database,
+  request: FastifyRequest,
+  options: { method: string; path: string; payload: unknown; required: boolean },
+  work: () => Promise<MutationResult>
+): Promise<IdempotentOutcome> {
+  const header = request.headers["idempotency-key"];
+  const key = typeof header === "string" ? header.trim() : "";
+  const scope = request.auth?.accountId ?? "anonymous";
+
+  if (!key) {
+    if (options.required) {
+      throw invalidRequest("Header Idempotency-Key wajib diisi untuk permintaan ini.");
+    }
+    const result = await work();
+    return { ...result, replayed: false };
+  }
+
+  if (!IDEMPOTENCY_KEY_PATTERN.test(key)) {
+    throw invalidRequest("Idempotency-Key tidak valid.");
+  }
+
+  const requestHash = sha256Hex(JSON.stringify(canonicalize(options.payload)));
+
+  const preflight = withTransaction(db, (): IdempotentOutcome | null => {
+    const existing = findIdempotency(db, scope, options.method, options.path, key);
+    if (!existing) return null;
+    if (existing.expires_at <= nowIso()) {
+      deleteIdempotency(db, existing.id);
+      return null;
+    }
+    if (existing.request_hash !== requestHash) {
+      throw idempotencyConflict();
+    }
+    return {
+      statusCode: existing.response_status,
+      body: JSON.parse(existing.response_body) as unknown,
+      headers: parseStoredHeaders(existing.response_headers),
+      replayed: true
+    };
+  });
+
+  if (preflight) return preflight;
+
+  const result = await work();
+
+  return withTransaction(db, () => {
+    const existing = findIdempotency(db, scope, options.method, options.path, key);
+    if (existing && existing.expires_at > nowIso()) {
+      if (existing.request_hash !== requestHash) {
+        throw idempotencyConflict();
+      }
+      return {
+        statusCode: existing.response_status,
+        body: JSON.parse(existing.response_body) as unknown,
+        headers: parseStoredHeaders(existing.response_headers),
+        replayed: true
+      };
+    }
+    if (existing) {
+      deleteIdempotency(db, existing.id);
+    }
+
+    const now = nowIso();
+    insertIdempotency(db, {
+      id: createId("idm"),
+      scope,
+      method: options.method,
+      path: options.path,
+      key,
+      request_hash: requestHash,
+      response_status: result.statusCode,
+      response_body: JSON.stringify(result.body ?? null),
+      response_headers: JSON.stringify(result.headers ?? {}),
+      created_at: now,
+      expires_at: new Date(Date.parse(now) + RETENTION_MS).toISOString()
+    });
+    return { ...result, replayed: false };
+  });
+}

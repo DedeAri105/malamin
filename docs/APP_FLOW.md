@@ -301,7 +301,7 @@ Mobile dan Web membaca/mengubah data yang sama melalui server/API.
 
 ## 7. Tiga kanvas utama
 
-Ketiga kanvas harus memakai task, plan, dan status yang sama.
+Struktur navigasi Web mencakup enam bagian utama: `Hari Ini`, `Kalender`, `Tugas`, `Area`, `Rutinitas & Komitmen`, dan `Pengaturan`. Ketiga kanvas utama (`Hari Ini`, `Kalender`, `Tugas`) harus memakai task, plan, dan status yang sama.
 
 ### 7.1 Dashboard Hari Ini
 
@@ -309,13 +309,14 @@ Tujuan: menjawab “hari ini ngapain?”.
 
 Isi:
 
+- Composer bahasa alami (`Tangkap kegiatan dengan bahasa alami` → `Buat Draft`) sebagai pintu masuk utama penangkapan kegiatan.
 - Tanggal, waktu, timezone, connection/sync state.
 - Ringkasan prioritas.
 - Sesi berikutnya.
 - Progres hari ini.
 - Commitment terdekat.
 - Task yang perlu dipersiapkan.
-- Aksi: tambah kegiatan, mulai sesi, rencanaku terganggu.
+- Aksi: tambah kegiatan (form terstruktur), mulai sesi, rencanaku terganggu.
 
 State:
 
@@ -363,7 +364,16 @@ Isi:
 - Preparation steps.
 - Progres.
 - Sumber/last sync.
-- Aksi edit, arsip, pindahkan, hapus.
+- Aksi ubah, selesaikan, arsip.
+
+Aksi siklus hidup:
+
+- **Ubah** membuka form field yang didukung backend: judul, Area, deadline, estimasi durasi, prioritas, dan catatan. Perubahan Area, deadline, estimasi, atau prioritas menaikkan `context_version` sehingga preview/approval lama tidak berlaku; perubahan judul/catatan tidak menaikkannya.
+- **Selesaikan** meminta konfirmasi dan hanya mengubah status Task menjadi `completed`. Outcome tetap dicatat terpisah; langkah persiapan dan plan revision aktif tidak berubah otomatis.
+- **Arsipkan** meminta konfirmasi destruktif, memindahkan Task ke `archived`, menyimpan riwayat, dan membatalkan reminder aktif untuk Task tersebut.
+- Semua aksi menunggu konfirmasi server lalu memuat ulang state bersama, sehingga Tugas, Hari Ini, dan Kalender konsisten tanpa reload manual.
+- `412 SYNC_CONFLICT` menampilkan jalur pemulihan: muat ulang data terbaru sebelum mencoba lagi.
+- Selama mutasi berjalan, kontrol terkait dinonaktifkan.
 
 State:
 
@@ -378,15 +388,23 @@ State:
 
 - Create/update/complete harus memakai action/API yang sama.
 - Setelah server mengonfirmasi, ketiga kanvas memperbarui state.
+- Edit, selesaikan, dan arsip menunggu respons server; tidak ada optimistic update untuk aksi Task.
 - Optimistic update boleh hanya jika dapat rollback.
 - Task dengan waktu muncul di Kalender; task tanpa waktu muncul sebagai unscheduled.
+- Task `completed` keluar dari prioritas Hari Ini dan daftar unscheduled Kalender, tetapi riwayatnya tetap ada di Tugas.
 - Plan revision yang sama tidak boleh berbeda versi antar-client.
 
 ## 8. Capture task dan clarification
 
+### Penempatan & alur pasca-capture (keputusan produk)
+
+- Kotak tangkap bahasa alami (`Tangkap kegiatan dengan bahasa alami`) berada di kanvas utama **Hari Ini**, bukan di halaman draft `Tugas`.
+- Setelah capture berhasil (`draft_created`), pengguna diarahkan ke **Tugas** dengan draft yang baru dibuat langsung terpilih agar dapat diedit atau dijadikan kegiatan (`Jadikan Kegiatan`), disertai konfirmasi inline yang menyebut target/deadline terbaca, durasi terbaca, `assumptions`, dan status provider yang jujur bila memakai parser deterministik lokal (`not_configured` / `unavailable`).
+- Halaman **Tugas** (dan tombol global `Tambah Kegiatan`) tetap mempertahankan form terstruktur untuk input manual.
+
 ### Input
 
-- Composer bahasa alami.
+- Composer bahasa alami di `Hari Ini` (textarea tenang dengan `Cmd/Ctrl+Enter` kirim dan `Esc` lepas fokus).
 - Pilihan Area default.
 - Lampiran/link opsional bila diizinkan.
 - Contoh prompt.

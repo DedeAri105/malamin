@@ -1,0 +1,566 @@
+import { DateTime } from "luxon";
+import type {
+  CaptureClarificationQuestion,
+  ClarificationQuestionField,
+  Energy,
+  Priority
+} from "./contracts";
+import { createId } from "./ids";
+import { isValidIanaZone } from "./time";
+
+export type TemplatePreparationStep = {
+  title: string;
+  description: string;
+  estimated_minutes: number;
+  order: number;
+  energy_requirement: Energy;
+};
+
+/**
+ * Shared deterministic preparation step template builder.
+ * Used both by POST /v1/preparation-proposals and by POST /v1/captures
+ * when a deadline exists and no AI-proposed steps were returned.
+ */
+export function buildDefaultPreparationSteps(
+  taskTitle: string,
+  estimateMinutes: number | null
+): TemplatePreparationStep[] {
+  const total = Math.max(45, Math.min(1440, estimateMinutes ?? 90));
+  const part1 = Math.max(15, Math.round(total * 0.25));
+  const part2 = Math.max(25, Math.round(total * 0.5));
+  const part3 = Math.max(15, total - part1 - part2);
+  return [
+    {
+      title: `Kumpulkan bahan dan konteks untuk ${taskTitle}`,
+      description: "Identifikasi kebutuhan utama dan referensi yang diperlukan.",
+      estimated_minutes: part1,
+      order: 1,
+      energy_requirement: "low"
+    },
+    {
+      title: `Kerjakan inti ${taskTitle}`,
+      description: "Selesaikan bagian utama secara terfokus.",
+      estimated_minutes: part2,
+      order: 2,
+      energy_requirement: "high"
+    },
+    {
+      title: `Tinjau dan rapikan ${taskTitle}`,
+      description: "Periksa kelengkapan hasil sebelum target waktu.",
+      estimated_minutes: part3,
+      order: 3,
+      energy_requirement: "low"
+    }
+  ];
+}
+
+export type DeterministicCaptureExtraction = {
+  title: string;
+  estimate_minutes: number | null;
+  deadline: string | null;
+  time_expression: string | null;
+  priority: Priority;
+  energy_requirement: Energy;
+  notes: string;
+  assumptions: string[];
+  clarification_questions: string[];
+  requires_confirmation: boolean;
+};
+
+const WEEKDAY_MAP: ReadonlyArray<readonly [RegExp, number, string]> = [
+  [/\b(senin|monday)\b/i, 1, "Senin"],
+  [/\b(selasa|tuesday)\b/i, 2, "Selasa"],
+  [/\b(rabu|wednesday)\b/i, 3, "Rabu"],
+  [/\b(kamis|thursday)\b/i, 4, "Kamis"],
+  [/\b(jumat|jum'at|friday)\b/i, 5, "Jumat"],
+  [/\b(sabtu|saturday)\b/i, 6, "Sabtu"],
+  [/\b(minggu|ahad|sunday)\b/i, 7, "Minggu"]
+];
+
+function parseExplicitClock(text: string): { hour: number; minute: number } | null {
+  const isoLocalTime = /\b\d{4}-\d{2}-\d{2}[T\s](\d{1,2})[:.](\d{2})(?::\d{2})?(?!Z)\b/.exec(text);
+  if (isoLocalTime) {
+    const hour = Number(isoLocalTime[1]);
+    const minute = Number(isoLocalTime[2]);
+    if (hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59) {
+      return { hour, minute };
+    }
+  }
+
+  const match =
+    /\b(?:jam|pukul|at)\s+(\d{1,2})(?:[:.](\d{1,2}))?(?:\s*(pagi|siang|sore|malam|am|pm))?\b/i.exec(
+      text
+    );
+  if (!match) return null;
+  let hour = Number(match[1]);
+  const minute = match[2] ? Number(match[2]) : 0;
+  const meridiem = match[3]?.toLowerCase();
+
+  if (minute < 0 || minute > 59) return null;
+
+  if (meridiem === "am") {
+    if (hour < 1 || hour > 12) return null;
+    if (hour === 12) hour = 0;
+  } else if (meridiem === "pm") {
+    if (hour < 1 || hour > 12) return null;
+    if (hour < 12) hour += 12;
+  } else if (meridiem === "pagi") {
+    if (hour === 12) hour = 0;
+  } else if (meridiem === "siang") {
+    if (hour >= 1 && hour <= 5) hour += 12;
+  } else if (meridiem === "sore") {
+    if (hour >= 1 && hour <= 7) hour += 12;
+  } else if (meridiem === "malam") {
+    if (hour === 12) hour = 0;
+    else if (hour >= 1 && hour <= 11) hour += 12;
+  }
+
+  if (hour >= 0 && hour <= 23) {
+    return { hour, minute };
+  }
+  return null;
+}
+
+export function extractDurationMinutes(text: string): number | null {
+  // Match combined hour+minute and decimal hour durations BEFORE stripping clock phrases
+  // so "1 jam 30 menit" is never misread as clock "jam 30".
+  const hourMin =
+    /\b(\d{1,2})\s*(?:jam|hours?|hrs?|h)\s*(?:dan\s+)?(\d{1,2})\s*(?:menit|mnt|minutes?|mins?|m)\b/i.exec(
+      text
+    );
+  if (hourMin) {
+    const total = Number(hourMin[1]) * 60 + Number(hourMin[2]);
+    if (total >= 5 && total <= 1440) return total;
+  }
+
+  const decimalHours = /\b(\d{1,2})[.,](\d{1,2})\s*(?:jam|hours?|hrs?)\b/i.exec(text);
+  if (decimalHours) {
+    const total = Math.round(Number(`${decimalHours[1]}.${decimalHours[2]}`) * 60);
+    if (total >= 5 && total <= 1440) return total;
+  }
+
+  const halfHour = /\b(?:(\d{1,2})\s+)?setengah\s+jam\b/i.exec(text);
+  if (halfHour) {
+    const total = (halfHour[1] ? Number(halfHour[1]) * 60 : 0) + 30;
+    if (total >= 5 && total <= 1440) return total;
+  }
+
+  // Strip ISO datetimes and explicit clock expressions like "jam 10 pagi" or "pukul 14:30"
+  const withoutClocks = text
+    .replace(/\b\d{4}-\d{2}-\d{2}(?:[T\s]\d{1,2}[:.]\d{2}(?::\d{2})?Z?)?\b/gi, " ")
+    .replace(
+      /\b(?:jam|pukul|at)\s+\d{1,2}(?:[:.]\d{1,2})?(?:\s*(?:pagi|siang|sore|malam|wib|wita|wit|am|pm))?\b(?!\s*(?:menit|mnt|minutes?|mins?|m)\b)/gi,
+      " "
+    );
+
+  const hours = /\b(\d{1,2})\s*(?:jam|hours?|hrs?)\b/i.exec(withoutClocks);
+  const minutes = /\b(\d{1,3})\s*(?:menit|mnt|minutes?|mins?)\b/i.exec(withoutClocks);
+  if (hours || minutes) {
+    const total = (hours ? Number(hours[1]) * 60 : 0) + (minutes ? Number(minutes[1]) : 0);
+    if (total >= 5 && total <= 1440) return total;
+  }
+
+  return null;
+}
+
+function extractTimeExpression(text: string, hasDeadline: boolean): string | null {
+  if (/\b(malam\s+ini|nanti\s+malam|tonight)\b/i.test(text)) return "malam ini";
+  if (/\b(besok\s+pagi|pagi\s+besok|tomorrow\s+morning)\b/i.test(text)) return "besok pagi";
+  if (!hasDeadline) {
+    const clockMatch = /\b(?:jam|pukul)\s+\d{1,2}(?:[:.]\d{1,2})?\b/i.exec(text);
+    if (clockMatch) return clockMatch[0];
+  }
+  return null;
+}
+
+function toUtcIso(dt: DateTime): string {
+  return dt.toUTC().toISO({ suppressMilliseconds: true }) as string;
+}
+
+export function extractDeadlineFromText(
+  text: string,
+  timezone: string,
+  nowIso?: string
+): { deadline: string | null; assumption: string | null; inferredHour: boolean } {
+  const zone = isValidIanaZone(timezone) ? timezone : "UTC";
+  const nowUtc = nowIso ? DateTime.fromISO(nowIso, { zone: "utc" }) : DateTime.utc();
+  const nowLocal = (nowUtc.isValid ? nowUtc : DateTime.utc()).setZone(zone);
+  const explicitClock = parseExplicitClock(text);
+  const defaultHour = explicitClock?.hour ?? 17;
+  const defaultMinute = explicitClock?.minute ?? 0;
+
+  const isoFull = /\b(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?Z)\b/.exec(text);
+  if (isoFull) {
+    const parsed = DateTime.fromISO(isoFull[1]!, { zone: "utc" });
+    if (parsed.isValid) {
+      return { deadline: toUtcIso(parsed), assumption: null, inferredHour: false };
+    }
+  }
+
+  const isoDate = /\b(\d{4}-\d{2}-\d{2})\b/.exec(text);
+  if (isoDate) {
+    const parsed = DateTime.fromISO(isoDate[1]!, { zone });
+    if (parsed.isValid) {
+      const target = parsed.set({
+        hour: defaultHour,
+        minute: defaultMinute,
+        second: 0,
+        millisecond: 0
+      });
+      return {
+        deadline: toUtcIso(target),
+        assumption: explicitClock
+          ? null
+          : `Jam tenggat tidak disebutkan untuk tanggal ${isoDate[1]}; sementara diasumsikan pukul 17:00 waktu lokal (${zone}) dan perlu dikonfirmasi.`,
+        inferredHour: explicitClock === null
+      };
+    }
+  }
+
+  const inDays = /\b(\d{1,2})\s*(?:hari\s+lagi|days?\s+from\s+now|days?)\b/i.exec(text);
+  if (inDays) {
+    const days = Number(inDays[1]);
+    if (days >= 1 && days <= 365) {
+      const target = nowLocal
+        .plus({ days })
+        .set({ hour: defaultHour, minute: defaultMinute, second: 0, millisecond: 0 });
+      return {
+        deadline: toUtcIso(target),
+        assumption: explicitClock
+          ? `Tenggat "${inDays[0]}" diselesaikan ke ${target.toFormat("yyyy-MM-dd HH:mm")} (${zone}).`
+          : `Jam tenggat tidak disebutkan untuk "${inDays[0]}"; sementara diasumsikan ${target.toFormat("yyyy-MM-dd HH:mm")} (${zone}) dan perlu dikonfirmasi.`,
+        inferredHour: explicitClock === null
+      };
+    }
+  }
+
+  if (/\b(minggu\s+depan|pekan\s+depan|next\s+week)\b/i.test(text)) {
+    const target = nowLocal
+      .plus({ days: 7 })
+      .set({ hour: defaultHour, minute: defaultMinute, second: 0, millisecond: 0 });
+    return {
+      deadline: toUtcIso(target),
+      assumption: explicitClock
+        ? `Tenggat "minggu depan" diselesaikan ke ${target.toFormat("yyyy-MM-dd HH:mm")} (${zone}).`
+        : `Jam tenggat tidak disebutkan untuk "minggu depan"; sementara diasumsikan ${target.toFormat("yyyy-MM-dd HH:mm")} (${zone}) dan perlu dikonfirmasi.`,
+      inferredHour: explicitClock === null
+    };
+  }
+
+  if (/\b(lusa|day\s+after\s+tomorrow)\b/i.test(text)) {
+    const target = nowLocal
+      .plus({ days: 2 })
+      .set({ hour: defaultHour, minute: defaultMinute, second: 0, millisecond: 0 });
+    return {
+      deadline: toUtcIso(target),
+      assumption: explicitClock
+        ? `Tenggat "lusa" diselesaikan ke ${target.toFormat("yyyy-MM-dd HH:mm")} (${zone}).`
+        : `Jam tenggat tidak disebutkan untuk "lusa"; sementara diasumsikan ${target.toFormat("yyyy-MM-dd HH:mm")} (${zone}) dan perlu dikonfirmasi.`,
+      inferredHour: explicitClock === null
+    };
+  }
+
+  if (/\b(besok|tomorrow)\b/i.test(text)) {
+    const target = nowLocal
+      .plus({ days: 1 })
+      .set({ hour: defaultHour, minute: defaultMinute, second: 0, millisecond: 0 });
+    return {
+      deadline: toUtcIso(target),
+      assumption: explicitClock
+        ? `Tenggat "besok" diselesaikan ke ${target.toFormat("yyyy-MM-dd HH:mm")} (${zone}).`
+        : `Jam tenggat tidak disebutkan untuk "besok"; sementara diasumsikan ${target.toISODate()} pukul 17:00 (${zone}) dan perlu dikonfirmasi.`,
+      inferredHour: explicitClock === null
+    };
+  }
+
+  if (/\b(hari\s+ini|today)\b/i.test(text)) {
+    const target = nowLocal.set({
+      hour: explicitClock?.hour ?? 21,
+      minute: explicitClock?.minute ?? 0,
+      second: 0,
+      millisecond: 0
+    });
+    const adjusted = target <= nowLocal ? nowLocal.plus({ hours: 2 }) : target;
+    return {
+      deadline: toUtcIso(adjusted),
+      assumption: explicitClock
+        ? `Tenggat hari ini diselesaikan ke ${adjusted.toFormat("yyyy-MM-dd HH:mm")} (${zone}).`
+        : `Jam tenggat tidak disebutkan untuk hari ini; sementara diasumsikan ${adjusted.toFormat("yyyy-MM-dd HH:mm")} (${zone}) dan perlu dikonfirmasi.`,
+      inferredHour: explicitClock === null
+    };
+  }
+
+  for (const [pattern, weekday, label] of WEEKDAY_MAP) {
+    if (pattern.test(text)) {
+      let delta = (weekday - nowLocal.weekday + 7) % 7;
+      if (delta === 0) delta = 7;
+      const target = nowLocal
+        .plus({ days: delta })
+        .set({ hour: defaultHour, minute: defaultMinute, second: 0, millisecond: 0 });
+      return {
+        deadline: toUtcIso(target),
+        assumption: explicitClock
+          ? `Tenggat hari ${label} diselesaikan ke ${target.toFormat("yyyy-MM-dd HH:mm")} (${zone}).`
+          : `Jam tenggat tidak disebutkan untuk hari ${label}; sementara diasumsikan ${target.toFormat("yyyy-MM-dd HH:mm")} (${zone}) dan perlu dikonfirmasi.`,
+        inferredHour: explicitClock === null
+      };
+    }
+  }
+
+  return { deadline: null, assumption: null, inferredHour: false };
+}
+
+function cleanTitle(rawText: string): string {
+  let cleaned = rawText
+    .replace(/\s+/g, " ")
+    .replace(/^(tolong\s+|bantu\s+|mau\s+|ingin\s+|tambah(kan)?\s+(tugas|kegiatan)\s+)/i, "")
+    .trim();
+
+  // Strip duration clauses (e.g. ", butuh 45 menit", "selama 1,5 jam", "1 jam 30 menit", "90 menit")
+  cleaned = cleaned.replace(
+    /(?:[,;:-]\s*|\s+)?\b(?:(?:butuh|selama|kira-?kira|sekitar|kurang\s+lebih|estimasi|durasi)\s+(?:waktu\s+)?)?(?:\d{1,2}\s*(?:jam|hours?|hrs?|h)\s*(?:dan\s+)?\d{1,2}\s*(?:menit|mnt|minutes?|mins?|m)|\d{1,2}[.,]\d{1,2}\s*(?:jam|hours?|hrs?)|(?:\d{1,2}\s+)?setengah\s+jam|\d{1,2}\s*(?:jam|hours?|hrs?)|\d{1,3}\s*(?:menit|mnt|minutes?|mins?))\b/gi,
+    " "
+  );
+
+  // Strip ISO datetimes / dates (with optional local time)
+  cleaned = cleaned.replace(
+    /\b(?:(?:untuk|pada|di|sebelum|sampai|hingga|deadline|tenggat|target)\s+)?\d{4}-\d{2}-\d{2}(?:[T\s]\d{1,2}[:.]\d{2}(?::\d{2})?Z?)?\b/gi,
+    " "
+  );
+
+  // Strip explicit clock phrases (e.g. "jam 10 pagi", "pukul 14:30 WIB")
+  cleaned = cleaned.replace(
+    /\b(?:(?:pada|di|sebelum|sampai|hingga|mulai)\s+)?(?:jam|pukul|at)\s+\d{1,2}(?:[:.]\d{1,2})?(?:\s*(?:pagi|siang|sore|malam|wib|wita|wit|am|pm))?\b/gi,
+    " "
+  );
+
+  // Strip relative date/time phrases
+  cleaned = cleaned.replace(
+    /\b(?:(?:untuk|pada|di|sebelum|sampai|hingga|deadline|tenggat|target)\s+)?(?:minggu\s+depan|pekan\s+depan|next\s+week|day\s+after\s+tomorrow|lusa|besok\s+pagi|pagi\s+besok|tomorrow\s+morning|besok|tomorrow|hari\s+ini|today|malam\s+ini|nanti\s+malam|tonight|\d{1,2}\s*(?:hari\s+lagi|days?\s+from\s+now|days?))\b/gi,
+    " "
+  );
+
+  // Strip weekday phrases (e.g. "hari jumat", "senin")
+  cleaned = cleaned.replace(
+    /\b(?:(?:untuk|pada|di|sebelum|sampai|hingga|deadline|tenggat|target)\s+)?(?:hari\s+)?(?:senin|selasa|rabu|kamis|jumat|jum'at|sabtu|minggu|ahad|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/gi,
+    " "
+  );
+
+  // Normalize punctuation and dangling connectors at boundaries
+  cleaned = cleaned
+    .replace(/\s+/g, " ")
+    .replace(/\s+([,.;:!?])/g, "$1")
+    .replace(/^[\s,.;:!?–—-]+|[\s,.;:!?–—-]+$/g, "")
+    .replace(/\s+(?:pada|di|untuk|sebelum|sampai|hingga|selama|butuh|dan|dengan)$/i, "")
+    .replace(/^(?:dan|dengan|untuk|pada)\s+/i, "")
+    .replace(/^[\s,.;:!?–—-]+|[\s,.;:!?–—-]+$/g, "")
+    .trim();
+
+  const capped = cleaned.slice(0, 200).trim();
+  return capped.length > 0 ? capped : rawText.trim().slice(0, 200);
+}
+
+/**
+ * Deterministic rule-based capture extraction fallback.
+ * Works with zero AI provider configured and never claims AI parsing.
+ */
+export function extractDeterministicCapture(input: {
+  text: string;
+  timezone: string;
+  now?: string;
+}): DeterministicCaptureExtraction {
+  const title = cleanTitle(input.text);
+  const estimate_minutes = extractDurationMinutes(input.text);
+  const { deadline, assumption: deadlineAssumption } = extractDeadlineFromText(
+    input.text,
+    input.timezone,
+    input.now
+  );
+  const time_expression = extractTimeExpression(input.text, deadline !== null);
+
+  let priority: Priority = "medium";
+  if (/\b(urgent|penting|segera|kritis|darurat|high\s+priority)\b/i.test(input.text)) {
+    priority = "high";
+  } else if (/\b(santai|rendah|low\s+priority|tidak\s+mendesak)\b/i.test(input.text)) {
+    priority = "low";
+  }
+
+  let energy_requirement: Energy = "medium";
+  if (/\b(berat|fokus\s+tinggi|deep\s+work|sulit|kompleks)\b/i.test(input.text)) {
+    energy_requirement = "high";
+  } else if (/\b(ringan|santai|mudah|cepat)\b/i.test(input.text)) {
+    energy_requirement = "low";
+  }
+
+  const assumptions: string[] = [];
+  if (deadlineAssumption) assumptions.push(deadlineAssumption);
+
+  const clarification_questions: string[] = [];
+  if (estimate_minutes === null) {
+    clarification_questions.push("Kira-kira butuh berapa menit untuk menyelesaikan kegiatan ini?");
+  }
+  if (deadline === null) {
+    clarification_questions.push("Apakah kegiatan ini memiliki tenggat waktu tertentu?");
+  }
+
+  return {
+    title,
+    estimate_minutes,
+    deadline,
+    time_expression,
+    priority,
+    energy_requirement,
+    notes: "",
+    assumptions,
+    clarification_questions: clarification_questions.slice(0, 3),
+    requires_confirmation: assumptions.length > 0 || clarification_questions.length > 0
+  };
+}
+
+/**
+ * Builds structured blocking clarification questions (max 3 per turn).
+ */
+export function buildBlockingClarificationQuestions(input: {
+  deadline: string | null;
+  estimate_minutes: number | null;
+  timeWindowNeedsClarification: boolean;
+  aiQuestions?: readonly string[];
+  maxQuestions?: number;
+}): CaptureClarificationQuestion[] {
+  const cap = Math.max(1, Math.min(3, input.maxQuestions ?? 3));
+  const questions: CaptureClarificationQuestion[] = [];
+
+  if (input.aiQuestions && input.aiQuestions.length > 0) {
+    for (const q of input.aiQuestions) {
+      if (questions.length >= cap) break;
+      const lower = q.toLowerCase();
+      if (/tenggat|deadline|kapan|tanggal/.test(lower)) {
+        questions.push({
+          id: createId("q"),
+          code: "MISSING_DEADLINE",
+          question: q,
+          field: "deadline"
+        });
+      } else if (/menit|durasi|lama|estimasi/.test(lower)) {
+        questions.push({
+          id: createId("q"),
+          code: "MISSING_ESTIMATE",
+          question: q,
+          field: "estimate_minutes"
+        });
+      } else if (/jam|jendela|window|waktu/.test(lower)) {
+        questions.push({
+          id: createId("q"),
+          code: "AMBIGUOUS_TIME_WINDOW",
+          question: q,
+          field: "time_window"
+        });
+      } else {
+        questions.push({
+          id: createId("q"),
+          code: "CLARIFY_DETAILS",
+          question: q,
+          field: "notes"
+        });
+      }
+    }
+    return questions.slice(0, cap);
+  }
+
+  if (input.timeWindowNeedsClarification) {
+    questions.push({
+      id: createId("q"),
+      code: "AMBIGUOUS_TIME_WINDOW",
+      question: "Jam mulai dan selesai mana yang tersedia untuk jendela waktu tersebut?",
+      field: "time_window"
+    });
+  }
+
+  // Only block when BOTH deadline and estimate are missing (ambiguous capture)
+  if (input.deadline === null && input.estimate_minutes === null) {
+    questions.push({
+      id: createId("q"),
+      code: "MISSING_DEADLINE",
+      question: "Kapan tenggat waktu untuk kegiatan ini?",
+      field: "deadline"
+    });
+    questions.push({
+      id: createId("q"),
+      code: "MISSING_ESTIMATE",
+      question: "Kira-kira butuh berapa menit untuk menyelesaikannya?",
+      field: "estimate_minutes"
+    });
+  }
+
+  return questions.slice(0, cap);
+}
+
+/**
+ * Strictly parses a single clarification answer for ONLY the field that was asked.
+ * Never fabricates or modifies any field that was not asked.
+ */
+export function parseClarificationAnswerForField(input: {
+  field: ClarificationQuestionField;
+  answer: string;
+  timezone: string;
+  nowIso: string;
+}): {
+  resolved: boolean;
+  deadline?: string | null;
+  estimate_minutes?: number | null;
+  notes?: string;
+  assumption?: string | null;
+} {
+  const answer = input.answer.trim();
+  if (!answer) return { resolved: false };
+
+  if (input.field === "deadline") {
+    if (/^(tidak\s+ada|belum\s+ada|tanpa\s+tenggat|none|no\s+deadline|-)$/i.test(answer)) {
+      return {
+        resolved: true,
+        deadline: null,
+        assumption: "Pengguna mengonfirmasi kegiatan belum memiliki tenggat waktu tetap."
+      };
+    }
+    const extracted = extractDeadlineFromText(answer, input.timezone, input.nowIso);
+    if (extracted.deadline) {
+      return {
+        resolved: true,
+        deadline: extracted.deadline,
+        assumption: extracted.assumption
+      };
+    }
+    return { resolved: false };
+  }
+
+  if (input.field === "estimate_minutes") {
+    const parsed = extractDurationMinutes(answer);
+    if (parsed !== null) {
+      return { resolved: true, estimate_minutes: parsed };
+    }
+    const bareNumber = /^\d{1,4}$/.exec(answer);
+    if (bareNumber) {
+      const value = Number(bareNumber[0]);
+      if (value >= 5 && value <= 1440) {
+        return { resolved: true, estimate_minutes: value };
+      }
+    }
+    return { resolved: false };
+  }
+
+  if (input.field === "time_window") {
+    const extracted = extractDeadlineFromText(answer, input.timezone, input.nowIso);
+    return {
+      resolved: true,
+      deadline: extracted.deadline ?? undefined,
+      notes: `Preferensi waktu: ${answer}`,
+      assumption: extracted.assumption
+    };
+  }
+
+  if (input.field === "notes") {
+    return { resolved: true, notes: answer };
+  }
+
+  return { resolved: false };
+}

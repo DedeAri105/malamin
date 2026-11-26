@@ -20,6 +20,7 @@ import { requireIfMatch, resourceEtag } from "../http/etag";
 import { executeIdempotent } from "../http/idempotency";
 import { toPage } from "../http/pagination";
 import { sendOutcome } from "../http/respond";
+import { bumpPlanningContextVersion } from "../repositories/planning";
 import {
   getCommitment,
   insertCommitment,
@@ -72,6 +73,8 @@ export function registerCommitmentRoutes(
           createdAt
         });
 
+        bumpPlanningContextVersion(db, auth.accountId, createdAt);
+
         recordAudit(db, request, {
           action: "commitment.create",
           resourceType: "commitment",
@@ -121,6 +124,7 @@ export function registerCommitmentRoutes(
           throw validationFailed("end_at harus setelah start_at.", { field: "end_at" });
         }
 
+        const updatedAt = nowIso();
         const updated = updateCommitmentRow(db, {
           id: row.id,
           accountId: row.account_id,
@@ -129,8 +133,10 @@ export function registerCommitmentRoutes(
           endAt,
           status: "active",
           version: row.version + 1,
-          updatedAt: nowIso()
+          updatedAt
         });
+
+        bumpPlanningContextVersion(db, auth.accountId, updatedAt);
 
         recordAudit(db, request, {
           action: "commitment.update",
@@ -172,6 +178,7 @@ export function registerCommitmentRoutes(
           throw constraintViolation("Commitment sudah dibatalkan.", { status: row.status });
         }
 
+        const updatedAt = nowIso();
         const updated = updateCommitmentRow(db, {
           id: row.id,
           accountId: row.account_id,
@@ -180,8 +187,10 @@ export function registerCommitmentRoutes(
           endAt: row.end_at,
           status: "cancelled",
           version: row.version + 1,
-          updatedAt: nowIso()
+          updatedAt
         });
+
+        bumpPlanningContextVersion(db, auth.accountId, updatedAt);
 
         recordAudit(db, request, {
           action: "commitment.cancel",

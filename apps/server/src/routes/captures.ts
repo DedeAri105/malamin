@@ -1,0 +1,672 @@
+import type { Database } from "bun:sqlite";
+import type { FastifyInstance, preHandlerHookHandler } from "fastify";
+import {
+  buildBlockingClarificationQuestions,
+  buildDefaultPreparationSteps,
+  captureResponseSchema,
+  classifyIntent,
+  constraintViolation,
+  createCaptureRequestSchema,
+  createId,
+  deriveDraftReadiness,
+  extractDeterministicCapture,
+  invalidTimeWindow,
+  isValidIanaZone,
+  notFound,
+  parseClarificationAnswerForField,
+  planExpired,
+  rateLimited,
+  resolveTimeWindow,
+  taskDraftSchema,
+  validationFailed,
+  type AiIntent,
+  type CaptureClarificationQuestion,
+  type CapturePreparationProposal,
+  type CaptureProviderStatus,
+  type Energy,
+  type Priority
+} from "@malamin/core";
+import { runCaptureAgent, type ProposedCaptureDraft, type ProposedCaptureStep } from "../ai/capture-agent";
+import type { AiRuntime } from "../ai/catalog";
+import { AI_RATE_LIMITS, type AgentLimits } from "../config";
+import { nowIso, withTransaction } from "../db";
+import { recordAudit } from "../http/audit";
+import { authOf } from "../http/context";
+import { resourceEtag } from "../http/etag";
+import { executeIdempotentAsync } from "../http/idempotency";
+import { sendOutcome } from "../http/respond";
+import { sha256Hex } from "../http/security";
+import type { RateLimit } from "../http/security-controls";
+import {
+  getAiSelection,
+  getCaptureClarification,
+  insertCaptureClarification,
+  updateCaptureClarification
+} from "../repositories/ai";
+import { getArea } from "../repositories/areas";
+import { insertTaskDraft, toTaskDraft } from "../repositories/drafts";
+import {
+  getAvailability,
+  listActiveCommitmentsInRange,
+  toAvailability,
+  toCommitment
+} from "../repositories/routine";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+type PendingCaptureState = {
+  title: string;
+  area_id: string | null;
+  deadline: string | null;
+  estimate_minutes: number | null;
+  priority: Priority;
+  energy_requirement: Energy;
+  notes: string;
+  assumptions: string[];
+  provider_status: CaptureProviderStatus;
+  selected_provider: string | null;
+  selected_model: string | null;
+  tools_used: string[];
+  blocked_tools: string[];
+  estimated_cost_usd: number;
+  proposed_steps: ProposedCaptureStep[] | null;
+};
+
+export function registerCaptureRoutes(
+  app: FastifyInstance,
+  deps: {
+    db: Database;
+    requireAuth: preHandlerHookHandler;
+    rateLimit: RateLimit;
+    ai: AiRuntime;
+    limits: AgentLimits;
+    clock: () => Date;
+  }
+): void {
+  const { db, requireAuth, rateLimit, ai, limits, clock } = deps;
+
+  function resolveAreaId(accountId: string, areaId: string | null | undefined): string | null {
+    if (!areaId) return null;
+    const area = getArea(db, accountId, areaId);
+    if (!area || area.status !== "active") return null;
+    return area.id;
+  }
+
+  function finalizeDraft(
+    request: Parameters<typeof recordAudit>[1],
+    accountId: string,
+    intent: Exclude<AiIntent, "out_of_scope">,
+    state: PendingCaptureState,
+    clarificationId: string | null,
+    clarificationRound = 1
+  ) {
+    const readiness = deriveDraftReadiness({
+      area_id: state.area_id,
+      estimate_minutes: state.estimate_minutes
+    });
+
+    const assumedFields: string[] = [...readiness.assumed_fields];
+    if (state.deadline && state.assumptions.length > 0 && !assumedFields.includes("deadline")) {
+      assumedFields.push("deadline");
+    }
+
+    let proposal: CapturePreparationProposal | null = null;
+    if (state.proposed_steps && state.proposed_steps.length > 0) {
+      proposal = {
+        source: "ai_proposal",
+        status: "proposed",
+        steps: state.proposed_steps.map((step, index) => ({
+          title: step.title,
+          description: step.description,
+          estimated_minutes: step.estimated_minutes,
+          order: step.order || index + 1,
+          energy_requirement: step.energy_requirement,
+          source: "ai_proposal",
+          needs_confirmation: true
+        }))
+      };
+    } else if (state.deadline !== null) {
+      const templateSteps = buildDefaultPreparationSteps(state.title, state.estimate_minutes);
+      proposal = {
+        source: "template",
+        status: "proposed",
+        steps: templateSteps.map((step) => ({
+          ...step,
+          source: "template",
+          needs_confirmation: true
+        }))
+      };
+    }
+
+    const createdRow = withTransaction(db, () => {
+      const createdAt = nowIso();
+      if (clarificationId) {
+        updateCaptureClarification(db, {
+          id: clarificationId,
+          account_id: accountId,
+          round: clarificationRound,
+          state_json: JSON.stringify(state),
+          questions_json: "[]",
+          status: "resolved",
+          updated_at: createdAt
+        });
+      }
+
+      const row = insertTaskDraft(db, {
+        id: createId("tdr"),
+        account_id: accountId,
+        title: state.title,
+        area_id: state.area_id,
+        deadline: state.deadline,
+        estimate_minutes: state.estimate_minutes,
+        progress: 0,
+        priority: state.priority,
+        energy_requirement: state.energy_requirement,
+        commitment_id: null,
+        notes: state.notes,
+        missing_fields: readiness.missing_fields,
+        assumed_fields: assumedFields,
+        source: "capture",
+        status: readiness.status,
+        staged_task_id: null,
+        version: 1,
+        created_at: createdAt,
+        updated_at: createdAt
+      });
+
+      recordAudit(db, request, {
+        action: "capture.create",
+        resourceType: "task_draft",
+        resourceId: row.id,
+        statusCode: 200,
+        details: {
+          intent,
+          clarification_id: clarificationId,
+          provider_status: state.provider_status,
+          provider: state.selected_provider,
+          model: state.selected_model,
+          tools_used: state.tools_used,
+          blocked_tools: state.blocked_tools,
+          has_proposal: proposal !== null,
+          estimated_cost_usd: state.estimated_cost_usd
+        }
+      });
+
+      return row;
+    });
+
+    const body = captureResponseSchema.parse({
+      disposition: "draft_created",
+      intent,
+      provider_status: state.provider_status,
+      clarification_id: clarificationId,
+      questions: [],
+      expires_at: null,
+      explanation: null,
+      nearest_action: null,
+      draft: taskDraftSchema.parse(toTaskDraft(createdRow)),
+      proposal,
+      assumptions: state.assumptions,
+      requires_confirmation: state.assumptions.length > 0 || readiness.missing_fields.length > 0,
+      clarification_questions: [],
+      tools_used: state.tools_used
+    });
+
+    return {
+      statusCode: 200,
+      body,
+      headers: { ETag: resourceEtag(createdRow.version) }
+    };
+  }
+
+  app.post(
+    "/v1/captures",
+    { preHandler: [requireAuth, rateLimit(AI_RATE_LIMITS.capture)] },
+    async (request, reply) => {
+      const auth = authOf(request);
+      const input = createCaptureRequestSchema.parse(request.body);
+
+      if (!isValidIanaZone(input.timezone)) {
+        throw invalidTimeWindow("Timezone IANA tidak valid.", { timezone: input.timezone });
+      }
+      if (input.area_id !== undefined && input.area_id !== null) {
+        const area = getArea(db, auth.accountId, input.area_id);
+        if (!area || area.status !== "active") {
+          throw validationFailed("Area tidak ditemukan atau sudah diarsipkan.", {
+            field: "area_id"
+          });
+        }
+      }
+
+      const outcome = await executeIdempotentAsync(
+        db,
+        request,
+        {
+          method: "POST",
+          path: "/v1/captures",
+          payload: input,
+          required: true
+        },
+        async () => {
+          const runNowDate = input.now ? new Date(input.now) : clock();
+          const runNowIso = runNowDate.toISOString().replace(/\.\d{3}Z$/, "Z");
+
+          // --- Follow-up Clarification Round ---
+          if (input.clarification_id) {
+            const pending = getCaptureClarification(db, auth.accountId, input.clarification_id);
+            if (!pending) {
+              throw notFound("Sesi klarifikasi tidak ditemukan.");
+            }
+            if (pending.status === "resolved") {
+              throw constraintViolation("Sesi klarifikasi ini sudah selesai digunakan.", {
+                clarification_id: pending.id
+              });
+            }
+            if (pending.status === "expired" || pending.expires_at <= runNowIso) {
+              updateCaptureClarification(db, {
+                id: pending.id,
+                account_id: auth.accountId,
+                round: pending.round,
+                state_json: pending.state_json,
+                questions_json: pending.questions_json,
+                status: "expired",
+                updated_at: runNowIso
+              });
+              throw planExpired("Sesi klarifikasi sudah kedaluwarsa. Mulai capture baru.", {
+                clarification_id: pending.id
+              });
+            }
+
+            const incomingTextHash = sha256Hex(input.text.trim());
+            if (incomingTextHash !== pending.text_hash) {
+              throw validationFailed("Teks capture tidak cocok dengan sesi klarifikasi.", {
+                field: "text",
+                clarification_id: pending.id
+              });
+            }
+
+            const state = JSON.parse(pending.state_json) as PendingCaptureState;
+            const askedQuestions = JSON.parse(
+              pending.questions_json
+            ) as CaptureClarificationQuestion[];
+            const answers = input.answers ?? {};
+
+            // Strictly merge ONLY answers matching asked question IDs; never fabricate unasked fields.
+            const remainingQuestions: CaptureClarificationQuestion[] = [];
+            for (const q of askedQuestions) {
+              const rawAnswer = answers[q.id];
+              if (!rawAnswer) {
+                remainingQuestions.push(q);
+                continue;
+              }
+              const parsed = parseClarificationAnswerForField({
+                field: q.field,
+                answer: rawAnswer,
+                timezone: input.timezone,
+                nowIso: runNowIso
+              });
+              if (!parsed.resolved) {
+                remainingQuestions.push(q);
+                continue;
+              }
+              if (q.field === "deadline" && parsed.deadline !== undefined) {
+                state.deadline = parsed.deadline;
+              } else if (q.field === "estimate_minutes" && parsed.estimate_minutes !== undefined) {
+                state.estimate_minutes = parsed.estimate_minutes;
+              } else if (q.field === "time_window") {
+                if (parsed.deadline !== undefined) state.deadline = parsed.deadline;
+                if (parsed.notes) {
+                  state.notes = state.notes ? `${state.notes}\n${parsed.notes}` : parsed.notes;
+                }
+              } else if (q.field === "notes" && parsed.notes) {
+                state.notes = state.notes ? `${state.notes}\n${parsed.notes}` : parsed.notes;
+              }
+              if (parsed.assumption && !state.assumptions.includes(parsed.assumption)) {
+                state.assumptions.push(parsed.assumption);
+              }
+            }
+
+            const nextRound = pending.round + 1;
+            const cappedRemaining = remainingQuestions.slice(0, limits.maxClarificationQuestions);
+            if (cappedRemaining.length > 0 && pending.round < limits.maxClarificationRounds) {
+              updateCaptureClarification(db, {
+                id: pending.id,
+                account_id: auth.accountId,
+                round: nextRound,
+                state_json: JSON.stringify(state),
+                questions_json: JSON.stringify(cappedRemaining),
+                status: "pending",
+                updated_at: runNowIso
+              });
+
+              recordAudit(db, request, {
+                action: "capture.needs_clarification",
+                resourceType: "capture_clarification",
+                resourceId: pending.id,
+                statusCode: 200,
+                details: {
+                  intent: pending.intent,
+                  round: nextRound,
+                  question_count: cappedRemaining.length
+                }
+              });
+
+              const body = captureResponseSchema.parse({
+                disposition: "needs_clarification",
+                intent: pending.intent as AiIntent,
+                provider_status: state.provider_status,
+                clarification_id: pending.id,
+                questions: cappedRemaining,
+                expires_at: pending.expires_at,
+                explanation: null,
+                nearest_action: null,
+                draft: null,
+                proposal: null,
+                assumptions: state.assumptions,
+                requires_confirmation: true,
+                clarification_questions: cappedRemaining.map((q) => q.question),
+                tools_used: state.tools_used
+              });
+              return { statusCode: 200, body };
+            }
+
+            // Finalize into TaskDraft
+            return finalizeDraft(
+              request,
+              auth.accountId,
+              pending.intent as Exclude<AiIntent, "out_of_scope">,
+              state,
+              pending.id,
+              nextRound
+            );
+          }
+
+          // --- Round 1 ---
+          // Step 1: Deterministic intent router — runs BEFORE any model or tool call.
+          const classification = classifyIntent(input.text);
+          if (classification.intent === "out_of_scope") {
+            const body = captureResponseSchema.parse({
+              disposition: "out_of_scope",
+              intent: "out_of_scope",
+              provider_status: "not_used",
+              clarification_id: null,
+              questions: [],
+              expires_at: null,
+              explanation: classification.out_of_scope.explanation,
+              nearest_action: classification.out_of_scope.nearest_action,
+              draft: null,
+              proposal: null,
+              assumptions: [],
+              requires_confirmation: false,
+              clarification_questions: [],
+              tools_used: []
+            });
+
+            recordAudit(db, request, {
+              action: "capture.out_of_scope",
+              resourceType: "capture",
+              resourceId: null,
+              statusCode: 200,
+              details: {
+                intent: "out_of_scope",
+                category: classification.out_of_scope.category,
+                tools_used: [],
+                provider_status: "not_used"
+              }
+            });
+
+            return { statusCode: 200, body };
+          }
+
+          // Step 2: Deterministic extraction baseline (always available, zero LLM).
+          const deterministic = extractDeterministicCapture({
+            text: input.text,
+            timezone: input.timezone,
+            now: runNowIso
+          });
+
+          const deterministicAssumptions = [...deterministic.assumptions];
+          let timeWindowNeedsClarification = false;
+
+          // Run existing deterministic time resolver when a relative time expression is present.
+          if (deterministic.time_expression) {
+            const availabilityRow = getAvailability(db, auth.accountId);
+            const availability = availabilityRow ? toAvailability(availabilityRow) : null;
+            const nowMs = Date.parse(runNowIso);
+            const commitments = listActiveCommitmentsInRange(
+              db,
+              auth.accountId,
+              new Date(nowMs - DAY_MS).toISOString(),
+              new Date(nowMs + 2 * DAY_MS).toISOString()
+            ).map(toCommitment);
+
+            const timeResolution = resolveTimeWindow(
+              {
+                expression: deterministic.time_expression,
+                timezone: input.timezone,
+                now: runNowIso
+              },
+              {
+                availability: availability
+                  ? {
+                      timezone: availability.timezone,
+                      sleep_start: availability.sleep_start,
+                      sleep_end: availability.sleep_end,
+                      weekly_windows: availability.weekly_windows
+                    }
+                  : null,
+                commitments: commitments.map((c) => ({ start_at: c.start_at, end_at: c.end_at }))
+              }
+            );
+
+            for (const assumption of timeResolution.assumptions) {
+              if (!deterministicAssumptions.includes(assumption)) {
+                deterministicAssumptions.push(assumption);
+              }
+            }
+            if (
+              timeResolution.status === "needs_clarification" &&
+              !(deterministic.deadline !== null && deterministic.estimate_minutes !== null)
+            ) {
+              timeWindowNeedsClarification = true;
+            }
+          }
+
+          // Step 3: Provider path (only if selection exists AND provider credential is configured).
+          let providerStatus: CaptureProviderStatus = "not_configured";
+          let aiProposedDraft: ProposedCaptureDraft | null = null;
+          let aiProposedSteps: ProposedCaptureStep[] | null = null;
+          let aiAssumptions: string[] = [];
+          let toolsUsed: string[] = [];
+          let blockedTools: string[] = [];
+          let selectedProvider: string | null = null;
+          let selectedModel: string | null = null;
+          let estimatedCostUsd = 0;
+
+          const selection = getAiSelection(db, auth.accountId);
+          if (selection) {
+            const model = ai.getModel(selection.provider, selection.model);
+            const hasCredential = await ai.hasConfiguredCredential(selection.provider);
+            if (model && hasCredential) {
+              selectedProvider = selection.provider;
+              selectedModel = selection.model;
+
+              const abortController = new AbortController();
+              const onClose = () => {
+                if (!reply.raw.writableEnded) {
+                  abortController.abort();
+                }
+              };
+              request.raw.once("close", onClose);
+
+              try {
+                const agentResult = await runCaptureAgent({
+                  db,
+                  ai,
+                  accountId: auth.accountId,
+                  intent: classification.intent,
+                  model,
+                  text: input.text,
+                  timezone: input.timezone,
+                  nowIso: runNowIso,
+                  areaId: input.area_id ?? null,
+                  limits,
+                  signal: abortController.signal
+                });
+
+                toolsUsed = agentResult.toolsUsed;
+                blockedTools = agentResult.blockedTools;
+                estimatedCostUsd = agentResult.estimatedCostUsd;
+
+                if (!agentResult.ok) {
+                  if (agentResult.reason === "limit_exhausted") {
+                    recordAudit(db, request, {
+                      action: "capture.limit_exhausted",
+                      resourceType: "capture",
+                      resourceId: null,
+                      statusCode: 429,
+                      errorCode: "RATE_LIMITED",
+                      details: {
+                        intent: classification.intent,
+                        provider: selectedProvider,
+                        model: selectedModel,
+                        tools_used: toolsUsed,
+                        blocked_tools: blockedTools,
+                        steps_executed: agentResult.stepsExecuted,
+                        estimated_cost_usd: estimatedCostUsd,
+                        reason: agentResult.errorMessage
+                      }
+                    });
+                    throw rateLimited(
+                      "Batas eksekusi agent untuk permintaan ini tercapai. Coba lagi nanti atau pecah input menjadi lebih ringkas."
+                    );
+                  }
+                  providerStatus = "unavailable";
+                } else {
+                  providerStatus = "used";
+                  aiProposedDraft = agentResult.proposedDraft;
+                  aiProposedSteps = agentResult.proposedSteps;
+                  aiAssumptions = agentResult.assumptions;
+                }
+              } finally {
+                request.raw.removeListener("close", onClose);
+              }
+            }
+          }
+
+          // Step 4: Merge state & check if blocking clarification is required.
+          const mergedState: PendingCaptureState = {
+            title: aiProposedDraft?.title ?? deterministic.title,
+            area_id:
+              input.area_id !== undefined
+                ? resolveAreaId(auth.accountId, input.area_id)
+                : resolveAreaId(auth.accountId, aiProposedDraft?.area_id),
+            deadline:
+              aiProposedDraft?.deadline !== undefined
+                ? aiProposedDraft.deadline
+                : deterministic.deadline,
+            estimate_minutes:
+              aiProposedDraft?.estimate_minutes !== undefined
+                ? aiProposedDraft.estimate_minutes
+                : deterministic.estimate_minutes,
+            priority: aiProposedDraft?.priority ?? deterministic.priority,
+            energy_requirement:
+              aiProposedDraft?.energy_requirement ?? deterministic.energy_requirement,
+            notes: aiProposedDraft?.notes ?? deterministic.notes,
+            assumptions: Array.from(
+              new Set([
+                ...deterministicAssumptions,
+                ...aiAssumptions,
+                ...(providerStatus === "unavailable"
+                  ? [
+                      "Provider AI sedang tidak tersedia; draf dibuat memakai ekstraksi deterministik lokal."
+                    ]
+                  : [])
+              ])
+            ),
+            provider_status: providerStatus,
+            selected_provider: selectedProvider,
+            selected_model: selectedModel,
+            tools_used: toolsUsed,
+            blocked_tools: blockedTools,
+            estimated_cost_usd: estimatedCostUsd,
+            proposed_steps: aiProposedSteps
+          };
+
+          const blockingQuestions = buildBlockingClarificationQuestions({
+            deadline: mergedState.deadline,
+            estimate_minutes: mergedState.estimate_minutes,
+            timeWindowNeedsClarification,
+            aiQuestions: aiProposedDraft?.clarification_questions,
+            maxQuestions: limits.maxClarificationQuestions
+          });
+
+          if (blockingQuestions.length > 0) {
+            const clarificationId = createId("clr");
+            const expiresAt = new Date(
+              runNowDate.getTime() + limits.clarificationTtlMinutes * 60 * 1000
+            )
+              .toISOString()
+              .replace(/\.\d{3}Z$/, "Z");
+
+            withTransaction(db, () => {
+              insertCaptureClarification(db, {
+                id: clarificationId,
+                account_id: auth.accountId,
+                text_hash: sha256Hex(input.text.trim()),
+                original_text: input.text.trim(),
+                timezone: input.timezone,
+                area_id: mergedState.area_id,
+                intent: classification.intent,
+                round: 1,
+                state_json: JSON.stringify(mergedState),
+                questions_json: JSON.stringify(blockingQuestions),
+                status: "pending",
+                expires_at: expiresAt,
+                created_at: runNowIso,
+                updated_at: runNowIso
+              });
+
+              recordAudit(db, request, {
+                action: "capture.needs_clarification",
+                resourceType: "capture_clarification",
+                resourceId: clarificationId,
+                statusCode: 200,
+                details: {
+                  intent: classification.intent,
+                  round: 1,
+                  question_count: blockingQuestions.length,
+                  provider_status: providerStatus,
+                  tools_used: toolsUsed
+                }
+              });
+            });
+
+            const body = captureResponseSchema.parse({
+              disposition: "needs_clarification",
+              intent: classification.intent,
+              provider_status: providerStatus,
+              clarification_id: clarificationId,
+              questions: blockingQuestions,
+              expires_at: expiresAt,
+              explanation: null,
+              nearest_action: null,
+              draft: null,
+              proposal: null,
+              assumptions: mergedState.assumptions,
+              requires_confirmation: true,
+              clarification_questions: blockingQuestions.map((q) => q.question),
+              tools_used: toolsUsed
+            });
+
+            return { statusCode: 200, body };
+          }
+
+          return finalizeDraft(request, auth.accountId, classification.intent, mergedState, null);
+        }
+      );
+
+      return sendOutcome(reply, outcome);
+    }
+  );
+}

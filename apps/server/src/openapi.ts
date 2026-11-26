@@ -2,13 +2,32 @@ import { OpenAPIRegistry, OpenApiGeneratorV31, extendZodWithOpenApi } from "@ast
 import {
   z,
   accountSchema,
+  aiModelInfoSchema,
+  aiModelsResponseSchema,
+  aiProviderCredentialStatusSchema,
+  aiProvidersResponseSchema,
+  aiSelectionSchema,
+  aiStatusResponseSchema,
+  applyPlanRequestSchema,
+  applyPlanResponseSchema,
+  approvalSchema,
   areaSchema,
   availabilitySchema,
   bootstrapSchema,
+  calendarResponseSchema,
+  captureClarificationQuestionSchema,
+  capturePreparationProposalSchema,
+  capturePreparationStepSchema,
+  captureResponseSchema,
   commitmentSchema,
   createAreaSchema,
+  createCaptureRequestSchema,
   createCommitmentSchema,
+  createPlanDraftSchema,
+  createPreparationProposalSchema,
+  createReplanRequestSchema,
   createTaskDraftSchema,
+  deleteAiCredentialResponseSchema,
   deviceSessionListSchema,
   deviceSessionSchema,
   errorEnvelopeSchema,
@@ -16,23 +35,41 @@ import {
   pairDeviceSchema,
   pagedSchema,
   pathParamSchema,
+  planDecisionRequestSchema,
+  planDecisionResponseSchema,
+  planDraftSchema,
+  planRevisionSchema,
+  planSessionSchema,
+  preparationProposalSchema,
+  preparationStepSchema,
+  putAiCredentialRequestSchema,
   registerSchema,
+  reminderSchema,
   saveAvailabilitySchema,
   sessionResponseSchema,
+  snoozeReminderSchema,
   taskDraftSchema,
   taskSchema,
   timeResolutionRequestSchema,
   timeResolutionSchema,
+  todayResponseSchema,
   updateAreaSchema,
   updateCommitmentSchema,
+  updatePreparationStepSchema,
   updateTaskDraftSchema,
+  updateTaskSchema,
   type AnyZodType
 } from "@malamin/core";
 import {
+  aiModelsQuerySchema,
   areaListQuerySchema,
+  calendarQuerySchema,
   commitmentListQuerySchema,
+  planRevisionListQuerySchema,
+  reminderListQuerySchema,
   taskDraftListQuerySchema,
-  taskListQuerySchema
+  taskListQuerySchema,
+  todayQuerySchema
 } from "./http/query";
 
 extendZodWithOpenApi(z);
@@ -52,6 +89,10 @@ const errorResponses = {
   },
   409: {
     description: "Konflik domain atau idempotensi",
+    content: { "application/json": { schema: errorEnvelopeSchema } }
+  },
+  410: {
+    description: "Draft rencana kedaluwarsa",
     content: { "application/json": { schema: errorEnvelopeSchema } }
   },
   412: {
@@ -100,6 +141,7 @@ export function buildOpenApiDocument() {
     TaskDraft: taskDraftSchema,
     CreateTaskDraftRequest: createTaskDraftSchema,
     UpdateTaskDraftRequest: updateTaskDraftSchema,
+    UpdateTaskRequest: updateTaskSchema,
     Task: taskSchema,
     Availability: availabilitySchema,
     SaveAvailabilityRequest: saveAvailabilitySchema,
@@ -108,7 +150,38 @@ export function buildOpenApiDocument() {
     UpdateCommitmentRequest: updateCommitmentSchema,
     TimeResolutionRequest: timeResolutionRequestSchema,
     TimeResolution: timeResolutionSchema,
-    Bootstrap: bootstrapSchema
+    Bootstrap: bootstrapSchema,
+    PreparationStep: preparationStepSchema,
+    PreparationProposal: preparationProposalSchema,
+    CreatePreparationProposalRequest: createPreparationProposalSchema,
+    UpdatePreparationStepRequest: updatePreparationStepSchema,
+    PlanSession: planSessionSchema,
+    PlanDraft: planDraftSchema,
+    CreatePlanDraftRequest: createPlanDraftSchema,
+    Approval: approvalSchema,
+    PlanDecisionRequest: planDecisionRequestSchema,
+    PlanDecisionResponse: planDecisionResponseSchema,
+    ApplyPlanRequest: applyPlanRequestSchema,
+    ApplyPlanResponse: applyPlanResponseSchema,
+    CreateReplanRequest: createReplanRequestSchema,
+    PlanRevision: planRevisionSchema,
+    Reminder: reminderSchema,
+    SnoozeReminderRequest: snoozeReminderSchema,
+    TodayResponse: todayResponseSchema,
+    CalendarResponse: calendarResponseSchema,
+    AiProviderCredentialStatus: aiProviderCredentialStatusSchema,
+    AiSelection: aiSelectionSchema,
+    AiStatusResponse: aiStatusResponseSchema,
+    AiProvidersResponse: aiProvidersResponseSchema,
+    AiModelInfo: aiModelInfoSchema,
+    AiModelsResponse: aiModelsResponseSchema,
+    PutAiCredentialRequest: putAiCredentialRequestSchema,
+    DeleteAiCredentialResponse: deleteAiCredentialResponseSchema,
+    CreateCaptureRequest: createCaptureRequestSchema,
+    CaptureClarificationQuestion: captureClarificationQuestionSchema,
+    CapturePreparationStep: capturePreparationStepSchema,
+    CapturePreparationProposal: capturePreparationProposalSchema,
+    CaptureResponse: captureResponseSchema
   };
   for (const [name, schema] of Object.entries(schemas)) {
     registry.register(name, schema);
@@ -333,6 +406,48 @@ export function buildOpenApiDocument() {
   });
 
   registry.registerPath({
+    method: "patch",
+    path: "/v1/tasks/{id}",
+    tags: ["Tasks"],
+    summary: "Memperbarui Task",
+    security: bearer,
+    request: {
+      params: params("id"),
+      body: { content: { "application/json": { schema: updateTaskSchema } } }
+    },
+    responses: {
+      200: { description: "Task diperbarui", ...json(taskSchema) },
+      ...errorResponses
+    }
+  });
+
+  registry.registerPath({
+    method: "post",
+    path: "/v1/tasks/{id}/archive",
+    tags: ["Tasks"],
+    summary: "Mengarsipkan Task",
+    security: bearer,
+    request: { params: params("id") },
+    responses: {
+      200: { description: "Task diarsipkan", ...json(taskSchema) },
+      ...errorResponses
+    }
+  });
+
+  registry.registerPath({
+    method: "post",
+    path: "/v1/tasks/{id}/complete",
+    tags: ["Tasks"],
+    summary: "Menyelesaikan Task",
+    security: bearer,
+    request: { params: params("id") },
+    responses: {
+      200: { description: "Task diselesaikan", ...json(taskSchema) },
+      ...errorResponses
+    }
+  });
+
+  registry.registerPath({
     method: "get",
     path: "/v1/availability",
     tags: ["Routine"],
@@ -466,13 +581,313 @@ export function buildOpenApiDocument() {
     responses: { 204: { description: "Device session dicabut" }, ...errorResponses }
   });
 
+  // --- M2: Planning, Approval, Replan, Revisions, Reminders ---
+
+  registry.registerPath({
+    method: "post",
+    path: "/v1/preparation-proposals",
+    tags: ["Planning"],
+    summary: "Membuat proposal langkah persiapan editable",
+    security: bearer,
+    request: {
+      body: { content: { "application/json": { schema: createPreparationProposalSchema } } }
+    },
+    responses: {
+      201: { description: "Proposal persiapan dibuat", ...json(preparationProposalSchema) },
+      ...errorResponses
+    }
+  });
+
+  registry.registerPath({
+    method: "patch",
+    path: "/v1/preparation-steps/{stepId}",
+    tags: ["Planning"],
+    summary: "Mengubah langkah persiapan sebelum approval",
+    security: bearer,
+    request: {
+      params: params("stepId"),
+      body: { content: { "application/json": { schema: updatePreparationStepSchema } } }
+    },
+    responses: {
+      200: { description: "Langkah persiapan diperbarui", ...json(preparationStepSchema) },
+      ...errorResponses
+    }
+  });
+
+  registry.registerPath({
+    method: "post",
+    path: "/v1/plans/drafts",
+    tags: ["Planning"],
+    summary: "Menghitung PlanDraft deterministik",
+    security: bearer,
+    request: {
+      body: { content: { "application/json": { schema: createPlanDraftSchema } } }
+    },
+    responses: {
+      201: { description: "PlanDraft dibuat", ...json(planDraftSchema) },
+      ...errorResponses
+    }
+  });
+
+  registry.registerPath({
+    method: "get",
+    path: "/v1/plans/drafts/{draftId}",
+    tags: ["Planning"],
+    summary: "Mengambil pratinjau PlanDraft",
+    security: bearer,
+    request: { params: params("draftId") },
+    responses: {
+      200: { description: "PlanDraft", ...json(planDraftSchema) },
+      ...errorResponses
+    }
+  });
+
+  registry.registerPath({
+    method: "post",
+    path: "/v1/plans/drafts/{draftId}/decision",
+    tags: ["Planning"],
+    summary: "Menyetujui, meminta perubahan, atau menolak PlanDraft",
+    security: bearer,
+    request: {
+      params: params("draftId"),
+      body: { content: { "application/json": { schema: planDecisionRequestSchema } } }
+    },
+    responses: {
+      200: { description: "Keputusan dicatat", ...json(planDecisionResponseSchema) },
+      ...errorResponses
+    }
+  });
+
+  registry.registerPath({
+    method: "post",
+    path: "/v1/plans/drafts/{draftId}/apply",
+    tags: ["Planning"],
+    summary: "Memvalidasi ulang dan menerapkan PlanDraft secara atomik",
+    security: bearer,
+    request: {
+      params: params("draftId"),
+      body: { content: { "application/json": { schema: applyPlanRequestSchema } } }
+    },
+    responses: {
+      201: { description: "PlanRevision aktif dibuat", ...json(applyPlanResponseSchema) },
+      ...errorResponses
+    }
+  });
+
+  registry.registerPath({
+    method: "post",
+    path: "/v1/replans",
+    tags: ["Planning"],
+    summary: "Membuat PlanDraft baru untuk penjadwalan ulang",
+    security: bearer,
+    request: {
+      body: { content: { "application/json": { schema: createReplanRequestSchema } } }
+    },
+    responses: {
+      201: { description: "PlanDraft replan dibuat", ...json(planDraftSchema) },
+      ...errorResponses
+    }
+  });
+
+  registry.registerPath({
+    method: "get",
+    path: "/v1/plan-revisions",
+    tags: ["Planning"],
+    summary: "Daftar histori PlanRevision",
+    security: bearer,
+    request: { query: planRevisionListQuerySchema },
+    responses: {
+      200: { description: "Halaman PlanRevision", ...json(pagedSchema(planRevisionSchema)) },
+      ...errorResponses
+    }
+  });
+
+  registry.registerPath({
+    method: "get",
+    path: "/v1/plan-revisions/{revisionId}",
+    tags: ["Planning"],
+    summary: "Detail PlanRevision",
+    security: bearer,
+    request: { params: params("revisionId") },
+    responses: {
+      200: { description: "PlanRevision", ...json(planRevisionSchema) },
+      ...errorResponses
+    }
+  });
+
+  registry.registerPath({
+    method: "get",
+    path: "/v1/reminders",
+    tags: ["Reminders"],
+    summary: "Daftar reminder turunan dari approved plan",
+    security: bearer,
+    request: { query: reminderListQuerySchema },
+    responses: {
+      200: { description: "Halaman Reminder", ...json(pagedSchema(reminderSchema)) },
+      ...errorResponses
+    }
+  });
+
+  registry.registerPath({
+    method: "post",
+    path: "/v1/reminders/{reminderId}/snooze",
+    tags: ["Reminders"],
+    summary: "Menunda reminder tanpa mengubah jadwal",
+    security: bearer,
+    request: {
+      params: params("reminderId"),
+      body: { content: { "application/json": { schema: snoozeReminderSchema } } }
+    },
+    responses: {
+      200: { description: "Reminder ditunda", ...json(reminderSchema) },
+      ...errorResponses
+    }
+  });
+
+  registry.registerPath({
+    method: "post",
+    path: "/v1/reminders/{reminderId}/dismiss",
+    tags: ["Reminders"],
+    summary: "Menutup reminder tanpa menyelesaikan Task",
+    security: bearer,
+    request: { params: params("reminderId") },
+    responses: {
+      200: { description: "Reminder ditutup", ...json(reminderSchema) },
+      ...errorResponses
+    }
+  });
+
+  registry.registerPath({
+    method: "get",
+    path: "/v1/today",
+    tags: ["Views"],
+    summary: "Ringkasan Hari Ini: prioritas, sesi berikutnya, progres, dan komitmen terdekat",
+    security: bearer,
+    request: { query: todayQuerySchema },
+    responses: {
+      200: { description: "Ringkasan Hari Ini", ...json(todayResponseSchema) },
+      ...errorResponses
+    }
+  });
+
+  registry.registerPath({
+    method: "get",
+    path: "/v1/calendar",
+    tags: ["Views"],
+    summary: "Tampilan Kalender: komitmen, sesi terencana, deadline, dan task belum terjadwal",
+    security: bearer,
+    request: { query: calendarQuerySchema },
+    responses: {
+      200: { description: "Data Kalender", ...json(calendarResponseSchema) },
+      ...errorResponses
+    }
+  });
+
+  // --- M4: BYOK AI Settings & Natural-Language Capture ---
+
+  registry.registerPath({
+    method: "get",
+    path: "/v1/ai/status",
+    tags: ["AI"],
+    summary: "Status provider AI terkonfigurasi dan pilihan aktif (tanpa secret)",
+    security: bearer,
+    responses: {
+      200: { description: "Status AI", ...json(aiStatusResponseSchema) },
+      ...errorResponses
+    }
+  });
+
+  registry.registerPath({
+    method: "get",
+    path: "/v1/ai/providers",
+    tags: ["AI"],
+    summary: "Daftar provider AI dari katalog pi-ai",
+    security: bearer,
+    responses: {
+      200: { description: "Daftar provider", ...json(aiProvidersResponseSchema) },
+      ...errorResponses
+    }
+  });
+
+  registry.registerPath({
+    method: "get",
+    path: "/v1/ai/models",
+    tags: ["AI"],
+    summary: "Daftar model chat untuk provider tertentu",
+    security: bearer,
+    request: { query: aiModelsQuerySchema },
+    responses: {
+      200: { description: "Daftar model provider", ...json(aiModelsResponseSchema) },
+      ...errorResponses
+    }
+  });
+
+  registry.registerPath({
+    method: "put",
+    path: "/v1/ai/credentials/{provider}",
+    tags: ["AI"],
+    summary: "Menyimpan BYOK API key terenkripsi untuk provider (hanya mengembalikan status)",
+    security: bearer,
+    request: {
+      params: params("provider"),
+      body: { content: { "application/json": { schema: putAiCredentialRequestSchema } } }
+    },
+    responses: {
+      200: { description: "Status konfigurasi provider", ...json(aiProviderCredentialStatusSchema) },
+      ...errorResponses
+    }
+  });
+
+  registry.registerPath({
+    method: "delete",
+    path: "/v1/ai/credentials/{provider}",
+    tags: ["AI"],
+    summary: "Menghapus BYOK credential dan wrapped key untuk provider",
+    security: bearer,
+    request: { params: params("provider") },
+    responses: {
+      200: { description: "Credential dihapus", ...json(deleteAiCredentialResponseSchema) },
+      ...errorResponses
+    }
+  });
+
+  registry.registerPath({
+    method: "put",
+    path: "/v1/ai/selection",
+    tags: ["AI"],
+    summary: "Menetapkan pilihan provider dan model AI aktif",
+    security: bearer,
+    request: {
+      body: { content: { "application/json": { schema: aiSelectionSchema } } }
+    },
+    responses: {
+      200: { description: "Pilihan AI disimpan", ...json(aiSelectionSchema) },
+      ...errorResponses
+    }
+  });
+
+  registry.registerPath({
+    method: "post",
+    path: "/v1/captures",
+    tags: ["Captures"],
+    summary: "Menangkap kegiatan bahasa alami menjadi TaskDraft editable (atau respons out-of-scope)",
+    security: bearer,
+    request: {
+      body: { content: { "application/json": { schema: createCaptureRequestSchema } } }
+    },
+    responses: {
+      200: { description: "Hasil capture atau respons out-of-scope", ...json(captureResponseSchema) },
+      ...errorResponses
+    }
+  });
+
   const document = new OpenApiGeneratorV31(registry.definitions).generateDocument({
     openapi: "3.1.0",
     info: {
       title: "MalamIn API",
       version: "1.0.0",
       description:
-        "Kontrak HTTP M1 MalamIn: akun lokal, Area, TaskDraft, Task, rutinitas, resolusi waktu, dan device session."
+        "Kontrak HTTP M1-M4 MalamIn: akun lokal, Area, TaskDraft, Task, rutinitas, resolusi waktu, device session, deterministic planning, approval, revision, reminder, Hari Ini/Kalender, BYOK AI settings, dan natural-language capture."
     },
     servers: [{ url: "http://127.0.0.1:3040" }],
     tags: [
@@ -483,7 +898,12 @@ export function buildOpenApiDocument() {
       { name: "Tasks" },
       { name: "Routine" },
       { name: "Time" },
-      { name: "Devices" }
+      { name: "Devices" },
+      { name: "Planning" },
+      { name: "Reminders" },
+      { name: "Views" },
+      { name: "AI" },
+      { name: "Captures" }
     ]
   });
 
@@ -511,7 +931,16 @@ export function buildOpenApiDocument() {
     "/v1/auth/sessions": true,
     "/v1/devices/pair": true
   };
-  const ifMatchSuffixes = ["/archive", "/stage", "/cancel", "/onboarding/complete", "/onboarding/restart"];
+  const ifMatchSuffixes = [
+    "/archive",
+    "/stage",
+    "/cancel",
+    "/onboarding/complete",
+    "/onboarding/restart",
+    "/snooze",
+    "/dismiss",
+    "/complete"
+  ];
 
   const addParameter = (
     operation: OperationLike,
@@ -534,7 +963,10 @@ export function buildOpenApiDocument() {
     for (const [method, operation] of Object.entries(pathItem)) {
       if (!["get", "post", "patch", "put", "delete"].includes(method)) continue;
 
-      if (["post", "patch", "put"].includes(method) && !tokenIssuingPaths[path]) {
+      if (
+        (["post", "patch", "put"].includes(method) && !tokenIssuingPaths[path]) ||
+        (method === "delete" && path === "/v1/ai/credentials/{provider}")
+      ) {
         addParameter(
           operation,
           "Idempotency-Key",
@@ -543,7 +975,7 @@ export function buildOpenApiDocument() {
         );
       }
       if (
-        ["patch", "put"].includes(method) ||
+        (["patch", "put"].includes(method) && !path.startsWith("/v1/ai/")) ||
         (method === "post" && ifMatchSuffixes.some((suffix) => path.endsWith(suffix)))
       ) {
         addParameter(

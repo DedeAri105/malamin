@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Account, Area } from "@malamin/core";
-import { getTodayHeaderDate } from "../utils/time";
+import { formatTimeInZone, getTodayHeaderDate } from "../utils/time";
 import {
   BrandMarkIcon,
   CalendarClockIcon,
+  CalendarGridIcon,
   CheckCircleIcon,
-  ClockIcon,
   CloseIcon,
   DraftsIcon,
   FolderIcon,
@@ -14,11 +14,11 @@ import {
   PlusIcon,
   RefreshIcon,
   SlidersIcon,
-  SummaryIcon
+  SunIcon
 } from "./Icons";
 import { Button, StatusPill, trapFocusKeyDown } from "./ui";
 
-export type NavSection = "summary" | "drafts" | "areas" | "routine" | "time";
+export type NavSection = "today" | "calendar" | "tasks" | "areas" | "routine" | "settings";
 
 interface NavItem {
   id: NavSection;
@@ -28,8 +28,9 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { id: "summary", label: "Ringkasan", shortLabel: "Ringkas", icon: <SummaryIcon size={18} /> },
-  { id: "drafts", label: "Draft & Tugas", shortLabel: "Draft", icon: <DraftsIcon size={18} /> },
+  { id: "today", label: "Hari Ini", shortLabel: "Hari Ini", icon: <SunIcon size={18} /> },
+  { id: "calendar", label: "Kalender", shortLabel: "Kalender", icon: <CalendarGridIcon size={18} /> },
+  { id: "tasks", label: "Tugas", shortLabel: "Tugas", icon: <DraftsIcon size={18} /> },
   { id: "areas", label: "Area", shortLabel: "Area", icon: <FolderIcon size={18} /> },
   {
     id: "routine",
@@ -37,22 +38,26 @@ const NAV_ITEMS: NavItem[] = [
     shortLabel: "Rutin",
     icon: <CalendarClockIcon size={18} />
   },
-  { id: "time", label: "Resolusi Waktu", shortLabel: "Waktu", icon: <ClockIcon size={18} /> }
+  { id: "settings", label: "Pengaturan", shortLabel: "Atur", icon: <SlidersIcon size={18} /> }
 ];
 
+const MOBILE_BOTTOM_NAV_IDS: NavSection[] = ["today", "calendar", "tasks", "areas", "settings"];
+
 const PAGE_TITLES: Record<NavSection, string> = {
-  summary: "Ringkasan M1",
-  drafts: "Draft & Tugas",
+  today: "Hari Ini",
+  calendar: "Kalender",
+  tasks: "Tugas",
   areas: "Area",
   routine: "Rutinitas & Komitmen",
-  time: "Resolusi Waktu"
+  settings: "Pengaturan"
 };
 
 export interface AppShellProps {
   activeSection: NavSection;
   onNavigate: (section: NavSection) => void;
-  onQuickCreateDraft: () => void;
+  onQuickCreateActivity: () => void;
   account: Account;
+  activeTimezone: string;
   defaultArea: Area | null;
   syncing: boolean;
   onRefresh: () => void;
@@ -66,8 +71,9 @@ export interface AppShellProps {
 export function AppShell({
   activeSection,
   onNavigate,
-  onQuickCreateDraft,
+  onQuickCreateActivity,
   account,
+  activeTimezone,
   defaultArea,
   syncing,
   onRefresh,
@@ -105,7 +111,8 @@ export function AppShell({
     setDrawerOpen(false);
   };
 
-  const todayLabel = getTodayHeaderDate(account.timezone);
+  const todayLabel = getTodayHeaderDate(activeTimezone);
+  const nowTimeLabel = formatTimeInZone(new Date().toISOString(), activeTimezone);
 
   const sidebarContent = (
     <div className="flex h-full flex-col justify-between gap-6">
@@ -133,11 +140,11 @@ export function AppShell({
           className="w-full"
           onClick={() => {
             setDrawerOpen(false);
-            onQuickCreateDraft();
+            onQuickCreateActivity();
           }}
         >
           <PlusIcon size={16} />
-          <span>Tambah Draft</span>
+          <span>Tambah Kegiatan</span>
         </Button>
 
         <nav aria-label="Navigasi utama" className="space-y-1">
@@ -171,7 +178,7 @@ export function AppShell({
           <p className="mt-0.5 truncate text-xs text-muted">
             Area default: {defaultArea?.display_name ?? "Belum ada"}
           </p>
-          <p className="mt-1 font-mono text-[11px] text-muted truncate">{account.timezone}</p>
+          <p className="mt-1 font-mono text-[11px] text-muted truncate">{activeTimezone}</p>
         </div>
 
         <div className="space-y-1">
@@ -185,7 +192,9 @@ export function AppShell({
             className="flex w-full min-h-9 items-center gap-2 rounded-lg px-3 py-1.5 text-left text-xs font-semibold text-muted hover:bg-surface/70 hover:text-ink cursor-pointer disabled:opacity-50"
           >
             <SlidersIcon size={15} />
-            <span>{restartingOnboarding ? "Membuka pengaturan awal..." : "Ulangi Pengaturan Awal"}</span>
+            <span>
+              {restartingOnboarding ? "Membuka pengaturan awal..." : "Ulangi Pengaturan Awal"}
+            </span>
           </button>
           <button
             type="button"
@@ -199,6 +208,10 @@ export function AppShell({
         </div>
       </div>
     </div>
+  );
+
+  const mobileNavItems = MOBILE_BOTTOM_NAV_IDS.map(
+    (id) => NAV_ITEMS.find((item) => item.id === id)!
   );
 
   return (
@@ -258,7 +271,7 @@ export function AppShell({
                   {PAGE_TITLES[activeSection]}
                 </h1>
                 <p className="tabular-time mt-0.5 text-xs leading-4 text-muted break-words sm:text-sm sm:leading-5">
-                  {todayLabel} · {account.timezone}
+                  {todayLabel} · {nowTimeLabel} · {activeTimezone}
                 </p>
               </div>
             </div>
@@ -266,16 +279,10 @@ export function AppShell({
             <div className="flex items-center gap-2 shrink-0">
               <StatusPill
                 tone={syncing ? "warning" : "sage"}
-                icon={
-                  syncing ? (
-                    <RefreshIcon size={13} />
-                  ) : (
-                    <CheckCircleIcon size={13} />
-                  )
-                }
+                icon={syncing ? <RefreshIcon size={13} /> : <CheckCircleIcon size={13} />}
                 className="hidden sm:inline-flex"
               >
-                {syncing ? "Menyinkronkan..." : "Server Lokal Aktif"}
+                {syncing ? "Menyinkronkan..." : "Tersinkron"}
               </StatusPill>
               <Button
                 variant="secondary"
@@ -307,7 +314,7 @@ export function AppShell({
         className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-sand px-1 py-1.5 lg:hidden"
       >
         <div className="mx-auto grid max-w-lg grid-cols-5 gap-0.5">
-          {NAV_ITEMS.map((item) => {
+          {mobileNavItems.map((item) => {
             const isActive = item.id === activeSection;
             return (
               <button

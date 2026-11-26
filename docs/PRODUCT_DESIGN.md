@@ -31,7 +31,7 @@ Sidebar
 ├── Kalender
 ├── Tugas
 ├── Area
-├── Reminder
+├── Rutinitas & Komitmen
 └── Pengaturan
     ├── Akun & rutinitas
     ├── Mobile & devices
@@ -222,11 +222,19 @@ Mengelola backlog dan progres.
 
 ## 7. Natural-language composer
 
+### Penempatan & copy
+
+- Ditempatkan di kanvas utama **Hari Ini** sebagai textarea tenang (bukan jendela chat).
+- Label: `Tangkap kegiatan dengan bahasa alami`.
+- Tombol kirim: `Buat Draft` (mendukung `Cmd/Ctrl+Enter` untuk kirim dan `Esc` untuk lepas fokus tanpa lonjakan tata letak).
+- Tombol terstruktur `Tambah Kegiatan` tetap dipertahankan sebagai jalur terpisah agar kedua cara membuat draft tidak membingungkan.
+- Jika `provider_status` adalah `not_configured` atau `unavailable`, tampilkan baris status jujur bahwa ekstraksi dilakukan oleh parser deterministik lokal (tanpa mengklaim AI yang memproses).
+
 ### Prinsip
 
-- Satu textarea utama.
+- Satu textarea utama yang membesar mengikuti teks panjang tanpa menggeser halaman.
 - Contoh yang mudah dipahami.
-- Draft preview muncul segera.
+- Setelah `draft_created`, arahkan ke `Tugas` dengan draft baru terpilih dan tampilkan konfirmasi inline (target/durasi terbaca, asumsi, serta status provider).
 - Jangan memaksa user memahami schema.
 
 ### Contoh
@@ -236,11 +244,13 @@ Mengelola backlog dan progres.
 ### State
 
 - idle;
-- parsing;
-- clarification;
-- draft ready;
-- error;
-- manual mode.
+- disabled (teks kosong);
+- submitting (tanpa lonjakan tata letak);
+- needs_clarification (maksimal 3 pertanyaan blocking inline di bawah kotak; kirim ulang menggabungkan jawaban ke sesi klarifikasi yang sama);
+- out_of_scope (penjelasan berbatas + aksi terdekat yang didukung, tanpa navigasi dan tanpa membuat draft);
+- draft_created (navigasi ke `Tugas` dengan draft terpilih);
+- error dengan tombol coba lagi;
+- manual / deterministic mode.
 
 ### Feedback
 
@@ -440,11 +450,10 @@ Prinsip:
 
 ### AI/BYOK
 
-- Status provider/model.
-- Input key yang tidak pernah ditampilkan kembali.
-- Batas penggunaan.
-- Data yang dikirim.
-- Mode manual.
+- Status per provider (`Terkonfigurasi` / `Belum Terkonfigurasi`) dan pilihan provider/model aktif.
+- Input API key bersifat write-only (`type="password"`), langsung dikosongkan setelah tersimpan, dan tidak pernah dirender ulang, disimpan di `localStorage`, atau ditaruh di URL.
+- Tombol hapus kunci dengan dialog konfirmasi.
+- Status eksplisit `Mode deterministik lokal aktif` saat belum ada kunci terkonfigurasi: tangkap kegiatan di Hari Ini tetap berjalan penuh menggunakan parser bawaan tanpa API key.
 
 ### Memory
 

@@ -1,29 +1,48 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { CredentialStore, MutableModels } from "@earendil-works/pi-ai";
 import type { FastifyInstance } from "fastify";
 import type { SessionResponse } from "@malamin/core";
+import type { AgentLimits } from "./config";
 import { createApp } from "./app";
 
 export type TestApp = {
   app: FastifyInstance;
   databasePath: string;
+  credentialsDir: string;
   close: () => Promise<void>;
 };
 
 export const TEST_PIN = "123456";
 export const TEST_TIMEZONE = "Asia/Jakarta";
 
-export async function createTestApp(): Promise<TestApp> {
+export async function createTestApp(
+  options: {
+    clock?: () => Date;
+    credentials?: CredentialStore;
+    models?: MutableModels;
+    agentLimits?: Partial<AgentLimits>;
+  } = {}
+): Promise<TestApp> {
   const directory = mkdtempSync(join(tmpdir(), "malamin-test-"));
   const databasePath = join(directory, "test.sqlite");
-  const app = await createApp({ databasePath });
+  const credentialsDir = join(directory, "credentials");
+  const app = await createApp({
+    databasePath,
+    credentialsDir,
+    credentials: options.credentials,
+    models: options.models,
+    agentLimits: options.agentLimits,
+    clock: options.clock
+  });
   await app.ready();
 
   let closed = false;
   return {
     app,
     databasePath,
+    credentialsDir,
     close: async () => {
       if (closed) return;
       closed = true;

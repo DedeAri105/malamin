@@ -1,6 +1,7 @@
 import type { Database } from "bun:sqlite";
 import type { FastifyRequest } from "fastify";
 import { createId } from "@malamin/core";
+import { redactRecord } from "../ai/redaction";
 import { nowIso } from "../db";
 import { insertAuditEvent } from "../repositories/platform";
 
@@ -14,10 +15,13 @@ export function recordAudit(
     statusCode: number;
     errorCode?: string | null;
     details?: Record<string, unknown>;
+    extraSecrets?: readonly string[];
   }
-): void {
+): string {
+  const id = createId("aud");
+  const redactedDetails = redactRecord(input.details ?? {}, input.extraSecrets ?? []);
   insertAuditEvent(db, {
-    id: createId("aud"),
+    id,
     request_id: request.requestId,
     account_id: request.auth?.accountId ?? null,
     action: input.action,
@@ -27,8 +31,9 @@ export function recordAudit(
     path: request.url.split("?")[0] ?? request.url,
     status_code: input.statusCode,
     error_code: input.errorCode ?? null,
-    details: JSON.stringify(input.details ?? {}),
+    details: JSON.stringify(redactedDetails),
     duration_ms: Math.max(0, Date.now() - request.startedAt),
     created_at: nowIso()
   });
+  return id;
 }

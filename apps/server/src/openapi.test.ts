@@ -28,6 +28,8 @@ const REQUIRED_PATHS = [
   "/v1/task-drafts/{id}/stage",
   "/v1/tasks",
   "/v1/tasks/{id}",
+  "/v1/tasks/{id}/archive",
+  "/v1/tasks/{id}/complete",
   "/v1/availability",
   "/v1/commitments",
   "/v1/commitments/{id}",
@@ -35,7 +37,25 @@ const REQUIRED_PATHS = [
   "/v1/time-resolutions",
   "/v1/devices",
   "/v1/devices/pair",
-  "/v1/devices/{deviceSessionId}"
+  "/v1/devices/{deviceSessionId}",
+  "/v1/preparation-proposals",
+  "/v1/preparation-steps/{stepId}",
+  "/v1/plans/drafts",
+  "/v1/plans/drafts/{draftId}",
+  "/v1/plans/drafts/{draftId}/decision",
+  "/v1/plans/drafts/{draftId}/apply",
+  "/v1/replans",
+  "/v1/plan-revisions",
+  "/v1/plan-revisions/{revisionId}",
+  "/v1/reminders",
+  "/v1/reminders/{reminderId}/snooze",
+  "/v1/reminders/{reminderId}/dismiss",
+  "/v1/ai/status",
+  "/v1/ai/providers",
+  "/v1/ai/models",
+  "/v1/ai/credentials/{provider}",
+  "/v1/ai/selection",
+  "/v1/captures"
 ];
 
 describe("OpenAPI document", () => {
@@ -66,12 +86,20 @@ describe("OpenAPI document", () => {
       "Area",
       "TaskDraft",
       "Task",
+      "UpdateTaskRequest",
       "Availability",
       "Commitment",
       "TimeResolutionRequest",
       "TimeResolution",
       "Bootstrap",
-      "DeviceSession"
+      "DeviceSession",
+      "PreparationStep",
+      "PreparationProposal",
+      "PlanSession",
+      "PlanDraft",
+      "Approval",
+      "PlanRevision",
+      "Reminder"
     ]) {
       expect(document.components.schemas[schema], `missing schema ${schema}`).toBeDefined();
     }

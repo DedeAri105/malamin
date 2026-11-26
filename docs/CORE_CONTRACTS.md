@@ -153,7 +153,41 @@ Web M1 memakai PIN lokal 6–12 digit, hash Argon2id melalui `Bun.password`, dan
 | `POST` | `/commitments/{commitmentId}/cancel` | Batalkan commitment | `200` |
 | `POST` | `/time-resolutions` | Resolusi deterministik waktu relatif | `201` |
 
-`POST /captures` baru aktif pada M4. Pada M1 input manual memakai `POST /task-drafts` dan tidak mengklaim parsing AI. Ketika intent router M4 aktif, intent out-of-scope membawa `disposition: "out_of_scope"`, penjelasan batas, aksi terdekat, `draft: null`, dan `tools_used: []`.
+`POST /captures` aktif mulai M4. Request menerima `{ text, timezone, now?, area_id?, source?: "web" | "mobile" | "import", clarification_id?, answers? }` dengan header `Idempotency-Key` wajib. Pipeline berjalan berurutan: (1) intent router deterministik sebelum LLM/tool, (2) ekstraksi deterministik lokal + `time-resolutions` sebagai baseline/fallback, (3) jalur Pi agent + narrow tool allowlist hanya bila provider/model dipilih dan credential tersedia, (4) server-authoritative merge yang membentuk `TaskDraft` editable (dan `proposal` langkah persiapan editable bila deadline ada) atau mengembalikan sesi klarifikasi bila ada informasi blocking yang belum lengkap.
+
+Response `POST /captures` (`200`) membawa:
+- `disposition`: `"draft_created"`, `"needs_clarification"`, atau `"out_of_scope"`;
+- `intent`: salah satu intent kanonis §9;
+- `provider_status`: `"not_used"`, `"not_configured"`, `"used"`, atau `"unavailable"`;
+- `clarification_id`: ID sesi klarifikasi (`clr_...`) saat `needs_clarification` (terikat pada akun dan teks capture, TTL dari config server, dikembalikan lewat `expires_at`);
+- `questions`: array maksimal 3 pertanyaan blocking `{ id: "q_...", code, question, field }` (`MISSING_DEADLINE`, `MISSING_ESTIMATE`, `AMBIGUOUS_TIME_WINDOW`, `MISSING_AREA`, `CLARIFY_DETAILS`);
+- `expires_at`: timestamp UTC kedaluwarsa sesi klarifikasi (atau `null`);
+- `explanation` & `nearest_action`: terisi untuk `out_of_scope` (respons bounded, `draft: null`, `proposal: null`, `tools_used: []`, nol model call, nol tool call);
+- `draft`: `TaskDraft` editable (atau `null` saat `out_of_scope` / `needs_clarification`);
+- `proposal`: proposal langkah persiapan editable (`source: "ai_proposal" | "template"`, `status: "proposed"`, `needs_confirmation: true`) bila ada deadline, bukan data aktif;
+- `assumptions`, `requires_confirmation`, `clarification_questions` (maksimal 3), dan `tools_used`.
+
+#### Alur round-trip klarifikasi `POST /captures`
+
+1. Giliran pertama yang ambigu mengembalikan `200` dengan `disposition: "needs_clarification"`, `clarification_id`, `expires_at`, `questions` (maksimal 3 pertanyaan blocking), `draft: null`, dan `tools_used`.
+2. Client mengirim ulang ke `POST /captures` dengan `{ text: "<teks awal>", timezone, clarification_id: "clr_...", answers: { "q_...": "besok jam 10" } }` dan `Idempotency-Key` baru.
+3. Server memverifikasi bahwa `clarification_id` milik akun yang sedang login (`404 NOT_FOUND` bila tidak ada/milik akun lain), belum kedaluwarsa (`410 PLAN_EXPIRED`), belum selesai (`409 CONSTRAINT_VIOLATION`), dan cocok dengan `text` awal (`422 VALIDATION_FAILED`).
+4. Server menggabungkan **hanya** jawaban untuk `field` yang ditanyakan (tidak pernah mengarang atau menimpa field yang tidak ditanyakan). Hasil lanjutan: `draft_created`, atau `needs_clarification` lagi (maksimum 3 giliran total).
+
+Kegagalan/timeout provider jatuh kembali ke ekstraksi deterministik dengan `provider_status: "unavailable"` di dalam HTTP `200`. Exhaustion batas rate limit / langkah / tool / biaya mengembalikan `429 RATE_LIMITED`, bukan draf parsial.
+
+### 3.5 AI settings dan BYOK (M4)
+
+| Method | Path | Tujuan | Success |
+|---|---|---|---|
+| `GET` | `/ai/status` | Daftar provider terkonfigurasi (`{ provider, type, configured: true }`) dan pilihan `{ provider, model }` aktif tanpa secret | `200` |
+| `GET` | `/ai/providers` | Daftar provider ID stabil dan terurut dari katalog `@earendil-works/pi-ai` | `200` |
+| `GET` | `/ai/models` | Daftar model chat `{ id, name, contextWindow }` untuk query `?provider=<id>` | `200` |
+| `PUT` | `/ai/credentials/{provider}` | Menyimpan BYOK `{ api_key }` terenkripsi (AES-256-GCM + Windows DPAPI); mengembalikan status saja | `200` |
+| `DELETE` | `/ai/credentials/{provider}` | Menghapus ciphertext dan wrapped key untuk provider terkait | `200` |
+| `PUT` | `/ai/selection` | Menyimpan pilihan `{ provider, model }` aktif setelah validasi katalog (tanpa key) | `200` |
+
+Semua endpoint `/v1/ai/*` memerlukan session Bearer, diaudit dengan redaksi secret, dan mutasi `PUT`/`DELETE` memakai `Idempotency-Key` serta rate limiting.
 
 `POST /time-resolutions` hanya menerima expression atau start/end eksplisit, `timezone`, dan `now` opsional. Server memuat availability dan commitment dari SQLite; client tidak dapat mengganti constraint. Response: `resolution_id`, `status` (`resolved`, `needs_clarification`, `invalid`), `start_at`, `end_at`, `timezone`, `source_window`, `assumptions`, `requires_confirmation`. Status `invalid` memakai error terstruktur, bukan timestamp karangan.
 

@@ -1,0 +1,1070 @@
+import type { Database } from "bun:sqlite";
+import type { FastifyInstance, preHandlerHookHandler } from "fastify";
+import {
+  applyPlanRequestSchema,
+  applyPlanResponseSchema,
+  approvalRequired,
+  assertPreparationStepTransition,
+  buildDefaultPreparationSteps,
+  clampPageLimit,
+  computeDeterministicPlan,
+  constraintViolation,
+  contextVersionConflict,
+  createId,
+  createPlanDraftSchema,
+  createPreparationProposalSchema,
+  createReplanRequestSchema,
+  DEFAULT_PAGE_LIMIT,
+  deriveRemindersFromRevision,
+  invalidRequest,
+  notFound,
+  planDecisionRequestSchema,
+  planDecisionResponseSchema,
+  planDraftSchema,
+  planExpired,
+  planRevisionListQuerySchema,
+  planRevisionSchema,
+  plannerPolicySchema,
+  preparationProposalSchema,
+  preparationStepSchema,
+  storageFailure,
+  updatePreparationStepSchema,
+  validationFailed,
+  type Energy,
+  type PlanDraftInputStep,
+  type PlannerPolicy,
+  type PlannerTaskInput,
+  type PreparationStepStatus,
+  type Priority
+} from "@malamin/core";
+import {
+  DEFAULT_PLANNER_POLICY,
+  DEFAULT_REMINDER_LEAD_MINUTES,
+  PLAN_DRAFT_TTL_MINUTES
+} from "../config";
+import { recordAudit } from "../http/audit";
+import { authOf } from "../http/context";
+import { requireIfMatch, resourceEtag } from "../http/etag";
+import { executeIdempotent } from "../http/idempotency";
+import { toPage } from "../http/pagination";
+import { sendOutcome } from "../http/respond";
+import { randomToken, sha256Hex } from "../http/security";
+import { getTask } from "../repositories/drafts";
+import {
+  bumpPlanningContextVersion,
+  cancelActiveRemindersForAccount,
+  expireOpenApprovalsForDraft,
+  findApplyAuditEventId,
+  findApprovalByTokenHash,
+  getActivePlanRevision,
+  getPlanDraft,
+  getPlanDraftPolicy,
+  getPlanRevisionById,
+  getPlanRevisionBySourceDraft,
+  getPlanningContextVersion,
+  getPreparationStep,
+  insertApproval,
+  insertPlanDraft,
+  insertPlanRevision,
+  insertPreparationProposal,
+  insertPreparationStep,
+  insertReminder,
+  listPlanRevisions,
+  listPreparationStepsForTasks,
+  listReminders,
+  markPreparationStepsScheduled,
+  markTasksScheduled,
+  nextPlanRevisionNumber,
+  supersedeActivePlanRevision,
+  toApproval,
+  toPlanDraft,
+  toPlanRevision,
+  toPreparationProposal,
+  toPreparationStep,
+  toReminder,
+  updateApprovalStatus,
+  updatePlanDraftRow,
+  updatePreparationStepRow,
+  type PreparationStepRow
+} from "../repositories/planning";
+import { getAvailability, listActiveCommitmentsInRange, toAvailability } from "../repositories/routine";
+
+function resolvePolicy(
+  partial: Partial<PlannerPolicy> | undefined,
+  base: PlannerPolicy = DEFAULT_PLANNER_POLICY
+): PlannerPolicy {
+  return plannerPolicySchema.parse({
+    min_session_minutes: partial?.min_session_minutes ?? base.min_session_minutes,
+    max_session_minutes: partial?.max_session_minutes ?? base.max_session_minutes,
+    break_minutes: partial?.break_minutes ?? base.break_minutes,
+    min_lead_time_minutes: partial?.min_lead_time_minutes ?? base.min_lead_time_minutes
+  });
+}
+
+export function registerPlanningRoutes(
+  app: FastifyInstance,
+  deps: { db: Database; requireAuth: preHandlerHookHandler; clock: () => Date }
+): void {
+  const { db, requireAuth, clock } = deps;
+
+  function nowUtc(): string {
+    return clock().toISOString().replace(/\.\d{3}Z$/, "Z");
+  }
+
+  function loadValidatedTasks(accountId: string, taskIds: readonly string[]): PlannerTaskInput[] {
+    const uniqueIds = Array.from(new Set(taskIds));
+    const tasks: PlannerTaskInput[] = [];
+    for (const taskId of uniqueIds) {
+      const row = getTask(db, accountId, taskId);
+      if (!row) {
+        throw validationFailed(`Task ${taskId} tidak ditemukan.`, { field: "task_ids", task_id: taskId });
+      }
+      if (row.status === "archived" || row.status === "completed") {
+        throw constraintViolation(`Task ${taskId} berstatus ${row.status} tidak dapat dijadwalkan.`, {
+          task_id: taskId,
+          status: row.status
+        });
+      }
+      tasks.push({
+        id: row.id,
+        title: row.title,
+        deadline: row.deadline,
+        estimate_minutes: row.estimate_minutes,
+        progress: row.progress,
+        priority: row.priority as Priority,
+        energy_requirement: row.energy_requirement as Energy
+      });
+    }
+    return tasks;
+  }
+
+  function resolveStepsForPlanning(
+    accountId: string,
+    taskIds: readonly string[],
+    explicitSteps: readonly PlanDraftInputStep[] | undefined
+  ): PlanDraftInputStep[] {
+    const taskIdSet = new Set(taskIds);
+    if (explicitSteps !== undefined) {
+      for (const step of explicitSteps) {
+        if (!taskIdSet.has(step.task_id)) {
+          throw validationFailed(
+            `PreparationStep ${step.id} merujuk task_id ${step.task_id} yang tidak termasuk dalam task_ids.`,
+            { field: "preparation_steps", step_id: step.id, task_id: step.task_id }
+          );
+        }
+      }
+      return [...explicitSteps];
+    }
+
+    const dbSteps = listPreparationStepsForTasks(db, accountId, taskIds);
+    return dbSteps.map((s) => ({
+      id: s.id,
+      task_id: s.task_id,
+      title: s.title,
+      estimated_minutes: s.estimated_minutes,
+      order: s.step_order,
+      energy_requirement: s.energy_requirement as Energy
+    }));
+  }
+
+  // --- POST /v1/preparation-proposals ---
+  app.post("/v1/preparation-proposals", { preHandler: requireAuth }, async (request, reply) => {
+    const auth = authOf(request);
+    const input = createPreparationProposalSchema.parse(request.body);
+
+    const outcome = executeIdempotent(
+      db,
+      request,
+      { method: "POST", path: "/v1/preparation-proposals", payload: input, required: true },
+      () => {
+        const task = getTask(db, auth.accountId, input.task_id);
+        if (!task) throw notFound("Task tidak ditemukan.");
+        if (task.status === "archived" || task.status === "completed") {
+          throw constraintViolation(
+            `Task berstatus ${task.status} tidak bisa dibuatkan proposal persiapan.`,
+            { task_id: task.id, status: task.status }
+          );
+        }
+
+        const now = nowUtc();
+        const proposalId = createId("prp");
+        const source = input.source ?? "template";
+        const proposalRow = insertPreparationProposal(db, {
+          id: proposalId,
+          account_id: auth.accountId,
+          task_id: task.id,
+          source,
+          status: "proposed",
+          created_at: now,
+          updated_at: now
+        });
+
+        const stepInputs =
+          input.steps ?? buildDefaultPreparationSteps(task.title, task.estimate_minutes);
+
+        const stepRows: PreparationStepRow[] = stepInputs.map((step, index) =>
+          insertPreparationStep(db, {
+            id: createId("step"),
+            account_id: auth.accountId,
+            proposal_id: proposalId,
+            task_id: task.id,
+            title: step.title,
+            description: step.description ?? "",
+            estimated_minutes: step.estimated_minutes,
+            step_order: step.order ?? index + 1,
+            status: "proposed",
+            energy_requirement: step.energy_requirement ?? "medium",
+            source,
+            needs_confirmation: 1,
+            version: 1,
+            created_at: now,
+            updated_at: now
+          })
+        );
+
+        bumpPlanningContextVersion(db, auth.accountId, now);
+
+        recordAudit(db, request, {
+          action: "preparation_proposal.create",
+          resourceType: "preparation_proposal",
+          resourceId: proposalId,
+          statusCode: 201,
+          details: { task_id: task.id, step_count: stepRows.length }
+        });
+
+        return {
+          statusCode: 201,
+          body: preparationProposalSchema.parse(toPreparationProposal(proposalRow, stepRows)),
+          headers: { ETag: resourceEtag(1) }
+        };
+      }
+    );
+
+    return sendOutcome(reply, outcome);
+  });
+
+  // --- PATCH /v1/preparation-steps/:stepId ---
+  app.patch(
+    "/v1/preparation-steps/:stepId",
+    { preHandler: requireAuth },
+    async (request, reply) => {
+      const auth = authOf(request);
+      const params = request.params as { stepId: string };
+      const input = updatePreparationStepSchema.parse(request.body);
+
+      const outcome = executeIdempotent(
+        db,
+        request,
+        {
+          method: "PATCH",
+          path: `/v1/preparation-steps/${params.stepId}`,
+          payload: input,
+          required: true
+        },
+        () => {
+          const row = getPreparationStep(db, auth.accountId, params.stepId);
+          if (!row) throw notFound("PreparationStep tidak ditemukan.");
+          requireIfMatch(request, row.version);
+
+          if (row.status === "scheduled" || row.status === "completed") {
+            throw constraintViolation(
+              "PreparationStep yang sudah dijadwalkan atau selesai tidak bisa diubah langsung; buat replan draft baru.",
+              { step_id: row.id, status: row.status }
+            );
+          }
+
+          if (input.status && input.status !== row.status) {
+            assertPreparationStepTransition(row.status as PreparationStepStatus, input.status);
+          }
+
+          const now = nowUtc();
+          const updated = updatePreparationStepRow(db, {
+            ...row,
+            title: input.title ?? row.title,
+            description: input.description ?? row.description,
+            estimated_minutes: input.estimated_minutes ?? row.estimated_minutes,
+            step_order: input.order ?? row.step_order,
+            status: input.status ?? row.status,
+            energy_requirement: input.energy_requirement ?? row.energy_requirement,
+            needs_confirmation:
+              input.needs_confirmation === undefined
+                ? row.needs_confirmation
+                : input.needs_confirmation
+                  ? 1
+                  : 0,
+            version: row.version + 1,
+            updated_at: now
+          });
+
+          bumpPlanningContextVersion(db, auth.accountId, now);
+
+          recordAudit(db, request, {
+            action: "preparation_step.update",
+            resourceType: "preparation_step",
+            resourceId: updated.id,
+            statusCode: 200
+          });
+
+          return {
+            statusCode: 200,
+            body: preparationStepSchema.parse(toPreparationStep(updated)),
+            headers: { ETag: resourceEtag(updated.version) }
+          };
+        }
+      );
+
+      return sendOutcome(reply, outcome);
+    }
+  );
+
+  // --- POST /v1/plans/drafts ---
+  app.post("/v1/plans/drafts", { preHandler: requireAuth }, async (request, reply) => {
+    const auth = authOf(request);
+    const input = createPlanDraftSchema.parse(request.body);
+
+    const outcome = executeIdempotent(
+      db,
+      request,
+      { method: "POST", path: "/v1/plans/drafts", payload: input, required: true },
+      () => {
+        const currentContextVersion = getPlanningContextVersion(db, auth.accountId);
+        if (
+          input.expected_context_version !== undefined &&
+          input.expected_context_version !== currentContextVersion
+        ) {
+          throw contextVersionConflict(
+            "Konteks rencana berubah. Muat ulang pratinjau sebelum membuat draft.",
+            {
+              expected_context_version: input.expected_context_version,
+              actual_context_version: currentContextVersion
+            }
+          );
+        }
+
+        const tasks = loadValidatedTasks(auth.accountId, input.task_ids);
+        const steps = resolveStepsForPlanning(auth.accountId, input.task_ids, input.preparation_steps);
+        const availabilityRow = getAvailability(db, auth.accountId);
+        const availability = availabilityRow ? toAvailability(availabilityRow) : null;
+        const commitments = listActiveCommitmentsInRange(
+          db,
+          auth.accountId,
+          input.window.start_at,
+          input.window.end_at
+        );
+        const activeRevision = getActivePlanRevision(db, auth.accountId);
+        const previousSessions = activeRevision ? toPlanRevision(activeRevision).sessions : [];
+        const policy = resolvePolicy(input.policy);
+        const now = nowUtc();
+
+        const plan = computeDeterministicPlan({
+          tasks,
+          preparation_steps: steps,
+          window: input.window,
+          current_energy: input.current_energy,
+          commitments,
+          availability,
+          expected_context_version: currentContextVersion,
+          policy,
+          now,
+          draft_ttl_minutes: PLAN_DRAFT_TTL_MINUTES,
+          previous_sessions: previousSessions
+        });
+
+        const draftRow = insertPlanDraft(db, {
+          id: createId("pln"),
+          account_id: auth.accountId,
+          status: "awaiting_approval",
+          version: 1,
+          plan_hash: plan.plan_hash,
+          expected_context_version: currentContextVersion,
+          window_start_at: input.window.start_at,
+          window_end_at: input.window.end_at,
+          window_timezone: input.window.timezone,
+          current_energy: input.current_energy,
+          policy_json: JSON.stringify(policy),
+          task_ids_json: JSON.stringify(tasks.map((t) => t.id)),
+          preparation_steps_json: JSON.stringify(steps),
+          sessions_json: JSON.stringify(plan.sessions),
+          reasons_json: JSON.stringify(plan.reasons),
+          assumptions_json: JSON.stringify(plan.assumptions),
+          conflicts_json: JSON.stringify(plan.conflicts),
+          alternatives_json: JSON.stringify(plan.alternatives),
+          diff_json: JSON.stringify(plan.diff),
+          expires_at: plan.expires_at,
+          created_at: now,
+          updated_at: now
+        });
+
+        recordAudit(db, request, {
+          action: "plan_draft.create",
+          resourceType: "plan_draft",
+          resourceId: draftRow.id,
+          statusCode: 201,
+          details: {
+            plan_hash: draftRow.plan_hash,
+            context_version: currentContextVersion,
+            session_count: plan.sessions.length,
+            conflict_count: plan.conflicts.length
+          }
+        });
+
+        return {
+          statusCode: 201,
+          body: planDraftSchema.parse(toPlanDraft(draftRow)),
+          headers: { ETag: resourceEtag(draftRow.version) }
+        };
+      }
+    );
+
+    return sendOutcome(reply, outcome);
+  });
+
+  // --- GET /v1/plans/drafts/:draftId ---
+  app.get("/v1/plans/drafts/:draftId", { preHandler: requireAuth }, async (request, reply) => {
+    const auth = authOf(request);
+    const params = request.params as { draftId: string };
+    const row = getPlanDraft(db, auth.accountId, params.draftId);
+    if (!row) throw notFound("PlanDraft tidak ditemukan.");
+
+    const draft = toPlanDraft(row);
+    const now = nowUtc();
+    if (
+      (draft.status === "awaiting_approval" || draft.status === "draft") &&
+      Date.parse(draft.expires_at) <= Date.parse(now)
+    ) {
+      draft.status = "expired";
+    }
+
+    reply.header("ETag", resourceEtag(draft.version));
+    return planDraftSchema.parse(draft);
+  });
+
+  // --- POST /v1/plans/drafts/:draftId/decision ---
+  app.post(
+    "/v1/plans/drafts/:draftId/decision",
+    { preHandler: requireAuth },
+    async (request, reply) => {
+      const auth = authOf(request);
+      const params = request.params as { draftId: string };
+      const input = planDecisionRequestSchema.parse(request.body);
+
+      const outcome = executeIdempotent(
+        db,
+        request,
+        {
+          method: "POST",
+          path: `/v1/plans/drafts/${params.draftId}/decision`,
+          payload: input,
+          required: true
+        },
+        () => {
+          const row = getPlanDraft(db, auth.accountId, params.draftId);
+          if (!row) throw notFound("PlanDraft tidak ditemukan.");
+
+          if (row.status === "applied" || row.status === "rejected" || row.status === "expired") {
+            throw approvalRequired(`PlanDraft berstatus ${row.status} tidak dapat diputuskan lagi.`, {
+              draft_id: row.id,
+              status: row.status
+            });
+          }
+
+          if (input.plan_hash !== row.plan_hash) {
+            throw approvalRequired("plan_hash tidak cocok dengan pratinjau terbaru.", {
+              expected_plan_hash: row.plan_hash,
+              received_plan_hash: input.plan_hash
+            });
+          }
+
+          const currentContextVersion = getPlanningContextVersion(db, auth.accountId);
+          if (
+            input.expected_context_version !== currentContextVersion ||
+            row.expected_context_version !== currentContextVersion
+          ) {
+            throw contextVersionConflict(
+              "Konteks rencana berubah. Muat ulang pratinjau sebelum menyetujui.",
+              {
+                expected_context_version: input.expected_context_version,
+                actual_context_version: currentContextVersion
+              }
+            );
+          }
+
+          const now = nowUtc();
+          if (Date.parse(row.expires_at) <= Date.parse(now)) {
+            throw planExpired("PlanDraft sudah kedaluwarsa. Buat draft baru.", {
+              draft_id: row.id,
+              expires_at: row.expires_at
+            });
+          }
+
+          const draft = toPlanDraft(row);
+
+          if (input.decision === "approve") {
+            const blockingConflicts = draft.conflicts.filter((c) => c.severity === "blocking");
+            if (blockingConflicts.length > 0) {
+              throw constraintViolation(
+                "PlanDraft masih memiliki konflik blocking dan belum dapat disetujui.",
+                { conflicts: blockingConflicts.map((c) => c.code) }
+              );
+            }
+
+            expireOpenApprovalsForDraft(db, auth.accountId, row.id);
+
+            const plaintextToken = randomToken();
+            const approvalRow = insertApproval(db, {
+              id: createId("apr"),
+              account_id: auth.accountId,
+              draft_id: row.id,
+              plan_hash: row.plan_hash,
+              expected_context_version: currentContextVersion,
+              scope: "plan_and_preparation",
+              status: "approved",
+              token_hash: sha256Hex(plaintextToken),
+              expires_at: row.expires_at,
+              decided_at: now,
+              consumed_at: null,
+              created_at: now
+            });
+
+            recordAudit(db, request, {
+              action: "plan_draft.approve",
+              resourceType: "approval",
+              resourceId: approvalRow.id,
+              statusCode: 200,
+              details: { draft_id: row.id, plan_hash: row.plan_hash }
+            });
+
+            return {
+              statusCode: 200,
+              body: planDecisionResponseSchema.parse({
+                draft,
+                approval: toApproval(approvalRow, plaintextToken)
+              }),
+              headers: { ETag: resourceEtag(row.version) }
+            };
+          }
+
+          if (input.decision === "reject") {
+            expireOpenApprovalsForDraft(db, auth.accountId, row.id);
+
+            const updatedDraft = updatePlanDraftRow(db, {
+              ...row,
+              status: "rejected",
+              version: row.version + 1,
+              updated_at: now
+            });
+
+            const approvalRow = insertApproval(db, {
+              id: createId("apr"),
+              account_id: auth.accountId,
+              draft_id: row.id,
+              plan_hash: row.plan_hash,
+              expected_context_version: currentContextVersion,
+              scope: "plan_and_preparation",
+              status: "rejected",
+              token_hash: null,
+              expires_at: row.expires_at,
+              decided_at: now,
+              consumed_at: null,
+              created_at: now
+            });
+
+            recordAudit(db, request, {
+              action: "plan_draft.reject",
+              resourceType: "plan_draft",
+              resourceId: row.id,
+              statusCode: 200,
+              details: { approval_id: approvalRow.id }
+            });
+
+            return {
+              statusCode: 200,
+              body: planDecisionResponseSchema.parse({
+                draft: toPlanDraft(updatedDraft),
+                approval: toApproval(approvalRow, null)
+              }),
+              headers: { ETag: resourceEtag(updatedDraft.version) }
+            };
+          }
+
+          // decision === "request_changes": invalidates previous approvals and produces a new draft version
+          expireOpenApprovalsForDraft(db, auth.accountId, row.id);
+
+          const nextWindow = input.changes?.window ?? draft.window;
+          const nextEnergy = input.changes?.current_energy ?? draft.current_energy;
+          const nextSteps = input.changes?.preparation_steps ?? draft.preparation_steps;
+          const nextPolicy = resolvePolicy(input.changes?.policy, getPlanDraftPolicy(row));
+          const tasks = loadValidatedTasks(auth.accountId, draft.task_ids);
+          const availabilityRow = getAvailability(db, auth.accountId);
+          const availability = availabilityRow ? toAvailability(availabilityRow) : null;
+          const commitments = listActiveCommitmentsInRange(
+            db,
+            auth.accountId,
+            nextWindow.start_at,
+            nextWindow.end_at
+          );
+          const activeRevision = getActivePlanRevision(db, auth.accountId);
+          const previousSessions = activeRevision ? toPlanRevision(activeRevision).sessions : [];
+
+          const recomputed = computeDeterministicPlan({
+            tasks,
+            preparation_steps: nextSteps,
+            window: nextWindow,
+            current_energy: nextEnergy,
+            commitments,
+            availability,
+            expected_context_version: currentContextVersion,
+            policy: nextPolicy,
+            now,
+            draft_ttl_minutes: PLAN_DRAFT_TTL_MINUTES,
+            previous_sessions: previousSessions
+          });
+
+          const nextStatus = input.changes ? "awaiting_approval" : "draft";
+          const updatedDraft = updatePlanDraftRow(db, {
+            ...row,
+            status: nextStatus,
+            version: row.version + 1,
+            plan_hash: recomputed.plan_hash,
+            expected_context_version: currentContextVersion,
+            window_start_at: nextWindow.start_at,
+            window_end_at: nextWindow.end_at,
+            window_timezone: nextWindow.timezone,
+            current_energy: nextEnergy,
+            policy_json: JSON.stringify(nextPolicy),
+            preparation_steps_json: JSON.stringify(nextSteps),
+            sessions_json: JSON.stringify(recomputed.sessions),
+            reasons_json: JSON.stringify(recomputed.reasons),
+            assumptions_json: JSON.stringify(recomputed.assumptions),
+            conflicts_json: JSON.stringify(recomputed.conflicts),
+            alternatives_json: JSON.stringify(recomputed.alternatives),
+            diff_json: JSON.stringify(recomputed.diff),
+            expires_at: recomputed.expires_at,
+            updated_at: now
+          });
+
+          recordAudit(db, request, {
+            action: "plan_draft.request_changes",
+            resourceType: "plan_draft",
+            resourceId: row.id,
+            statusCode: 200,
+            details: {
+              new_version: updatedDraft.version,
+              new_plan_hash: updatedDraft.plan_hash
+            }
+          });
+
+          return {
+            statusCode: 200,
+            body: planDecisionResponseSchema.parse({
+              draft: toPlanDraft(updatedDraft),
+              approval: null
+            }),
+            headers: { ETag: resourceEtag(updatedDraft.version) }
+          };
+        }
+      );
+
+      return sendOutcome(reply, outcome);
+    }
+  );
+
+  // --- POST /v1/plans/drafts/:draftId/apply ---
+  app.post(
+    "/v1/plans/drafts/:draftId/apply",
+    { preHandler: requireAuth },
+    async (request, reply) => {
+      const auth = authOf(request);
+      const params = request.params as { draftId: string };
+      const input = applyPlanRequestSchema.parse(request.body);
+
+      if (input.draft_id !== params.draftId) {
+        throw invalidRequest("draft_id pada body harus sama dengan draftId pada path.", {
+          path_draft_id: params.draftId,
+          body_draft_id: input.draft_id
+        });
+      }
+
+      const outcome = executeIdempotent(
+        db,
+        request,
+        {
+          method: "POST",
+          path: `/v1/plans/drafts/${params.draftId}/apply`,
+          payload: input,
+          required: true
+        },
+        () => {
+          const draftRow = getPlanDraft(db, auth.accountId, params.draftId);
+          if (!draftRow) throw notFound("PlanDraft tidak ditemukan.");
+
+          const tokenHash = sha256Hex(input.approval_token);
+          const approvalRow = findApprovalByTokenHash(db, auth.accountId, draftRow.id, tokenHash);
+
+          // If draft is already applied, return same revision ONLY if binding matches; else 409
+          if (draftRow.status === "applied") {
+            if (
+              approvalRow &&
+              approvalRow.status === "consumed" &&
+              approvalRow.plan_hash === input.plan_hash &&
+              approvalRow.expected_context_version === input.expected_context_version &&
+              draftRow.plan_hash === input.plan_hash
+            ) {
+              const existingRevision = getPlanRevisionBySourceDraft(db, auth.accountId, draftRow.id);
+              if (existingRevision) {
+                const existingReminders = listReminders(db, auth.accountId, {
+                  revisionId: existingRevision.id,
+                  limit: 100
+                }).map(toReminder);
+                const replayedAuditEventId = findApplyAuditEventId(
+                  db,
+                  auth.accountId,
+                  existingRevision.id
+                );
+                if (!replayedAuditEventId) {
+                  throw storageFailure(
+                    "Audit penerapan rencana tidak ditemukan untuk revisi aktif."
+                  );
+                }
+                return {
+                  statusCode: 201,
+                  body: applyPlanResponseSchema.parse({
+                    revision: toPlanRevision(existingRevision),
+                    reminders: existingReminders,
+                    audit_event_id: replayedAuditEventId
+                  }),
+                  headers: { ETag: resourceEtag(existingRevision.revision_number) }
+                };
+              }
+            }
+            throw approvalRequired("PlanDraft sudah diterapkan dengan persetujuan berbeda.", {
+              draft_id: draftRow.id
+            });
+          }
+
+          if (draftRow.status !== "awaiting_approval") {
+            throw approvalRequired(
+              `PlanDraft berstatus ${draftRow.status} tidak dapat diterapkan.`,
+              { draft_id: draftRow.id, status: draftRow.status }
+            );
+          }
+
+          if (input.plan_hash !== draftRow.plan_hash) {
+            throw approvalRequired("plan_hash tidak cocok dengan PlanDraft.", {
+              expected_plan_hash: draftRow.plan_hash,
+              received_plan_hash: input.plan_hash
+            });
+          }
+
+          if (!approvalRow || approvalRow.status !== "approved") {
+            throw approvalRequired("Token persetujuan tidak ditemukan, sudah dipakai, atau tidak aktif.", {
+              draft_id: draftRow.id
+            });
+          }
+
+          if (
+            approvalRow.plan_hash !== draftRow.plan_hash ||
+            approvalRow.expected_context_version !== input.expected_context_version
+          ) {
+            throw approvalRequired("Persetujuan tidak cocok dengan hash atau context version draft.", {
+              draft_id: draftRow.id
+            });
+          }
+
+          const now = nowUtc();
+          if (
+            Date.parse(approvalRow.expires_at) <= Date.parse(now) ||
+            Date.parse(draftRow.expires_at) <= Date.parse(now)
+          ) {
+            throw approvalRequired("Persetujuan sudah kedaluwarsa. Buat dan setujui draft baru.", {
+              reason: "approval_expired",
+              expires_at: approvalRow.expires_at
+            });
+          }
+
+          const currentContextVersion = getPlanningContextVersion(db, auth.accountId);
+          if (
+            input.expected_context_version !== currentContextVersion ||
+            draftRow.expected_context_version !== currentContextVersion
+          ) {
+            throw contextVersionConflict(
+              "Konteks rencana berubah setelah pratinjau. Muat ulang dan setujui draft baru.",
+              {
+                expected_context_version: input.expected_context_version,
+                actual_context_version: currentContextVersion
+              }
+            );
+          }
+
+          const draft = toPlanDraft(draftRow);
+          const blockingConflicts = draft.conflicts.filter((c) => c.severity === "blocking");
+          if (blockingConflicts.length > 0) {
+            throw constraintViolation(
+              "Core constraint masih dilanggar sehingga rencana tidak dapat diterapkan.",
+              { conflicts: blockingConflicts.map((c) => c.code) }
+            );
+          }
+
+          // Revalidate that all tasks are still active/draft/scheduled
+          loadValidatedTasks(auth.accountId, draft.task_ids);
+
+          // --- Atomic commit: supersede old revision, insert new revision, mark draft applied,
+          //     consume approval, schedule tasks/steps, cancel old reminders, derive new reminders, audit ---
+          supersedeActivePlanRevision(db, auth.accountId, now);
+
+          const revisionNumber = nextPlanRevisionNumber(db, auth.accountId);
+          const revisionRow = insertPlanRevision(db, {
+            id: createId("rev"),
+            account_id: auth.accountId,
+            revision_number: revisionNumber,
+            source_draft_id: draftRow.id,
+            approval_id: approvalRow.id,
+            plan_hash: draftRow.plan_hash,
+            context_version: currentContextVersion,
+            status: "active",
+            window_start_at: draftRow.window_start_at,
+            window_end_at: draftRow.window_end_at,
+            window_timezone: draftRow.window_timezone,
+            task_ids_json: draftRow.task_ids_json,
+            preparation_steps_json: draftRow.preparation_steps_json,
+            sessions_json: draftRow.sessions_json,
+            reasons_json: draftRow.reasons_json,
+            assumptions_json: draftRow.assumptions_json,
+            created_at: now,
+            superseded_at: null
+          });
+
+          updatePlanDraftRow(db, {
+            ...draftRow,
+            status: "applied",
+            version: draftRow.version + 1,
+            updated_at: now
+          });
+
+          updateApprovalStatus(db, approvalRow.id, "consumed", now);
+
+          const scheduledTaskIds = Array.from(new Set(draft.sessions.map((s) => s.task_id)));
+          markTasksScheduled(db, auth.accountId, scheduledTaskIds, now);
+
+          const scheduledStepIds = Array.from(
+            new Set(
+              draft.sessions
+                .map((s) => s.preparation_step_id)
+                .filter((id): id is string => id !== null)
+            )
+          );
+          markPreparationStepsScheduled(db, auth.accountId, scheduledStepIds, now);
+
+          cancelActiveRemindersForAccount(db, auth.accountId, now);
+
+          const revision = toPlanRevision(revisionRow);
+          const availabilityRow = getAvailability(db, auth.accountId);
+          const quietHours = availabilityRow
+            ? {
+                timezone: availabilityRow.timezone,
+                quiet_hours_start: availabilityRow.quiet_hours_start,
+                quiet_hours_end: availabilityRow.quiet_hours_end
+              }
+            : null;
+
+          const derivedReminders = deriveRemindersFromRevision({
+            revision,
+            quietHours,
+            now,
+            leadMinutes: DEFAULT_REMINDER_LEAD_MINUTES
+          });
+
+          const reminderRows = derivedReminders.map((rem) =>
+            insertReminder(db, {
+              id: createId("rem"),
+              account_id: auth.accountId,
+              revision_id: rem.revision_id,
+              task_id: rem.task_id,
+              preparation_step_id: rem.preparation_step_id,
+              session_id: rem.session_id,
+              kind: rem.kind,
+              title: rem.title,
+              action_label: rem.action_label,
+              scheduled_at: rem.scheduled_at,
+              next_attempt_at: rem.next_attempt_at,
+              status: "scheduled",
+              retry_count: 0,
+              version: 1,
+              created_at: now,
+              updated_at: now
+            })
+          );
+
+          const auditEventId = recordAudit(db, request, {
+            action: "plan.apply",
+            resourceType: "plan_revision",
+            resourceId: revision.id,
+            statusCode: 201,
+            details: {
+              draft_id: draftRow.id,
+              approval_id: approvalRow.id,
+              plan_hash: draftRow.plan_hash,
+              revision_number: revision.revision_number,
+              reminder_count: reminderRows.length
+            }
+          });
+
+          return {
+            statusCode: 201,
+            body: applyPlanResponseSchema.parse({
+              revision,
+              reminders: reminderRows.map(toReminder),
+              audit_event_id: auditEventId
+            }),
+            headers: { ETag: resourceEtag(revision.revision_number) }
+          };
+        }
+      );
+
+      return sendOutcome(reply, outcome);
+    }
+  );
+
+  // --- POST /v1/replans ---
+  app.post("/v1/replans", { preHandler: requireAuth }, async (request, reply) => {
+    const auth = authOf(request);
+    const input = createReplanRequestSchema.parse(request.body);
+
+    const outcome = executeIdempotent(
+      db,
+      request,
+      { method: "POST", path: "/v1/replans", payload: input, required: true },
+      () => {
+        const currentContextVersion = getPlanningContextVersion(db, auth.accountId);
+        if (
+          input.expected_context_version !== undefined &&
+          input.expected_context_version !== currentContextVersion
+        ) {
+          throw contextVersionConflict(
+            "Konteks rencana berubah. Muat ulang sebelum membuat replan.",
+            {
+              expected_context_version: input.expected_context_version,
+              actual_context_version: currentContextVersion
+            }
+          );
+        }
+
+        const activeRevisionRow = getActivePlanRevision(db, auth.accountId);
+        const activeRevision = activeRevisionRow ? toPlanRevision(activeRevisionRow) : null;
+        const taskIds = input.task_ids ?? activeRevision?.task_ids ?? [];
+        if (taskIds.length === 0) {
+          throw validationFailed(
+            "Tidak ada task aktif untuk direncanakan ulang. Sertakan task_ids.",
+            { field: "task_ids" }
+          );
+        }
+
+        const tasks = loadValidatedTasks(auth.accountId, taskIds);
+        const steps = resolveStepsForPlanning(auth.accountId, taskIds, input.preparation_steps);
+        const availabilityRow = getAvailability(db, auth.accountId);
+        const availability = availabilityRow ? toAvailability(availabilityRow) : null;
+        const commitments = listActiveCommitmentsInRange(
+          db,
+          auth.accountId,
+          input.window.start_at,
+          input.window.end_at
+        );
+        const policy = resolvePolicy(input.policy);
+        const now = nowUtc();
+
+        const plan = computeDeterministicPlan({
+          tasks,
+          preparation_steps: steps,
+          window: input.window,
+          current_energy: input.current_energy,
+          commitments,
+          availability,
+          expected_context_version: currentContextVersion,
+          policy,
+          now,
+          draft_ttl_minutes: PLAN_DRAFT_TTL_MINUTES,
+          previous_sessions: activeRevision?.sessions ?? []
+        });
+
+        const draftRow = insertPlanDraft(db, {
+          id: createId("pln"),
+          account_id: auth.accountId,
+          status: "awaiting_approval",
+          version: 1,
+          plan_hash: plan.plan_hash,
+          expected_context_version: currentContextVersion,
+          window_start_at: input.window.start_at,
+          window_end_at: input.window.end_at,
+          window_timezone: input.window.timezone,
+          current_energy: input.current_energy,
+          policy_json: JSON.stringify(policy),
+          task_ids_json: JSON.stringify(tasks.map((t) => t.id)),
+          preparation_steps_json: JSON.stringify(steps),
+          sessions_json: JSON.stringify(plan.sessions),
+          reasons_json: JSON.stringify([`Replan: ${input.reason}`, ...plan.reasons]),
+          assumptions_json: JSON.stringify(plan.assumptions),
+          conflicts_json: JSON.stringify(plan.conflicts),
+          alternatives_json: JSON.stringify(plan.alternatives),
+          diff_json: JSON.stringify(plan.diff),
+          expires_at: plan.expires_at,
+          created_at: now,
+          updated_at: now
+        });
+
+        recordAudit(db, request, {
+          action: "plan.replan",
+          resourceType: "plan_draft",
+          resourceId: draftRow.id,
+          statusCode: 201,
+          details: {
+            reason: input.reason,
+            previous_revision_id: activeRevision?.id ?? null,
+            plan_hash: draftRow.plan_hash
+          }
+        });
+
+        return {
+          statusCode: 201,
+          body: planDraftSchema.parse(toPlanDraft(draftRow)),
+          headers: { ETag: resourceEtag(draftRow.version) }
+        };
+      }
+    );
+
+    return sendOutcome(reply, outcome);
+  });
+
+  // --- GET /v1/plan-revisions ---
+  app.get("/v1/plan-revisions", { preHandler: requireAuth }, async (request) => {
+    const auth = authOf(request);
+    const query = planRevisionListQuerySchema.parse(request.query ?? {});
+    const limit = clampPageLimit(query.limit ?? DEFAULT_PAGE_LIMIT);
+    const rows = listPlanRevisions(db, auth.accountId, {
+      status: query.status,
+      limit,
+      cursor: query.cursor
+    });
+    const page = toPage(rows, limit, (row) => ({ created_at: row.created_at, id: row.id }));
+
+    return {
+      items: page.items.map(toPlanRevision),
+      next_cursor: page.next_cursor,
+      has_more: page.has_more
+    };
+  });
+
+  // --- GET /v1/plan-revisions/:revisionId ---
+  app.get(
+    "/v1/plan-revisions/:revisionId",
+    { preHandler: requireAuth },
+    async (request, reply) => {
+      const auth = authOf(request);
+      const params = request.params as { revisionId: string };
+      const row = getPlanRevisionById(db, auth.accountId, params.revisionId);
+      if (!row) throw notFound("PlanRevision tidak ditemukan.");
+
+      reply.header("ETag", resourceEtag(row.revision_number));
+      return planRevisionSchema.parse(toPlanRevision(row));
+    }
+  );
+}

@@ -179,6 +179,19 @@ export const updateTaskDraftSchema = z
     message: "Minimal satu field harus diubah"
   });
 
+export const updateTaskSchema = z
+  .object({
+    title: z.string().trim().min(1).max(240).optional(),
+    area_id: idSchema.optional(),
+    deadline: utcDateTimeSchema.nullable().optional(),
+    estimate_minutes: z.number().int().min(5).max(1440).nullable().optional(),
+    priority: prioritySchema.optional(),
+    notes: z.string().max(4000).optional()
+  })
+  .refine((value) => Object.keys(value).length > 0, {
+    message: "Minimal satu field harus diubah"
+  });
+
 export const taskSchema = z.object({
   id: idSchema,
   account_id: idSchema,
@@ -285,11 +298,136 @@ export const timeResolutionSchema = z.object({
   requires_confirmation: z.boolean()
 });
 
-export const captureSchema = z.object({
-  input_text: z.string().trim().min(1).max(4000),
-  source: z.enum(["manual", "capture", "import"]).optional(),
+export const createCaptureRequestSchema = z.object({
+  text: z.string().trim().min(1).max(4000),
   timezone: z.string().min(1).max(64),
-  now: utcDateTimeSchema.optional()
+  now: utcDateTimeSchema.optional(),
+  area_id: idSchema.nullable().optional(),
+  source: z.enum(["web", "mobile", "import"]).optional(),
+  clarification_id: idSchema.optional(),
+  answers: z
+    .record(z.string().trim().min(1).max(128), z.string().trim().min(1).max(1000))
+    .optional()
+});
+
+export const clarificationQuestionCodeSchema = z.enum([
+  "MISSING_DEADLINE",
+  "MISSING_ESTIMATE",
+  "AMBIGUOUS_TIME_WINDOW",
+  "MISSING_AREA",
+  "CLARIFY_DETAILS"
+]);
+
+export const clarificationQuestionFieldSchema = z.enum([
+  "deadline",
+  "estimate_minutes",
+  "time_window",
+  "area_id",
+  "notes"
+]);
+
+export const captureClarificationQuestionSchema = z.object({
+  id: idSchema,
+  code: clarificationQuestionCodeSchema,
+  question: z.string().min(1).max(300),
+  field: clarificationQuestionFieldSchema
+});
+
+export const aiIntentSchema = z.enum([
+  "capture_task",
+  "clarify_task",
+  "propose_preparation",
+  "propose_plan",
+  "explain_plan",
+  "apply_plan",
+  "record_outcome",
+  "replan",
+  "schedule_reminder",
+  "manage_preference",
+  "export_data",
+  "out_of_scope"
+]);
+
+export const aiCredentialTypeSchema = z.enum(["api_key", "oauth"]);
+
+export const aiProviderCredentialStatusSchema = z.object({
+  provider: z.string().min(1).max(128),
+  type: aiCredentialTypeSchema,
+  configured: z.literal(true)
+});
+
+export const aiSelectionSchema = z.object({
+  provider: z.string().min(1).max(128),
+  model: z.string().min(1).max(200)
+});
+
+export const aiStatusResponseSchema = z.object({
+  providers: z.array(aiProviderCredentialStatusSchema),
+  selection: aiSelectionSchema.nullable()
+});
+
+export const aiProvidersResponseSchema = z.object({
+  providers: z.array(z.string().min(1))
+});
+
+export const aiModelInfoSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  contextWindow: z.number().int().nonnegative()
+});
+
+export const aiModelsResponseSchema = z.object({
+  provider: z.string().min(1),
+  models: z.array(aiModelInfoSchema)
+});
+
+export const putAiCredentialRequestSchema = z.object({
+  api_key: z.string().trim().min(1).max(4096)
+});
+
+export const deleteAiCredentialResponseSchema = z.object({
+  provider: z.string().min(1),
+  configured: z.literal(false)
+});
+
+export const capturePreparationStepSchema = z.object({
+  title: z.string().min(1).max(240),
+  description: z.string().max(1000),
+  estimated_minutes: z.number().int().min(5).max(1440),
+  order: z.number().int().min(1),
+  energy_requirement: energySchema,
+  source: z.enum(["ai_proposal", "template"]),
+  needs_confirmation: z.literal(true)
+});
+
+export const capturePreparationProposalSchema = z.object({
+  source: z.enum(["ai_proposal", "template"]),
+  status: z.literal("proposed"),
+  steps: z.array(capturePreparationStepSchema).min(1).max(20)
+});
+
+export const captureProviderStatusSchema = z.enum([
+  "not_used",
+  "not_configured",
+  "used",
+  "unavailable"
+]);
+
+export const captureResponseSchema = z.object({
+  disposition: z.enum(["draft_created", "needs_clarification", "out_of_scope"]),
+  intent: aiIntentSchema,
+  provider_status: captureProviderStatusSchema,
+  clarification_id: idSchema.nullable(),
+  questions: z.array(captureClarificationQuestionSchema).max(3),
+  expires_at: utcDateTimeSchema.nullable(),
+  explanation: z.string().nullable(),
+  nearest_action: z.string().nullable(),
+  draft: taskDraftSchema.nullable(),
+  proposal: capturePreparationProposalSchema.nullable(),
+  assumptions: z.array(z.string()),
+  requires_confirmation: z.boolean(),
+  clarification_questions: z.array(z.string()).max(3),
+  tools_used: z.array(z.string())
 });
 
 export const deviceSessionSchema = z.object({
@@ -324,6 +462,440 @@ export const bootstrapSchema = z.object({
     .nullable()
 });
 
+// --- M2: Deterministic Planning, Approval, Revision, Reminder ---
+
+export const preparationStepStatusSchema = z.enum([
+  "proposed",
+  "confirmed",
+  "scheduled",
+  "completed",
+  "skipped"
+]);
+
+export const preparationStepSourceSchema = z.enum(["ai_proposal", "template", "user"]);
+
+export const preparationProposalStatusSchema = z.enum(["proposed", "confirmed", "discarded"]);
+
+export const planDraftStatusSchema = z.enum([
+  "draft",
+  "awaiting_approval",
+  "rejected",
+  "expired",
+  "applied"
+]);
+
+export const approvalStatusSchema = z.enum([
+  "pending",
+  "approved",
+  "rejected",
+  "expired",
+  "consumed"
+]);
+
+export const planRevisionStatusSchema = z.enum(["active", "superseded"]);
+
+export const reminderStatusSchema = z.enum([
+  "scheduled",
+  "snoozed",
+  "delivered",
+  "dismissed",
+  "cancelled",
+  "failed"
+]);
+
+export const reminderKindSchema = z.enum(["session_start", "deadline_approaching"]);
+
+export const planDecisionSchema = z.enum(["approve", "request_changes", "reject"]);
+
+export const planningWindowSchema = z.object({
+  start_at: utcDateTimeSchema,
+  end_at: utcDateTimeSchema,
+  timezone: z.string().min(1).max(64)
+});
+
+export const plannerPolicySchema = z
+  .object({
+    min_session_minutes: z.number().int().min(5).max(240),
+    max_session_minutes: z.number().int().min(5).max(240),
+    break_minutes: z.number().int().min(0).max(120),
+    min_lead_time_minutes: z.number().int().min(0).max(120)
+  })
+  .refine((value) => value.max_session_minutes >= value.min_session_minutes, {
+    message: "max_session_minutes harus lebih besar atau sama dengan min_session_minutes."
+  });
+
+export const preparationStepSchema = z.object({
+  id: idSchema,
+  account_id: idSchema,
+  proposal_id: idSchema,
+  task_id: idSchema,
+  title: z.string(),
+  description: z.string(),
+  estimated_minutes: z.number().int().min(5).max(1440),
+  order: z.number().int().min(1),
+  status: preparationStepStatusSchema,
+  energy_requirement: energySchema,
+  source: preparationStepSourceSchema,
+  needs_confirmation: z.boolean(),
+  version: z.number().int().positive(),
+  created_at: utcDateTimeSchema,
+  updated_at: utcDateTimeSchema
+});
+
+export const preparationProposalSchema = z.object({
+  id: idSchema,
+  account_id: idSchema,
+  task_id: idSchema,
+  source: preparationStepSourceSchema,
+  status: preparationProposalStatusSchema,
+  steps: z.array(preparationStepSchema),
+  created_at: utcDateTimeSchema,
+  updated_at: utcDateTimeSchema
+});
+
+export const createPreparationStepInputSchema = z.object({
+  title: z.string().trim().min(1).max(240),
+  description: z.string().max(1000).optional(),
+  estimated_minutes: z.number().int().min(5).max(1440),
+  order: z.number().int().min(1).optional(),
+  energy_requirement: energySchema.optional()
+});
+
+export const createPreparationProposalSchema = z.object({
+  task_id: idSchema,
+  source: preparationStepSourceSchema.optional(),
+  steps: z.array(createPreparationStepInputSchema).min(1).max(20).optional()
+});
+
+export const updatePreparationStepSchema = z
+  .object({
+    title: z.string().trim().min(1).max(240).optional(),
+    description: z.string().max(1000).optional(),
+    estimated_minutes: z.number().int().min(5).max(1440).optional(),
+    order: z.number().int().min(1).optional(),
+    energy_requirement: energySchema.optional(),
+    status: z.enum(["proposed", "confirmed", "skipped"]).optional(),
+    needs_confirmation: z.boolean().optional()
+  })
+  .refine((value) => Object.keys(value).length > 0, {
+    message: "Minimal satu field harus diubah"
+  });
+
+export const planDraftInputStepSchema = z.object({
+  id: idSchema,
+  task_id: idSchema,
+  title: z.string().trim().min(1).max(240),
+  estimated_minutes: z.number().int().min(5).max(1440),
+  order: z.number().int().min(1),
+  energy_requirement: energySchema
+});
+
+export const planSessionSchema = z.object({
+  id: idSchema,
+  task_id: idSchema,
+  preparation_step_id: idSchema.nullable(),
+  title: z.string(),
+  start_at: utcDateTimeSchema,
+  end_at: utcDateTimeSchema,
+  duration_minutes: z.number().int().positive(),
+  chunk_index: z.number().int().positive(),
+  chunk_count: z.number().int().positive(),
+  energy_requirement: energySchema,
+  reason: z.string().min(1)
+});
+
+export const planConflictCodeSchema = z.enum([
+  "WINDOW_TOO_SHORT",
+  "DEADLINE_VIOLATION",
+  "INSUFFICIENT_CAPACITY",
+  "NO_AVAILABLE_SLOTS",
+  "COMMITMENT_CONFLICT"
+]);
+
+export const planConflictSchema = z.object({
+  code: planConflictCodeSchema,
+  message: z.string(),
+  task_id: idSchema.nullable(),
+  preparation_step_id: idSchema.nullable(),
+  severity: z.enum(["blocking", "warning"]),
+  details: z.record(z.string(), z.unknown()).default({})
+});
+
+export const planAlternativeActionSchema = z.enum([
+  "extend_window",
+  "adjust_estimate",
+  "edit_steps",
+  "defer_lower_priority",
+  "add_availability",
+  "reduce_min_session"
+]);
+
+export const planAlternativeSchema = z.object({
+  action: planAlternativeActionSchema,
+  label: z.string(),
+  description: z.string(),
+  details: z.record(z.string(), z.unknown()).default({})
+});
+
+export const planDiffEntrySchema = z.object({
+  task_id: idSchema,
+  preparation_step_id: idSchema.nullable(),
+  title: z.string(),
+  start_at: utcDateTimeSchema,
+  end_at: utcDateTimeSchema
+});
+
+export const planDiffSchema = z.object({
+  before: z.array(planDiffEntrySchema),
+  after: z.array(planDiffEntrySchema)
+});
+
+export const createPlanDraftSchema = z.object({
+  task_ids: z.array(idSchema).min(1).max(50),
+  preparation_steps: z.array(planDraftInputStepSchema).max(100).optional(),
+  window: planningWindowSchema,
+  current_energy: energySchema,
+  expected_context_version: z.number().int().positive().optional(),
+  policy: z
+    .object({
+      min_session_minutes: z.number().int().min(5).max(240).optional(),
+      max_session_minutes: z.number().int().min(5).max(240).optional(),
+      break_minutes: z.number().int().min(0).max(120).optional(),
+      min_lead_time_minutes: z.number().int().min(0).max(120).optional()
+    })
+    .optional()
+});
+
+export const planDraftSchema = z.object({
+  id: idSchema,
+  account_id: idSchema,
+  status: planDraftStatusSchema,
+  version: z.number().int().positive(),
+  plan_hash: z.string().regex(/^sha256:[a-f0-9]{64}$/),
+  expected_context_version: z.number().int().positive(),
+  window: planningWindowSchema,
+  current_energy: energySchema,
+  task_ids: z.array(idSchema),
+  preparation_steps: z.array(planDraftInputStepSchema),
+  sessions: z.array(planSessionSchema),
+  reasons: z.array(z.string()),
+  assumptions: z.array(z.string()),
+  conflicts: z.array(planConflictSchema),
+  alternatives: z.array(planAlternativeSchema),
+  diff: planDiffSchema,
+  expires_at: utcDateTimeSchema,
+  created_at: utcDateTimeSchema,
+  updated_at: utcDateTimeSchema
+});
+
+export const approvalSchema = z.object({
+  id: idSchema,
+  account_id: idSchema,
+  draft_id: idSchema,
+  plan_hash: z.string().regex(/^sha256:[a-f0-9]{64}$/),
+  expected_context_version: z.number().int().positive(),
+  scope: z.string(),
+  status: approvalStatusSchema,
+  approval_token: z.string().nullable(),
+  expires_at: utcDateTimeSchema,
+  decided_at: utcDateTimeSchema.nullable(),
+  consumed_at: utcDateTimeSchema.nullable(),
+  created_at: utcDateTimeSchema
+});
+
+export const planDecisionRequestSchema = z.object({
+  decision: planDecisionSchema,
+  plan_hash: z.string().regex(/^sha256:[a-f0-9]{64}$/),
+  expected_context_version: z.number().int().positive(),
+  approval_token: z.string().min(1).optional(),
+  note: z.string().max(500).optional(),
+  changes: z
+    .object({
+      window: planningWindowSchema.optional(),
+      current_energy: energySchema.optional(),
+      preparation_steps: z.array(planDraftInputStepSchema).max(100).optional(),
+      policy: z
+        .object({
+          min_session_minutes: z.number().int().min(5).max(240).optional(),
+          max_session_minutes: z.number().int().min(5).max(240).optional(),
+          break_minutes: z.number().int().min(0).max(120).optional(),
+          min_lead_time_minutes: z.number().int().min(0).max(120).optional()
+        })
+        .optional()
+    })
+    .optional()
+});
+
+export const planDecisionResponseSchema = z.object({
+  draft: planDraftSchema,
+  approval: approvalSchema.nullable()
+});
+
+export const applyPlanRequestSchema = z.object({
+  draft_id: idSchema,
+  plan_hash: z.string().regex(/^sha256:[a-f0-9]{64}$/),
+  expected_context_version: z.number().int().positive(),
+  approval_token: z.string().min(1)
+});
+
+export const planRevisionSchema = z.object({
+  id: idSchema,
+  account_id: idSchema,
+  revision_number: z.number().int().positive(),
+  source_draft_id: idSchema,
+  approval_id: idSchema,
+  plan_hash: z.string().regex(/^sha256:[a-f0-9]{64}$/),
+  context_version: z.number().int().positive(),
+  status: planRevisionStatusSchema,
+  window: planningWindowSchema,
+  task_ids: z.array(idSchema),
+  preparation_steps: z.array(planDraftInputStepSchema),
+  sessions: z.array(planSessionSchema),
+  reasons: z.array(z.string()),
+  assumptions: z.array(z.string()),
+  created_at: utcDateTimeSchema,
+  superseded_at: utcDateTimeSchema.nullable()
+});
+
+export const reminderSchema = z.object({
+  id: idSchema,
+  account_id: idSchema,
+  revision_id: idSchema,
+  task_id: idSchema,
+  preparation_step_id: idSchema.nullable(),
+  session_id: idSchema.nullable(),
+  kind: reminderKindSchema,
+  title: z.string(),
+  action_label: z.string(),
+  scheduled_at: utcDateTimeSchema,
+  next_attempt_at: utcDateTimeSchema,
+  status: reminderStatusSchema,
+  retry_count: z.number().int().min(0),
+  version: z.number().int().positive(),
+  created_at: utcDateTimeSchema,
+  updated_at: utcDateTimeSchema
+});
+
+export const applyPlanResponseSchema = z.object({
+  revision: planRevisionSchema,
+  reminders: z.array(reminderSchema),
+  audit_event_id: idSchema
+});
+
+export const createReplanRequestSchema = z.object({
+  reason: z.string().trim().min(1).max(500),
+  task_ids: z.array(idSchema).min(1).max(50).optional(),
+  preparation_steps: z.array(planDraftInputStepSchema).max(100).optional(),
+  window: planningWindowSchema,
+  current_energy: energySchema,
+  expected_context_version: z.number().int().positive().optional(),
+  policy: z
+    .object({
+      min_session_minutes: z.number().int().min(5).max(240).optional(),
+      max_session_minutes: z.number().int().min(5).max(240).optional(),
+      break_minutes: z.number().int().min(0).max(120).optional(),
+      min_lead_time_minutes: z.number().int().min(0).max(120).optional()
+    })
+    .optional()
+});
+
+export const snoozeReminderSchema = z
+  .object({
+    minutes: z.number().int().min(1).max(1440).optional(),
+    until: utcDateTimeSchema.optional()
+  })
+  .refine((value) => value.minutes !== undefined || value.until !== undefined, {
+    message: "Isi minutes atau until untuk menunda reminder."
+  });
+
+// --- M3: Three-View Read Endpoints (Hari Ini & Kalender) ---
+
+export const calendarViewSchema = z.enum(["day", "week"]);
+
+export const todayActiveRevisionSchema = z.object({
+  id: idSchema,
+  revision_number: z.number().int().positive(),
+  plan_hash: z.string().regex(/^sha256:[a-f0-9]{64}$/),
+  context_version: z.number().int().positive(),
+  window: planningWindowSchema,
+  created_at: utcDateTimeSchema
+});
+
+export const todaySessionItemSchema = planSessionSchema.extend({
+  revision_id: idSchema,
+  task_title: z.string(),
+  area_id: idSchema,
+  is_ongoing: z.boolean()
+});
+
+export const todayPriorityItemSchema = z.object({
+  task_id: idSchema,
+  area_id: idSchema,
+  title: z.string(),
+  status: taskStatusSchema,
+  priority: prioritySchema,
+  deadline: utcDateTimeSchema.nullable(),
+  progress: z.number().int().min(0).max(100),
+  next_session_at: utcDateTimeSchema.nullable()
+});
+
+export const todayProgressSchema = z.object({
+  completed_tasks_count: z.number().int().min(0),
+  total_active_tasks_count: z.number().int().min(0),
+  scheduled_sessions_count: z.number().int().min(0),
+  total_planned_minutes: z.number().int().min(0),
+  average_task_progress: z.number().int().min(0).max(100)
+});
+
+export const todayQuietHoursSchema = z.object({
+  start: localTimeSchema,
+  end: localTimeSchema
+});
+
+export const todayResponseSchema = z.object({
+  date: localDateSchema,
+  now: utcDateTimeSchema,
+  timezone: z.string(),
+  context_version: z.number().int().positive(),
+  active_revision: todayActiveRevisionSchema.nullable(),
+  next_session: todaySessionItemSchema.nullable(),
+  sessions: z.array(todaySessionItemSchema),
+  priorities: z.array(todayPriorityItemSchema),
+  progress: todayProgressSchema,
+  commitments: z.array(commitmentSchema),
+  nearest_commitments: z.array(commitmentSchema),
+  quiet_hours: todayQuietHoursSchema.nullable(),
+  unscheduled_tasks_count: z.number().int().min(0)
+});
+
+export const calendarSessionItemSchema = planSessionSchema.extend({
+  revision_id: idSchema,
+  task_title: z.string(),
+  area_id: idSchema
+});
+
+export const calendarDeadlineItemSchema = z.object({
+  task_id: idSchema,
+  area_id: idSchema,
+  title: z.string(),
+  deadline: utcDateTimeSchema,
+  status: taskStatusSchema,
+  priority: prioritySchema,
+  progress: z.number().int().min(0).max(100)
+});
+
+export const calendarResponseSchema = z.object({
+  view: calendarViewSchema,
+  start_at: utcDateTimeSchema,
+  end_at: utcDateTimeSchema,
+  timezone: z.string(),
+  active_revision_id: idSchema.nullable(),
+  commitments: z.array(commitmentSchema),
+  sessions: z.array(calendarSessionItemSchema),
+  deadlines: z.array(calendarDeadlineItemSchema),
+  unscheduled: z.array(taskSchema)
+});
+
 export type AreaType = z.infer<typeof areaTypeSchema>;
 export type TaskStatus = z.infer<typeof taskStatusSchema>;
 export type TaskDraftStatus = z.infer<typeof taskDraftStatusSchema>;
@@ -345,3 +917,60 @@ export type TimeResolution = z.infer<typeof timeResolutionSchema>;
 export type DeviceSession = z.infer<typeof deviceSessionSchema>;
 export type PairDevice = z.infer<typeof pairDeviceSchema>;
 export type Bootstrap = z.infer<typeof bootstrapSchema>;
+export type PreparationStepStatus = z.infer<typeof preparationStepStatusSchema>;
+export type PreparationStepSource = z.infer<typeof preparationStepSourceSchema>;
+export type PreparationProposalStatus = z.infer<typeof preparationProposalStatusSchema>;
+export type PlanDraftStatus = z.infer<typeof planDraftStatusSchema>;
+export type ApprovalStatus = z.infer<typeof approvalStatusSchema>;
+export type PlanRevisionStatus = z.infer<typeof planRevisionStatusSchema>;
+export type ReminderStatus = z.infer<typeof reminderStatusSchema>;
+export type ReminderKind = z.infer<typeof reminderKindSchema>;
+export type PlanDecision = z.infer<typeof planDecisionSchema>;
+export type PlanningWindow = z.infer<typeof planningWindowSchema>;
+export type PlannerPolicy = z.infer<typeof plannerPolicySchema>;
+export type PreparationStep = z.infer<typeof preparationStepSchema>;
+export type PreparationProposal = z.infer<typeof preparationProposalSchema>;
+export type PlanDraftInputStep = z.infer<typeof planDraftInputStepSchema>;
+export type PlanSession = z.infer<typeof planSessionSchema>;
+export type PlanConflictCode = z.infer<typeof planConflictCodeSchema>;
+export type PlanConflict = z.infer<typeof planConflictSchema>;
+export type PlanAlternativeAction = z.infer<typeof planAlternativeActionSchema>;
+export type PlanAlternative = z.infer<typeof planAlternativeSchema>;
+export type PlanDiffEntry = z.infer<typeof planDiffEntrySchema>;
+export type PlanDiff = z.infer<typeof planDiffSchema>;
+export type PlanDraft = z.infer<typeof planDraftSchema>;
+export type Approval = z.infer<typeof approvalSchema>;
+export type PlanDecisionRequest = z.infer<typeof planDecisionRequestSchema>;
+export type PlanDecisionResponse = z.infer<typeof planDecisionResponseSchema>;
+export type ApplyPlanRequest = z.infer<typeof applyPlanRequestSchema>;
+export type PlanRevision = z.infer<typeof planRevisionSchema>;
+export type Reminder = z.infer<typeof reminderSchema>;
+export type ApplyPlanResponse = z.infer<typeof applyPlanResponseSchema>;
+export type CreateReplanRequest = z.infer<typeof createReplanRequestSchema>;
+export type SnoozeReminderRequest = z.infer<typeof snoozeReminderSchema>;
+export type CalendarView = z.infer<typeof calendarViewSchema>;
+export type TodayActiveRevision = z.infer<typeof todayActiveRevisionSchema>;
+export type TodaySessionItem = z.infer<typeof todaySessionItemSchema>;
+export type TodayPriorityItem = z.infer<typeof todayPriorityItemSchema>;
+export type TodayProgress = z.infer<typeof todayProgressSchema>;
+export type TodayResponse = z.infer<typeof todayResponseSchema>;
+export type CalendarSessionItem = z.infer<typeof calendarSessionItemSchema>;
+export type CalendarDeadlineItem = z.infer<typeof calendarDeadlineItemSchema>;
+export type CalendarResponse = z.infer<typeof calendarResponseSchema>;
+export type AiIntent = z.infer<typeof aiIntentSchema>;
+export type AiProviderCredentialStatus = z.infer<typeof aiProviderCredentialStatusSchema>;
+export type AiSelection = z.infer<typeof aiSelectionSchema>;
+export type AiStatusResponse = z.infer<typeof aiStatusResponseSchema>;
+export type AiProvidersResponse = z.infer<typeof aiProvidersResponseSchema>;
+export type AiModelInfo = z.infer<typeof aiModelInfoSchema>;
+export type AiModelsResponse = z.infer<typeof aiModelsResponseSchema>;
+export type PutAiCredentialRequest = z.infer<typeof putAiCredentialRequestSchema>;
+export type DeleteAiCredentialResponse = z.infer<typeof deleteAiCredentialResponseSchema>;
+export type CreateCaptureRequest = z.infer<typeof createCaptureRequestSchema>;
+export type ClarificationQuestionCode = z.infer<typeof clarificationQuestionCodeSchema>;
+export type ClarificationQuestionField = z.infer<typeof clarificationQuestionFieldSchema>;
+export type CaptureClarificationQuestion = z.infer<typeof captureClarificationQuestionSchema>;
+export type CapturePreparationStep = z.infer<typeof capturePreparationStepSchema>;
+export type CapturePreparationProposal = z.infer<typeof capturePreparationProposalSchema>;
+export type CaptureProviderStatus = z.infer<typeof captureProviderStatusSchema>;
+export type CaptureResponse = z.infer<typeof captureResponseSchema>;
