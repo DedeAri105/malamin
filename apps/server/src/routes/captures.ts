@@ -184,6 +184,7 @@ export function registerCaptureRoutes(
           intent,
           clarification_id: clarificationId,
           provider_status: state.provider_status,
+          provider_error: state.provider_error,
           provider: state.selected_provider,
           model: state.selected_model,
           tools_used: state.tools_used,
@@ -647,6 +648,7 @@ export function registerCaptureRoutes(
                   round: 1,
                   question_count: blockingQuestions.length,
                   provider_status: providerStatus,
+                  provider_error: providerError,
                   tools_used: toolsUsed
                 }
               });
