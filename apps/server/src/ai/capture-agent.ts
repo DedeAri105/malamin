@@ -117,7 +117,13 @@ export type CaptureAgentRunResult =
   | {
       ok: false;
       reason: "provider_unavailable" | "limit_exhausted" | "cancelled";
-      errorCode: "rate_limited" | "auth" | "model_unavailable" | "timeout" | "provider_error";
+      errorCode:
+        | "rate_limited"
+        | "auth"
+        | "model_access_disabled"
+        | "model_unavailable"
+        | "timeout"
+        | "provider_error";
       errorMessage: string;
       toolsUsed: string[];
       blockedTools: string[];
@@ -129,8 +135,23 @@ export type CaptureAgentRunResult =
  * Maps a provider failure message to an actionable class the UI can explain.
  * Heuristic on purpose: the message already comes redacted from the provider.
  */
-export function classifyProviderError(message: string): "rate_limited" | "auth" | "model_unavailable" | "timeout" | "provider_error" {
+export function classifyProviderError(
+  message: string
+):
+  | "rate_limited"
+  | "auth"
+  | "model_access_disabled"
+  | "model_unavailable"
+  | "timeout"
+  | "provider_error" {
   const text = message.toLowerCase();
+  if (
+    text.includes("model access is disabled") ||
+    text.includes("model access disabled") ||
+    text.includes("permission_error")
+  ) {
+    return "model_access_disabled";
+  }
   if (text.includes("429") || text.includes("rate limit") || text.includes("usage limit") || text.includes("quota")) {
     return "rate_limited";
   }

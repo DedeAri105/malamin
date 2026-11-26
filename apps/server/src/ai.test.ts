@@ -985,6 +985,12 @@ describe("Provider error classification", () => {
     expect(classifyProviderError(message)).toBe("rate_limited");
   });
 
+  it("maps the real OpenCode 'model access is disabled' 403 body", () => {
+    const message =
+      '403: {"type":"permission_error","message":"Model access is disabled. Change model access at https://opencode.ai/console/wrk_x/models."}';
+    expect(classifyProviderError(message)).toBe("model_access_disabled");
+  });
+
   it("maps auth, missing model, and timeout messages", () => {
     expect(classifyProviderError("401: invalid api key")).toBe("auth");
     expect(classifyProviderError("403 forbidden")).toBe("auth");

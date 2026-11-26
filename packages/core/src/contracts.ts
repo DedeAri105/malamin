@@ -414,7 +414,14 @@ export const captureProviderStatusSchema = z.enum([
 ]);
 
 export const captureProviderErrorSchema = z.object({
-  code: z.enum(["rate_limited", "auth", "model_unavailable", "timeout", "provider_error"]),
+  code: z.enum([
+    "rate_limited",
+    "auth",
+    "model_access_disabled",
+    "model_unavailable",
+    "timeout",
+    "provider_error"
+  ]),
   message: z.string().max(300)
 });
 

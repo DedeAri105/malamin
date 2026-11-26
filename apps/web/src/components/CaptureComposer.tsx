@@ -40,8 +40,11 @@ function providerErrorNotice(
   if (code === "rate_limited") {
     return "Kuota model AI ini habis. Pilih model lain di Pengaturan; hasil di bawah tetap dibuat oleh parser lokal.";
   }
+  if (code === "model_access_disabled") {
+    return "Akses model ini dimatikan di akun provider. Aktifkan modelnya di konsol provider (mis. OpenCode → Models), lalu pilih ulang model di Pengaturan. Hasil di bawah memakai parser lokal.";
+  }
   if (code === "auth") {
-    return "Provider menolak key atau mematikan akses model ini. Periksa key dan izin model di Pengaturan; hasil di bawah memakai parser lokal.";
+    return "Provider menolak key ini. Periksa key di Pengaturan; hasil di bawah memakai parser lokal.";
   }
   if (code === "model_unavailable") {
     return "Model AI ini tidak tersedia lagi. Pilih model lain di Pengaturan.";

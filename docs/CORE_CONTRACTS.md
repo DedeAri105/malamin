@@ -163,7 +163,7 @@ Response `POST /captures` (`200`) membawa:
 - `disposition`: `"draft_created"`, `"needs_clarification"`, atau `"out_of_scope"`;
 - `intent`: salah satu intent kanonis §9;
 - `provider_status`: `"not_used"`, `"not_configured"`, `"used"`, atau `"unavailable"`;
-- `provider_error`: `{ code, message }` atau `null` — `rate_limited` | `auth` | `model_unavailable` | `timeout` | `provider_error`. Wajib ditampilkan ke user saat `provider_status: "unavailable"` supaya kegagalan provider tidak tersembunyi di balik hasil deterministik;
+- `provider_error`: `{ code, message }` atau `null` — `rate_limited` | `auth` | `model_access_disabled` | `model_unavailable` | `timeout` | `provider_error`. Wajib ditampilkan ke user saat `provider_status: "unavailable"` supaya kegagalan provider tidak tersembunyi di balik hasil deterministik;
 - `clarification_id`: ID sesi klarifikasi (`clr_...`) saat `needs_clarification` (terikat pada akun dan teks capture, TTL dari config server, dikembalikan lewat `expires_at`);
 - `questions`: array maksimal 3 pertanyaan blocking `{ id: "q_...", code, question, field }` (`MISSING_DEADLINE`, `MISSING_ESTIMATE`, `AMBIGUOUS_TIME_WINDOW`, `MISSING_AREA`, `CLARIFY_DETAILS`);
 - `expires_at`: timestamp UTC kedaluwarsa sesi klarifikasi (atau `null`);

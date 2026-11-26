@@ -441,8 +441,10 @@ export function TasksScreen({
                   <p className="text-xs text-ink-sage">
                     {captureConfirmation.providerErrorCode === "rate_limited"
                       ? "Kuota model AI ini habis. Pilih model lain di Pengaturan; draft ini dibuat oleh parser lokal."
+                      : captureConfirmation.providerErrorCode === "model_access_disabled"
+                        ? "Akses model ini dimatikan di akun provider. Aktifkan modelnya di konsol provider, lalu pilih ulang model di Pengaturan; draft ini dibuat oleh parser lokal."
                       : captureConfirmation.providerErrorCode === "auth"
-                        ? "Provider menolak key atau mematikan akses model ini. Periksa key dan izin model di Pengaturan; draft ini dibuat oleh parser lokal."
+                        ? "Akses model ini dimatikan di akun provider. Aktifkan modelnya di konsol provider, lalu pilih ulang model di Pengaturan; draft ini dibuat oleh parser lokal."
                         : captureConfirmation.providerErrorCode === "model_unavailable"
                           ? "Model AI tidak tersedia lagi. Pilih model lain di Pengaturan; draft ini dibuat oleh parser lokal."
                           : "Provider AI sedang tidak tersedia; draf dibuat memakai ekstraksi deterministik lokal."}
