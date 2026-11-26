@@ -16,6 +16,7 @@ import { nowIso, withTransaction } from "../db";
 import { recordAudit } from "../http/audit";
 import { authOf } from "../http/context";
 import { deviceMetadata, hashPin, verifyPin } from "../http/security";
+import { clearSessionCookie, setSessionCookie } from "../http/session-cookie";
 import { AUTH_RATE_LIMITS, type RateLimit } from "../http/security-controls";
 import { buildSession, sessionResponse } from "../lib/sessions";
 import {
@@ -92,6 +93,7 @@ export function registerAuthRoutes(
       });
 
       reply.header("Cache-Control", "no-store");
+      setSessionCookie(reply, result.token, result.expires_at);
       return reply.code(201).send(sessionResponseSchema.parse(result));
     }
   );
@@ -129,6 +131,7 @@ export function registerAuthRoutes(
       });
 
       reply.header("Cache-Control", "no-store");
+      setSessionCookie(reply, result.token, result.expires_at);
       return reply.code(201).send(sessionResponseSchema.parse(result));
     }
   );
@@ -150,6 +153,7 @@ export function registerAuthRoutes(
         });
       });
 
+      clearSessionCookie(reply);
       return reply.code(204).send();
     }
   );

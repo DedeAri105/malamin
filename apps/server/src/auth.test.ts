@@ -116,6 +116,63 @@ describe("account and session lifecycle", () => {
     expect(failure.body).not.toContain("999999");
   });
 
+  it("keeps the session across a reload with an HttpOnly cookie and clears it on logout", async () => {
+    const { app } = await setup();
+    const registered = await app.inject({
+      method: "POST",
+      url: "/v1/auth/register",
+      payload: { display_name: "Nadia", timezone: TEST_TIMEZONE, pin: TEST_PIN }
+    });
+    expect(registered.statusCode).toBe(201);
+
+    const setCookie = registered.headers["set-cookie"];
+    const cookieHeader = Array.isArray(setCookie) ? setCookie[0] : setCookie;
+    expect(cookieHeader).toBeTruthy();
+    const cookieValue = String(cookieHeader);
+    expect(cookieValue).toContain("malamin_session=");
+    expect(cookieValue).toContain("HttpOnly");
+    expect(cookieValue).toContain("SameSite=Strict");
+
+    const sessionCookie = cookieValue.split(";")[0] as string;
+
+    // Cookie alone authenticates (what a browser sends after a reload)
+    const bootstrap = await app.inject({
+      method: "GET",
+      url: "/v1/bootstrap",
+      headers: { cookie: sessionCookie }
+    });
+    expect(bootstrap.statusCode).toBe(200);
+
+    // A cookie-authenticated cross-site mutation is rejected
+    const crossSite = await app.inject({
+      method: "POST",
+      url: "/v1/task-drafts",
+      headers: {
+        cookie: sessionCookie,
+        "sec-fetch-site": "cross-site",
+        "idempotency-key": idempotencyKey("xsite")
+      },
+      payload: { title: "Harus ditolak" }
+    });
+    expect(crossSite.statusCode).toBe(401);
+
+    const logout = await app.inject({
+      method: "DELETE",
+      url: "/v1/auth/sessions/current",
+      headers: { cookie: sessionCookie }
+    });
+    expect(logout.statusCode).toBe(204);
+    const clearedCookie = String(logout.headers["set-cookie"]);
+    expect(clearedCookie).toContain("Max-Age=0");
+
+    const afterLogout = await app.inject({
+      method: "GET",
+      url: "/v1/bootstrap",
+      headers: { cookie: sessionCookie }
+    });
+    expect(afterLogout.statusCode).toBe(401);
+  });
+
   it("requires a Bearer token for protected routes", async () => {
     const { app } = await setup();
 

@@ -64,6 +64,7 @@ type PendingCaptureState = {
   notes: string;
   assumptions: string[];
   provider_status: CaptureProviderStatus;
+  provider_error: { code: string; message: string } | null;
   selected_provider: string | null;
   selected_model: string | null;
   tools_used: string[];
@@ -199,6 +200,7 @@ export function registerCaptureRoutes(
       disposition: "draft_created",
       intent,
       provider_status: state.provider_status,
+      provider_error: state.provider_error,
       clarification_id: clarificationId,
       questions: [],
       expires_at: null,
@@ -355,6 +357,7 @@ export function registerCaptureRoutes(
                 disposition: "needs_clarification",
                 intent: pending.intent as AiIntent,
                 provider_status: state.provider_status,
+                provider_error: state.provider_error,
                 clarification_id: pending.id,
                 questions: cappedRemaining,
                 expires_at: pending.expires_at,
@@ -389,6 +392,7 @@ export function registerCaptureRoutes(
               disposition: "out_of_scope",
               intent: "out_of_scope",
               provider_status: "not_used",
+              provider_error: null,
               clarification_id: null,
               questions: [],
               expires_at: null,
@@ -482,6 +486,7 @@ export function registerCaptureRoutes(
           let selectedProvider: string | null = null;
           let selectedModel: string | null = null;
           let estimatedCostUsd = 0;
+          let providerError: { code: string; message: string } | null = null;
 
           const selection = getAiSelection(db, auth.accountId);
           if (selection) {
@@ -542,6 +547,10 @@ export function registerCaptureRoutes(
                     );
                   }
                   providerStatus = "unavailable";
+                  providerError = {
+                    code: agentResult.errorCode,
+                    message: agentResult.errorMessage.slice(0, 300)
+                  };
                 } else {
                   providerStatus = "used";
                   aiProposedDraft = agentResult.proposedDraft;
@@ -585,6 +594,7 @@ export function registerCaptureRoutes(
               ])
             ),
             provider_status: providerStatus,
+            provider_error: providerError,
             selected_provider: selectedProvider,
             selected_model: selectedModel,
             tools_used: toolsUsed,
@@ -646,6 +656,7 @@ export function registerCaptureRoutes(
               disposition: "needs_clarification",
               intent: classification.intent,
               provider_status: providerStatus,
+              provider_error: providerError,
               clarification_id: clarificationId,
               questions: blockingQuestions,
               expires_at: expiresAt,

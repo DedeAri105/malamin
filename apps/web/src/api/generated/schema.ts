@@ -13451,6 +13451,11 @@ export interface paths {
                             intent: "capture_task" | "clarify_task" | "propose_preparation" | "propose_plan" | "explain_plan" | "apply_plan" | "record_outcome" | "replan" | "schedule_reminder" | "manage_preference" | "export_data" | "out_of_scope";
                             /** @enum {string} */
                             provider_status: "not_used" | "not_configured" | "used" | "unavailable";
+                            provider_error: {
+                                /** @enum {string} */
+                                code: "rate_limited" | "auth" | "model_unavailable" | "timeout" | "provider_error";
+                                message: string;
+                            } | null;
                             clarification_id: string | null;
                             questions: {
                                 id: string;
@@ -14978,6 +14983,11 @@ export interface components {
             intent: "capture_task" | "clarify_task" | "propose_preparation" | "propose_plan" | "explain_plan" | "apply_plan" | "record_outcome" | "replan" | "schedule_reminder" | "manage_preference" | "export_data" | "out_of_scope";
             /** @enum {string} */
             provider_status: "not_used" | "not_configured" | "used" | "unavailable";
+            provider_error: {
+                /** @enum {string} */
+                code: "rate_limited" | "auth" | "model_unavailable" | "timeout" | "provider_error";
+                message: string;
+            } | null;
             clarification_id: string | null;
             questions: {
                 id: string;

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   Account,
   ApplyPlanResponse,
@@ -42,6 +42,8 @@ import {
 export function App() {
   const [authenticated, setAuthenticated] = useState(false);
   const [sessionExpiredNotice, setSessionExpiredNotice] = useState<ApiError | null>(null);
+  const sessionProbeDone = useRef(false);
+  const [sessionProbePending, setSessionProbePending] = useState(true);
 
   const [bootstrapping, setBootstrapping] = useState(false);
   const [syncing, setSyncing] = useState(false);
@@ -352,6 +354,27 @@ export function App() {
     [draftStatusFilter, taskAreaFilter, taskStatusFilter, calendarAnchorDate, calendarView]
   );
 
+  // Restore the HttpOnly-cookie session after a reload instead of forcing the PIN again.
+  useEffect(() => {
+    if (sessionProbeDone.current) return;
+    sessionProbeDone.current = true;
+    void (async () => {
+      try {
+        const bootstrap = await api.getBootstrap();
+        setSessionExpiredNotice(null);
+        setAuthenticated(true);
+        setAccount(bootstrap.account);
+        void loadAllData(true);
+      } catch {
+        // No usable session cookie: the auth screen handles sign-in.
+      } finally {
+        // Must always run: under StrictMode the second mount returns early on the ref,
+        // so a cancelled guard here would leave the app stuck on the loading skeleton.
+        setSessionProbePending(false);
+      }
+    })();
+  }, [loadAllData]);
+
   // Reload calendar when range or view changes while authenticated
   useEffect(() => {
     if (!authenticated || !account || !account.onboarding_completed || bootstrapping) return;
@@ -463,7 +486,9 @@ export function App() {
       setCaptureConfirmation({
         draft: createdDraft,
         assumptions: response.assumptions,
-        providerStatus: response.provider_status
+        providerStatus: response.provider_status,
+        providerErrorCode: response.provider_error?.code ?? null,
+        providerErrorMessage: response.provider_error?.message ?? null
       });
       setActiveSection("tasks");
       await refreshThreeCanvases(undefined, { draftStatus: "all" });
@@ -514,8 +539,17 @@ export function App() {
     }
   }, [calendarView, activeTimezone]);
 
-  // 1. Unauthenticated -> Auth screen
+  // 1. Unauthenticated -> Auth screen (after the cookie-session probe settles)
   if (!authenticated || !account) {
+    if (sessionProbePending) {
+      return (
+        <div className="min-h-screen bg-canvas px-4 py-12">
+          <div className="mx-auto max-w-md">
+            <LoadingSkeleton rows={2} />
+          </div>
+        </div>
+      );
+    }
     return (
       <AuthScreen
         sessionExpiredNotice={sessionExpiredNotice}

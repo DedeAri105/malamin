@@ -21,6 +21,8 @@ interface ClarificationState {
   originalText: string;
   questions: CaptureClarificationQuestion[];
   providerStatus: CaptureProviderStatus;
+  providerErrorCode: string | null;
+  providerErrorMessage: string | null;
   assumptions: string[];
 }
 
@@ -31,12 +33,37 @@ interface OutOfScopeState {
 
 const MAX_TEXTAREA_HEIGHT_PX = 240;
 
-function providerStatusNotice(status: CaptureProviderStatus): string | null {
+function providerErrorNotice(
+  code: string | null,
+  message: string | null
+): string | null {
+  if (code === "rate_limited") {
+    return "Kuota model AI ini habis. Pilih model lain di Pengaturan; hasil di bawah tetap dibuat oleh parser lokal.";
+  }
+  if (code === "auth") {
+    return "API key ditolak provider. Periksa key di Pengaturan; hasil di bawah memakai parser lokal.";
+  }
+  if (code === "model_unavailable") {
+    return "Model AI ini tidak tersedia lagi. Pilih model lain di Pengaturan.";
+  }
+  if (code === "timeout") {
+    return "Provider AI tidak merespons tepat waktu. Hasil di bawah memakai parser lokal.";
+  }
+  if (message) return `Provider AI gagal: ${message}`;
+  return null;
+}
+
+function providerStatusNotice(
+  status: CaptureProviderStatus,
+  errorCode: string | null,
+  errorMessage: string | null
+): string | null {
   if (status === "not_configured") {
     return "Mode deterministik lokal: diproses oleh parser bawaan (tanpa AI).";
   }
   if (status === "unavailable") {
-    return "Provider AI sedang tidak tersedia; diproses oleh parser deterministik lokal.";
+    return providerErrorNotice(errorCode, errorMessage) ??
+      "Provider AI sedang tidak tersedia; diproses oleh parser deterministik lokal.";
   }
   return null;
 }
@@ -147,6 +174,8 @@ export function CaptureComposer({
           originalText: clarification ? clarification.originalText : trimmedText,
           questions: limitedQuestions,
           providerStatus: response.provider_status,
+          providerErrorCode: response.provider_error?.code ?? null,
+          providerErrorMessage: response.provider_error?.message ?? null,
           assumptions: response.assumptions
         });
         setAnswers((prev) => {
@@ -206,7 +235,11 @@ export function CaptureComposer({
   };
 
   const clarificationNotice = clarification
-    ? providerStatusNotice(clarification.providerStatus)
+    ? providerStatusNotice(
+        clarification.providerStatus,
+        clarification.providerErrorCode,
+        clarification.providerErrorMessage
+      )
     : null;
 
   const configuredProviderIds = new Set(
@@ -242,6 +275,17 @@ export function CaptureComposer({
             <span className="font-medium text-ink">
               Provider: {activeSelection.provider} · {activeSelection.model}
             </span>
+          ) : configuredProviderIds.size > 0 ? (
+            <>
+              <span>Key tersimpan, model belum dipilih — AI belum aktif</span>
+              <button
+                type="button"
+                onClick={onOpenSettings}
+                className="font-semibold text-primary hover:underline cursor-pointer"
+              >
+                Pilih model di Pengaturan
+              </button>
+            </>
           ) : (
             <>
               <span>Mode deterministik — belum ada provider AI terhubung</span>

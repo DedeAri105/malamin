@@ -282,8 +282,10 @@ export function AuthScreen({ sessionExpiredNotice, onAuthenticated }: AuthScreen
           <div className="mt-5 flex items-start gap-2.5 rounded-xl bg-sand p-3.5 text-xs leading-5 text-muted">
             <ShieldIcon size={16} className="mt-0.5 shrink-0 text-primary" />
             <p>
-              MalamIn berjalan local-first. PIN tidak pernah ditampilkan ulang dan token sesi
-              tidak disimpan ke localStorage maupun sessionStorage.
+              MalamIn berjalan local-first. PIN tidak pernah ditampilkan ulang. Sesi disimpan
+              sebagai cookie HttpOnly milik server lokal ini, sehingga halaman boleh dimuat ulang
+              tanpa memasukkan PIN lagi; token tidak pernah ditulis ke localStorage maupun
+              sessionStorage.
             </p>
           </div>
         </section>

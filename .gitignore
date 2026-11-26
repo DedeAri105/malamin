@@ -15,3 +15,7 @@ coverage/
 test-results/
 playwright-report/
 blob-report/
+
+# BYOK credential store (DPAPI-wrapped, per user)
+.malamin-credentials/
+*.cred.json

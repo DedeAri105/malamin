@@ -5652,6 +5652,32 @@
               "unavailable"
             ]
           },
+          "provider_error": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "rate_limited",
+                  "auth",
+                  "model_unavailable",
+                  "timeout",
+                  "provider_error"
+                ]
+              },
+              "message": {
+                "type": "string",
+                "maxLength": 300
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          },
           "clarification_id": {
             "type": [
               "string",
@@ -5973,6 +5999,7 @@
           "disposition",
           "intent",
           "provider_status",
+          "provider_error",
           "clarification_id",
           "questions",
           "expires_at",
@@ -45571,6 +45598,32 @@
                         "unavailable"
                       ]
                     },
+                    "provider_error": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "rate_limited",
+                            "auth",
+                            "model_unavailable",
+                            "timeout",
+                            "provider_error"
+                          ]
+                        },
+                        "message": {
+                          "type": "string",
+                          "maxLength": 300
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    },
                     "clarification_id": {
                       "type": [
                         "string",
@@ -45892,6 +45945,7 @@
                     "disposition",
                     "intent",
                     "provider_status",
+                    "provider_error",
                     "clarification_id",
                     "questions",
                     "expires_at",

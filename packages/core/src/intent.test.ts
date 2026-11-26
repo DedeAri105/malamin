@@ -56,6 +56,18 @@ describe("Deterministic capture extraction", () => {
     expect(extracted.clarification_questions.length).toBeLessThanOrEqual(3);
   });
 
+  it("keeps first-person commentary out of the title and moves it to notes", () => {
+    const extracted = extractDeterministicCapture({
+      text: "Presentasi Etika Profesi Kamis depan jam 9 pagi, aku baru punya kerangkanya",
+      timezone: "Asia/Jakarta",
+      now: "2026-11-26T03:00:00Z"
+    });
+
+    expect(extracted.title).toBe("Presentasi Etika Profesi");
+    expect(extracted.notes).toBe("aku baru punya kerangkanya");
+    expect(extracted.deadline).toBe("2026-12-03T02:00:00Z");
+  });
+
   it("produces at most 3 clarification questions when details are missing", () => {
     const extracted = extractDeterministicCapture({
       text: "Rapikan catatan proyek",

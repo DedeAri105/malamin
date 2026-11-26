@@ -413,10 +413,16 @@ export const captureProviderStatusSchema = z.enum([
   "unavailable"
 ]);
 
+export const captureProviderErrorSchema = z.object({
+  code: z.enum(["rate_limited", "auth", "model_unavailable", "timeout", "provider_error"]),
+  message: z.string().max(300)
+});
+
 export const captureResponseSchema = z.object({
   disposition: z.enum(["draft_created", "needs_clarification", "out_of_scope"]),
   intent: aiIntentSchema,
   provider_status: captureProviderStatusSchema,
+  provider_error: captureProviderErrorSchema.nullable(),
   clarification_id: idSchema.nullable(),
   questions: z.array(captureClarificationQuestionSchema).max(3),
   expires_at: utcDateTimeSchema.nullable(),

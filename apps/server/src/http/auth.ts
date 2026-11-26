@@ -3,6 +3,7 @@ import type { FastifyRequest, preHandlerHookHandler } from "fastify";
 import { authRequired, sessionExpired } from "@malamin/core";
 import { findSessionByTokenHash, getUserById, touchSession } from "../repositories/accounts";
 import { sha256Hex } from "./security";
+import { isCrossSiteRequest, readSessionCookie } from "./session-cookie";
 
 const TOUCH_INTERVAL_MS = 5 * 60 * 1000;
 const BEARER_PATTERN = /^Bearer ([A-Za-z0-9\-._~+/]+=*)$/;
@@ -10,12 +11,31 @@ const BEARER_PATTERN = /^Bearer ([A-Za-z0-9\-._~+/]+=*)$/;
 export function createRequireAuth(db: Database): preHandlerHookHandler {
   return async (request: FastifyRequest): Promise<void> => {
     const header = request.headers.authorization;
-    if (typeof header !== "string") throw authRequired();
+    const bearer = typeof header === "string" ? BEARER_PATTERN.exec(header) : null;
 
-    const match = BEARER_PATTERN.exec(header);
-    if (!match) throw authRequired();
+    let token: string | null = null;
+    let fromCookie = false;
+    if (bearer) {
+      token = bearer[1] as string;
+    } else {
+      const cookieToken = readSessionCookie(request);
+      if (cookieToken) {
+        token = cookieToken;
+        fromCookie = true;
+      }
+    }
+    if (!token) throw authRequired();
 
-    const token = match[1] as string;
+    if (
+      fromCookie &&
+      request.method !== "GET" &&
+      request.method !== "HEAD" &&
+      request.method !== "OPTIONS" &&
+      isCrossSiteRequest(request)
+    ) {
+      throw authRequired("Permintaan lintas situs ditolak. Muat ulang aplikasi.");
+    }
+
     const session = findSessionByTokenHash(db, sha256Hex(token));
     if (!session) throw authRequired();
 

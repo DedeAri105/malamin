@@ -129,6 +129,8 @@ Endpoint action dipakai hanya ketika operasi tidak dinyatakan dengan aman sebaga
 
 Web M1 memakai PIN lokal 6–12 digit, hash Argon2id melalui `Bun.password`, dan opaque Bearer token yang hanya disimpan sebagai hash. Pairing Mobile M1 memakai URL server + PIN lokal tanpa QR; detail QR/pairing final tetap terbuka. API tidak pernah mengembalikan token pada response list device selain metadata aman.
 
+**Transport sesi Web (M4).** `POST /auth/register` dan `POST /auth/sessions` mengembalikan token di body **dan** menyetel cookie `malamin_session` (`HttpOnly`, `SameSite=Strict`, `Path=/`, `Max-Age` = sisa umur sesi; `Secure` ditambahkan sebelum eksposur non-loopback). `requireAuth` menerima `Authorization: Bearer` **atau** cookie tersebut, sehingga Mobile/CLI/tests tetap memakai Bearer sementara browser bertahan setelah reload tanpa menyimpan token di `localStorage`/`sessionStorage`. Mutasi yang terautentikasi lewat cookie dengan `Sec-Fetch-Site: cross-site` ditolak `401 AUTH_REQUIRED`. `DELETE /auth/sessions/current` mencabut sesi dan mengosongkan cookie (`Max-Age=0`).
+
 ### 3.2 Area, draft, dan time
 
 | Method | Path | Tujuan | Success |
@@ -159,6 +161,7 @@ Response `POST /captures` (`200`) membawa:
 - `disposition`: `"draft_created"`, `"needs_clarification"`, atau `"out_of_scope"`;
 - `intent`: salah satu intent kanonis §9;
 - `provider_status`: `"not_used"`, `"not_configured"`, `"used"`, atau `"unavailable"`;
+- `provider_error`: `{ code, message }` atau `null` — `rate_limited` | `auth` | `model_unavailable` | `timeout` | `provider_error`. Wajib ditampilkan ke user saat `provider_status: "unavailable"` supaya kegagalan provider tidak tersembunyi di balik hasil deterministik;
 - `clarification_id`: ID sesi klarifikasi (`clr_...`) saat `needs_clarification` (terikat pada akun dan teks capture, TTL dari config server, dikembalikan lewat `expires_at`);
 - `questions`: array maksimal 3 pertanyaan blocking `{ id: "q_...", code, question, field }` (`MISSING_DEADLINE`, `MISSING_ESTIMATE`, `AMBIGUOUS_TIME_WINDOW`, `MISSING_AREA`, `CLARIFY_DETAILS`);
 - `expires_at`: timestamp UTC kedaluwarsa sesi klarifikasi (atau `null`);

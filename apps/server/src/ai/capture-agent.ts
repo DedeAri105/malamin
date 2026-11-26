@@ -117,12 +117,34 @@ export type CaptureAgentRunResult =
   | {
       ok: false;
       reason: "provider_unavailable" | "limit_exhausted" | "cancelled";
+      errorCode: "rate_limited" | "auth" | "model_unavailable" | "timeout" | "provider_error";
       errorMessage: string;
       toolsUsed: string[];
       blockedTools: string[];
       stepsExecuted: number;
       estimatedCostUsd: number;
     };
+
+/**
+ * Maps a provider failure message to an actionable class the UI can explain.
+ * Heuristic on purpose: the message already comes redacted from the provider.
+ */
+function classifyProviderError(message: string): "rate_limited" | "auth" | "model_unavailable" | "timeout" | "provider_error" {
+  const text = message.toLowerCase();
+  if (text.includes("429") || text.includes("rate limit") || text.includes("usage limit") || text.includes("quota")) {
+    return "rate_limited";
+  }
+  if (text.includes("401") || text.includes("403") || text.includes("unauthorized") || text.includes("invalid api key") || text.includes("api key")) {
+    return "auth";
+  }
+  if (text.includes("404") || text.includes("model not found") || text.includes("unknown model")) {
+    return "model_unavailable";
+  }
+  if (text.includes("timeout") || text.includes("timed out") || text.includes("aborted")) {
+    return "timeout";
+  }
+  return "provider_error";
+}
 
 function truncateToolText(text: string, maxChars: number): string {
   const safe = redactString(text);
@@ -519,6 +541,7 @@ export async function runCaptureAgent(input: {
       return {
         ok: false,
         reason: "cancelled",
+        errorCode: "timeout",
         errorMessage: "Permintaan capture dibatalkan.",
         toolsUsed,
         blockedTools,
@@ -529,6 +552,7 @@ export async function runCaptureAgent(input: {
     return {
       ok: false,
       reason: "provider_unavailable",
+      errorCode: classifyProviderError(message),
       errorMessage: message,
       toolsUsed,
       blockedTools,
@@ -545,6 +569,7 @@ export async function runCaptureAgent(input: {
     return {
       ok: false,
       reason: "limit_exhausted",
+      errorCode: "rate_limited",
       errorMessage: limitExhaustedReason,
       toolsUsed,
       blockedTools,
@@ -557,6 +582,7 @@ export async function runCaptureAgent(input: {
     return {
       ok: false,
       reason: "cancelled",
+      errorCode: "timeout",
       errorMessage: "Permintaan capture dibatalkan.",
       toolsUsed,
       blockedTools,
@@ -578,6 +604,11 @@ export async function runCaptureAgent(input: {
     return {
       ok: false,
       reason: "provider_unavailable",
+      errorCode: timedOut
+        ? "timeout"
+        : classifyProviderError(
+            redactString(lastAssistant?.errorMessage ?? "Provider AI tidak tersedia.")
+          ),
       errorMessage: timedOut
         ? "Provider AI melebihi batas waktu."
         : redactString(lastAssistant?.errorMessage ?? "Provider AI tidak tersedia."),

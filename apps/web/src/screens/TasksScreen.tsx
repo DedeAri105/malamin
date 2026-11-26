@@ -48,6 +48,8 @@ export interface CaptureConfirmation {
   draft: TaskDraft;
   assumptions: string[];
   providerStatus: CaptureProviderStatus;
+  providerErrorCode?: string | null;
+  providerErrorMessage?: string | null;
 }
 
 export interface TasksScreenProps {
@@ -437,8 +439,13 @@ export function TasksScreen({
                 )}
                 {captureConfirmation.providerStatus === "unavailable" && (
                   <p className="text-xs text-ink-sage">
-                    Provider AI sedang tidak tersedia; draf dibuat memakai ekstraksi deterministik
-                    lokal.
+                    {captureConfirmation.providerErrorCode === "rate_limited"
+                      ? "Kuota model AI ini habis. Pilih model lain di Pengaturan; draft ini dibuat oleh parser lokal."
+                      : captureConfirmation.providerErrorCode === "auth"
+                        ? "API key ditolak provider. Periksa key di Pengaturan; draft ini dibuat oleh parser lokal."
+                        : captureConfirmation.providerErrorCode === "model_unavailable"
+                          ? "Model AI tidak tersedia lagi. Pilih model lain di Pengaturan; draft ini dibuat oleh parser lokal."
+                          : "Provider AI sedang tidak tersedia; draf dibuat memakai ekstraksi deterministik lokal."}
                   </p>
                 )}
                 {captureConfirmation.assumptions.length > 0 && (

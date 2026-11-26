@@ -205,4 +205,16 @@ test.describe("M4 NL Capture on Hari Ini & AI BYOK Settings", () => {
 
     await expect(aiSection.getByText("Mode deterministik lokal aktif")).toBeVisible();
   });
+
+  test("keeps the local session across a page reload", async ({ page }, testInfo) => {
+    const isMobile = testInfo.project.name === "mobile";
+    await signInOrRegister(page, isMobile);
+
+    await page.reload();
+
+    await expect(page.getByRole("heading", { level: 1, name: "Hari Ini" })).toBeVisible({
+      timeout: 10000
+    });
+    await expect(page.getByRole("button", { name: "Masuk", exact: true })).toHaveCount(0);
+  });
 });

@@ -310,6 +310,34 @@ export function extractDeadlineFromText(
   return { deadline: null, assumption: null, inferredHour: false };
 }
 
+const COMMENTARY_CLAUSE = /^(aku|saya|gue|gw|kami|baru|masih|sudah|lagi|soalnya|karena|tapi)\b/i;
+
+/**
+ * Splits a capture sentence into the task phrase and trailing first-person commentary
+ * ("Presentasi Etika Profesi Kamis depan, aku baru punya kerangkanya").
+ * The commentary is not part of the title; it is kept as draft notes.
+ */
+function splitTitleFromCommentary(rawText: string): { taskText: string; commentary: string | null } {
+  const parts = rawText.split(/[,;]/);
+  if (parts.length === 1) return { taskText: rawText, commentary: null };
+
+  const kept: string[] = [];
+  let commentary: string | null = null;
+  for (const part of parts) {
+    const clause = part.trim();
+    if (!clause) continue;
+    if (COMMENTARY_CLAUSE.test(clause)) {
+      commentary = [commentary, clause].filter(Boolean).join(", ");
+      continue;
+    }
+    kept.push(clause);
+  }
+  return {
+    taskText: kept.length > 0 ? kept.join(", ") : rawText,
+    commentary
+  };
+}
+
 function cleanTitle(rawText: string): string {
   let cleaned = rawText
     .replace(/\s+/g, " ")
@@ -346,6 +374,9 @@ function cleanTitle(rawText: string): string {
     " "
   );
 
+  // A weekday that lost its head ("Kamis depan" -> " depan") leaves a dangling tail
+  cleaned = cleaned.replace(/\s*\b(?:depan|besok|nanti)\b\s*$/i, "");
+
   // Normalize punctuation and dangling connectors at boundaries
   cleaned = cleaned
     .replace(/\s+/g, " ")
@@ -369,7 +400,8 @@ export function extractDeterministicCapture(input: {
   timezone: string;
   now?: string;
 }): DeterministicCaptureExtraction {
-  const title = cleanTitle(input.text);
+  const { taskText, commentary } = splitTitleFromCommentary(input.text);
+  const title = cleanTitle(taskText);
   const estimate_minutes = extractDurationMinutes(input.text);
   const { deadline, assumption: deadlineAssumption } = extractDeadlineFromText(
     input.text,
@@ -410,7 +442,7 @@ export function extractDeterministicCapture(input: {
     time_expression,
     priority,
     energy_requirement,
-    notes: "",
+    notes: commentary ?? "",
     assumptions,
     clarification_questions: clarification_questions.slice(0, 3),
     requires_confirmation: assumptions.length > 0 || clarification_questions.length > 0
