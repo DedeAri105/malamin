@@ -50,9 +50,6 @@ function clarificationQuickChips(question: CaptureClarificationQuestion): string
   if (question.field === "deadline" || question.field === "time_window") {
     return ["Malam ini", "Besok pagi", "Besok sore"];
   }
-  if (/\benergi|energy\b/i.test(question.question)) {
-    return ["Rendah", "Sedang", "Tinggi"];
-  }
   return [];
 }
 
@@ -146,12 +143,20 @@ export function CaptureComposer({
   };
 
   const handleTextareaKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.nativeEvent.isComposing) return;
     if (event.key === "Escape") {
       event.preventDefault();
       event.currentTarget.blur();
       return;
     }
-    if (!clarification && (event.metaKey || event.ctrlKey) && event.key === "Enter") {
+    if (
+      !clarification &&
+      event.key === "Enter" &&
+      !event.shiftKey &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey
+    ) {
       event.preventDefault();
       void submitCapture();
     }
@@ -181,11 +186,11 @@ export function CaptureComposer({
   return (
     <section
       aria-label="Tangkap kegiatan dengan bahasa alami"
-      className="rounded-xl border border-border bg-surface p-5 space-y-3"
+      className="rounded-xl border border-border bg-surface p-4 sm:p-5 space-y-3"
     >
       <form onSubmit={handleFormSubmit} className="space-y-3" noValidate>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <label htmlFor="nl-capture-input" className="text-base font-semibold text-ink">
+          <label htmlFor="nl-capture-input" className="text-sm sm:text-base font-semibold text-ink">
             Tangkap kegiatan dengan bahasa alami
           </label>
           <StatusPill tone="draft" icon={<DraftsIcon size={12} />}>
@@ -273,14 +278,15 @@ export function CaptureComposer({
                 Jawab klarifikasi di bawah atau batalkan untuk mengubah teks.
               </p>
             ) : (
-              <p className="text-xs text-muted">
-                Tekan <span className="font-mono text-[11px]">Ctrl/Cmd+Enter</span> untuk kirim ·{" "}
+              <p className="hidden sm:block text-xs text-muted">
+                Tekan <span className="font-mono text-[11px]">Enter</span> untuk kirim ·{" "}
+                <span className="font-mono text-[11px]">Shift+Enter</span> baris baru ·{" "}
                 <span className="font-mono text-[11px]">Esc</span> untuk lepas fokus
               </p>
             )}
           </div>
           {!clarification && (
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <div className="flex flex-wrap items-center gap-2 shrink-0 ml-auto">
               <Button
                 type="submit"
                 variant="primary"

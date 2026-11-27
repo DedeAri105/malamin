@@ -81,7 +81,7 @@ select {
   80%,
   100% {
     transform: translateY(0) scale(0.85);
-    opacity: 0.45;
+    opacity: 0.4;
   }
   40% {
     transform: translateY(-4px) scale(1);
@@ -91,27 +91,63 @@ select {
 
 @keyframes malamin-shimmer {
   0% {
-    transform: translateX(-100%);
+    transform: translateX(-110%);
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.95;
   }
   100% {
-    transform: translateX(220%);
+    transform: translateX(240%);
+    opacity: 0.45;
+  }
+}
+
+@keyframes malamin-label-fade {
+  0% {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes malamin-pulse-soft {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(1.18);
+    opacity: 1;
   }
 }
 
 .agent-dot-1 {
-  animation: malamin-dot-bounce 1.2s infinite ease-in-out 0ms;
+  animation: malamin-dot-bounce 1.25s infinite cubic-bezier(0.37, 0, 0.63, 1) 0ms;
 }
 
 .agent-dot-2 {
-  animation: malamin-dot-bounce 1.2s infinite ease-in-out 180ms;
+  animation: malamin-dot-bounce 1.25s infinite cubic-bezier(0.37, 0, 0.63, 1) 170ms;
 }
 
 .agent-dot-3 {
-  animation: malamin-dot-bounce 1.2s infinite ease-in-out 360ms;
+  animation: malamin-dot-bounce 1.25s infinite cubic-bezier(0.37, 0, 0.63, 1) 340ms;
 }
 
 .agent-shimmer-bar {
-  animation: malamin-shimmer 1.6s infinite linear;
+  animation: malamin-shimmer 1.8s infinite cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.agent-label-fade {
+  animation: malamin-label-fade 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.agent-pulse-soft {
+  animation: malamin-pulse-soft 1.8s infinite cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {

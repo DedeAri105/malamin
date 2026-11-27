@@ -283,7 +283,7 @@ export function AppShell({
         <main
           id="main-content"
           tabIndex={-1}
-          className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-24 sm:px-6 lg:px-8 lg:pb-10 focus:outline-none"
+          className="mx-auto w-full max-w-6xl flex-1 px-3.5 py-4 pb-20 sm:px-6 sm:py-6 sm:pb-24 lg:px-8 lg:pb-10 focus:outline-none"
         >
           {children}
         </main>

@@ -28,10 +28,14 @@ export function canonicalJson(value: unknown): string {
 
 export type PlanHashInput = {
   task_ids: readonly string[];
-  preparation_steps: readonly PlanDraftInputStep[];
-  sessions: readonly PlanSession[];
+  preparation_steps: readonly (Omit<PlanDraftInputStep, "energy_requirement"> & {
+    energy_requirement?: Energy;
+  })[];
+  sessions: readonly (Omit<PlanSession, "energy_requirement"> & {
+    energy_requirement?: Energy;
+  })[];
   window: PlanningWindow;
-  current_energy: Energy;
+  current_energy?: Energy;
   policy: PlannerPolicy;
   expected_context_version: number;
 };
@@ -45,7 +49,7 @@ export function computePlanHash(input: PlanHashInput): string {
       title: step.title,
       estimated_minutes: step.estimated_minutes,
       order: step.order,
-      energy_requirement: step.energy_requirement
+      energy_requirement: step.energy_requirement ?? "medium"
     }))
     .sort((a, b) => {
       if (a.task_id !== b.task_id) return a.task_id < b.task_id ? -1 : 1;
@@ -63,7 +67,7 @@ export function computePlanHash(input: PlanHashInput): string {
       duration_minutes: session.duration_minutes,
       chunk_index: session.chunk_index,
       chunk_count: session.chunk_count,
-      energy_requirement: session.energy_requirement
+      energy_requirement: session.energy_requirement ?? "medium"
     }))
     .sort((a, b) => {
       if (a.start_at !== b.start_at) return a.start_at < b.start_at ? -1 : 1;
@@ -76,7 +80,7 @@ export function computePlanHash(input: PlanHashInput): string {
     });
 
   const payload = {
-    current_energy: input.current_energy,
+    current_energy: input.current_energy ?? "medium",
     expected_context_version: input.expected_context_version,
     policy: {
       break_minutes: input.policy.break_minutes,

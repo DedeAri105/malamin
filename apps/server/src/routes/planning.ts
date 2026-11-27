@@ -36,7 +36,8 @@ import {
   type PlannerPolicy,
   type PlannerTaskInput,
   type PreparationStepStatus,
-  type Priority
+  type Priority,
+  type SessionOverride
 } from "@malamin/core";
 import {
   DEFAULT_PLANNER_POLICY,
@@ -100,6 +101,80 @@ function resolvePolicy(
     break_minutes: partial?.break_minutes ?? base.break_minutes,
     min_lead_time_minutes: partial?.min_lead_time_minutes ?? base.min_lead_time_minutes
   });
+}
+
+function validateSessionOverrides(
+  overrides: readonly SessionOverride[] | undefined,
+  tasks: readonly PlannerTaskInput[],
+  steps: readonly PlanDraftInputStep[]
+): void {
+  if (!overrides || overrides.length === 0) return;
+  const taskIdSet = new Set(tasks.map((task) => task.id));
+  const stepIdsByTask = new Map<string, Set<string>>();
+  for (const step of steps) {
+    const set = stepIdsByTask.get(step.task_id) ?? new Set<string>();
+    set.add(step.id);
+    stepIdsByTask.set(step.task_id, set);
+  }
+
+  for (let index = 0; index < overrides.length; index += 1) {
+    const override = overrides[index]!;
+    if (!taskIdSet.has(override.task_id)) {
+      throw validationFailed(
+        `session_overrides[${index}] merujuk task_id yang tidak termasuk dalam target rencana.`,
+        {
+          field: "session_overrides",
+          index,
+          task_id: override.task_id,
+          preparation_step_id: override.preparation_step_id
+        }
+      );
+    }
+    const taskSteps = stepIdsByTask.get(override.task_id);
+    if (taskSteps && taskSteps.size > 0) {
+      if (override.preparation_step_id === null || !taskSteps.has(override.preparation_step_id)) {
+        throw validationFailed(
+          `session_overrides[${index}] harus merujuk preparation_step_id yang valid untuk task ini.`,
+          {
+            field: "session_overrides",
+            index,
+            task_id: override.task_id,
+            preparation_step_id: override.preparation_step_id
+          }
+        );
+      }
+    } else if (override.preparation_step_id !== null) {
+      throw validationFailed(
+        `session_overrides[${index}] harus memakai preparation_step_id: null untuk task tanpa langkah persiapan.`,
+        {
+          field: "session_overrides",
+          index,
+          task_id: override.task_id,
+          preparation_step_id: override.preparation_step_id
+        }
+      );
+    }
+  }
+}
+
+function commitmentRangeWithOverrides(
+  window: { start_at: string; end_at: string },
+  overrides?: readonly SessionOverride[]
+): { start_at: string; end_at: string } {
+  if (!overrides || overrides.length === 0) return window;
+  let startMs = Date.parse(window.start_at);
+  let endMs = Date.parse(window.end_at);
+  for (const override of overrides) {
+    const ms = Date.parse(override.start_at);
+    if (!Number.isFinite(ms)) continue;
+    if (ms < startMs) startMs = ms;
+    const paddedEndMs = ms + 24 * 60 * 60 * 1000;
+    if (paddedEndMs > endMs) endMs = paddedEndMs;
+  }
+  return {
+    start_at: new Date(startMs).toISOString().replace(/\.\d{3}Z$/, "Z"),
+    end_at: new Date(endMs).toISOString().replace(/\.\d{3}Z$/, "Z")
+  };
 }
 
 export function registerPlanningRoutes(
@@ -344,13 +419,15 @@ export function registerPlanningRoutes(
 
         const tasks = loadValidatedTasks(auth.accountId, input.task_ids);
         const steps = resolveStepsForPlanning(auth.accountId, input.task_ids, input.preparation_steps);
+        validateSessionOverrides(input.session_overrides, tasks, steps);
         const availabilityRow = getAvailability(db, auth.accountId);
         const availability = availabilityRow ? toAvailability(availabilityRow) : null;
+        const commitmentRange = commitmentRangeWithOverrides(input.window, input.session_overrides);
         const commitments = listActiveCommitmentsInRange(
           db,
           auth.accountId,
-          input.window.start_at,
-          input.window.end_at
+          commitmentRange.start_at,
+          commitmentRange.end_at
         );
         const activeRevision = getActivePlanRevision(db, auth.accountId);
         const previousRevision = activeRevision ? toPlanRevision(activeRevision) : null;
@@ -369,14 +446,16 @@ export function registerPlanningRoutes(
           preservedTaskIdSet.has(session.task_id)
         );
         const policy = resolvePolicy(input.policy);
+        const currentEnergy: Energy = input.current_energy ?? "medium";
         const now = nowUtc();
 
         const plan = computeDeterministicPlan({
           tasks,
           preparation_steps: steps,
           window: input.window,
-          current_energy: input.current_energy,
-          distribution: input.distribution,
+          current_energy: currentEnergy,
+          distribution: input.distribution ?? "auto",
+          pinned_sessions: input.session_overrides,
           commitments,
           availability,
           expected_context_version: currentContextVersion,
@@ -409,7 +488,7 @@ export function registerPlanningRoutes(
                 : window.end_at,
             timezone: window.timezone
           }),
-          { ...input.window }
+          { ...plan.window }
         );
         const finalReasons =
           preservedSessions.length > 0
@@ -440,7 +519,7 @@ export function registerPlanningRoutes(
           preparation_steps: finalSteps,
           sessions: finalSessions,
           window: finalWindow,
-          current_energy: input.current_energy,
+          current_energy: currentEnergy,
           policy,
           expected_context_version: currentContextVersion
         });
@@ -455,7 +534,7 @@ export function registerPlanningRoutes(
           window_start_at: finalWindow.start_at,
           window_end_at: finalWindow.end_at,
           window_timezone: finalWindow.timezone,
-          current_energy: input.current_energy,
+          current_energy: currentEnergy,
           policy_json: JSON.stringify(policy),
           task_ids_json: JSON.stringify(finalTaskIds),
           preparation_steps_json: JSON.stringify(finalSteps),
@@ -667,17 +746,22 @@ export function registerPlanningRoutes(
           expireOpenApprovalsForDraft(db, auth.accountId, row.id);
 
           const nextWindow = input.changes?.window ?? draft.window;
-          const nextEnergy = input.changes?.current_energy ?? draft.current_energy;
+          const nextEnergy: Energy = input.changes?.current_energy ?? draft.current_energy ?? "medium";
           const nextSteps = input.changes?.preparation_steps ?? draft.preparation_steps;
           const nextPolicy = resolvePolicy(input.changes?.policy, getPlanDraftPolicy(row));
           const tasks = loadValidatedTasks(auth.accountId, draft.task_ids);
+          validateSessionOverrides(input.changes?.session_overrides, tasks, nextSteps);
           const availabilityRow = getAvailability(db, auth.accountId);
           const availability = availabilityRow ? toAvailability(availabilityRow) : null;
+          const commitmentRange = commitmentRangeWithOverrides(
+            nextWindow,
+            input.changes?.session_overrides
+          );
           const commitments = listActiveCommitmentsInRange(
             db,
             auth.accountId,
-            nextWindow.start_at,
-            nextWindow.end_at
+            commitmentRange.start_at,
+            commitmentRange.end_at
           );
           const activeRevision = getActivePlanRevision(db, auth.accountId);
           const previousSessions = activeRevision ? toPlanRevision(activeRevision).sessions : [];
@@ -687,7 +771,8 @@ export function registerPlanningRoutes(
             preparation_steps: nextSteps,
             window: nextWindow,
             current_energy: nextEnergy,
-            distribution: input.changes?.distribution,
+            distribution: input.changes?.distribution ?? "auto",
+            pinned_sessions: input.changes?.session_overrides,
             commitments,
             availability,
             expected_context_version: currentContextVersion,
@@ -704,9 +789,9 @@ export function registerPlanningRoutes(
             version: row.version + 1,
             plan_hash: recomputed.plan_hash,
             expected_context_version: currentContextVersion,
-            window_start_at: nextWindow.start_at,
-            window_end_at: nextWindow.end_at,
-            window_timezone: nextWindow.timezone,
+            window_start_at: recomputed.window.start_at,
+            window_end_at: recomputed.window.end_at,
+            window_timezone: recomputed.window.timezone,
             current_energy: nextEnergy,
             policy_json: JSON.stringify(nextPolicy),
             preparation_steps_json: JSON.stringify(nextSteps),
@@ -1038,23 +1123,27 @@ export function registerPlanningRoutes(
 
         const tasks = loadValidatedTasks(auth.accountId, taskIds);
         const steps = resolveStepsForPlanning(auth.accountId, taskIds, input.preparation_steps);
+        validateSessionOverrides(input.session_overrides, tasks, steps);
         const availabilityRow = getAvailability(db, auth.accountId);
         const availability = availabilityRow ? toAvailability(availabilityRow) : null;
+        const commitmentRange = commitmentRangeWithOverrides(input.window, input.session_overrides);
         const commitments = listActiveCommitmentsInRange(
           db,
           auth.accountId,
-          input.window.start_at,
-          input.window.end_at
+          commitmentRange.start_at,
+          commitmentRange.end_at
         );
         const policy = resolvePolicy(input.policy);
+        const currentEnergy: Energy = input.current_energy ?? "medium";
         const now = nowUtc();
 
         const plan = computeDeterministicPlan({
           tasks,
           preparation_steps: steps,
           window: input.window,
-          current_energy: input.current_energy,
-          distribution: input.distribution,
+          current_energy: currentEnergy,
+          distribution: input.distribution ?? "auto",
+          pinned_sessions: input.session_overrides,
           commitments,
           availability,
           expected_context_version: currentContextVersion,
@@ -1071,10 +1160,10 @@ export function registerPlanningRoutes(
           version: 1,
           plan_hash: plan.plan_hash,
           expected_context_version: currentContextVersion,
-          window_start_at: input.window.start_at,
-          window_end_at: input.window.end_at,
-          window_timezone: input.window.timezone,
-          current_energy: input.current_energy,
+          window_start_at: plan.window.start_at,
+          window_end_at: plan.window.end_at,
+          window_timezone: plan.window.timezone,
+          current_energy: currentEnergy,
           policy_json: JSON.stringify(policy),
           task_ids_json: JSON.stringify(tasks.map((t) => t.id)),
           preparation_steps_json: JSON.stringify(steps),

@@ -549,7 +549,8 @@
               "low",
               "medium",
               "high"
-            ]
+            ],
+            "default": "medium"
           },
           "commitment_id": {
             "type": [
@@ -1718,7 +1719,8 @@
                     "low",
                     "medium",
                     "high"
-                  ]
+                  ],
+                  "default": "medium"
                 }
               },
               "required": [
@@ -1956,7 +1958,8 @@
                     "low",
                     "medium",
                     "high"
-                  ]
+                  ],
+                  "default": "medium"
                 }
               },
               "required": [
@@ -1964,8 +1967,7 @@
                 "task_id",
                 "title",
                 "estimated_minutes",
-                "order",
-                "energy_requirement"
+                "order"
               ]
             }
           },
@@ -2067,7 +2069,8 @@
                     "DEADLINE_VIOLATION",
                     "INSUFFICIENT_CAPACITY",
                     "NO_AVAILABLE_SLOTS",
-                    "COMMITMENT_CONFLICT"
+                    "COMMITMENT_CONFLICT",
+                    "PINNED_CONFLICT"
                   ]
                 },
                 "message": {
@@ -2316,7 +2319,8 @@
                     "low",
                     "medium",
                     "high"
-                  ]
+                  ],
+                  "default": "medium"
                 }
               },
               "required": [
@@ -2324,8 +2328,7 @@
                 "task_id",
                 "title",
                 "estimated_minutes",
-                "order",
-                "energy_requirement"
+                "order"
               ]
             },
             "maxItems": 100
@@ -2359,7 +2362,8 @@
               "low",
               "medium",
               "high"
-            ]
+            ],
+            "default": "medium"
           },
           "distribution": {
             "type": "string",
@@ -2368,6 +2372,37 @@
               "same_day",
               "spread_days"
             ]
+          },
+          "session_overrides": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "task_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "preparation_step_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "start_at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "task_id",
+                "preparation_step_id",
+                "start_at"
+              ]
+            },
+            "maxItems": 100
           },
           "expected_context_version": {
             "type": "integer",
@@ -2401,8 +2436,7 @@
         },
         "required": [
           "task_ids",
-          "window",
-          "current_energy"
+          "window"
         ]
       },
       "Approval": {
@@ -2557,6 +2591,37 @@
                   "spread_days"
                 ]
               },
+              "session_overrides": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "task_id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "preparation_step_id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "start_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "task_id",
+                    "preparation_step_id",
+                    "start_at"
+                  ]
+                },
+                "maxItems": 100
+              },
               "preparation_steps": {
                 "type": "array",
                 "items": {
@@ -2592,7 +2657,8 @@
                         "low",
                         "medium",
                         "high"
-                      ]
+                      ],
+                      "default": "medium"
                     }
                   },
                   "required": [
@@ -2600,8 +2666,7 @@
                     "task_id",
                     "title",
                     "estimated_minutes",
-                    "order",
-                    "energy_requirement"
+                    "order"
                   ]
                 },
                 "maxItems": 100
@@ -2752,7 +2817,8 @@
                         "low",
                         "medium",
                         "high"
-                      ]
+                      ],
+                      "default": "medium"
                     }
                   },
                   "required": [
@@ -2760,8 +2826,7 @@
                     "task_id",
                     "title",
                     "estimated_minutes",
-                    "order",
-                    "energy_requirement"
+                    "order"
                   ]
                 }
               },
@@ -2863,7 +2928,8 @@
                         "DEADLINE_VIOLATION",
                         "INSUFFICIENT_CAPACITY",
                         "NO_AVAILABLE_SLOTS",
-                        "COMMITMENT_CONFLICT"
+                        "COMMITMENT_CONFLICT",
+                        "PINNED_CONFLICT"
                       ]
                     },
                     "message": {
@@ -3295,7 +3361,8 @@
                         "low",
                         "medium",
                         "high"
-                      ]
+                      ],
+                      "default": "medium"
                     }
                   },
                   "required": [
@@ -3303,8 +3370,7 @@
                     "task_id",
                     "title",
                     "estimated_minutes",
-                    "order",
-                    "energy_requirement"
+                    "order"
                   ]
                 }
               },
@@ -3600,7 +3666,8 @@
                     "low",
                     "medium",
                     "high"
-                  ]
+                  ],
+                  "default": "medium"
                 }
               },
               "required": [
@@ -3608,8 +3675,7 @@
                 "task_id",
                 "title",
                 "estimated_minutes",
-                "order",
-                "energy_requirement"
+                "order"
               ]
             },
             "maxItems": 100
@@ -3643,7 +3709,8 @@
               "low",
               "medium",
               "high"
-            ]
+            ],
+            "default": "medium"
           },
           "distribution": {
             "type": "string",
@@ -3652,6 +3719,37 @@
               "same_day",
               "spread_days"
             ]
+          },
+          "session_overrides": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "task_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "preparation_step_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "start_at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "task_id",
+                "preparation_step_id",
+                "start_at"
+              ]
+            },
+            "maxItems": 100
           },
           "expected_context_version": {
             "type": "integer",
@@ -3685,8 +3783,7 @@
         },
         "required": [
           "reason",
-          "window",
-          "current_energy"
+          "window"
         ]
       },
       "PlanRevision": {
@@ -3797,7 +3894,8 @@
                     "low",
                     "medium",
                     "high"
-                  ]
+                  ],
+                  "default": "medium"
                 }
               },
               "required": [
@@ -3805,8 +3903,7 @@
                 "task_id",
                 "title",
                 "estimated_minutes",
-                "order",
-                "energy_requirement"
+                "order"
               ]
             }
           },
@@ -5379,7 +5476,8 @@
               "low",
               "medium",
               "high"
-            ]
+            ],
+            "default": "medium"
           },
           "source": {
             "type": "string",
@@ -5400,7 +5498,6 @@
           "description",
           "estimated_minutes",
           "order",
-          "energy_requirement",
           "source",
           "needs_confirmation"
         ]
@@ -5450,7 +5547,8 @@
                     "low",
                     "medium",
                     "high"
-                  ]
+                  ],
+                  "default": "medium"
                 },
                 "source": {
                   "type": "string",
@@ -5471,7 +5569,6 @@
                 "description",
                 "estimated_minutes",
                 "order",
-                "energy_requirement",
                 "source",
                 "needs_confirmation"
               ]
@@ -5814,7 +5911,8 @@
                         "low",
                         "medium",
                         "high"
-                      ]
+                      ],
+                      "default": "medium"
                     },
                     "source": {
                       "type": "string",
@@ -5835,7 +5933,6 @@
                     "description",
                     "estimated_minutes",
                     "order",
-                    "energy_requirement",
                     "source",
                     "needs_confirmation"
                   ]
@@ -5920,6 +6017,185 @@
           "after"
         ]
       },
+      "AssistantScheduleChangeItem": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "task_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "preparation_step_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "title": {
+            "type": "string"
+          },
+          "change": {
+            "type": "string",
+            "enum": [
+              "moved",
+              "added",
+              "removed",
+              "unchanged"
+            ]
+          },
+          "before": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "start_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "end_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "start_at",
+              "end_at"
+            ]
+          },
+          "after": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "start_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "end_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "start_at",
+              "end_at"
+            ]
+          }
+        },
+        "required": [
+          "key",
+          "task_id",
+          "preparation_step_id",
+          "title",
+          "change",
+          "before",
+          "after"
+        ]
+      },
+      "AssistantScheduleDiff": {
+        "type": "object",
+        "properties": {
+          "timezone": {
+            "type": "string"
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "task_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "preparation_step_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "title": {
+                  "type": "string"
+                },
+                "change": {
+                  "type": "string",
+                  "enum": [
+                    "moved",
+                    "added",
+                    "removed",
+                    "unchanged"
+                  ]
+                },
+                "before": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "start_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "end_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "start_at",
+                    "end_at"
+                  ]
+                },
+                "after": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "start_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "end_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "start_at",
+                    "end_at"
+                  ]
+                }
+              },
+              "required": [
+                "key",
+                "task_id",
+                "preparation_step_id",
+                "title",
+                "change",
+                "before",
+                "after"
+              ]
+            }
+          }
+        },
+        "required": [
+          "timezone",
+          "changes"
+        ]
+      },
       "AssistantProposal": {
         "type": "object",
         "properties": {
@@ -5988,6 +6264,107 @@
                 "after"
               ]
             }
+          },
+          "schedule_diff": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "timezone": {
+                "type": "string"
+              },
+              "changes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "task_id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "preparation_step_id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "change": {
+                      "type": "string",
+                      "enum": [
+                        "moved",
+                        "added",
+                        "removed",
+                        "unchanged"
+                      ]
+                    },
+                    "before": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "start_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "end_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      },
+                      "required": [
+                        "start_at",
+                        "end_at"
+                      ]
+                    },
+                    "after": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "start_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "end_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      },
+                      "required": [
+                        "start_at",
+                        "end_at"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "task_id",
+                    "preparation_step_id",
+                    "title",
+                    "change",
+                    "before",
+                    "after"
+                  ]
+                }
+              }
+            },
+            "default": null,
+            "required": [
+              "timezone",
+              "changes"
+            ]
           },
           "proposal_hash": {
             "type": "string"
@@ -6346,6 +6723,107 @@
                     ]
                   }
                 },
+                "schedule_diff": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "timezone": {
+                      "type": "string"
+                    },
+                    "changes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "task_id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 128
+                          },
+                          "preparation_step_id": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "minLength": 1,
+                            "maxLength": 128
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "change": {
+                            "type": "string",
+                            "enum": [
+                              "moved",
+                              "added",
+                              "removed",
+                              "unchanged"
+                            ]
+                          },
+                          "before": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "start_at": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "end_at": {
+                                "type": "string",
+                                "format": "date-time"
+                              }
+                            },
+                            "required": [
+                              "start_at",
+                              "end_at"
+                            ]
+                          },
+                          "after": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "start_at": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "end_at": {
+                                "type": "string",
+                                "format": "date-time"
+                              }
+                            },
+                            "required": [
+                              "start_at",
+                              "end_at"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "task_id",
+                          "preparation_step_id",
+                          "title",
+                          "change",
+                          "before",
+                          "after"
+                        ]
+                      }
+                    }
+                  },
+                  "default": null,
+                  "required": [
+                    "timezone",
+                    "changes"
+                  ]
+                },
                 "proposal_hash": {
                   "type": "string"
                 },
@@ -6430,6 +6908,11 @@
           "now": {
             "type": "string",
             "format": "date-time"
+          },
+          "retry_of_message_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
           }
         },
         "required": [
@@ -6656,6 +7139,107 @@
                     ]
                   }
                 },
+                "schedule_diff": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "timezone": {
+                      "type": "string"
+                    },
+                    "changes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "task_id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 128
+                          },
+                          "preparation_step_id": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "minLength": 1,
+                            "maxLength": 128
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "change": {
+                            "type": "string",
+                            "enum": [
+                              "moved",
+                              "added",
+                              "removed",
+                              "unchanged"
+                            ]
+                          },
+                          "before": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "start_at": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "end_at": {
+                                "type": "string",
+                                "format": "date-time"
+                              }
+                            },
+                            "required": [
+                              "start_at",
+                              "end_at"
+                            ]
+                          },
+                          "after": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "start_at": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "end_at": {
+                                "type": "string",
+                                "format": "date-time"
+                              }
+                            },
+                            "required": [
+                              "start_at",
+                              "end_at"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "task_id",
+                          "preparation_step_id",
+                          "title",
+                          "change",
+                          "before",
+                          "after"
+                        ]
+                      }
+                    }
+                  },
+                  "default": null,
+                  "required": [
+                    "timezone",
+                    "changes"
+                  ]
+                },
                 "proposal_hash": {
                   "type": "string"
                 },
@@ -6845,6 +7429,107 @@
                   ]
                 }
               },
+              "schedule_diff": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "timezone": {
+                    "type": "string"
+                  },
+                  "changes": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "key": {
+                          "type": "string"
+                        },
+                        "task_id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "preparation_step_id": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "change": {
+                          "type": "string",
+                          "enum": [
+                            "moved",
+                            "added",
+                            "removed",
+                            "unchanged"
+                          ]
+                        },
+                        "before": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "start_at": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "end_at": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          },
+                          "required": [
+                            "start_at",
+                            "end_at"
+                          ]
+                        },
+                        "after": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "start_at": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "end_at": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          },
+                          "required": [
+                            "start_at",
+                            "end_at"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "key",
+                        "task_id",
+                        "preparation_step_id",
+                        "title",
+                        "change",
+                        "before",
+                        "after"
+                      ]
+                    }
+                  }
+                },
+                "default": null,
+                "required": [
+                  "timezone",
+                  "changes"
+                ]
+              },
               "proposal_hash": {
                 "type": "string"
               },
@@ -6980,6 +7665,380 @@
                     "after"
                   ]
                 }
+              },
+              "schedule_diff": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "timezone": {
+                    "type": "string"
+                  },
+                  "changes": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "key": {
+                          "type": "string"
+                        },
+                        "task_id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "preparation_step_id": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "change": {
+                          "type": "string",
+                          "enum": [
+                            "moved",
+                            "added",
+                            "removed",
+                            "unchanged"
+                          ]
+                        },
+                        "before": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "start_at": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "end_at": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          },
+                          "required": [
+                            "start_at",
+                            "end_at"
+                          ]
+                        },
+                        "after": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "start_at": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "end_at": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          },
+                          "required": [
+                            "start_at",
+                            "end_at"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "key",
+                        "task_id",
+                        "preparation_step_id",
+                        "title",
+                        "change",
+                        "before",
+                        "after"
+                      ]
+                    }
+                  }
+                },
+                "default": null,
+                "required": [
+                  "timezone",
+                  "changes"
+                ]
+              },
+              "proposal_hash": {
+                "type": "string"
+              },
+              "expected_context_version": {
+                "type": "integer",
+                "exclusiveMinimum": 0
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "approved",
+                  "rejected",
+                  "expired"
+                ]
+              },
+              "applied_resource_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "decided_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "id",
+              "session_id",
+              "message_id",
+              "action_type",
+              "title",
+              "summary",
+              "diff",
+              "proposal_hash",
+              "expected_context_version",
+              "status",
+              "applied_resource_id",
+              "decided_at",
+              "created_at"
+            ]
+          }
+        },
+        "required": [
+          "proposal"
+        ]
+      },
+      "ReviseAssistantProposalRequest": {
+        "type": "object",
+        "properties": {
+          "proposal_hash": {
+            "type": "string",
+            "minLength": 1
+          },
+          "session_overrides": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "task_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "preparation_step_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "start_at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "task_id",
+                "preparation_step_id",
+                "start_at"
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 100
+          }
+        },
+        "required": [
+          "proposal_hash",
+          "session_overrides"
+        ]
+      },
+      "ReviseAssistantProposalResponse": {
+        "type": "object",
+        "properties": {
+          "proposal": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "session_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "message_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "action_type": {
+                "type": "string",
+                "enum": [
+                  "update_availability",
+                  "create_commitment",
+                  "update_commitment",
+                  "cancel_commitment",
+                  "create_task_draft",
+                  "update_task",
+                  "archive_task",
+                  "reschedule_plan"
+                ]
+              },
+              "title": {
+                "type": "string"
+              },
+              "summary": {
+                "type": "string"
+              },
+              "diff": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "field": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "before": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "after": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "field",
+                    "label",
+                    "before",
+                    "after"
+                  ]
+                }
+              },
+              "schedule_diff": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "timezone": {
+                    "type": "string"
+                  },
+                  "changes": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "key": {
+                          "type": "string"
+                        },
+                        "task_id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "preparation_step_id": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "change": {
+                          "type": "string",
+                          "enum": [
+                            "moved",
+                            "added",
+                            "removed",
+                            "unchanged"
+                          ]
+                        },
+                        "before": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "start_at": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "end_at": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          },
+                          "required": [
+                            "start_at",
+                            "end_at"
+                          ]
+                        },
+                        "after": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "start_at": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "end_at": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          },
+                          "required": [
+                            "start_at",
+                            "end_at"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "key",
+                        "task_id",
+                        "preparation_step_id",
+                        "title",
+                        "change",
+                        "before",
+                        "after"
+                      ]
+                    }
+                  }
+                },
+                "default": null,
+                "required": [
+                  "timezone",
+                  "changes"
+                ]
               },
               "proposal_hash": {
                 "type": "string"
@@ -7207,6 +8266,107 @@
                       "after"
                     ]
                   }
+                },
+                "schedule_diff": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "timezone": {
+                      "type": "string"
+                    },
+                    "changes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "task_id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 128
+                          },
+                          "preparation_step_id": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "minLength": 1,
+                            "maxLength": 128
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "change": {
+                            "type": "string",
+                            "enum": [
+                              "moved",
+                              "added",
+                              "removed",
+                              "unchanged"
+                            ]
+                          },
+                          "before": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "start_at": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "end_at": {
+                                "type": "string",
+                                "format": "date-time"
+                              }
+                            },
+                            "required": [
+                              "start_at",
+                              "end_at"
+                            ]
+                          },
+                          "after": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "start_at": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "end_at": {
+                                "type": "string",
+                                "format": "date-time"
+                              }
+                            },
+                            "required": [
+                              "start_at",
+                              "end_at"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "task_id",
+                          "preparation_step_id",
+                          "title",
+                          "change",
+                          "before",
+                          "after"
+                        ]
+                      }
+                    }
+                  },
+                  "default": null,
+                  "required": [
+                    "timezone",
+                    "changes"
+                  ]
                 },
                 "proposal_hash": {
                   "type": "string"
@@ -12882,7 +14042,8 @@
                       "low",
                       "medium",
                       "high"
-                    ]
+                    ],
+                    "default": "medium"
                   },
                   "commitment_id": {
                     "type": [
@@ -26921,7 +28082,8 @@
                             "low",
                             "medium",
                             "high"
-                          ]
+                          ],
+                          "default": "medium"
                         }
                       },
                       "required": [
@@ -28538,7 +29700,8 @@
                             "low",
                             "medium",
                             "high"
-                          ]
+                          ],
+                          "default": "medium"
                         }
                       },
                       "required": [
@@ -28546,8 +29709,7 @@
                         "task_id",
                         "title",
                         "estimated_minutes",
-                        "order",
-                        "energy_requirement"
+                        "order"
                       ]
                     },
                     "maxItems": 100
@@ -28581,7 +29743,8 @@
                       "low",
                       "medium",
                       "high"
-                    ]
+                    ],
+                    "default": "medium"
                   },
                   "distribution": {
                     "type": "string",
@@ -28590,6 +29753,37 @@
                       "same_day",
                       "spread_days"
                     ]
+                  },
+                  "session_overrides": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "task_id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "preparation_step_id": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "start_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      },
+                      "required": [
+                        "task_id",
+                        "preparation_step_id",
+                        "start_at"
+                      ]
+                    },
+                    "maxItems": 100
                   },
                   "expected_context_version": {
                     "type": "integer",
@@ -28623,8 +29817,7 @@
                 },
                 "required": [
                   "task_ids",
-                  "window",
-                  "current_energy"
+                  "window"
                 ]
               }
             }
@@ -28744,7 +29937,8 @@
                               "low",
                               "medium",
                               "high"
-                            ]
+                            ],
+                            "default": "medium"
                           }
                         },
                         "required": [
@@ -28752,8 +29946,7 @@
                           "task_id",
                           "title",
                           "estimated_minutes",
-                          "order",
-                          "energy_requirement"
+                          "order"
                         ]
                       }
                     },
@@ -28855,7 +30048,8 @@
                               "DEADLINE_VIOLATION",
                               "INSUFFICIENT_CAPACITY",
                               "NO_AVAILABLE_SLOTS",
-                              "COMMITMENT_CONFLICT"
+                              "COMMITMENT_CONFLICT",
+                              "PINNED_CONFLICT"
                             ]
                           },
                           "message": {
@@ -29790,7 +30984,8 @@
                               "low",
                               "medium",
                               "high"
-                            ]
+                            ],
+                            "default": "medium"
                           }
                         },
                         "required": [
@@ -29798,8 +30993,7 @@
                           "task_id",
                           "title",
                           "estimated_minutes",
-                          "order",
-                          "energy_requirement"
+                          "order"
                         ]
                       }
                     },
@@ -29901,7 +31095,8 @@
                               "DEADLINE_VIOLATION",
                               "INSUFFICIENT_CAPACITY",
                               "NO_AVAILABLE_SLOTS",
-                              "COMMITMENT_CONFLICT"
+                              "COMMITMENT_CONFLICT",
+                              "PINNED_CONFLICT"
                             ]
                           },
                           "message": {
@@ -30792,6 +31987,37 @@
                           "spread_days"
                         ]
                       },
+                      "session_overrides": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "task_id": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 128
+                            },
+                            "preparation_step_id": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "minLength": 1,
+                              "maxLength": 128
+                            },
+                            "start_at": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          },
+                          "required": [
+                            "task_id",
+                            "preparation_step_id",
+                            "start_at"
+                          ]
+                        },
+                        "maxItems": 100
+                      },
                       "preparation_steps": {
                         "type": "array",
                         "items": {
@@ -30827,7 +32053,8 @@
                                 "low",
                                 "medium",
                                 "high"
-                              ]
+                              ],
+                              "default": "medium"
                             }
                           },
                           "required": [
@@ -30835,8 +32062,7 @@
                             "task_id",
                             "title",
                             "estimated_minutes",
-                            "order",
-                            "energy_requirement"
+                            "order"
                           ]
                         },
                         "maxItems": 100
@@ -30995,7 +32221,8 @@
                                   "low",
                                   "medium",
                                   "high"
-                                ]
+                                ],
+                                "default": "medium"
                               }
                             },
                             "required": [
@@ -31003,8 +32230,7 @@
                               "task_id",
                               "title",
                               "estimated_minutes",
-                              "order",
-                              "energy_requirement"
+                              "order"
                             ]
                           }
                         },
@@ -31106,7 +32332,8 @@
                                   "DEADLINE_VIOLATION",
                                   "INSUFFICIENT_CAPACITY",
                                   "NO_AVAILABLE_SLOTS",
-                                  "COMMITMENT_CONFLICT"
+                                  "COMMITMENT_CONFLICT",
+                                  "PINNED_CONFLICT"
                                 ]
                               },
                               "message": {
@@ -32167,7 +33394,8 @@
                                   "low",
                                   "medium",
                                   "high"
-                                ]
+                                ],
+                                "default": "medium"
                               }
                             },
                             "required": [
@@ -32175,8 +33403,7 @@
                               "task_id",
                               "title",
                               "estimated_minutes",
-                              "order",
-                              "energy_requirement"
+                              "order"
                             ]
                           }
                         },
@@ -33073,7 +34300,8 @@
                             "low",
                             "medium",
                             "high"
-                          ]
+                          ],
+                          "default": "medium"
                         }
                       },
                       "required": [
@@ -33081,8 +34309,7 @@
                         "task_id",
                         "title",
                         "estimated_minutes",
-                        "order",
-                        "energy_requirement"
+                        "order"
                       ]
                     },
                     "maxItems": 100
@@ -33116,7 +34343,8 @@
                       "low",
                       "medium",
                       "high"
-                    ]
+                    ],
+                    "default": "medium"
                   },
                   "distribution": {
                     "type": "string",
@@ -33125,6 +34353,37 @@
                       "same_day",
                       "spread_days"
                     ]
+                  },
+                  "session_overrides": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "task_id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "preparation_step_id": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "start_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      },
+                      "required": [
+                        "task_id",
+                        "preparation_step_id",
+                        "start_at"
+                      ]
+                    },
+                    "maxItems": 100
                   },
                   "expected_context_version": {
                     "type": "integer",
@@ -33158,8 +34417,7 @@
                 },
                 "required": [
                   "reason",
-                  "window",
-                  "current_energy"
+                  "window"
                 ]
               }
             }
@@ -33279,7 +34537,8 @@
                               "low",
                               "medium",
                               "high"
-                            ]
+                            ],
+                            "default": "medium"
                           }
                         },
                         "required": [
@@ -33287,8 +34546,7 @@
                           "task_id",
                           "title",
                           "estimated_minutes",
-                          "order",
-                          "energy_requirement"
+                          "order"
                         ]
                       }
                     },
@@ -33390,7 +34648,8 @@
                               "DEADLINE_VIOLATION",
                               "INSUFFICIENT_CAPACITY",
                               "NO_AVAILABLE_SLOTS",
-                              "COMMITMENT_CONFLICT"
+                              "COMMITMENT_CONFLICT",
+                              "PINNED_CONFLICT"
                             ]
                           },
                           "message": {
@@ -34351,7 +35610,8 @@
                                     "low",
                                     "medium",
                                     "high"
-                                  ]
+                                  ],
+                                  "default": "medium"
                                 }
                               },
                               "required": [
@@ -34359,8 +35619,7 @@
                                 "task_id",
                                 "title",
                                 "estimated_minutes",
-                                "order",
-                                "energy_requirement"
+                                "order"
                               ]
                             }
                           },
@@ -35220,7 +36479,8 @@
                               "low",
                               "medium",
                               "high"
-                            ]
+                            ],
+                            "default": "medium"
                           }
                         },
                         "required": [
@@ -35228,8 +36488,7 @@
                           "task_id",
                           "title",
                           "estimated_minutes",
-                          "order",
-                          "energy_requirement"
+                          "order"
                         ]
                       }
                     },
@@ -45389,7 +46648,8 @@
                                   "low",
                                   "medium",
                                   "high"
-                                ]
+                                ],
+                                "default": "medium"
                               },
                               "source": {
                                 "type": "string",
@@ -45410,7 +46670,6 @@
                               "description",
                               "estimated_minutes",
                               "order",
-                              "energy_requirement",
                               "source",
                               "needs_confirmation"
                             ]
@@ -47575,6 +48834,107 @@
                               ]
                             }
                           },
+                          "schedule_diff": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "timezone": {
+                                "type": "string"
+                              },
+                              "changes": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "key": {
+                                      "type": "string"
+                                    },
+                                    "task_id": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 128
+                                    },
+                                    "preparation_step_id": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "minLength": 1,
+                                      "maxLength": 128
+                                    },
+                                    "title": {
+                                      "type": "string"
+                                    },
+                                    "change": {
+                                      "type": "string",
+                                      "enum": [
+                                        "moved",
+                                        "added",
+                                        "removed",
+                                        "unchanged"
+                                      ]
+                                    },
+                                    "before": {
+                                      "type": [
+                                        "object",
+                                        "null"
+                                      ],
+                                      "properties": {
+                                        "start_at": {
+                                          "type": "string",
+                                          "format": "date-time"
+                                        },
+                                        "end_at": {
+                                          "type": "string",
+                                          "format": "date-time"
+                                        }
+                                      },
+                                      "required": [
+                                        "start_at",
+                                        "end_at"
+                                      ]
+                                    },
+                                    "after": {
+                                      "type": [
+                                        "object",
+                                        "null"
+                                      ],
+                                      "properties": {
+                                        "start_at": {
+                                          "type": "string",
+                                          "format": "date-time"
+                                        },
+                                        "end_at": {
+                                          "type": "string",
+                                          "format": "date-time"
+                                        }
+                                      },
+                                      "required": [
+                                        "start_at",
+                                        "end_at"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "key",
+                                    "task_id",
+                                    "preparation_step_id",
+                                    "title",
+                                    "change",
+                                    "before",
+                                    "after"
+                                  ]
+                                }
+                              }
+                            },
+                            "default": null,
+                            "required": [
+                              "timezone",
+                              "changes"
+                            ]
+                          },
                           "proposal_hash": {
                             "type": "string"
                           },
@@ -49030,6 +50390,107 @@
                               ]
                             }
                           },
+                          "schedule_diff": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "timezone": {
+                                "type": "string"
+                              },
+                              "changes": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "key": {
+                                      "type": "string"
+                                    },
+                                    "task_id": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 128
+                                    },
+                                    "preparation_step_id": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "minLength": 1,
+                                      "maxLength": 128
+                                    },
+                                    "title": {
+                                      "type": "string"
+                                    },
+                                    "change": {
+                                      "type": "string",
+                                      "enum": [
+                                        "moved",
+                                        "added",
+                                        "removed",
+                                        "unchanged"
+                                      ]
+                                    },
+                                    "before": {
+                                      "type": [
+                                        "object",
+                                        "null"
+                                      ],
+                                      "properties": {
+                                        "start_at": {
+                                          "type": "string",
+                                          "format": "date-time"
+                                        },
+                                        "end_at": {
+                                          "type": "string",
+                                          "format": "date-time"
+                                        }
+                                      },
+                                      "required": [
+                                        "start_at",
+                                        "end_at"
+                                      ]
+                                    },
+                                    "after": {
+                                      "type": [
+                                        "object",
+                                        "null"
+                                      ],
+                                      "properties": {
+                                        "start_at": {
+                                          "type": "string",
+                                          "format": "date-time"
+                                        },
+                                        "end_at": {
+                                          "type": "string",
+                                          "format": "date-time"
+                                        }
+                                      },
+                                      "required": [
+                                        "start_at",
+                                        "end_at"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "key",
+                                    "task_id",
+                                    "preparation_step_id",
+                                    "title",
+                                    "change",
+                                    "before",
+                                    "after"
+                                  ]
+                                }
+                              }
+                            },
+                            "default": null,
+                            "required": [
+                              "timezone",
+                              "changes"
+                            ]
+                          },
                           "proposal_hash": {
                             "type": "string"
                           },
@@ -49726,6 +51187,11 @@
                   "now": {
                     "type": "string",
                     "format": "date-time"
+                  },
+                  "retry_of_message_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
                   }
                 },
                 "required": [
@@ -49959,6 +51425,107 @@
                                 "after"
                               ]
                             }
+                          },
+                          "schedule_diff": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "timezone": {
+                                "type": "string"
+                              },
+                              "changes": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "key": {
+                                      "type": "string"
+                                    },
+                                    "task_id": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 128
+                                    },
+                                    "preparation_step_id": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "minLength": 1,
+                                      "maxLength": 128
+                                    },
+                                    "title": {
+                                      "type": "string"
+                                    },
+                                    "change": {
+                                      "type": "string",
+                                      "enum": [
+                                        "moved",
+                                        "added",
+                                        "removed",
+                                        "unchanged"
+                                      ]
+                                    },
+                                    "before": {
+                                      "type": [
+                                        "object",
+                                        "null"
+                                      ],
+                                      "properties": {
+                                        "start_at": {
+                                          "type": "string",
+                                          "format": "date-time"
+                                        },
+                                        "end_at": {
+                                          "type": "string",
+                                          "format": "date-time"
+                                        }
+                                      },
+                                      "required": [
+                                        "start_at",
+                                        "end_at"
+                                      ]
+                                    },
+                                    "after": {
+                                      "type": [
+                                        "object",
+                                        "null"
+                                      ],
+                                      "properties": {
+                                        "start_at": {
+                                          "type": "string",
+                                          "format": "date-time"
+                                        },
+                                        "end_at": {
+                                          "type": "string",
+                                          "format": "date-time"
+                                        }
+                                      },
+                                      "required": [
+                                        "start_at",
+                                        "end_at"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "key",
+                                    "task_id",
+                                    "preparation_step_id",
+                                    "title",
+                                    "change",
+                                    "before",
+                                    "after"
+                                  ]
+                                }
+                              }
+                            },
+                            "default": null,
+                            "required": [
+                              "timezone",
+                              "changes"
+                            ]
                           },
                           "proposal_hash": {
                             "type": "string"
@@ -50778,6 +52345,107 @@
                             ]
                           }
                         },
+                        "schedule_diff": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "timezone": {
+                              "type": "string"
+                            },
+                            "changes": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "task_id": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 128
+                                  },
+                                  "preparation_step_id": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "minLength": 1,
+                                    "maxLength": 128
+                                  },
+                                  "title": {
+                                    "type": "string"
+                                  },
+                                  "change": {
+                                    "type": "string",
+                                    "enum": [
+                                      "moved",
+                                      "added",
+                                      "removed",
+                                      "unchanged"
+                                    ]
+                                  },
+                                  "before": {
+                                    "type": [
+                                      "object",
+                                      "null"
+                                    ],
+                                    "properties": {
+                                      "start_at": {
+                                        "type": "string",
+                                        "format": "date-time"
+                                      },
+                                      "end_at": {
+                                        "type": "string",
+                                        "format": "date-time"
+                                      }
+                                    },
+                                    "required": [
+                                      "start_at",
+                                      "end_at"
+                                    ]
+                                  },
+                                  "after": {
+                                    "type": [
+                                      "object",
+                                      "null"
+                                    ],
+                                    "properties": {
+                                      "start_at": {
+                                        "type": "string",
+                                        "format": "date-time"
+                                      },
+                                      "end_at": {
+                                        "type": "string",
+                                        "format": "date-time"
+                                      }
+                                    },
+                                    "required": [
+                                      "start_at",
+                                      "end_at"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "task_id",
+                                  "preparation_step_id",
+                                  "title",
+                                  "change",
+                                  "before",
+                                  "after"
+                                ]
+                              }
+                            }
+                          },
+                          "default": null,
+                          "required": [
+                            "timezone",
+                            "changes"
+                          ]
+                        },
                         "proposal_hash": {
                           "type": "string"
                         },
@@ -51536,6 +53204,1009 @@
                               "after"
                             ]
                           }
+                        },
+                        "schedule_diff": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "timezone": {
+                              "type": "string"
+                            },
+                            "changes": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "task_id": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 128
+                                  },
+                                  "preparation_step_id": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "minLength": 1,
+                                    "maxLength": 128
+                                  },
+                                  "title": {
+                                    "type": "string"
+                                  },
+                                  "change": {
+                                    "type": "string",
+                                    "enum": [
+                                      "moved",
+                                      "added",
+                                      "removed",
+                                      "unchanged"
+                                    ]
+                                  },
+                                  "before": {
+                                    "type": [
+                                      "object",
+                                      "null"
+                                    ],
+                                    "properties": {
+                                      "start_at": {
+                                        "type": "string",
+                                        "format": "date-time"
+                                      },
+                                      "end_at": {
+                                        "type": "string",
+                                        "format": "date-time"
+                                      }
+                                    },
+                                    "required": [
+                                      "start_at",
+                                      "end_at"
+                                    ]
+                                  },
+                                  "after": {
+                                    "type": [
+                                      "object",
+                                      "null"
+                                    ],
+                                    "properties": {
+                                      "start_at": {
+                                        "type": "string",
+                                        "format": "date-time"
+                                      },
+                                      "end_at": {
+                                        "type": "string",
+                                        "format": "date-time"
+                                      }
+                                    },
+                                    "required": [
+                                      "start_at",
+                                      "end_at"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "task_id",
+                                  "preparation_step_id",
+                                  "title",
+                                  "change",
+                                  "before",
+                                  "after"
+                                ]
+                              }
+                            }
+                          },
+                          "default": null,
+                          "required": [
+                            "timezone",
+                            "changes"
+                          ]
+                        },
+                        "proposal_hash": {
+                          "type": "string"
+                        },
+                        "expected_context_version": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "pending",
+                            "approved",
+                            "rejected",
+                            "expired"
+                          ]
+                        },
+                        "applied_resource_id": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "decided_at": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date-time"
+                        },
+                        "created_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "session_id",
+                        "message_id",
+                        "action_type",
+                        "title",
+                        "summary",
+                        "diff",
+                        "proposal_hash",
+                        "expected_context_version",
+                        "status",
+                        "applied_resource_id",
+                        "decided_at",
+                        "created_at"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "proposal"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "description": "Versi resource terbaru.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Permintaan tidak valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autentikasi diperlukan atau sesi berakhir",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource tidak ditemukan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflik domain atau idempotensi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Draft rencana kedaluwarsa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Versi resource tidak cocok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validasi gagal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Terlalu banyak percobaan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan internal atau penyimpanan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/assistant/proposals/{proposalId}/revise": {
+      "post": {
+        "tags": [
+          "Assistant"
+        ],
+        "summary": "Merevisi waktu sesi pada kartu usulan jadwal ulang dengan pinned_sessions",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "proposalId",
+            "in": "path"
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "Kunci idempotensi unik untuk replay aman pada mutasi.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "proposal_hash": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "session_overrides": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "task_id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "preparation_step_id": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "start_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      },
+                      "required": [
+                        "task_id",
+                        "preparation_step_id",
+                        "start_at"
+                      ]
+                    },
+                    "minItems": 1,
+                    "maxItems": 100
+                  }
+                },
+                "required": [
+                  "proposal_hash",
+                  "session_overrides"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Kartu usulan baru hasil revisi dibuat",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "proposal": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "session_id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "message_id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "action_type": {
+                          "type": "string",
+                          "enum": [
+                            "update_availability",
+                            "create_commitment",
+                            "update_commitment",
+                            "cancel_commitment",
+                            "create_task_draft",
+                            "update_task",
+                            "archive_task",
+                            "reschedule_plan"
+                          ]
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "summary": {
+                          "type": "string"
+                        },
+                        "diff": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "before": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "after": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "field",
+                              "label",
+                              "before",
+                              "after"
+                            ]
+                          }
+                        },
+                        "schedule_diff": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "timezone": {
+                              "type": "string"
+                            },
+                            "changes": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "task_id": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 128
+                                  },
+                                  "preparation_step_id": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "minLength": 1,
+                                    "maxLength": 128
+                                  },
+                                  "title": {
+                                    "type": "string"
+                                  },
+                                  "change": {
+                                    "type": "string",
+                                    "enum": [
+                                      "moved",
+                                      "added",
+                                      "removed",
+                                      "unchanged"
+                                    ]
+                                  },
+                                  "before": {
+                                    "type": [
+                                      "object",
+                                      "null"
+                                    ],
+                                    "properties": {
+                                      "start_at": {
+                                        "type": "string",
+                                        "format": "date-time"
+                                      },
+                                      "end_at": {
+                                        "type": "string",
+                                        "format": "date-time"
+                                      }
+                                    },
+                                    "required": [
+                                      "start_at",
+                                      "end_at"
+                                    ]
+                                  },
+                                  "after": {
+                                    "type": [
+                                      "object",
+                                      "null"
+                                    ],
+                                    "properties": {
+                                      "start_at": {
+                                        "type": "string",
+                                        "format": "date-time"
+                                      },
+                                      "end_at": {
+                                        "type": "string",
+                                        "format": "date-time"
+                                      }
+                                    },
+                                    "required": [
+                                      "start_at",
+                                      "end_at"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "task_id",
+                                  "preparation_step_id",
+                                  "title",
+                                  "change",
+                                  "before",
+                                  "after"
+                                ]
+                              }
+                            }
+                          },
+                          "default": null,
+                          "required": [
+                            "timezone",
+                            "changes"
+                          ]
                         },
                         "proposal_hash": {
                           "type": "string"

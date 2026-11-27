@@ -1,13 +1,13 @@
 # MalamIn — Verification Plan
 
-- **Status:** rencana verifikasi dengan baseline bukti lokal M1–M4 + M4.5 Phase A; Phase B aktif
+- **Status:** rencana verifikasi dengan baseline bukti lokal terverifikasi penuh M1–M4 + M4.5 Phase A; M4.5 Phase B & Phase C menunggu verifikasi akhir sebelum M5
 - **Tanggal:** 26 November 2026
 - **Acuan:** [PRD.md](PRD.md), [APP_FLOW.md](APP_FLOW.md), [CORE_CONTRACTS.md](CORE_CONTRACTS.md), [TECHNICAL_REQUIREMENTS.md](TECHNICAL_REQUIREMENTS.md), [SECURITY_THREAT_MODEL.md](SECURITY_THREAT_MODEL.md), [OPERATIONS.md](OPERATIONS.md)
 - **Tujuan:** menentukan bukti minimum yang dapat membuktikan, membatasi, atau menyanggah klaim penting MalamIn tanpa mengandalkan demo visual saja
 
 ## 1. Batas dan cara membaca dokumen
 
-Dokumen ini adalah **rencana evidence path**, bukan laporan hasil pengujian lengkap. Setiap klaim hanya boleh dinyatakan terpenuhi setelah artefak bukti yang relevan tersedia dan dapat ditelusuri. Baseline lokal M1–M4 + M4.5 Phase A saat ini: 212 Vitest lulus, typecheck/build lulus, dan 14/14 Playwright desktop + mobile lulus pada Bun 1.4.4. Provider AI live, OAuth, Calendar/Notion/LMS, MCP stdio, dan Mobile/Flutter belum diuji.
+Dokumen ini adalah **rencana evidence path**, bukan laporan hasil pengujian lengkap. Setiap klaim hanya boleh dinyatakan terpenuhi setelah artefak bukti yang relevan tersedia dan dapat ditelusuri. Baseline lokal yang telah diverifikasi penuh untuk M1–M4 + M4.5 Phase A: 212 Vitest lulus, typecheck/build lulus, dan 14/14 Playwright desktop + mobile lulus pada Bun 1.4.4; suite verifikasi penuh untuk M4.5 Phase B & Phase C dijalankan terpisah sebelum membuka M5. Provider AI live, OAuth, Calendar/Notion/LMS, MCP stdio, dan Mobile/Flutter belum diuji.
 
 Tingkat evidence yang dipakai:
 
@@ -58,7 +58,7 @@ bun --bun run test:e2e
 bun --bun run check
 ```
 
-Flutter memakai analisis dan test Flutter secara terpisah saat fase Mobile dimulai. Web E2E memakai Playwright Test dijalankan dengan Bun. Baseline lokal M1–M4 + M4.5 Phase A: 212 Vitest dan 14/14 Playwright lulus.
+Flutter memakai analisis dan test Flutter secara terpisah saat fase Mobile dimulai. Web E2E memakai Playwright Test dijalankan dengan Bun. Baseline lokal terverifikasi M1–M4 + M4.5 Phase A: 212 Vitest dan 14/14 Playwright lulus (verifikasi lanjutan M4.5 Phase B & Phase C mencakup skenario `ASST-001`–`ASST-007` dan `UXC-001`–`UXC-002`).
 
 ### 3.3 Isolasi
 
@@ -102,9 +102,10 @@ Flutter memakai analisis dan test Flutter secara terpisah saat fase Mobile dimul
 | PLAN-003 | Step besar melampaui max session | Dipecah masuk akal; potongan tetap dapat diidentifikasi | `UNIT` |
 | PLAN-004 | Window 20 menit dengan minimum 25 menit | Conflict/alternatif/clarification, bukan plan invalid yang dipaksa | `UNIT` + `E2E` |
 | PLAN-005 | Deadline terlanggar | Dilaporkan sebagai conflict dengan alasan; tidak disembunyikan | `UNIT` |
-| PLAN-006 | Energi rendah | Cognitive load berkurang sesuai aturan deterministik | `UNIT` |
+| PLAN-006 | Penjadwalan otomatis `"auto"` & `pinned_sessions` (`session_overrides`) | Tugas multi-langkah > 60 menit dengan tenggat > 24 jam dicicil lintas hari; slot manual `pinned_sessions` memperluas window otomatis bila di luar rentang dan menandai bentrokan dengan `PINNED_CONFLICT` (`severity: "warning"`) | `UNIT` + `CONTRACT` + `E2E` |
 | PLAN-007 | Dua kandidat memiliki skor sama | Tie-break stabil berdasarkan ID/urutan kanonis | `UNIT` |
 | PLAN-008 | LLM/provider mati | Planner manual/template tetap berjalan; tidak ada tool LLM dalam planner | `UNIT` + `E2E` |
+| PLAN-009 | Langkah persiapan adaptif `0..N` & penghapusan energi | `buildDefaultPreparationSteps` mengembalikan 0 langkah untuk tugas tanpa deadline atau `<= 60` menit; planner memproses `0..N` langkah tanpa menggunakan `current_energy` aktif (kolom DB legacy tetap `"medium"`) | `UNIT` + `CONTRACT` |
 
 ### 4.4 Approval, apply, dan revision
 
@@ -173,7 +174,7 @@ Flutter memakai analisis dan test Flutter secara terpisah saat fase Mobile dimul
 | AGENT-008 | Tool output mengandung sentinel secret | Secret tidak masuk log, transcript durable, atau response | `CONTRACT` |
 | AGENT-009 | Kunci tersimpan tetapi provider/model belum diuji | `GET /ai/status` tidak mengklaim live; `POST /ai/test-connection` memberi status jujur tanpa output/secret; semua request provider membawa identitas MalamIn dan `sessionId` stabil | `CONTRACT` + `E2E` |
 | AGENT-010 | Capture sedang diproses atau baru selesai | Live region menampilkan proses server; user tetap di Hari Ini; konfirmasi menyatakan draft belum dijadwalkan dan menawarkan aksi lanjut | `UNIT` + `E2E` |
-| AGENT-011 | Capture streaming | Event SSE hanya berisi aktivitas nyata dan response akhir; tidak ada raw thinking, token stream, atau argumen tool | `CONTRACT` + `E2E` |
+| AGENT-011 | Capture & Asisten streaming | Event SSE mengirim `activity`, `step`, `text`, `thinking` (cap 24.000 char, `thinkingLevel: reasoning ? "low" : "off"`), dan `final`; `thinking` hanya transient UI state (tidak disimpan ke DB/raw audit log, hanya `thinking_chars`); argumen tool sensitif tidak pernah dikirim | `CONTRACT` + `E2E` |
 | AGENT-012 | Error teknis/raw code | Pesan utama actionable; kode dan request ID hanya untuk detail dukungan | `UNIT` + `E2E` |
 
 ### 4.9 Integrasi dan data lifecycle
@@ -187,18 +188,23 @@ Flutter memakai analisis dan test Flutter secara terpisah saat fase Mobile dimul
 | DATA-001 | Archive/delete/restore | Konfirmasi, cascade yang terdokumentasi, dan history aman | `E2E` |
 | DATA-002 | Export lalu import round-trip | Tanpa secret; versi schema tervalidasi; restore menjadi draft | `CONTRACT` |
 
-### 4.10 M4.5 Phase A & Phase B
+### 4.10 M4.5 Phase A, Phase B & Phase C
 
 | ID | Skenario | Expected result | Evidence |
 |---|---|---|---|
 | UXA-001 | Migrasi Area → Tag dari DB lama dan API publik | Nama Area non-default menjadi `tags` lowercase (maks. 8/task, deduped); `GET /v1/tags` akurat; `GET /v1/tasks?tag=...` memfilter; `area_id`, `/v1/areas`, dan `MISSING_AREA` tidak ada di kontrak publik | `UNIT` + `CONTRACT` |
 | UXA-002 | Navigasi Web dan tab `Pengaturan` | Phase A menyederhanakan ke 4 bagian (`Hari Ini`, `Kalender`, `Tugas`, `Pengaturan`) dengan `Rutinitas & Komitmen` dan `AI` sebagai tab di `Pengaturan`; Phase B memperluas navigasi utama menjadi 5 bagian dengan menambah `Asisten` | `E2E` |
-| UXA-003 | First-run wizard ringkas | Alur `Welcome + bahasa + timezone -> akun lokal -> rutinitas (skippable) -> koneksi mobile -> selesai` tanpa langkah Area/sumber per-Area | `E2E` |
+| UXA-003 | First-run wizard ringkas | Alur `Welcome + bahasa + timezone -> akun lokal -> rutinitas (skippable) -> koneksi mobile -> selesai` tanpa langkah Area/sumber per-Area dan tanpa input energi | `E2E` |
 | UXA-004 | Default Kalender responsif | Viewport `< 1024px` membuka agenda harian + strip 7-hari secara default; desktop `>= 1024px` mempertahankan grid mingguan penuh | `E2E` |
-| ASST-001 | Sesi konsultasi Asisten persisten lokal, export JSON, & hapus konfirmasi | `GET/POST/DELETE /v1/assistant/sessions` dan `POST .../messages` (SSE opsional tanpa raw thinking/argumen sensitif) tersimpan di SQLite lokal; `GET .../export` menghasilkan JSON bebas secret; hapus sesi meminta konfirmasi | `CONTRACT` + `E2E` |
+| ASST-001 | Sesi konsultasi Asisten persisten lokal, export JSON, & hapus konfirmasi | `GET/POST/DELETE /v1/assistant/sessions` dan `POST .../messages` (SSE opsional) tersimpan di SQLite lokal; `GET .../export` menghasilkan JSON bebas secret dan bebas `thinking`; hapus sesi meminta konfirmasi | `CONTRACT` + `E2E` |
 | ASST-002 | Diff approval card Asisten & zero direct mutation | Tool `propose_*` menghasilkan proposal diff berstatus `Menunggu Persetujuan` dengan `proposal_hash` & `expected_context_version`; nol mutasi pengaturan sebelum `POST /v1/assistant/proposals/{proposalId}/approve` (*Setujui Perubahan*); `reject` menjaga data tidak berubah; mismatch hash/context ditolak | `CONTRACT` + `E2E` |
 | ASST-003 | Out-of-scope & fallback deterministik pada Asisten | Intent di luar scope memanggil nol tool (`tools_used: []`) dengan respons bounded; saat provider tidak dikonfigurasi/mati panel tetap jujur dan aman | `CONTRACT` + `E2E` |
 | ASST-004 | Opsi klarifikasi klik-pilih & idiom tanggal `"besok <hari>"` / `"<hari> besok"` | Pertanyaan klarifikasi dengan `options` merender chip klik-pilih di atas input teks kustom fallback; ekspresi `"besok Jumat"` / `"Jumat besok"` diselesaikan deterministik tanpa konflik/ambiguitas | `UNIT` + `CONTRACT` + `E2E` |
+| ASST-005 | Retry pesan Asisten (`retry_of_message_id`) & retry kirim gagal | `POST .../messages` dengan `retry_of_message_id` hanya mengizinkan pesan asisten terakhir dan menolak `409` jika ada proposal `approved`; menghapus pasangan pesan lama dan memproses ulang pesan user; tombol `Coba lagi` di `ErrorBanner` mengirim ulang `lastFailedContent` | `CONTRACT` + `UNIT` + `E2E` |
+| ASST-006 | Stream proses berpikir Asisten & catatan non-reasoning | SSE `thinking` (cap 24.000 char), `text` (`delta`, `reset?`), dan `step` (`start`/`end`) dirender di `AgentThinkingPanel` (`"Lihat proses"` tersembunyi default + timer); model non-reasoning menampilkan catatan jujur; `thinking` tidak tersimpan ke DB/raw audit log (hanya `thinking_chars`) | `UNIT` + `CONTRACT` + `E2E` |
+| ASST-007 | Kartu `schedule_diff`, `ScheduleChangeDetailScreen`, & `revise` | Kartu `reschedule_plan` bebas kata `"sesi"` dengan badge `Digeser`/`Baru`/`Dihapus`; tombol `Detail` membuka `ScheduleChangeDetailScreen`; edit waktu mulai manual + `Hitung ulang` memanggil `POST /v1/assistant/proposals/{proposalId}/revise` dengan `session_overrides`, menandai proposal lama `expired`, dan menerbitkan proposal baru | `UNIT` + `CONTRACT` + `E2E` |
+| UXC-001 | Shortcut keyboard, viewport-locked chat, & reduced motion | `Enter` mengirim dan `Shift+Enter` membuat baris baru pada composer capture & Asisten; chat Asisten viewport-locked dengan sticky footer & tombol `↓ Pesan terbaru`; animasi agent menghormati `prefers-reduced-motion` | `UNIT` + `E2E` |
+| UXC-002 | Penghapusan kontrol Energi & Pola Penjadwalan manual | UI (Task Draft Editor, Plan Preview, Capture Confirmation, Rutinitas) dan agen tidak menampilkan kontrol/badge Energi maupun pilihan Pola Penjadwalan manual; edit jam manual per jadwal di `PlanPreviewModal` memicu `"Diatur manual"` / `"Kembalikan otomatis"`; kolom DB legacy energi tetap bernilai `"medium"` | `UNIT` + `CONTRACT` + `E2E` |
 
 ## 5. E2E minimum showcase
 

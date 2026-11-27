@@ -184,9 +184,9 @@ export function TodayScreen({
               <div className="space-y-3">
                 <div className="space-y-1.5">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <StatusPill tone={nextSession.is_ongoing ? "sage" : "primary"}>
-                      {nextSession.is_ongoing ? "Berlangsung" : "Terjadwal"}
-                    </StatusPill>
+                    {nextSession.is_ongoing && (
+                      <StatusPill tone="sage">Berlangsung</StatusPill>
+                    )}
                     {nextSession.tags.map((tag) => (
                       <span
                         key={tag}
@@ -199,9 +199,12 @@ export function TodayScreen({
                   <h3 className="text-xl font-semibold leading-snug text-ink break-words">
                     {nextSession.task_title}
                   </h3>
-                  <p className="text-sm font-medium text-primary break-words">
-                    Langkah: {nextSession.title}
-                  </p>
+                  {nextSession.title.trim().toLowerCase() !==
+                    nextSession.task_title.trim().toLowerCase() && (
+                    <p className="text-sm font-medium text-primary break-words">
+                      Langkah: {nextSession.title}
+                    </p>
+                  )}
                   <p className="tabular-time text-sm text-muted">
                     {formatTimeInZone(nextSession.start_at, timezone)}–
                     {formatTimeInZone(nextSession.end_at, timezone)} ({timezone}) ·{" "}
@@ -314,7 +317,9 @@ export function TodayScreen({
                       <p className="mt-1 text-sm font-semibold text-ink break-words">
                         {item.title}
                       </p>
-                      <p className="text-xs text-ink-teal break-words">{item.subtitle}</p>
+                      {item.subtitle.trim().toLowerCase() !== item.title.trim().toLowerCase() && (
+                        <p className="text-xs text-ink-teal break-words">{item.subtitle}</p>
+                      )}
                       {item.tags.length > 0 && (
                         <div className="mt-1.5 flex flex-wrap gap-1.5">
                           {item.tags.map((tag) => (
@@ -367,21 +372,21 @@ export function TodayScreen({
         {/* Right Rail: Progres, Prioritas, Komitmen Terdekat */}
         <aside className="space-y-4 min-w-0">
           {/* Progres Hari Ini */}
-          <section className="rounded-xl border border-border bg-surface p-5 space-y-3">
+          <section className="rounded-xl border border-border bg-surface p-4 sm:p-5 space-y-2.5 sm:space-y-3">
             <h2 className="text-base font-semibold text-ink">Progres Hari Ini</h2>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-lg bg-sand p-3">
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+              <div className="rounded-lg bg-sand p-2.5 sm:p-3">
                 <p className="text-xs text-muted">Sesi Terencana</p>
-                <p className="tabular-time mt-1 text-xl font-bold text-ink">
+                <p className="tabular-time mt-0.5 sm:mt-1 text-lg sm:text-xl font-bold text-ink">
                   {progress.scheduled_sessions_count}
                 </p>
                 <p className="tabular-time text-[11px] text-muted">
                   {progress.total_planned_minutes} menit fokus
                 </p>
               </div>
-              <div className="rounded-lg bg-sand p-3">
+              <div className="rounded-lg bg-sand p-2.5 sm:p-3">
                 <p className="text-xs text-muted">Kegiatan Aktif</p>
-                <p className="tabular-time mt-1 text-xl font-bold text-ink">
+                <p className="tabular-time mt-0.5 sm:mt-1 text-lg sm:text-xl font-bold text-ink">
                   {progress.total_active_tasks_count}
                 </p>
                 <p className="tabular-time text-[11px] text-muted">
@@ -466,7 +471,7 @@ export function TodayScreen({
                             onClick={() => onOpenPlanPreview(fullTask)}
                           >
                             <LayersIcon size={13} />
-                            <span>Susun Rencana</span>
+                            <span>Planning Plan</span>
                           </Button>
                         </div>
                       )}

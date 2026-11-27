@@ -164,8 +164,8 @@ test.describe("M4 NL Capture on Hari Ini & AI BYOK Settings", () => {
       name: "Konfirmasi draft hasil tangkapan"
     });
     await expect(directConfirm.getByText(/Belum dijadwalkan/)).toBeVisible();
-    await directConfirm.getByRole("button", { name: "Siapkan Rencana" }).click();
-    await expect(page.getByRole("heading", { name: "Susun Langkah & Jendela Rencana" })).toBeVisible();
+    await directConfirm.getByRole("button", { name: "Planning Plan" }).click();
+    await expect(page.getByRole("heading", { name: "Planning Plan — Langkah & Rentang" })).toBeVisible();
     await page.getByRole("button", { name: "Tutup panel pratinjau rencana" }).click();
     await navigateTo(page, "Tugas", isMobile);
     const stagedTask = page.getByText("Presentasi Etika Profesi", { exact: true }).first();

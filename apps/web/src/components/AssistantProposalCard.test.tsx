@@ -25,6 +25,7 @@ function makeProposal(overrides: Partial<AssistantProposal> = {}): AssistantProp
         after: "22:00–07:00"
       }
     ],
+    schedule_diff: null,
     proposal_hash: "hash_abc123",
     expected_context_version: 4,
     status: "pending",
@@ -118,5 +119,102 @@ describe("AssistantProposalCard", () => {
 
     expect(html).toContain("Jadwal Ulang Rencana");
     expect(html).toContain("Jadwalkan ulang rencana aktif");
+  });
+
+  it("renders structured schedule_diff for reschedule_plan with Digeser, Detail, and no technical details or word sesi", () => {
+    const html = renderToStaticMarkup(
+      <AssistantProposalCard
+        proposal={makeProposal({
+          action_type: "reschedule_plan",
+          title: "Jadwal ulang tugas hari ini",
+          summary: "Menggeser pengerjaan tugas agar tidak bentrok dengan kuliah.",
+          diff: [
+            {
+              field: "raw_legacy_field",
+              label: "Tabel mentah lama",
+              before: "lama",
+              after: "baru"
+            }
+          ],
+          schedule_diff: {
+            timezone: "Asia/Jakarta",
+            changes: [
+              {
+                key: "chg_1",
+                task_id: "tsk_1",
+                preparation_step_id: "pst_1",
+                title: "Riset bahan makalah",
+                change: "moved",
+                before: {
+                  start_at: "2026-11-27T03:00:00Z",
+                  end_at: "2026-11-27T04:00:00Z"
+                },
+                after: {
+                  start_at: "2026-11-27T12:00:00Z",
+                  end_at: "2026-11-27T13:00:00Z"
+                }
+              },
+              {
+                key: "chg_2",
+                task_id: "tsk_2",
+                preparation_step_id: null,
+                title: "Finalisasi slide",
+                change: "added",
+                before: null,
+                after: {
+                  start_at: "2026-11-27T13:15:00Z",
+                  end_at: "2026-11-27T14:00:00Z"
+                }
+              },
+              {
+                key: "chg_3",
+                task_id: "tsk_3",
+                preparation_step_id: null,
+                title: "Review catatan lama",
+                change: "removed",
+                before: {
+                  start_at: "2026-11-27T05:00:00Z",
+                  end_at: "2026-11-27T05:45:00Z"
+                },
+                after: null
+              },
+              {
+                key: "chg_4",
+                task_id: "tsk_4",
+                preparation_step_id: null,
+                title: "Baca literatur",
+                change: "unchanged",
+                before: {
+                  start_at: "2026-11-28T02:00:00Z",
+                  end_at: "2026-11-28T03:00:00Z"
+                },
+                after: {
+                  start_at: "2026-11-28T02:00:00Z",
+                  end_at: "2026-11-28T03:00:00Z"
+                }
+              }
+            ]
+          }
+        })}
+        onOpenDetail={() => undefined}
+        onApprove={() => undefined}
+        onReject={() => undefined}
+      />
+    );
+
+    expect(html).toContain("Riset bahan makalah");
+    expect(html).toContain("Digeser");
+    expect(html).toContain("Baru");
+    expect(html).toContain("Dihapus");
+    expect(html).toContain("Belum terjadwal");
+    expect(html).toContain("Dihapus dari rencana");
+    expect(html).toContain("1 jadwal tidak berubah");
+    expect(html).toContain("Detail");
+    expect(html).toContain("Tolak");
+    expect(html).toContain("Setujui Perubahan");
+    expect(html).toContain("line-through");
+    expect(html).not.toContain("Tabel mentah lama");
+    expect(html).not.toContain("Detail teknis persetujuan");
+    expect(html).not.toMatch(/\bsesi\b/i);
   });
 });

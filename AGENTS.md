@@ -1,6 +1,6 @@
 # MalamIn project instructions
 
-> **Status repositori:** M1–M4 dan **M4.5 Phase A** delivered serta terverifikasi lokal (212 Vitest, build, 14/14 Playwright). Fase aktif sekarang adalah **M4.5 Phase B** (Panel Asisten konsultasi persisten + diff approval cards + opsi klarifikasi); **M5** berikutnya setelah Phase B terverifikasi; Mobile/Flutter tetap M6.
+> **Status repositori:** M1–M4 dan **M4.5 Phase A** delivered serta terverifikasi lokal (212 Vitest, build, 14/14 Playwright pada baseline Phase A). **M4.5 Phase B** dan penyempurnaan **Phase C (UX agentik & penjadwalan adaptif)** telah diimplementasikan dan menunggu verifikasi penuh sebelum **M5**; Mobile/Flutter tetap M6.
 >
 > **Aturan kerja:** lanjutkan hanya fase yang disetujui user. Jangan menambah M5/M6, MCP, atau integrasi live sebelum exit criteria fase aktif terpenuhi.
 
@@ -13,7 +13,7 @@ MalamIn membantu user:
 - menangkap kegiatan dan deadline dengan bahasa alami;
 - mengubahnya menjadi draft terstruktur yang bisa diedit;
 - mengusulkan langkah persiapan sebelum deadline;
-- menghitung jadwal berdasarkan waktu, komitmen, energi, dan prioritas;
+- menghitung jadwal berdasarkan waktu, komitmen, tenggat, dan prioritas;
 - menjawab “hari ini ngapain?” melalui Dashboard Hari Ini;
 - menyesuaikan rencana ketika hari berubah;
 - mengingatkan tindakan yang berasal dari rencana yang sudah disetujui.
@@ -63,7 +63,7 @@ Jangan menyalin seluruh isi dokumen ke tempat baru. Tautkan dokumen dan tambahka
 
 ## 3. Current milestone
 
-M1–M4 dan **M4.5 Phase A** sudah diimplementasikan dan diverifikasi lokal: auth/session, planner deterministik + approval + reminder, tiga kanvas Web, capture/agent/BYOK, hardening idempotency/plan preservation, simplifikasi UX, first-run ringkas, serta migrasi Area → Tag. Baseline terkini: 212 Vitest lulus, typecheck/build lulus, dan 14/14 Playwright desktop + mobile lulus. Fase aktif sekarang adalah **M4.5 Phase B** (Panel `'Asisten'` konsultasi persisten + diff approval cards + opsi klarifikasi capture); berikutnya **M5 — Daily Lifecycle** setelah Phase B terverifikasi; Mobile/Flutter tetap ditunda ke M6.
+M1–M4 dan **M4.5 Phase A** sudah diimplementasikan dan diverifikasi lokal (baseline Phase A: 212 Vitest, typecheck/build, 14/14 Playwright desktop + mobile): auth/session, planner deterministik + approval + reminder, tiga kanvas Web, capture/agent/BYOK, hardening idempotency/plan preservation, simplifikasi UX, first-run ringkas, serta migrasi Area → Tag. **M4.5 Phase B** (Panel `'Asisten'` konsultasi persisten + diff approval cards + opsi klarifikasi capture) dan **M4.5 Phase C** (penghapusan energi di UX/agen, penjadwalan otomatis `"auto"` dengan edit langsung `session_overrides`, langkah persiapan adaptif `0..N`, stream proses berpikir SSE `thinking`/`text`/`step`, tombol Retry, kartu `schedule_diff` + halaman `ScheduleChangeDetail`, shortcut `Enter` kirim / `Shift+Enter` baris baru, serta viewport-locked chat) adalah penyempurnaan M4.5 aktif sebelum **M5 — Daily Lifecycle**; Mobile/Flutter tetap ditunda ke M6.
 
 Vertical slice M1:
 
@@ -83,12 +83,12 @@ Urutan setelah M1:
 2. M3: Hari Ini, Kalender, Tugas pada Web.
 3. M4: Pi/BYOK + natural-language capture/clarification.
 4. M4.5 Phase A (selesai): simplifikasi UX, first-run ringkas, audit polish, dan migrasi Area → Tag.
-5. M4.5 Phase B (aktif sebelum M5): panel `'Asisten'` konsultasi persisten lokal, tool pengaturan berbasis diff approval card, dan opsi klarifikasi capture.
+5. M4.5 Phase B & Phase C (implementasi selesai, verifikasi akhir sebelum M5): panel `'Asisten'` konsultasi persisten lokal, diff approval cards, opsi klarifikasi capture, penghapusan energi dari UX/agen, penjadwalan `"auto"` + `session_overrides`, langkah persiapan `0..N`, stream SSE `thinking`/`text`/`step`, Retry, `schedule_diff` + `ScheduleChangeDetail`, `Enter` kirim / `Shift+Enter` baris baru, dan viewport-locked chat.
 6. M5: focus, outcome, replan, reminder UX.
 7. M6: Mobile Flutter daily-use client.
 8. M7–M8: hardening, memory/export, MCP/integrasi/LMS opsional.
 
-Jangan mengerjakan semua fase sekaligus. Selesaikan exit criteria fase aktif (sekarang M4.5 Phase B) sebelum menambah scope.
+Jangan mengerjakan semua fase sekaligus. Selesaikan exit criteria fase aktif (M4.5 Phase B/C) sebelum menambah scope.
 
 ## 4. Prinsip produk yang tidak boleh dilanggar
 
@@ -229,8 +229,9 @@ Import harus menampilkan scope, progress/error, preview, pilihan item, dan menyi
 - Weekly availability.
 - Commitment.
 - Session duration/break.
-- Energy opsional.
 - Quiet hours.
+
+*(Catatan: fitur energi/beban kognitif dihapus dari UX dan agen; kolom DB legacy tetap ada bernilai default `"medium"` tanpa migrasi.)*
 
 Jika dilewati, jangan menganggap user tanpa komitmen. Saat planning, minta window satu kali dan jangan menyimpannya sebagai preference permanen tanpa persetujuan.
 
@@ -285,10 +286,10 @@ Aturan konsistensi:
 
 ### Backward planning
 
-1. Task draft memiliki deadline/target.
+1. Task draft memiliki deadline/target atau kebutuhan persiapan.
 2. Sistem membaca konteks minimum.
-3. AI/template menghasilkan proposal `PreparationStep[]`.
-4. User dapat edit/add/remove/reorder.
+3. AI/template menghasilkan proposal `PreparationStep[]` adaptif `0..N` langkah sesuai kompleksitas tugas (todo sederhana atau tugas singkat dapat memiliki `0` langkah dan dikerjakan sebagai satu blok; tidak ada jumlah default wajib seperti 3 langkah).
+4. User dapat edit/add/remove/reorder (termasuk menyisakan `0` langkah).
 5. Planner deterministik menjadwalkan.
 6. Preview menampilkan langkah, sesi, alasan, asumsi, konflik, alternatif, dan diff.
 7. Approval mengaktifkan revision.
@@ -313,7 +314,7 @@ Outcome tidak otomatis mengubah preference durable.
 
 ### Replan
 
-Pemicu: gangguan, outcome parsial/stuck, commitment baru, perubahan waktu/energi.
+Pemicu: gangguan, outcome parsial/stuck, commitment baru, perubahan waktu atau kapasitas.
 
 Alur: tanyakan detail baru → ambil konteks → hitung draft → tampilkan diff → minta approval baru → simpan revision baru.
 
@@ -506,11 +507,14 @@ Planner tidak boleh memanggil LLM.
 
 Input minimum:
 
-- task/preparation IDs;
+- task/preparation IDs (mendukung `0..N` langkah);
 - window;
-- current energy;
+- `distribution` (default `"auto"`: mencicil tugas multi-langkah > 60 menit ke beberapa hari jika tenggat > 24 jam, atau menjadwalkan sekaligus bila tenggat dekat / durasi ringkas);
+- `pinned_sessions` opsional (berasal dari `session_overrides` untuk slot tanggal/jam pilihan user);
 - context version;
 - constraints tervalidasi.
+
+*(Catatan: konsep energi dihapus dari UX dan agen; `current_energy`/`energy_requirement` hanya opsional pada input schema dengan default `"medium"` dan kolom DB legacy tetap bernilai default `"medium"` tanpa migrasi.)*
 
 Output minimum:
 
@@ -525,14 +529,13 @@ Output minimum:
 
 Invariant:
 
-- Tidak ada sesi di luar window.
-- Tidak ada overlap dengan commitment.
+- Tidak ada sesi di luar window (kecuali bila `pinned_sessions` berada di luar rentang awal: window diperluas otomatis dengan asumsi eksplisit).
+- Tidak ada overlap dengan commitment pada penempatan otomatis; jika `pinned_sessions` bertabrakan dengan commitment atau sesi pinned lain, ditandai `PINNED_CONFLICT` (`severity: "warning"`).
 - Deadline diperiksa; pelanggaran ditandai.
 - Duration/min/max session dihormati.
 - Jeda dipertahankan.
 - Task/preparation besar dipecah masuk akal.
-- Prioritas mempertimbangkan deadline, dampak, progres, ukuran langkah.
-- Energi rendah menurunkan cognitive load.
+- Prioritas mempertimbangkan deadline, dampak, progres, dan ukuran langkah.
 - Setiap keputusan penting memiliki alasan.
 - Core constraint tidak terpenuhi → conflict/alternatives, bukan plan invalid.
 - Window 20 menit dengan minimum 25 menit → alternatif/clarification.
@@ -582,7 +585,7 @@ Audit minimum:
 - provider/model tanpa key;
 - estimasi biaya bila tersedia.
 
-Jangan log API key, token, cookie, LMS password, authorization header, raw transcript, atau dokumen sensitif lengkap.
+Jangan log API key, token, cookie, LMS password, authorization header, raw transcript, stream `thinking`, atau dokumen sensitif lengkap. Stream `thinking` bersifat sementara (transient UI state in-memory) dan tidak pernah disimpan ke DB atau raw audit log (audit hanya mencatat jumlah karakter `thinking_chars`).
 
 ## 17. Agent runtime dan internal tools
 
@@ -617,7 +620,7 @@ Internal tools:
 | `update_preference` | Proposal/update sesuai approval |
 | `export_data` | Export tanpa secret |
 
-Untuk panel `Asisten` (M4.5 Phase B), tool pengaturan bersifat sempit (`propose_*` untuk usulan perubahan rutinitas, komitmen, tugas, atau preferensi): tool hanya menghasilkan diff approval card (`Menunggu Persetujuan`) dan **tidak pernah** menulis mutasi langsung sebelum user menekan *Setujui* (out-of-scope tetap nol tool call; aturan deterministik dan approval tidak berubah).
+Untuk panel `Asisten` (M4.5 Phase B & Phase C), tool pengaturan bersifat sempit (`propose_*` untuk usulan perubahan rutinitas, komitmen, tugas, atau preferensi serta `propose_plan_reschedule` untuk penjadwalan ulang): tool hanya menghasilkan diff approval card (`Menunggu Persetujuan`) dan **tidak pernah** menulis mutasi langsung sebelum user menekan *Setujui* (out-of-scope tetap nol tool call; aturan deterministik dan approval tidak berubah). Panel `Asisten` juga mendukung SSE stream `thinking` (sementara, tidak disimpan ke DB/audit; hanya `thinking_chars` yang diaudit), `text` (`delta`, `reset?`), dan `step` (`tool`, `label`, `status`), tombol Retry (`retry_of_message_id` pada pesan asisten terakhir tanpa proposal `approved`), kartu perubahan jadwal `schedule_diff` + halaman detail `ScheduleChangeDetail` dengan revisi manual (`POST /v1/assistant/proposals/:proposalId/revise`), shortcut `Enter` kirim / `Shift+Enter` baris baru, dan viewport-locked chat.
 
 Error contract:
 
@@ -890,7 +893,7 @@ bun --bun run test:e2e
 
 `bun --bun run check` menjalankan `typecheck`, `test`, dan `build`. Script JavaScript/TypeScript harus dipaksa memakai Bun, bukan fallback ke Node melalui shebang. Flutter memerlukan analisis/test tersendiri saat fase Mobile dimulai.
 
-Baseline lokal terkini (pasca-M4.5 Phase A): 212 Vitest dan 14/14 Playwright lulus. Untuk perubahan dokumentasi, verifikasi:
+Baseline lokal yang telah diverifikasi penuh pada M4.5 Phase A: 212 Vitest dan 14/14 Playwright lulus; verifikasi lanjutan diperlukan untuk penyempurnaan M4.5 Phase B/C sebelum membuka M5. Untuk perubahan dokumentasi, verifikasi:
 
 - Markdown link lokal valid.
 - Code fence seimbang.
@@ -997,7 +1000,7 @@ Keputusan M4 yang sudah disetujui user pada 26 November 2026:
 - Credential store BYOK memakai file terenkripsi AES-256-GCM dengan master key dilindungi Windows DPAPI per-user (bukan environment variable, bukan plaintext).
 - Provider dan model tidak di-hardcode: katalog diambil dari pi-ai (`builtinModels()`), user memilih sekali di Pengaturan, dan default-nya kosong (mode deterministik jalan penuh tanpa provider).
 - Semua request provider memakai identitas client MalamIn dan `sessionId` stabil per run/perpercakapan. OpenCode Go menerima header `x-opencode-session`; provider lain mengabaikan field ini bila tidak didukung.
-- Capture dapat mengirim event SSE berisi aktivitas tingkat tinggi yang nyata (membaca input, menyelesaikan waktu, menyusun draft/langkah); raw thinking dan argumen tool tidak pernah ditampilkan.
+- Capture dan Asisten dapat mengirim event SSE berisi aktivitas tingkat tinggi (`activity`), `step` (`tool`, `label`, `status`), `text` (`delta`, `reset?`), dan `thinking` (dengan `thinkingLevel: reasoning ? "low" : "off"` serta batas stream 24.000 karakter); stream `thinking` hanya bersifat transient UI state (tidak disimpan ke DB atau raw audit log, hanya `thinking_chars` yang dicatat), sedangkan argumen tool sensitif tetap tidak pernah dikirim ke browser.
 - Batas agent capture 90 detik. Jika AI sudah menghasilkan draft valid sebelum timeout/error, draft dipertahankan dengan `provider_status: "partial"`; fallback parser lokal hanya dipakai bila belum ada draft AI valid.
 - Pesan error user memakai copy actionable; kode teknis dan request ID tetap tersedia untuk diagnostik tanpa menjadi pesan utama.
 - Kotak capture bahasa alami berada di layar utama Hari Ini; setelah capture berhasil user tetap di Hari Ini dan melihat konfirmasi draft yang belum dijadwalkan, dengan aksi `Buka Draft` atau `Siapkan Rencana`.

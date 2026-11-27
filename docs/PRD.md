@@ -111,7 +111,7 @@ MalamIn berbeda dari:
 - LMS PoC untuk satu target.
 - Integrasi tambahan.
 - Penyempurnaan cache read-only mobile pasca-MVP.
-- Pola energi/analytics yang lebih kompleks.
+- Analytics produktivitas pasca-MVP (catatan: konsep beban energi/kognitif dihapus dari UX user dan agen; kolom DB legacy tetap ada bernilai default `"medium"` tanpa migrasi).
 - Multi-user lanjutan.
 
 ### Di luar scope
@@ -205,9 +205,9 @@ State wajib: kosong, loading, rencana aktif, hari selesai, konflik, offline/sync
 ### 7.8 Backward planning
 
 - User dapat menulis target/deadline.
-- AI mengusulkan preparation steps yang masuk akal.
-- User dapat mengedit, menambah, atau menghapus langkah.
-- Planner deterministik menjadwalkan langkah berdasarkan window, komitmen, durasi, jeda, dan prioritas.
+- AI/template mengusulkan preparation steps secara adaptif (`0..N` langkah sesuai kompleksitas tugas; todo sederhana atau tugas singkat dapat memiliki `0` langkah dan dikerjakan sebagai satu blok tanpa padding jumlah default).
+- User dapat mengedit, menambah, atau menghapus langkah (termasuk mengosongkan menjadi `0` langkah).
+- Planner deterministik menjadwalkan langkah secara otomatis (`distribution: "auto"`) berdasarkan window, komitmen, durasi, jeda, dan prioritas, serta mendukung edit manual jam mulai per jadwal pada preview.
 - Hasil tampil sebagai preview.
 - Perubahan rencana aktif memerlukan approval.
 - Jika waktu tidak cukup, sistem menampilkan konflik/alternatif, bukan jadwal palsu.
@@ -218,14 +218,14 @@ Langkah persiapan dan jadwalnya disetujui dalam satu approval terpadu pada Plan 
 
 Invariant:
 
-- Tidak ada sesi di luar window.
-- Tidak ada overlap dengan commitment.
+- Tidak ada sesi di luar window (kecuali bila user memilih slot manual di luar rentang awal: window diperluas otomatis dengan asumsi eksplisit).
+- Tidak ada overlap dengan commitment pada penempatan otomatis; bentrokan akibat slot pilihan manual ditandai peringatan non-blocking (`PINNED_CONFLICT`).
 - Deadline diperiksa dan pelanggaran ditandai.
 - Durasi dan minimum/maximum sesi dihormati.
 - Jeda dipertahankan.
-- Task besar dipecah menjadi langkah yang masuk akal.
+- Penjadwalan otomatis (`"auto"`) membagi tugas multi-langkah > 60 menit ke beberapa hari jika tenggat > 24 jam, atau menjadwalkan berurutan jika tenggat dekat / durasi ringkas, tanpa mewajibkan pilihan pola manual maupun input energi.
 - Prioritas mempertimbangkan deadline, dampak, progres, dan ukuran langkah.
-- Energi rendah menurunkan cognitive load.
+- Konsep energi/beban kognitif dihapus dari UX dan agen; kolom DB legacy tetap ada bernilai default `"medium"` tanpa migrasi.
 - Keputusan memiliki alasan dan asumsi.
 - Core constraint yang tidak terpenuhi menghasilkan konflik/alternatif.
 
@@ -247,7 +247,7 @@ Invariant:
 
 ### 7.12 Replan
 
-Pemicu: gangguan, outcome parsial/stuck, commitment baru, perubahan waktu/energi.
+Pemicu: gangguan, outcome parsial/stuck, commitment baru, perubahan waktu atau kapasitas.
 
 Replan:
 
@@ -282,10 +282,12 @@ Replan:
 - Write memerlukan approval lokal.
 - Calendar/Notion/LMS output selalu untrusted dan masuk sebagai draft.
 
-### 7.16 Asisten Konsultasi & Pengaturan Berbasis Approval (M4.5 Phase B — aktif sebelum M5)
+### 7.16 Asisten Konsultasi & Pengaturan Berbasis Approval (M4.5 Phase B & Phase C — sebelum M5)
 
-- Setelah M4.5 Phase A selesai, MalamIn menyediakan panel/halaman khusus `'Asisten'` dengan sesi konsultasi persisten di SQLite lokal (dapat dihapus dan diekspor tanpa secret).
-- Panel ini menyediakan tool agentic sempit (`propose_*`) untuk membantu mengubah pengaturan (rutinitas, komitmen, tugas, preferensi); agent hanya mengusulkan perubahan sebagai **kartu persetujuan diff (*diff approval cards*)** dan server menerapkan perubahan secara deterministik + teraudit hanya setelah user mengklik *Setujui Perubahan*.
+- Setelah M4.5 Phase A selesai, MalamIn menyediakan panel/halaman khusus `'Asisten'` dengan tata letak chat viewport-locked (composer sticky di bawah dengan shortcut `Enter` kirim / `Shift+Enter` baris baru) dan sesi konsultasi persisten di SQLite lokal (dapat dihapus dan diekspor tanpa secret).
+- Saat memproses permintaan, Asisten mendukung SSE streaming aktivitas langkah (`step`), teks jawaban (`text`), dan ringkasan proses berpikir sementara (`thinking` pada panel `"Lihat proses"` yang tersembunyi secara default dan tidak pernah disimpan ke DB/raw audit log), serta tombol Retry (`Coba lagi`) pada balasan asisten terakhir atau saat pengiriman gagal.
+- Panel ini menyediakan tool agentic sempit (`propose_*`) untuk membantu mengubah pengaturan (rutinitas, komitmen, tugas, preferensi) serta `propose_plan_reschedule` untuk penjadwalan ulang; agent hanya mengusulkan perubahan sebagai **kartu persetujuan diff (*diff approval cards*)** dan server menerapkan perubahan secara deterministik + teraudit hanya setelah user mengklik *Setujui Perubahan*.
+- Untuk usulan penjadwalan ulang, kartu menampilkan perbandingan jadwal sebelum/sesudah (`schedule_diff`) dengan akses ke halaman detail (`ScheduleChangeDetail`) agar user dapat mengedit jam mulai per jadwal secara manual dan menekan `Hitung ulang` sebelum menyetujui.
 - Penambahan panel `'Asisten'` ini menggantikan (*supersedes*) pembatasan lama "bukan jendela chat" sementara `Hari Ini` tetap mempertahankan composer tenang, dan tetap tunduk pada intent router, narrow tool allowlist, planner deterministik, serta larangan mengeksekusi pekerjaan user.
 
 ## 8. Product invariants
@@ -380,9 +382,9 @@ Replan:
 
 ### Backward planning
 
-- Deadline menghasilkan proposal preparation steps.
+- Deadline menghasilkan proposal preparation steps adaptif (`0..N` langkah sesuai kompleksitas; todo sederhana boleh `0` langkah).
 - User dapat mengedit langkah.
-- Planner menghitung jadwal deterministik.
+- Planner menghitung jadwal deterministik (default `"auto"`, dengan opsi edit manual jam mulai per jadwal).
 - Waktu kurang menghasilkan konflik/alternatif.
 - AI tidak dapat mengaktifkan rencana tanpa approval.
 

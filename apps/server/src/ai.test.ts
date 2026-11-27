@@ -1,6 +1,8 @@
 import {
   fauxAssistantMessage,
   fauxProvider,
+  fauxText,
+  fauxThinking,
   fauxToolCall
 } from "@earendil-works/pi-ai";
 import { builtinModels } from "@earendil-works/pi-ai/providers/all";
@@ -28,7 +30,10 @@ function createFauxRuntime(credentialsDir: string, tokensPerSecond = 100_000) {
   const credentials = new DpapiCredentialStore(credentialsDir);
   const faux = fauxProvider({
     provider: "faux-ai",
-    models: [{ id: "faux-chat-1", name: "Faux Chat 1", contextWindow: 32_000 }],
+    models: [
+      { id: "faux-chat-1", name: "Faux Chat 1", contextWindow: 32_000 },
+      { id: "faux-reason-1", name: "Faux Reason 1", reasoning: true, contextWindow: 32_000 }
+    ],
     tokensPerSecond
   });
   const models = builtinModels({ credentials });
@@ -295,7 +300,7 @@ describe("M4 POST /v1/captures pipeline", () => {
     expect(body.draft.deadline).toBe("2026-12-03T10:00:00Z");
     expect(body.proposal).not.toBeNull();
     expect(body.proposal.source).toBe("template");
-    expect(body.proposal.steps.length).toBe(3);
+    expect(body.proposal.steps.length).toBe(2);
 
     // Must not create an active Task automatically
     const tasksRes = await app.inject({
@@ -840,7 +845,7 @@ describe("M4 POST /v1/captures pipeline", () => {
     expect(body2.draft.deadline).toBe("2026-11-27T03:00:00Z"); // 10:00 WIB = 03:00 UTC
     expect(body2.draft.estimate_minutes).toBe(60);
     expect(body2.draft.notes).not.toContain("should be ignored");
-    expect(body2.proposal).not.toBeNull();
+    expect(body2.proposal).toBeNull();
 
     // Idempotent replay of round 2 returns identical draft
     const replay = await app.inject({
@@ -1757,5 +1762,311 @@ describe("M4 Capture Agent harness normalization, tolerance, and early terminati
     expect(body2.proposal).not.toBeNull();
     expect(body2.proposal.source).toBe("ai_proposal");
     expect(body2.proposal.steps[0].title).toContain("Cek stok di rumah");
+  });
+
+  it("keeps 0 preparation steps (does not inject deterministic template) when active AI calls only stage_task for a simple todo with deadline", async () => {
+    const tempBase = await createTestApp();
+    const { credentials, faux, models } = createFauxRuntime(tempBase.credentialsDir);
+    await tempBase.close();
+
+    faux.setResponses([
+      fauxAssistantMessage(
+        [
+          fauxToolCall(
+            "stage_task",
+            {
+              title: "Bayar tagihan internet",
+              deadline: "2026-11-27T10:00:00Z",
+              estimate_minutes: 90,
+              priority: "medium"
+            },
+            { id: "tc_simple_stage" }
+          )
+        ],
+        { stopReason: "toolUse" }
+      ),
+      fauxAssistantMessage("Draf dicatat tanpa langkah persiapan tambahan.")
+    ]);
+
+    context = await createTestApp({
+      credentials,
+      models,
+      clock: () => new Date("2026-11-26T03:00:00Z")
+    });
+    const { app } = context;
+    const { token } = await registerAccount(app);
+
+    await app.inject({
+      method: "PUT",
+      url: "/v1/ai/credentials/faux-ai",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("no-tmpl-cred") },
+      payload: { api_key: "sk-faux-notmpl-1234567890" }
+    });
+    await app.inject({
+      method: "PUT",
+      url: "/v1/ai/selection",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("no-tmpl-sel") },
+      payload: { provider: "faux-ai", model: "faux-chat-1" }
+    });
+
+    const res = await app.inject({
+      method: "POST",
+      url: "/v1/captures",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("no-tmpl-cap") },
+      payload: { text: "Bayar tagihan internet besok 90 menit", timezone: TEST_TIMEZONE }
+    });
+
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.disposition).toBe("draft_created");
+    expect(body.provider_status).toBe("used");
+    expect(body.draft.title).toBe("Bayar tagihan internet");
+    expect(body.draft.energy_requirement).toBe("medium");
+    expect(body.proposal).toBeNull();
+    expect(body.tools_used).toEqual(["stage_task"]);
+  });
+
+  it("streams thinking, text, and step SSE events in POST /v1/captures?stream=true and audits only thinking_chars", async () => {
+    const tempBase = await createTestApp();
+    const { credentials, faux, models } = createFauxRuntime(tempBase.credentialsDir);
+    await tempBase.close();
+
+    const secretThought = "RAHASIATHINKING_CAPTURE_42";
+    faux.setResponses([
+      fauxAssistantMessage(
+        [
+          fauxThinking(secretThought),
+          fauxToolCall(
+            "stage_task",
+            {
+              title: "Kirim dokumen pajak",
+              deadline: "2026-11-27T10:00:00Z",
+              estimate_minutes: 20
+            },
+            { id: "tc_stream_stage" }
+          )
+        ],
+        { stopReason: "toolUse" }
+      ),
+      fauxAssistantMessage([fauxText("Draf siap ditinjau.")])
+    ]);
+
+    context = await createTestApp({
+      credentials,
+      models,
+      clock: () => new Date("2026-11-26T03:00:00Z")
+    });
+    const { app } = context;
+    const { token } = await registerAccount(app);
+
+    await app.inject({
+      method: "PUT",
+      url: "/v1/ai/credentials/faux-ai",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("cap-sse-cred") },
+      payload: { api_key: "sk-faux-capsse-1234567890" }
+    });
+    await app.inject({
+      method: "PUT",
+      url: "/v1/ai/selection",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("cap-sse-sel") },
+      payload: { provider: "faux-ai", model: "faux-reason-1" }
+    });
+
+    const res = await app.inject({
+      method: "POST",
+      url: "/v1/captures?stream=true",
+      headers: {
+        ...bearer(token),
+        "idempotency-key": idempotencyKey("cap-sse-run"),
+        accept: "text/event-stream"
+      },
+      payload: { text: "Kirim dokumen pajak besok 20 menit", timezone: TEST_TIMEZONE }
+    });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.headers["content-type"]).toContain("text/event-stream");
+    expect(res.body).toContain("event: thinking");
+    const thinkingText = res.body
+      .split("\n\n")
+      .filter((frame) => frame.startsWith("event: thinking\n"))
+      .map((frame) => {
+        const line = frame.split("\n").find((l) => l.startsWith("data:"));
+        return line ? (JSON.parse(line.slice(5).trim()).delta as string) : "";
+      })
+      .join("");
+    expect(thinkingText).toBe(secretThought);
+    expect(res.body).toContain("event: step");
+    expect(res.body).toContain('"tool":"stage_task"');
+    expect(res.body).toContain('"status":"start"');
+    expect(res.body).toContain('"status":"end"');
+    expect(res.body).toContain("event: text");
+    expect(res.body).toContain("event: final");
+
+    const audits = listAuditEvents(app.db, 50);
+    const captureAudit = audits.find((a) => a.action === "capture.create");
+    expect(captureAudit).toBeDefined();
+    expect(captureAudit!.details).not.toContain(secretThought);
+    expect(JSON.parse(captureAudit!.details).thinking_chars).toBe(secretThought.length);
+  });
+
+  it("resolves deadline period option 'Malam (setelah 18:00)' on round 2 and clamps round <= 3 if max clarification rounds are exhausted", async () => {
+    const tempBase = await createTestApp();
+    const { credentials, faux, models } = createFauxRuntime(tempBase.credentialsDir);
+    await tempBase.close();
+
+    // Case 1: Round 1 asks deadline hour with existing tomorrow deadline; Round 2 answers "Malam (setelah 18:00)"
+    faux.setResponses([
+      fauxAssistantMessage(
+        [
+          fauxToolCall(
+            "stage_task",
+            {
+              title: "Tugas basis data",
+              tags: ["basis-data", "kuliah"],
+              deadline: "2026-11-28T16:59:59Z",
+              priority: "medium",
+              clarification_questions: [
+                {
+                  question: "Jam pengumpulan tugas besok?",
+                  options: [
+                    "Pagi (sebelum 12:00)",
+                    "Siang/sore (12:00–18:00)",
+                    "Malam (setelah 18:00)"
+                  ]
+                }
+              ]
+            },
+            { id: "tc_dead_opt" }
+          )
+        ],
+        { stopReason: "toolUse" }
+      ),
+      fauxAssistantMessage("Perlu klarifikasi jam pengumpulan."),
+      fauxAssistantMessage([fauxText("Langkah selesai disusun.")])
+    ]);
+
+    context = await createTestApp({
+      credentials,
+      models,
+      clock: () => new Date("2026-11-27T03:30:00Z")
+    });
+    const { app } = context;
+    const { token } = await registerAccount(app);
+
+    await app.inject({
+      method: "PUT",
+      url: "/v1/ai/credentials/faux-ai",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("deadopt-cred") },
+      payload: { api_key: "sk-faux-deadopt-1234567890" }
+    });
+    await app.inject({
+      method: "PUT",
+      url: "/v1/ai/selection",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("deadopt-sel") },
+      payload: { provider: "faux-ai", model: "faux-chat-1" }
+    });
+
+    const text1 = "Saya ada tugas basis data besok";
+    const r1 = await app.inject({
+      method: "POST",
+      url: "/v1/captures",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("deadopt-r1") },
+      payload: { text: text1, timezone: TEST_TIMEZONE }
+    });
+    expect(r1.statusCode).toBe(200);
+    const body1 = r1.json();
+    expect(body1.disposition).toBe("needs_clarification");
+    const q1 = body1.questions[0];
+
+    const r2 = await app.inject({
+      method: "POST",
+      url: "/v1/captures",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("deadopt-r2") },
+      payload: {
+        text: text1,
+        timezone: TEST_TIMEZONE,
+        clarification_id: body1.clarification_id,
+        answers: { [q1.id]: "Malam (setelah 18:00)" }
+      }
+    });
+    expect(r2.statusCode).toBe(200);
+    const body2 = r2.json();
+    expect(body2.disposition).toBe("draft_created");
+    expect(body2.draft.deadline).toBe("2026-11-28T13:00:00Z");
+
+    // Case 2: Exhausting all 3 clarification rounds with unresolved answers must NOT hit CHECK (round BETWEEN 1 AND 3) -> 200 draft_created
+    faux.setResponses([
+      fauxAssistantMessage(
+        [
+          fauxToolCall(
+            "stage_task",
+            {
+              title: "Tugas tanpa jam",
+              clarification_questions: ["Tanggal berapa tugasnya dikumpulkan?"]
+            },
+            { id: "tc_r3_clamp" }
+          )
+        ],
+        { stopReason: "toolUse" }
+      ),
+      fauxAssistantMessage("Perlu klarifikasi tanggal.")
+    ]);
+
+    const text2 = "Saya ada tugas tanpa jam";
+    const c1 = await app.inject({
+      method: "POST",
+      url: "/v1/captures",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("clamp-r1") },
+      payload: { text: text2, timezone: TEST_TIMEZONE }
+    });
+    expect(c1.statusCode).toBe(200);
+    const cb1 = c1.json();
+    expect(cb1.disposition).toBe("needs_clarification");
+
+    const c2 = await app.inject({
+      method: "POST",
+      url: "/v1/captures",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("clamp-r2") },
+      payload: {
+        text: text2,
+        timezone: TEST_TIMEZONE,
+        clarification_id: cb1.clarification_id,
+        answers: { [cb1.questions[0].id]: "belum pasti nanti dilihat" }
+      }
+    });
+    expect(c2.statusCode).toBe(200);
+    const cb2 = c2.json();
+    expect(cb2.disposition).toBe("needs_clarification");
+
+    const c3 = await app.inject({
+      method: "POST",
+      url: "/v1/captures",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("clamp-r3") },
+      payload: {
+        text: text2,
+        timezone: TEST_TIMEZONE,
+        clarification_id: cb1.clarification_id,
+        answers: { [cb2.questions[0].id]: "masih belum jelas" }
+      }
+    });
+    expect(c3.statusCode).toBe(200);
+    const cb3 = c3.json();
+    expect(cb3.disposition).toBe("needs_clarification");
+
+    // Round 3 follow-up submission: must clamp round to 3 and finalize cleanly without 500 STORAGE_FAILURE
+    const c4 = await app.inject({
+      method: "POST",
+      url: "/v1/captures",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("clamp-r4") },
+      payload: {
+        text: text2,
+        timezone: TEST_TIMEZONE,
+        clarification_id: cb1.clarification_id,
+        answers: { [cb3.questions[0].id]: "masih belum pasti" }
+      }
+    });
+    expect(c4.statusCode).toBe(200);
+    const cb4 = c4.json();
+    expect(cb4.disposition).toBe("draft_created");
   });
 });

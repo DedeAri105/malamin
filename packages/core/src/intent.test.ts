@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   buildBlockingClarificationQuestions,
   buildDefaultPreparationSteps,
-  extractDeterministicCapture
+  extractDeterministicCapture,
+  parseClarificationAnswerForField
 } from "./capture";
 import { DEFAULT_PLANNER_POLICY } from "./domain";
 import { classifyIntent } from "./intent";
@@ -147,13 +148,23 @@ describe("Deterministic capture extraction", () => {
     expect(extracted.requires_confirmation).toBe(true);
   });
 
-  it("builds valid default template preparation steps", () => {
-    const steps = buildDefaultPreparationSteps("Presentasi Jaringan", 120);
-    expect(steps).toHaveLength(3);
-    expect(steps.map((s) => s.order)).toEqual([1, 2, 3]);
-    expect(steps.reduce((acc, s) => acc + s.estimated_minutes, 0)).toBe(120);
+  it("builds 0/2/3 deterministic preparation steps according to deadline and estimate", () => {
+    expect(buildDefaultPreparationSteps("Belajar", 120, false)).toEqual([]);
+    expect(buildDefaultPreparationSteps("Belajar", 120, null)).toEqual([]);
+    expect(buildDefaultPreparationSteps("Belajar", 30, true)).toEqual([]);
+    expect(buildDefaultPreparationSteps("Belajar", 60, true)).toEqual([]);
 
-    for (const estimate of [null, 30, 45, 60, 90, 120]) {
+    const twoSteps = buildDefaultPreparationSteps("Presentasi Jaringan", 120, true);
+    expect(twoSteps).toHaveLength(2);
+    expect(twoSteps.map((s) => s.order)).toEqual([1, 2]);
+    expect(twoSteps.reduce((acc, s) => acc + s.estimated_minutes, 0)).toBe(120);
+
+    const threeSteps = buildDefaultPreparationSteps("Presentasi Jaringan", 180, true);
+    expect(threeSteps).toHaveLength(3);
+    expect(threeSteps.map((s) => s.order)).toEqual([1, 2, 3]);
+    expect(threeSteps.reduce((acc, s) => acc + s.estimated_minutes, 0)).toBe(180);
+
+    for (const estimate of [null, 30, 45, 60, 61, 90, 120, 150, 180]) {
       const generated = buildDefaultPreparationSteps("Tugas", estimate);
       for (const step of generated) {
         expect(step.estimated_minutes).toBeGreaterThanOrEqual(
@@ -237,5 +248,50 @@ describe("Deterministic capture extraction", () => {
       field: "notes",
       options: ["Jumat 27 Nov", "Senin 30 Nov"]
     });
+  });
+
+  it("resolves time-of-day and bare clock answers on field='deadline' using existingDeadline date", () => {
+    const existingDeadline = "2026-11-28T16:59:59Z"; // 2026-11-28 23:59:59 Asia/Jakarta
+    const nowIso = "2026-11-27T03:30:00Z";
+
+    const malam = parseClarificationAnswerForField({
+      field: "deadline",
+      answer: "Malam (setelah 18:00)",
+      timezone: "Asia/Jakarta",
+      nowIso,
+      existingDeadline
+    });
+    expect(malam.resolved).toBe(true);
+    expect(malam.deadline).toBe("2026-11-28T13:00:00Z"); // 2026-11-28 20:00 WIB
+
+    const pagi = parseClarificationAnswerForField({
+      field: "deadline",
+      answer: "Pagi (sebelum 12:00)",
+      timezone: "Asia/Jakarta",
+      nowIso,
+      existingDeadline
+    });
+    expect(pagi.resolved).toBe(true);
+    expect(pagi.deadline).toBe("2026-11-28T03:00:00Z"); // 2026-11-28 10:00 WIB
+
+    const siangSore = parseClarificationAnswerForField({
+      field: "deadline",
+      answer: "Siang/sore (12:00–18:00)",
+      timezone: "Asia/Jakarta",
+      nowIso,
+      existingDeadline
+    });
+    expect(siangSore.resolved).toBe(true);
+    expect(siangSore.deadline).toBe("2026-11-28T08:00:00Z"); // 2026-11-28 15:00 WIB
+
+    const bareClock = parseClarificationAnswerForField({
+      field: "deadline",
+      answer: "20:00",
+      timezone: "Asia/Jakarta",
+      nowIso,
+      existingDeadline
+    });
+    expect(bareClock.resolved).toBe(true);
+    expect(bareClock.deadline).toBe("2026-11-28T13:00:00Z");
   });
 });

@@ -21,37 +21,74 @@ export type TemplatePreparationStep = {
  * Shared deterministic preparation step template builder.
  * Used both by POST /v1/preparation-proposals and by POST /v1/captures
  * when a deadline exists and no AI-proposed steps were returned.
+ *
+ * Returns:
+ * - `[]` when there is no deadline or `estimateMinutes <= 60`
+ * - 2 steps when `estimateMinutes` is 61..120 (or `null` with a deadline)
+ * - 3 steps when `estimateMinutes > 120`
  */
 export function buildDefaultPreparationSteps(
   taskTitle: string,
-  estimateMinutes: number | null
+  estimateMinutes: number | null,
+  hasDeadline: boolean | string | null = true
 ): TemplatePreparationStep[] {
+  if (!hasDeadline) {
+    return [];
+  }
+  if (estimateMinutes !== null && estimateMinutes <= 60) {
+    return [];
+  }
+
   const minSession = DEFAULT_PLANNER_POLICY.min_session_minutes;
-  const total = Math.max(minSession * 3, Math.min(1440, estimateMinutes ?? 90));
-  const part1 = Math.max(minSession, Math.round(total * 0.25));
-  const part3 = Math.max(minSession, Math.round(total * 0.25));
-  const part2 = Math.max(minSession, total - part1 - part3);
+  const effectiveEstimate = estimateMinutes ?? 90;
+  const total = Math.max(minSession * 2, Math.min(1440, effectiveEstimate));
+
+  if (total <= 120) {
+    const part1 = Math.max(minSession, Math.round(total * 0.4));
+    const part2 = Math.max(minSession, total - part1);
+    return [
+      {
+        title: `Persiapan dan kerangka ${taskTitle}`,
+        description: "Kumpulkan bahan utama dan susun kerangka pengerjaan.",
+        estimated_minutes: part1,
+        order: 1,
+        energy_requirement: "medium"
+      },
+      {
+        title: `Eksekusi dan finalisasi ${taskTitle}`,
+        description: "Kerjakan bagian inti lalu tinjau hasilnya sebelum target waktu.",
+        estimated_minutes: part2,
+        order: 2,
+        energy_requirement: "medium"
+      }
+    ];
+  }
+
+  const adjustedTotal = Math.max(minSession * 3, total);
+  const part1 = Math.max(minSession, Math.round(adjustedTotal * 0.25));
+  const part3 = Math.max(minSession, Math.round(adjustedTotal * 0.25));
+  const part2 = Math.max(minSession, adjustedTotal - part1 - part3);
   return [
     {
       title: `Kumpulkan bahan dan konteks untuk ${taskTitle}`,
       description: "Identifikasi kebutuhan utama dan referensi yang diperlukan.",
       estimated_minutes: part1,
       order: 1,
-      energy_requirement: "low"
+      energy_requirement: "medium"
     },
     {
       title: `Kerjakan inti ${taskTitle}`,
       description: "Selesaikan bagian utama secara terfokus.",
       estimated_minutes: part2,
       order: 2,
-      energy_requirement: "high"
+      energy_requirement: "medium"
     },
     {
       title: `Tinjau dan rapikan ${taskTitle}`,
       description: "Periksa kelengkapan hasil sebelum target waktu.",
       estimated_minutes: part3,
       order: 3,
-      energy_requirement: "low"
+      energy_requirement: "medium"
     }
   ];
 }
@@ -688,6 +725,56 @@ export function buildBlockingClarificationQuestions(input: {
   return questions.slice(0, cap);
 }
 
+function parseClarificationTimeOnly(
+  answer: string
+): { hour: number; minute: number; inferredFromPeriod: boolean } | null {
+  const normalized = answer.trim().toLowerCase();
+  const hasRangeOrBound =
+    /\b(?:sebelum|setelah|sesudah|antara|sampai|hingga|s\.?d\.?|before|after)\b/.test(
+      normalized
+    ) || /\d{1,2}[:.]\d{2}\s*[-–—]\s*\d{1,2}[:.]\d{2}/.test(normalized);
+
+  if (!hasRangeOrBound) {
+    const explicit = parseExplicitClock(answer);
+    if (explicit) {
+      return { ...explicit, inferredFromPeriod: false };
+    }
+    const bareClock = /^\s*(\d{1,2})[:.](\d{2})(?:\s*(?:wib|wita|wit))?\s*$/i.exec(answer);
+    if (bareClock) {
+      const hour = Number(bareClock[1]);
+      const minute = Number(bareClock[2]);
+      if (hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59) {
+        return { hour, minute, inferredFromPeriod: false };
+      }
+    }
+  }
+
+  if (/\b(?:tengah\s+malam|midnight|23[:.]59)\b/.test(normalized)) {
+    return { hour: 23, minute: 59, inferredFromPeriod: true };
+  }
+  if (/\bsiang\s*\/\s*sore\b|\b12[:.]00\s*[-–—]\s*18[:.]00\b/.test(normalized)) {
+    return { hour: 15, minute: 0, inferredFromPeriod: true };
+  }
+  if (/\bpagi\b|\bsebelum\s+12[:.]00\b/.test(normalized)) {
+    return {
+      hour: /\bsebelum\s+12[:.]00\b/.test(normalized) ? 10 : 9,
+      minute: 0,
+      inferredFromPeriod: true
+    };
+  }
+  if (/\bsiang\b/.test(normalized)) {
+    return { hour: 13, minute: 0, inferredFromPeriod: true };
+  }
+  if (/\bsore\b/.test(normalized)) {
+    return { hour: 16, minute: 0, inferredFromPeriod: true };
+  }
+  if (/\bmalam\b|\bsetelah\s+18[:.]00\b/.test(normalized)) {
+    return { hour: 20, minute: 0, inferredFromPeriod: true };
+  }
+
+  return null;
+}
+
 /**
  * Strictly parses a single clarification answer for ONLY the field that was asked.
  * Never fabricates or modifies any field that was not asked.
@@ -697,6 +784,7 @@ export function parseClarificationAnswerForField(input: {
   answer: string;
   timezone: string;
   nowIso: string;
+  existingDeadline?: string | null;
 }): {
   resolved: boolean;
   deadline?: string | null;
@@ -723,6 +811,32 @@ export function parseClarificationAnswerForField(input: {
         assumption: extracted.assumption
       };
     }
+
+    const timeOnly = parseClarificationTimeOnly(answer);
+    if (timeOnly) {
+      const zone = isValidIanaZone(input.timezone) ? input.timezone : "UTC";
+      const nowUtc = DateTime.fromISO(input.nowIso, { zone: "utc" });
+      const nowLocal = (nowUtc.isValid ? nowUtc : DateTime.utc()).setZone(zone);
+      const existingDt = input.existingDeadline
+        ? DateTime.fromISO(input.existingDeadline, { zone: "utc" }).setZone(zone)
+        : null;
+      const baseDt = existingDt && existingDt.isValid ? existingDt : nowLocal;
+      let target = baseDt.set({
+        hour: timeOnly.hour,
+        minute: timeOnly.minute,
+        second: 0,
+        millisecond: 0
+      });
+      if ((!existingDt || !existingDt.isValid) && target <= nowLocal) {
+        target = target.plus({ days: 1 });
+      }
+      return {
+        resolved: true,
+        deadline: toUtcIso(target),
+        assumption: `Jam tenggat dari jawaban "${answer}" diselesaikan ke ${target.toFormat("yyyy-MM-dd HH:mm")} (${zone}).`
+      };
+    }
+
     return { resolved: false };
   }
 

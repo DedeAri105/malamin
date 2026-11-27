@@ -2018,7 +2018,10 @@ export interface paths {
                         progress?: number;
                         /** @enum {string} */
                         priority?: "low" | "medium" | "high";
-                        /** @enum {string} */
+                        /**
+                         * @default medium
+                         * @enum {string}
+                         */
                         energy_requirement?: "low" | "medium" | "high";
                         commitment_id?: string | null;
                         notes?: string;
@@ -6873,7 +6876,10 @@ export interface paths {
                             description?: string;
                             estimated_minutes: number;
                             order?: number;
-                            /** @enum {string} */
+                            /**
+                             * @default medium
+                             * @enum {string}
+                             */
                             energy_requirement?: "low" | "medium" | "high";
                         }[];
                     };
@@ -7425,8 +7431,11 @@ export interface paths {
                             title: string;
                             estimated_minutes: number;
                             order: number;
-                            /** @enum {string} */
-                            energy_requirement: "low" | "medium" | "high";
+                            /**
+                             * @default medium
+                             * @enum {string}
+                             */
+                            energy_requirement?: "low" | "medium" | "high";
                         }[];
                         window: {
                             /** Format: date-time */
@@ -7435,10 +7444,19 @@ export interface paths {
                             end_at: string;
                             timezone: string;
                         };
-                        /** @enum {string} */
-                        current_energy: "low" | "medium" | "high";
+                        /**
+                         * @default medium
+                         * @enum {string}
+                         */
+                        current_energy?: "low" | "medium" | "high";
                         /** @enum {string} */
                         distribution?: "auto" | "same_day" | "spread_days";
+                        session_overrides?: {
+                            task_id: string;
+                            preparation_step_id: string | null;
+                            /** Format: date-time */
+                            start_at: string;
+                        }[];
                         expected_context_version?: number;
                         policy?: {
                             min_session_minutes?: number;
@@ -7484,7 +7502,10 @@ export interface paths {
                                 title: string;
                                 estimated_minutes: number;
                                 order: number;
-                                /** @enum {string} */
+                                /**
+                                 * @default medium
+                                 * @enum {string}
+                                 */
                                 energy_requirement: "low" | "medium" | "high";
                             }[];
                             sessions: {
@@ -7507,7 +7528,7 @@ export interface paths {
                             assumptions: string[];
                             conflicts: {
                                 /** @enum {string} */
-                                code: "WINDOW_TOO_SHORT" | "DEADLINE_VIOLATION" | "INSUFFICIENT_CAPACITY" | "NO_AVAILABLE_SLOTS" | "COMMITMENT_CONFLICT";
+                                code: "WINDOW_TOO_SHORT" | "DEADLINE_VIOLATION" | "INSUFFICIENT_CAPACITY" | "NO_AVAILABLE_SLOTS" | "COMMITMENT_CONFLICT" | "PINNED_CONFLICT";
                                 message: string;
                                 task_id: string | null;
                                 preparation_step_id: string | null;
@@ -7807,7 +7828,10 @@ export interface paths {
                                 title: string;
                                 estimated_minutes: number;
                                 order: number;
-                                /** @enum {string} */
+                                /**
+                                 * @default medium
+                                 * @enum {string}
+                                 */
                                 energy_requirement: "low" | "medium" | "high";
                             }[];
                             sessions: {
@@ -7830,7 +7854,7 @@ export interface paths {
                             assumptions: string[];
                             conflicts: {
                                 /** @enum {string} */
-                                code: "WINDOW_TOO_SHORT" | "DEADLINE_VIOLATION" | "INSUFFICIENT_CAPACITY" | "NO_AVAILABLE_SLOTS" | "COMMITMENT_CONFLICT";
+                                code: "WINDOW_TOO_SHORT" | "DEADLINE_VIOLATION" | "INSUFFICIENT_CAPACITY" | "NO_AVAILABLE_SLOTS" | "COMMITMENT_CONFLICT" | "PINNED_CONFLICT";
                                 message: string;
                                 task_id: string | null;
                                 preparation_step_id: string | null;
@@ -8122,14 +8146,23 @@ export interface paths {
                             current_energy?: "low" | "medium" | "high";
                             /** @enum {string} */
                             distribution?: "auto" | "same_day" | "spread_days";
+                            session_overrides?: {
+                                task_id: string;
+                                preparation_step_id: string | null;
+                                /** Format: date-time */
+                                start_at: string;
+                            }[];
                             preparation_steps?: {
                                 id: string;
                                 task_id: string;
                                 title: string;
                                 estimated_minutes: number;
                                 order: number;
-                                /** @enum {string} */
-                                energy_requirement: "low" | "medium" | "high";
+                                /**
+                                 * @default medium
+                                 * @enum {string}
+                                 */
+                                energy_requirement?: "low" | "medium" | "high";
                             }[];
                             policy?: {
                                 min_session_minutes?: number;
@@ -8177,7 +8210,10 @@ export interface paths {
                                     title: string;
                                     estimated_minutes: number;
                                     order: number;
-                                    /** @enum {string} */
+                                    /**
+                                     * @default medium
+                                     * @enum {string}
+                                     */
                                     energy_requirement: "low" | "medium" | "high";
                                 }[];
                                 sessions: {
@@ -8200,7 +8236,7 @@ export interface paths {
                                 assumptions: string[];
                                 conflicts: {
                                     /** @enum {string} */
-                                    code: "WINDOW_TOO_SHORT" | "DEADLINE_VIOLATION" | "INSUFFICIENT_CAPACITY" | "NO_AVAILABLE_SLOTS" | "COMMITMENT_CONFLICT";
+                                    code: "WINDOW_TOO_SHORT" | "DEADLINE_VIOLATION" | "INSUFFICIENT_CAPACITY" | "NO_AVAILABLE_SLOTS" | "COMMITMENT_CONFLICT" | "PINNED_CONFLICT";
                                     message: string;
                                     task_id: string | null;
                                     preparation_step_id: string | null;
@@ -8535,7 +8571,10 @@ export interface paths {
                                     title: string;
                                     estimated_minutes: number;
                                     order: number;
-                                    /** @enum {string} */
+                                    /**
+                                     * @default medium
+                                     * @enum {string}
+                                     */
                                     energy_requirement: "low" | "medium" | "high";
                                 }[];
                                 sessions: {
@@ -8817,8 +8856,11 @@ export interface paths {
                             title: string;
                             estimated_minutes: number;
                             order: number;
-                            /** @enum {string} */
-                            energy_requirement: "low" | "medium" | "high";
+                            /**
+                             * @default medium
+                             * @enum {string}
+                             */
+                            energy_requirement?: "low" | "medium" | "high";
                         }[];
                         window: {
                             /** Format: date-time */
@@ -8827,10 +8869,19 @@ export interface paths {
                             end_at: string;
                             timezone: string;
                         };
-                        /** @enum {string} */
-                        current_energy: "low" | "medium" | "high";
+                        /**
+                         * @default medium
+                         * @enum {string}
+                         */
+                        current_energy?: "low" | "medium" | "high";
                         /** @enum {string} */
                         distribution?: "auto" | "same_day" | "spread_days";
+                        session_overrides?: {
+                            task_id: string;
+                            preparation_step_id: string | null;
+                            /** Format: date-time */
+                            start_at: string;
+                        }[];
                         expected_context_version?: number;
                         policy?: {
                             min_session_minutes?: number;
@@ -8876,7 +8927,10 @@ export interface paths {
                                 title: string;
                                 estimated_minutes: number;
                                 order: number;
-                                /** @enum {string} */
+                                /**
+                                 * @default medium
+                                 * @enum {string}
+                                 */
                                 energy_requirement: "low" | "medium" | "high";
                             }[];
                             sessions: {
@@ -8899,7 +8953,7 @@ export interface paths {
                             assumptions: string[];
                             conflicts: {
                                 /** @enum {string} */
-                                code: "WINDOW_TOO_SHORT" | "DEADLINE_VIOLATION" | "INSUFFICIENT_CAPACITY" | "NO_AVAILABLE_SLOTS" | "COMMITMENT_CONFLICT";
+                                code: "WINDOW_TOO_SHORT" | "DEADLINE_VIOLATION" | "INSUFFICIENT_CAPACITY" | "NO_AVAILABLE_SLOTS" | "COMMITMENT_CONFLICT" | "PINNED_CONFLICT";
                                 message: string;
                                 task_id: string | null;
                                 preparation_step_id: string | null;
@@ -9202,7 +9256,10 @@ export interface paths {
                                     title: string;
                                     estimated_minutes: number;
                                     order: number;
-                                    /** @enum {string} */
+                                    /**
+                                     * @default medium
+                                     * @enum {string}
+                                     */
                                     energy_requirement: "low" | "medium" | "high";
                                 }[];
                                 sessions: {
@@ -9485,7 +9542,10 @@ export interface paths {
                                 title: string;
                                 estimated_minutes: number;
                                 order: number;
-                                /** @enum {string} */
+                                /**
+                                 * @default medium
+                                 * @enum {string}
+                                 */
                                 energy_requirement: "low" | "medium" | "high";
                             }[];
                             sessions: {
@@ -12948,7 +13008,10 @@ export interface paths {
                                     description: string;
                                     estimated_minutes: number;
                                     order: number;
-                                    /** @enum {string} */
+                                    /**
+                                     * @default medium
+                                     * @enum {string}
+                                     */
                                     energy_requirement: "low" | "medium" | "high";
                                     /** @enum {string} */
                                     source: "ai_proposal" | "template";
@@ -13697,6 +13760,30 @@ export interface paths {
                                     before: string | null;
                                     after: string | null;
                                 }[];
+                                /** @default null */
+                                schedule_diff: {
+                                    timezone: string;
+                                    changes: {
+                                        key: string;
+                                        task_id: string;
+                                        preparation_step_id: string | null;
+                                        title: string;
+                                        /** @enum {string} */
+                                        change: "moved" | "added" | "removed" | "unchanged";
+                                        before: {
+                                            /** Format: date-time */
+                                            start_at: string;
+                                            /** Format: date-time */
+                                            end_at: string;
+                                        } | null;
+                                        after: {
+                                            /** Format: date-time */
+                                            start_at: string;
+                                            /** Format: date-time */
+                                            end_at: string;
+                                        } | null;
+                                    }[];
+                                } | null;
                                 proposal_hash: string;
                                 expected_context_version: number;
                                 /** @enum {string} */
@@ -14191,6 +14278,30 @@ export interface paths {
                                     before: string | null;
                                     after: string | null;
                                 }[];
+                                /** @default null */
+                                schedule_diff: {
+                                    timezone: string;
+                                    changes: {
+                                        key: string;
+                                        task_id: string;
+                                        preparation_step_id: string | null;
+                                        title: string;
+                                        /** @enum {string} */
+                                        change: "moved" | "added" | "removed" | "unchanged";
+                                        before: {
+                                            /** Format: date-time */
+                                            start_at: string;
+                                            /** Format: date-time */
+                                            end_at: string;
+                                        } | null;
+                                        after: {
+                                            /** Format: date-time */
+                                            start_at: string;
+                                            /** Format: date-time */
+                                            end_at: string;
+                                        } | null;
+                                    }[];
+                                } | null;
                                 proposal_hash: string;
                                 expected_context_version: number;
                                 /** @enum {string} */
@@ -14432,6 +14543,7 @@ export interface paths {
                         timezone: string;
                         /** Format: date-time */
                         now?: string;
+                        retry_of_message_id?: string;
                     };
                 };
             };
@@ -14495,6 +14607,30 @@ export interface paths {
                                     before: string | null;
                                     after: string | null;
                                 }[];
+                                /** @default null */
+                                schedule_diff: {
+                                    timezone: string;
+                                    changes: {
+                                        key: string;
+                                        task_id: string;
+                                        preparation_step_id: string | null;
+                                        title: string;
+                                        /** @enum {string} */
+                                        change: "moved" | "added" | "removed" | "unchanged";
+                                        before: {
+                                            /** Format: date-time */
+                                            start_at: string;
+                                            /** Format: date-time */
+                                            end_at: string;
+                                        } | null;
+                                        after: {
+                                            /** Format: date-time */
+                                            start_at: string;
+                                            /** Format: date-time */
+                                            end_at: string;
+                                        } | null;
+                                    }[];
+                                } | null;
                                 proposal_hash: string;
                                 expected_context_version: number;
                                 /** @enum {string} */
@@ -14768,6 +14904,30 @@ export interface paths {
                                     before: string | null;
                                     after: string | null;
                                 }[];
+                                /** @default null */
+                                schedule_diff: {
+                                    timezone: string;
+                                    changes: {
+                                        key: string;
+                                        task_id: string;
+                                        preparation_step_id: string | null;
+                                        title: string;
+                                        /** @enum {string} */
+                                        change: "moved" | "added" | "removed" | "unchanged";
+                                        before: {
+                                            /** Format: date-time */
+                                            start_at: string;
+                                            /** Format: date-time */
+                                            end_at: string;
+                                        } | null;
+                                        after: {
+                                            /** Format: date-time */
+                                            start_at: string;
+                                            /** Format: date-time */
+                                            end_at: string;
+                                        } | null;
+                                    }[];
+                                } | null;
                                 proposal_hash: string;
                                 expected_context_version: number;
                                 /** @enum {string} */
@@ -15029,6 +15189,325 @@ export interface paths {
                                     before: string | null;
                                     after: string | null;
                                 }[];
+                                /** @default null */
+                                schedule_diff: {
+                                    timezone: string;
+                                    changes: {
+                                        key: string;
+                                        task_id: string;
+                                        preparation_step_id: string | null;
+                                        title: string;
+                                        /** @enum {string} */
+                                        change: "moved" | "added" | "removed" | "unchanged";
+                                        before: {
+                                            /** Format: date-time */
+                                            start_at: string;
+                                            /** Format: date-time */
+                                            end_at: string;
+                                        } | null;
+                                        after: {
+                                            /** Format: date-time */
+                                            start_at: string;
+                                            /** Format: date-time */
+                                            end_at: string;
+                                        } | null;
+                                    }[];
+                                } | null;
+                                proposal_hash: string;
+                                expected_context_version: number;
+                                /** @enum {string} */
+                                status: "pending" | "approved" | "rejected" | "expired";
+                                applied_resource_id: string | null;
+                                /** Format: date-time */
+                                decided_at: string | null;
+                                /** Format: date-time */
+                                created_at: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Permintaan tidak valid */
+                400: {
+                    headers: {
+                        /** @description Request ID untuk tracing. */
+                        "X-Request-Id"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            message: string;
+                            retryable: boolean;
+                            /** @default {} */
+                            details: {
+                                [key: string]: unknown;
+                            };
+                            requestId: string;
+                        };
+                    };
+                };
+                /** @description Autentikasi diperlukan atau sesi berakhir */
+                401: {
+                    headers: {
+                        /** @description Request ID untuk tracing. */
+                        "X-Request-Id"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            message: string;
+                            retryable: boolean;
+                            /** @default {} */
+                            details: {
+                                [key: string]: unknown;
+                            };
+                            requestId: string;
+                        };
+                    };
+                };
+                /** @description Resource tidak ditemukan */
+                404: {
+                    headers: {
+                        /** @description Request ID untuk tracing. */
+                        "X-Request-Id"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            message: string;
+                            retryable: boolean;
+                            /** @default {} */
+                            details: {
+                                [key: string]: unknown;
+                            };
+                            requestId: string;
+                        };
+                    };
+                };
+                /** @description Konflik domain atau idempotensi */
+                409: {
+                    headers: {
+                        /** @description Request ID untuk tracing. */
+                        "X-Request-Id"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            message: string;
+                            retryable: boolean;
+                            /** @default {} */
+                            details: {
+                                [key: string]: unknown;
+                            };
+                            requestId: string;
+                        };
+                    };
+                };
+                /** @description Draft rencana kedaluwarsa */
+                410: {
+                    headers: {
+                        /** @description Request ID untuk tracing. */
+                        "X-Request-Id"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            message: string;
+                            retryable: boolean;
+                            /** @default {} */
+                            details: {
+                                [key: string]: unknown;
+                            };
+                            requestId: string;
+                        };
+                    };
+                };
+                /** @description Versi resource tidak cocok */
+                412: {
+                    headers: {
+                        /** @description Request ID untuk tracing. */
+                        "X-Request-Id"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            message: string;
+                            retryable: boolean;
+                            /** @default {} */
+                            details: {
+                                [key: string]: unknown;
+                            };
+                            requestId: string;
+                        };
+                    };
+                };
+                /** @description Validasi gagal */
+                422: {
+                    headers: {
+                        /** @description Request ID untuk tracing. */
+                        "X-Request-Id"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            message: string;
+                            retryable: boolean;
+                            /** @default {} */
+                            details: {
+                                [key: string]: unknown;
+                            };
+                            requestId: string;
+                        };
+                    };
+                };
+                /** @description Terlalu banyak percobaan */
+                429: {
+                    headers: {
+                        /** @description Request ID untuk tracing. */
+                        "X-Request-Id"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            message: string;
+                            retryable: boolean;
+                            /** @default {} */
+                            details: {
+                                [key: string]: unknown;
+                            };
+                            requestId: string;
+                        };
+                    };
+                };
+                /** @description Kesalahan internal atau penyimpanan */
+                500: {
+                    headers: {
+                        /** @description Request ID untuk tracing. */
+                        "X-Request-Id"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            message: string;
+                            retryable: boolean;
+                            /** @default {} */
+                            details: {
+                                [key: string]: unknown;
+                            };
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/assistant/proposals/{proposalId}/revise": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Merevisi waktu sesi pada kartu usulan jadwal ulang dengan pinned_sessions */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description Kunci idempotensi unik untuk replay aman pada mutasi. */
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    proposalId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        proposal_hash: string;
+                        session_overrides: {
+                            task_id: string;
+                            preparation_step_id: string | null;
+                            /** Format: date-time */
+                            start_at: string;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Kartu usulan baru hasil revisi dibuat */
+                200: {
+                    headers: {
+                        /** @description Request ID untuk tracing. */
+                        "X-Request-Id"?: string;
+                        /** @description Versi resource terbaru. */
+                        ETag?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            proposal: {
+                                id: string;
+                                session_id: string;
+                                message_id: string;
+                                /** @enum {string} */
+                                action_type: "update_availability" | "create_commitment" | "update_commitment" | "cancel_commitment" | "create_task_draft" | "update_task" | "archive_task" | "reschedule_plan";
+                                title: string;
+                                summary: string;
+                                diff: {
+                                    field: string;
+                                    label: string;
+                                    before: string | null;
+                                    after: string | null;
+                                }[];
+                                /** @default null */
+                                schedule_diff: {
+                                    timezone: string;
+                                    changes: {
+                                        key: string;
+                                        task_id: string;
+                                        preparation_step_id: string | null;
+                                        title: string;
+                                        /** @enum {string} */
+                                        change: "moved" | "added" | "removed" | "unchanged";
+                                        before: {
+                                            /** Format: date-time */
+                                            start_at: string;
+                                            /** Format: date-time */
+                                            end_at: string;
+                                        } | null;
+                                        after: {
+                                            /** Format: date-time */
+                                            start_at: string;
+                                            /** Format: date-time */
+                                            end_at: string;
+                                        } | null;
+                                    }[];
+                                } | null;
                                 proposal_hash: string;
                                 expected_context_version: number;
                                 /** @enum {string} */
@@ -15355,8 +15834,11 @@ export interface components {
             progress?: number;
             /** @enum {string} */
             priority?: "low" | "medium" | "high";
-            /** @enum {string} */
-            energy_requirement?: "low" | "medium" | "high";
+            /**
+             * @default medium
+             * @enum {string}
+             */
+            energy_requirement: "low" | "medium" | "high";
             commitment_id?: string | null;
             notes?: string;
             /** @enum {string} */
@@ -15627,8 +16109,11 @@ export interface components {
                 description?: string;
                 estimated_minutes: number;
                 order?: number;
-                /** @enum {string} */
-                energy_requirement?: "low" | "medium" | "high";
+                /**
+                 * @default medium
+                 * @enum {string}
+                 */
+                energy_requirement: "low" | "medium" | "high";
             }[];
         };
         UpdatePreparationStepRequest: {
@@ -15682,7 +16167,10 @@ export interface components {
                 title: string;
                 estimated_minutes: number;
                 order: number;
-                /** @enum {string} */
+                /**
+                 * @default medium
+                 * @enum {string}
+                 */
                 energy_requirement: "low" | "medium" | "high";
             }[];
             sessions: {
@@ -15705,7 +16193,7 @@ export interface components {
             assumptions: string[];
             conflicts: {
                 /** @enum {string} */
-                code: "WINDOW_TOO_SHORT" | "DEADLINE_VIOLATION" | "INSUFFICIENT_CAPACITY" | "NO_AVAILABLE_SLOTS" | "COMMITMENT_CONFLICT";
+                code: "WINDOW_TOO_SHORT" | "DEADLINE_VIOLATION" | "INSUFFICIENT_CAPACITY" | "NO_AVAILABLE_SLOTS" | "COMMITMENT_CONFLICT" | "PINNED_CONFLICT";
                 message: string;
                 task_id: string | null;
                 preparation_step_id: string | null;
@@ -15761,7 +16249,10 @@ export interface components {
                 title: string;
                 estimated_minutes: number;
                 order: number;
-                /** @enum {string} */
+                /**
+                 * @default medium
+                 * @enum {string}
+                 */
                 energy_requirement: "low" | "medium" | "high";
             }[];
             window: {
@@ -15771,10 +16262,19 @@ export interface components {
                 end_at: string;
                 timezone: string;
             };
-            /** @enum {string} */
+            /**
+             * @default medium
+             * @enum {string}
+             */
             current_energy: "low" | "medium" | "high";
             /** @enum {string} */
             distribution?: "auto" | "same_day" | "spread_days";
+            session_overrides?: {
+                task_id: string;
+                preparation_step_id: string | null;
+                /** Format: date-time */
+                start_at: string;
+            }[];
             expected_context_version?: number;
             policy?: {
                 min_session_minutes?: number;
@@ -15821,13 +16321,22 @@ export interface components {
                 current_energy?: "low" | "medium" | "high";
                 /** @enum {string} */
                 distribution?: "auto" | "same_day" | "spread_days";
+                session_overrides?: {
+                    task_id: string;
+                    preparation_step_id: string | null;
+                    /** Format: date-time */
+                    start_at: string;
+                }[];
                 preparation_steps?: {
                     id: string;
                     task_id: string;
                     title: string;
                     estimated_minutes: number;
                     order: number;
-                    /** @enum {string} */
+                    /**
+                     * @default medium
+                     * @enum {string}
+                     */
                     energy_requirement: "low" | "medium" | "high";
                 }[];
                 policy?: {
@@ -15863,7 +16372,10 @@ export interface components {
                     title: string;
                     estimated_minutes: number;
                     order: number;
-                    /** @enum {string} */
+                    /**
+                     * @default medium
+                     * @enum {string}
+                     */
                     energy_requirement: "low" | "medium" | "high";
                 }[];
                 sessions: {
@@ -15886,7 +16398,7 @@ export interface components {
                 assumptions: string[];
                 conflicts: {
                     /** @enum {string} */
-                    code: "WINDOW_TOO_SHORT" | "DEADLINE_VIOLATION" | "INSUFFICIENT_CAPACITY" | "NO_AVAILABLE_SLOTS" | "COMMITMENT_CONFLICT";
+                    code: "WINDOW_TOO_SHORT" | "DEADLINE_VIOLATION" | "INSUFFICIENT_CAPACITY" | "NO_AVAILABLE_SLOTS" | "COMMITMENT_CONFLICT" | "PINNED_CONFLICT";
                     message: string;
                     task_id: string | null;
                     preparation_step_id: string | null;
@@ -15985,7 +16497,10 @@ export interface components {
                     title: string;
                     estimated_minutes: number;
                     order: number;
-                    /** @enum {string} */
+                    /**
+                     * @default medium
+                     * @enum {string}
+                     */
                     energy_requirement: "low" | "medium" | "high";
                 }[];
                 sessions: {
@@ -16046,7 +16561,10 @@ export interface components {
                 title: string;
                 estimated_minutes: number;
                 order: number;
-                /** @enum {string} */
+                /**
+                 * @default medium
+                 * @enum {string}
+                 */
                 energy_requirement: "low" | "medium" | "high";
             }[];
             window: {
@@ -16056,10 +16574,19 @@ export interface components {
                 end_at: string;
                 timezone: string;
             };
-            /** @enum {string} */
+            /**
+             * @default medium
+             * @enum {string}
+             */
             current_energy: "low" | "medium" | "high";
             /** @enum {string} */
             distribution?: "auto" | "same_day" | "spread_days";
+            session_overrides?: {
+                task_id: string;
+                preparation_step_id: string | null;
+                /** Format: date-time */
+                start_at: string;
+            }[];
             expected_context_version?: number;
             policy?: {
                 min_session_minutes?: number;
@@ -16092,7 +16619,10 @@ export interface components {
                 title: string;
                 estimated_minutes: number;
                 order: number;
-                /** @enum {string} */
+                /**
+                 * @default medium
+                 * @enum {string}
+                 */
                 energy_requirement: "low" | "medium" | "high";
             }[];
             sessions: {
@@ -16443,7 +16973,10 @@ export interface components {
             description: string;
             estimated_minutes: number;
             order: number;
-            /** @enum {string} */
+            /**
+             * @default medium
+             * @enum {string}
+             */
             energy_requirement: "low" | "medium" | "high";
             /** @enum {string} */
             source: "ai_proposal" | "template";
@@ -16460,7 +16993,10 @@ export interface components {
                 description: string;
                 estimated_minutes: number;
                 order: number;
-                /** @enum {string} */
+                /**
+                 * @default medium
+                 * @enum {string}
+                 */
                 energy_requirement: "low" | "medium" | "high";
                 /** @enum {string} */
                 source: "ai_proposal" | "template";
@@ -16531,7 +17067,10 @@ export interface components {
                     description: string;
                     estimated_minutes: number;
                     order: number;
-                    /** @enum {string} */
+                    /**
+                     * @default medium
+                     * @enum {string}
+                     */
                     energy_requirement: "low" | "medium" | "high";
                     /** @enum {string} */
                     source: "ai_proposal" | "template";
@@ -16550,6 +17089,49 @@ export interface components {
             before: string | null;
             after: string | null;
         };
+        AssistantScheduleChangeItem: {
+            key: string;
+            task_id: string;
+            preparation_step_id: string | null;
+            title: string;
+            /** @enum {string} */
+            change: "moved" | "added" | "removed" | "unchanged";
+            before: {
+                /** Format: date-time */
+                start_at: string;
+                /** Format: date-time */
+                end_at: string;
+            } | null;
+            after: {
+                /** Format: date-time */
+                start_at: string;
+                /** Format: date-time */
+                end_at: string;
+            } | null;
+        };
+        AssistantScheduleDiff: {
+            timezone: string;
+            changes: {
+                key: string;
+                task_id: string;
+                preparation_step_id: string | null;
+                title: string;
+                /** @enum {string} */
+                change: "moved" | "added" | "removed" | "unchanged";
+                before: {
+                    /** Format: date-time */
+                    start_at: string;
+                    /** Format: date-time */
+                    end_at: string;
+                } | null;
+                after: {
+                    /** Format: date-time */
+                    start_at: string;
+                    /** Format: date-time */
+                    end_at: string;
+                } | null;
+            }[];
+        };
         AssistantProposal: {
             id: string;
             session_id: string;
@@ -16564,6 +17146,30 @@ export interface components {
                 before: string | null;
                 after: string | null;
             }[];
+            /** @default null */
+            schedule_diff: {
+                timezone: string;
+                changes: {
+                    key: string;
+                    task_id: string;
+                    preparation_step_id: string | null;
+                    title: string;
+                    /** @enum {string} */
+                    change: "moved" | "added" | "removed" | "unchanged";
+                    before: {
+                        /** Format: date-time */
+                        start_at: string;
+                        /** Format: date-time */
+                        end_at: string;
+                    } | null;
+                    after: {
+                        /** Format: date-time */
+                        start_at: string;
+                        /** Format: date-time */
+                        end_at: string;
+                    } | null;
+                }[];
+            } | null;
             proposal_hash: string;
             expected_context_version: number;
             /** @enum {string} */
@@ -16645,6 +17251,30 @@ export interface components {
                     before: string | null;
                     after: string | null;
                 }[];
+                /** @default null */
+                schedule_diff: {
+                    timezone: string;
+                    changes: {
+                        key: string;
+                        task_id: string;
+                        preparation_step_id: string | null;
+                        title: string;
+                        /** @enum {string} */
+                        change: "moved" | "added" | "removed" | "unchanged";
+                        before: {
+                            /** Format: date-time */
+                            start_at: string;
+                            /** Format: date-time */
+                            end_at: string;
+                        } | null;
+                        after: {
+                            /** Format: date-time */
+                            start_at: string;
+                            /** Format: date-time */
+                            end_at: string;
+                        } | null;
+                    }[];
+                } | null;
                 proposal_hash: string;
                 expected_context_version: number;
                 /** @enum {string} */
@@ -16664,6 +17294,7 @@ export interface components {
             timezone: string;
             /** Format: date-time */
             now?: string;
+            retry_of_message_id?: string;
         };
         SendAssistantMessageResponse: {
             session: {
@@ -16714,6 +17345,30 @@ export interface components {
                     before: string | null;
                     after: string | null;
                 }[];
+                /** @default null */
+                schedule_diff: {
+                    timezone: string;
+                    changes: {
+                        key: string;
+                        task_id: string;
+                        preparation_step_id: string | null;
+                        title: string;
+                        /** @enum {string} */
+                        change: "moved" | "added" | "removed" | "unchanged";
+                        before: {
+                            /** Format: date-time */
+                            start_at: string;
+                            /** Format: date-time */
+                            end_at: string;
+                        } | null;
+                        after: {
+                            /** Format: date-time */
+                            start_at: string;
+                            /** Format: date-time */
+                            end_at: string;
+                        } | null;
+                    }[];
+                } | null;
                 proposal_hash: string;
                 expected_context_version: number;
                 /** @enum {string} */
@@ -16751,6 +17406,30 @@ export interface components {
                     before: string | null;
                     after: string | null;
                 }[];
+                /** @default null */
+                schedule_diff: {
+                    timezone: string;
+                    changes: {
+                        key: string;
+                        task_id: string;
+                        preparation_step_id: string | null;
+                        title: string;
+                        /** @enum {string} */
+                        change: "moved" | "added" | "removed" | "unchanged";
+                        before: {
+                            /** Format: date-time */
+                            start_at: string;
+                            /** Format: date-time */
+                            end_at: string;
+                        } | null;
+                        after: {
+                            /** Format: date-time */
+                            start_at: string;
+                            /** Format: date-time */
+                            end_at: string;
+                        } | null;
+                    }[];
+                } | null;
                 proposal_hash: string;
                 expected_context_version: number;
                 /** @enum {string} */
@@ -16779,6 +17458,89 @@ export interface components {
                     before: string | null;
                     after: string | null;
                 }[];
+                /** @default null */
+                schedule_diff: {
+                    timezone: string;
+                    changes: {
+                        key: string;
+                        task_id: string;
+                        preparation_step_id: string | null;
+                        title: string;
+                        /** @enum {string} */
+                        change: "moved" | "added" | "removed" | "unchanged";
+                        before: {
+                            /** Format: date-time */
+                            start_at: string;
+                            /** Format: date-time */
+                            end_at: string;
+                        } | null;
+                        after: {
+                            /** Format: date-time */
+                            start_at: string;
+                            /** Format: date-time */
+                            end_at: string;
+                        } | null;
+                    }[];
+                } | null;
+                proposal_hash: string;
+                expected_context_version: number;
+                /** @enum {string} */
+                status: "pending" | "approved" | "rejected" | "expired";
+                applied_resource_id: string | null;
+                /** Format: date-time */
+                decided_at: string | null;
+                /** Format: date-time */
+                created_at: string;
+            };
+        };
+        ReviseAssistantProposalRequest: {
+            proposal_hash: string;
+            session_overrides: {
+                task_id: string;
+                preparation_step_id: string | null;
+                /** Format: date-time */
+                start_at: string;
+            }[];
+        };
+        ReviseAssistantProposalResponse: {
+            proposal: {
+                id: string;
+                session_id: string;
+                message_id: string;
+                /** @enum {string} */
+                action_type: "update_availability" | "create_commitment" | "update_commitment" | "cancel_commitment" | "create_task_draft" | "update_task" | "archive_task" | "reschedule_plan";
+                title: string;
+                summary: string;
+                diff: {
+                    field: string;
+                    label: string;
+                    before: string | null;
+                    after: string | null;
+                }[];
+                /** @default null */
+                schedule_diff: {
+                    timezone: string;
+                    changes: {
+                        key: string;
+                        task_id: string;
+                        preparation_step_id: string | null;
+                        title: string;
+                        /** @enum {string} */
+                        change: "moved" | "added" | "removed" | "unchanged";
+                        before: {
+                            /** Format: date-time */
+                            start_at: string;
+                            /** Format: date-time */
+                            end_at: string;
+                        } | null;
+                        after: {
+                            /** Format: date-time */
+                            start_at: string;
+                            /** Format: date-time */
+                            end_at: string;
+                        } | null;
+                    }[];
+                } | null;
                 proposal_hash: string;
                 expected_context_version: number;
                 /** @enum {string} */
@@ -16829,6 +17591,30 @@ export interface components {
                     before: string | null;
                     after: string | null;
                 }[];
+                /** @default null */
+                schedule_diff: {
+                    timezone: string;
+                    changes: {
+                        key: string;
+                        task_id: string;
+                        preparation_step_id: string | null;
+                        title: string;
+                        /** @enum {string} */
+                        change: "moved" | "added" | "removed" | "unchanged";
+                        before: {
+                            /** Format: date-time */
+                            start_at: string;
+                            /** Format: date-time */
+                            end_at: string;
+                        } | null;
+                        after: {
+                            /** Format: date-time */
+                            start_at: string;
+                            /** Format: date-time */
+                            end_at: string;
+                        } | null;
+                    }[];
+                } | null;
                 proposal_hash: string;
                 expected_context_version: number;
                 /** @enum {string} */

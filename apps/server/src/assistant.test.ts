@@ -1,10 +1,12 @@
 import {
   fauxAssistantMessage,
   fauxProvider,
+  fauxText,
+  fauxThinking,
   fauxToolCall
 } from "@earendil-works/pi-ai";
 import { builtinModels } from "@earendil-works/pi-ai/providers/all";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { DpapiCredentialStore } from "./ai/credential-store";
 import { buildWorkspaceSnapshot } from "./ai/assistant-agent";
 import { listAuditEvents } from "./repositories/platform";
@@ -28,7 +30,10 @@ function createFauxRuntime(credentialsDir: string) {
   const credentials = new DpapiCredentialStore(credentialsDir);
   const faux = fauxProvider({
     provider: "faux-ai",
-    models: [{ id: "faux-chat-1", name: "Faux Chat 1", contextWindow: 32_000 }],
+    models: [
+      { id: "faux-chat-1", name: "Faux Chat 1", contextWindow: 32_000 },
+      { id: "faux-reason-1", name: "Faux Reason 1", reasoning: true, contextWindow: 32_000 }
+    ],
     tokensPerSecond: 100_000
   });
   const models = builtinModels({ credentials });
@@ -856,5 +861,747 @@ describe("M4.5 Phase B Assistant Sessions & Diff Approval Cards", () => {
       "Ada hal lain dalam jadwal atau kegiatanmu yang ingin kita bahas?"
     );
     expect(body2.assistant_message.content).toContain("Ringkasan ruang kerjamu");
+  });
+
+  it("supports retry_of_message_id (cascade-deletes last pair & regenerates) and rejects non-last or approved messages with 409", async () => {
+    const tempBase = await createTestApp();
+    const { credentials, faux, models } = createFauxRuntime(tempBase.credentialsDir);
+    await tempBase.close();
+
+    faux.setResponses([
+      // Turn 1: initial answer with a pending proposal
+      fauxAssistantMessage(
+        [
+          fauxToolCall(
+            "propose_task_draft",
+            { title: "Draf Awal", estimate_minutes: 30 },
+            { id: "tc_retry_1" }
+          )
+        ],
+        { stopReason: "toolUse" }
+      ),
+      fauxAssistantMessage("Jawaban pertama."),
+      // Turn 2: retried answer for the same user prompt
+      fauxAssistantMessage(
+        [
+          fauxToolCall(
+            "propose_task_draft",
+            { title: "Draf Ulang", estimate_minutes: 45 },
+            { id: "tc_retry_2" }
+          )
+        ],
+        { stopReason: "toolUse" }
+      ),
+      fauxAssistantMessage("Jawaban ulang yang lebih jelas."),
+      // Turn 3: another message pair so Turn 2 is no longer last
+      fauxAssistantMessage("Pesan berikutnya.")
+    ]);
+
+    context = await createTestApp({
+      credentials,
+      models,
+      clock: () => new Date("2026-11-26T03:00:00Z")
+    });
+    const { app } = context;
+    const { token } = await registerAccount(app);
+
+    await app.inject({
+      method: "PUT",
+      url: "/v1/ai/credentials/faux-ai",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("ret-cred") },
+      payload: { api_key: "sk-faux-retry-1234567890" }
+    });
+    await app.inject({
+      method: "PUT",
+      url: "/v1/ai/selection",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("ret-sel") },
+      payload: { provider: "faux-ai", model: "faux-chat-1" }
+    });
+
+    const sesRes = await app.inject({
+      method: "POST",
+      url: "/v1/assistant/sessions",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("ret-ses") },
+      payload: {}
+    });
+    const sessionId = sesRes.json().id as string;
+
+    const m1 = await app.inject({
+      method: "POST",
+      url: `/v1/assistant/sessions/${sessionId}/messages`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("ret-m1") },
+      payload: { content: "Buatkan draf tugas audit", timezone: TEST_TIMEZONE }
+    });
+    expect(m1.statusCode).toBe(200);
+    const m1Body = m1.json();
+    const firstAssistantId = m1Body.assistant_message.id as string;
+    const firstProposalId = m1Body.proposals[0].id as string;
+
+    // Retry last assistant message with pending proposal -> succeeds & uses original user prompt
+    const retryRes = await app.inject({
+      method: "POST",
+      url: `/v1/assistant/sessions/${sessionId}/messages`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("ret-m1-retry") },
+      payload: {
+        content: "Teks ini harus diabaikan saat retry",
+        timezone: TEST_TIMEZONE,
+        retry_of_message_id: firstAssistantId
+      }
+    });
+    expect(retryRes.statusCode).toBe(200);
+    const retryBody = retryRes.json();
+    expect(retryBody.user_message.content).toBe("Buatkan draf tugas audit");
+    expect(retryBody.assistant_message.content).toBe("Jawaban ulang yang lebih jelas.");
+    expect(retryBody.proposals).toHaveLength(1);
+    expect(retryBody.proposals[0].title).toContain("Draf Ulang");
+
+    const detailAfterRetry = (
+      await app.inject({
+        method: "GET",
+        url: `/v1/assistant/sessions/${sessionId}`,
+        headers: bearer(token)
+      })
+    ).json();
+    expect(detailAfterRetry.messages).toHaveLength(2);
+    expect(detailAfterRetry.proposals.some((p: { id: string }) => p.id === firstProposalId)).toBe(
+      false
+    );
+
+    // Approve the new proposal -> retrying that message now returns 409
+    const approveRes = await app.inject({
+      method: "POST",
+      url: `/v1/assistant/proposals/${retryBody.proposals[0].id}/approve`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("ret-approve") },
+      payload: { proposal_hash: retryBody.proposals[0].proposal_hash }
+    });
+    expect(approveRes.statusCode).toBe(200);
+
+    const retryApprovedRes = await app.inject({
+      method: "POST",
+      url: `/v1/assistant/sessions/${sessionId}/messages`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("ret-approved-409") },
+      payload: {
+        content: "Coba ulang",
+        timezone: TEST_TIMEZONE,
+        retry_of_message_id: retryBody.assistant_message.id
+      }
+    });
+    expect(retryApprovedRes.statusCode).toBe(409);
+
+    // Add a second turn, then retrying Turn 1's user/assistant message fails with 409 (not last)
+    const m2 = await app.inject({
+      method: "POST",
+      url: `/v1/assistant/sessions/${sessionId}/messages`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("ret-m2") },
+      payload: { content: "Cek agenda besok", timezone: TEST_TIMEZONE }
+    });
+    expect(m2.statusCode).toBe(200);
+
+    const retryNonLast = await app.inject({
+      method: "POST",
+      url: `/v1/assistant/sessions/${sessionId}/messages`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("ret-nonlast") },
+      payload: {
+        content: "Coba ulang",
+        timezone: TEST_TIMEZONE,
+        retry_of_message_id: retryBody.assistant_message.id
+      }
+    });
+    expect(retryNonLast.statusCode).toBe(409);
+
+    const retryUserRole = await app.inject({
+      method: "POST",
+      url: `/v1/assistant/sessions/${sessionId}/messages`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("ret-userrole") },
+      payload: {
+        content: "Coba ulang",
+        timezone: TEST_TIMEZONE,
+        retry_of_message_id: m2.json().user_message.id
+      }
+    });
+    expect(retryUserRole.statusCode).toBe(409);
+
+    const audits = listAuditEvents(app.db, 50);
+    expect(audits.some((a) => a.action === "assistant.message.retry")).toBe(true);
+  });
+
+  it("filters legacy filler assistant messages from buildHistoryMessages while preserving user/assistant alternation", async () => {
+    const tempBase = await createTestApp();
+    const { credentials, faux, models } = createFauxRuntime(tempBase.credentialsDir);
+    const streamSpy = vi.spyOn(models, "streamSimple");
+    await tempBase.close();
+
+    faux.setResponses([fauxAssistantMessage("Ringkasan tugasmu sudah rapi.")]);
+
+    context = await createTestApp({ credentials, models });
+    const { app } = context;
+    const { token, body: regBody } = await registerAccount(app);
+
+    await app.inject({
+      method: "PUT",
+      url: "/v1/ai/credentials/faux-ai",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("flt-cred") },
+      payload: { api_key: "sk-faux-filter-1234567890" }
+    });
+    await app.inject({
+      method: "PUT",
+      url: "/v1/ai/selection",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("flt-sel") },
+      payload: { provider: "faux-ai", model: "faux-chat-1" }
+    });
+
+    const sesRes = await app.inject({
+      method: "POST",
+      url: "/v1/assistant/sessions",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("flt-ses") },
+      payload: {}
+    });
+    const sessionId = sesRes.json().id as string;
+
+    // Seed old user + legacy filler assistant + normal user + normal assistant
+    app.db
+      .prepare(
+        `INSERT INTO assistant_messages (id, session_id, account_id, role, content, created_at)
+         VALUES
+           ('ams_f_u1', ?, ?, 'user', 'Pesan lama tanpa jawaban berguna', '2026-11-26T01:00:00Z'),
+           ('ams_f_a1', ?, ?, 'assistant', 'Ada hal lain dalam jadwal atau kegiatanmu yang ingin kita bahas?', '2026-11-26T01:00:01Z'),
+           ('ams_f_u2', ?, ?, 'user', 'Apa jadwal saya?', '2026-11-26T01:01:00Z'),
+           ('ams_f_a2', ?, ?, 'assistant', 'Jadwalmu kosong hari ini.', '2026-11-26T01:01:01Z')`
+      )
+      .run(
+        sessionId,
+        regBody.account.id,
+        sessionId,
+        regBody.account.id,
+        sessionId,
+        regBody.account.id,
+        sessionId,
+        regBody.account.id
+      );
+
+    const msgRes = await app.inject({
+      method: "POST",
+      url: `/v1/assistant/sessions/${sessionId}/messages`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("flt-msg") },
+      payload: { content: "Cek lagi dong", timezone: TEST_TIMEZONE }
+    });
+    expect(msgRes.statusCode).toBe(200);
+
+    const sentMessages = streamSpy.mock.calls[0]?.[1]?.messages ?? [];
+    const serialized = JSON.stringify(sentMessages);
+    expect(serialized).not.toContain("Ada hal lain dalam jadwal atau kegiatanmu yang ingin kita bahas?");
+    expect(serialized).not.toContain("Pesan lama tanpa jawaban berguna");
+
+    const roles = sentMessages
+      .filter((m) => m.role === "user" || m.role === "assistant")
+      .map((m) => m.role);
+    expect(roles).toEqual(["user", "assistant", "user"]);
+  });
+
+  it("streams thinking, text, and step events via SSE without persisting thinking text in SQLite or audit logs", async () => {
+    const tempBase = await createTestApp();
+    const { credentials, faux, models } = createFauxRuntime(tempBase.credentialsDir);
+    await tempBase.close();
+
+    const secretThinking = "PROSES_BERPIKIR_RAHASIA_12345";
+    faux.setResponses([
+      fauxAssistantMessage(
+        [
+          fauxThinking(secretThinking),
+          fauxToolCall("get_workspace_snapshot", {}, { id: "tc_sse_think" })
+        ],
+        { stopReason: "toolUse" }
+      ),
+      fauxAssistantMessage([fauxText("Jadwalmu masih tersedia pukul 14:00.")])
+    ]);
+
+    context = await createTestApp({ credentials, models });
+    const { app } = context;
+    const { token } = await registerAccount(app);
+
+    await app.inject({
+      method: "PUT",
+      url: "/v1/ai/credentials/faux-ai",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("thk-cred") },
+      payload: { api_key: "sk-faux-thk-1234567890" }
+    });
+    await app.inject({
+      method: "PUT",
+      url: "/v1/ai/selection",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("thk-sel") },
+      payload: { provider: "faux-ai", model: "faux-reason-1" }
+    });
+
+    const sesRes = await app.inject({
+      method: "POST",
+      url: "/v1/assistant/sessions",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("thk-ses") },
+      payload: {}
+    });
+    const sessionId = sesRes.json().id as string;
+
+    const sseRes = await app.inject({
+      method: "POST",
+      url: `/v1/assistant/sessions/${sessionId}/messages?stream=true`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("thk-msg") },
+      payload: { content: "Kapan saya bisa kerja?", timezone: TEST_TIMEZONE }
+    });
+    expect(sseRes.statusCode).toBe(200);
+    expect(sseRes.body).toContain("event: thinking");
+    const thinkingText = sseRes.body
+      .split("\n\n")
+      .filter((frame) => frame.startsWith("event: thinking\n"))
+      .map((frame) => {
+        const line = frame.split("\n").find((l) => l.startsWith("data:"));
+        return line ? (JSON.parse(line.slice(5).trim()).delta as string) : "";
+      })
+      .join("");
+    expect(thinkingText).toBe(secretThinking);
+    expect(sseRes.body).toContain("event: step");
+    expect(sseRes.body).toContain('"tool":"get_workspace_snapshot"');
+    expect(sseRes.body).toContain('"status":"start"');
+    expect(sseRes.body).toContain('"status":"end"');
+    expect(sseRes.body).toContain("event: text");
+    expect(sseRes.body).toContain("event: final");
+
+    // Thinking text must NEVER be persisted in assistant_messages or audit_events
+    const storedMsgs = app.db
+      .query("SELECT content FROM assistant_messages WHERE session_id = ?")
+      .all(sessionId) as Array<{ content: string }>;
+    expect(JSON.stringify(storedMsgs)).not.toContain(secretThinking);
+
+    const audits = listAuditEvents(app.db, 50);
+    const msgAudit = audits.find((a) => a.action === "assistant.message");
+    expect(msgAudit).toBeDefined();
+    expect(msgAudit!.details).not.toContain(secretThinking);
+    expect(JSON.parse(msgAudit!.details).thinking_chars).toBe(secretThinking.length);
+  });
+
+  it("produces schedule_diff on reschedule_plan, revises via POST /revise with pinned_sessions, and approves the revised proposal", async () => {
+    const tempBase = await createTestApp();
+    const { credentials, faux, models } = createFauxRuntime(tempBase.credentialsDir);
+    await tempBase.close();
+
+    faux.setResponses([
+      fauxAssistantMessage([fauxToolCall("get_workspace_snapshot", {}, { id: "tc_rev_snap" })], {
+        stopReason: "toolUse"
+      }),
+      fauxAssistantMessage(
+        [
+          fauxToolCall(
+            "propose_plan_reschedule",
+            {
+              window_start_at: "2026-11-27T02:00:00Z",
+              window_end_at: "2026-11-28T10:00:00Z",
+              distribution: "auto",
+              reason: "Cari slot kosong baru"
+            },
+            { id: "tc_rev_prop" }
+          )
+        ],
+        { stopReason: "toolUse" }
+      ),
+      fauxAssistantMessage("Saya sudah menyiapkan usulan perubahan jadwal.")
+    ]);
+
+    context = await createTestApp({
+      credentials,
+      models,
+      clock: () => new Date("2026-11-26T03:00:00Z")
+    });
+    const { app } = context;
+    const { token } = await registerAccount(app);
+
+    await app.inject({
+      method: "PUT",
+      url: "/v1/ai/credentials/faux-ai",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("rev-cred") },
+      payload: { api_key: "sk-faux-rev-1234567890" }
+    });
+    await app.inject({
+      method: "PUT",
+      url: "/v1/ai/selection",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("rev-sel") },
+      payload: { provider: "faux-ai", model: "faux-chat-1" }
+    });
+
+    const draftRes = await app.inject({
+      method: "POST",
+      url: "/v1/task-drafts",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("rev-tdr") },
+      payload: {
+        title: "Presentasi Arsitektur",
+        estimate_minutes: 60,
+        deadline: "2026-11-30T10:00:00Z"
+      }
+    });
+    const tdr = draftRes.json();
+    const taskRes = await app.inject({
+      method: "POST",
+      url: `/v1/task-drafts/${tdr.id}/stage`,
+      headers: {
+        ...bearer(token),
+        "if-match": `"${tdr.version}"`,
+        "idempotency-key": idempotencyKey("rev-stg")
+      }
+    });
+    const taskId = taskRes.json().id as string;
+
+    const sesRes = await app.inject({
+      method: "POST",
+      url: "/v1/assistant/sessions",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("rev-ses") },
+      payload: {}
+    });
+    const sessionId = sesRes.json().id as string;
+
+    const msgRes = await app.inject({
+      method: "POST",
+      url: `/v1/assistant/sessions/${sessionId}/messages`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("rev-msg") },
+      payload: { content: "Tolong atur ulang jadwal presentasi", timezone: TEST_TIMEZONE }
+    });
+    expect(msgRes.statusCode).toBe(200);
+    const oldProp = msgRes.json().proposals[0];
+    expect(oldProp.action_type).toBe("reschedule_plan");
+    expect(oldProp.title).toBe("Usulan jadwal baru");
+    expect(oldProp.summary.toLowerCase()).not.toContain("sesi");
+    expect(JSON.stringify(oldProp.diff).toLowerCase()).not.toContain("sesi");
+    expect(oldProp.schedule_diff).not.toBeNull();
+    expect(oldProp.schedule_diff.changes.length).toBeGreaterThanOrEqual(1);
+    expect(oldProp.schedule_diff.changes[0]).toMatchObject({
+      task_id: taskId,
+      preparation_step_id: null,
+      change: "added"
+    });
+
+    // Revise with invalid override -> 422
+    const badRevise = await app.inject({
+      method: "POST",
+      url: `/v1/assistant/proposals/${oldProp.id}/revise`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("rev-bad") },
+      payload: {
+        proposal_hash: oldProp.proposal_hash,
+        session_overrides: [
+          {
+            task_id: taskId,
+            preparation_step_id: "step_nonexistent",
+            start_at: "2026-11-29T03:00:00Z"
+          }
+        ]
+      }
+    });
+    expect(badRevise.statusCode).toBe(422);
+
+    // Revise with valid pinned session outside initial window -> old proposal expired, new pending proposal created
+    const pinnedStartAt = "2026-11-29T03:00:00Z";
+    const reviseRes = await app.inject({
+      method: "POST",
+      url: `/v1/assistant/proposals/${oldProp.id}/revise`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("rev-ok") },
+      payload: {
+        proposal_hash: oldProp.proposal_hash,
+        session_overrides: [
+          {
+            task_id: taskId,
+            preparation_step_id: null,
+            start_at: pinnedStartAt
+          }
+        ]
+      }
+    });
+    expect(reviseRes.statusCode).toBe(200);
+    const newProp = reviseRes.json().proposal;
+    expect(newProp.id).not.toBe(oldProp.id);
+    expect(newProp.status).toBe("pending");
+    expect(newProp.message_id).toBe(oldProp.message_id);
+    expect(newProp.proposal_hash).not.toBe(oldProp.proposal_hash);
+    expect(newProp.schedule_diff.changes[0].after.start_at).toBe(pinnedStartAt);
+
+    // Old proposal must now be expired and cannot be approved
+    const approveOld = await app.inject({
+      method: "POST",
+      url: `/v1/assistant/proposals/${oldProp.id}/approve`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("rev-app-old") },
+      payload: { proposal_hash: oldProp.proposal_hash }
+    });
+    expect(approveOld.statusCode).toBe(409);
+
+    // Approve new revised proposal -> active PlanRevision keeps pinned start_at and expanded window
+    const approveNew = await app.inject({
+      method: "POST",
+      url: `/v1/assistant/proposals/${newProp.id}/approve`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("rev-app-new") },
+      payload: { proposal_hash: newProp.proposal_hash }
+    });
+    expect(approveNew.statusCode).toBe(200);
+
+    const activeRev = (
+      await app.inject({
+        method: "GET",
+        url: "/v1/plan-revisions?status=active",
+        headers: bearer(token)
+      })
+    ).json().items[0];
+    expect(activeRev.sessions[0].start_at).toBe(pinnedStartAt);
+    expect(Date.parse(activeRev.window.end_at)).toBeGreaterThanOrEqual(
+      Date.parse("2026-11-29T04:00:00Z")
+    );
+  });
+
+  it("preserves existing active revision sessions of other tasks when rescheduling only a specific task_ids subset", async () => {
+    const tempBase = await createTestApp();
+    const { credentials, faux, models } = createFauxRuntime(tempBase.credentialsDir);
+    await tempBase.close();
+
+    context = await createTestApp({
+      credentials,
+      models,
+      clock: () => new Date("2026-11-26T03:00:00Z")
+    });
+    const { app } = context;
+    const { token } = await registerAccount(app);
+
+    await app.inject({
+      method: "PUT",
+      url: "/v1/ai/credentials/faux-ai",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("prs-cred") },
+      payload: { api_key: "sk-faux-prs-1234567890" }
+    });
+    await app.inject({
+      method: "PUT",
+      url: "/v1/ai/selection",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("prs-sel") },
+      payload: { provider: "faux-ai", model: "faux-chat-1" }
+    });
+
+    // 1. Create & stage Task A, then schedule and apply Plan Revision #1 containing Task A
+    const draftARes = await app.inject({
+      method: "POST",
+      url: "/v1/task-drafts",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("prs-tdr-a") },
+      payload: {
+        title: "Belajar Matematika",
+        estimate_minutes: 60,
+        deadline: "2026-11-28T10:00:00Z"
+      }
+    });
+    const draftA = draftARes.json();
+    const taskARes = await app.inject({
+      method: "POST",
+      url: `/v1/task-drafts/${draftA.id}/stage`,
+      headers: {
+        ...bearer(token),
+        "if-match": `"${draftA.version}"`,
+        "idempotency-key": idempotencyKey("prs-stg-a")
+      }
+    });
+    const taskAId = taskARes.json().id as string;
+
+    const planDraftRes = await app.inject({
+      method: "POST",
+      url: "/v1/plans/drafts",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("prs-pln-a") },
+      payload: {
+        task_ids: [taskAId],
+        preparation_steps: [],
+        window: {
+          start_at: "2026-11-27T02:00:00Z",
+          end_at: "2026-11-27T08:00:00Z",
+          timezone: TEST_TIMEZONE
+        }
+      }
+    });
+    expect(planDraftRes.statusCode).toBe(201);
+    const planDraftA = planDraftRes.json();
+
+    const decARes = await app.inject({
+      method: "POST",
+      url: `/v1/plans/drafts/${planDraftA.id}/decision`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("prs-dec-a") },
+      payload: {
+        decision: "approve",
+        plan_hash: planDraftA.plan_hash,
+        expected_context_version: planDraftA.expected_context_version
+      }
+    });
+    expect(decARes.statusCode).toBe(200);
+
+    const applyARes = await app.inject({
+      method: "POST",
+      url: `/v1/plans/drafts/${planDraftA.id}/apply`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("prs-app-a") },
+      payload: {
+        draft_id: planDraftA.id,
+        plan_hash: planDraftA.plan_hash,
+        expected_context_version: planDraftA.expected_context_version,
+        approval_token: decARes.json().approval.approval_token
+      }
+    });
+    expect(applyARes.statusCode).toBe(201);
+
+    const rev1 = (
+      await app.inject({
+        method: "GET",
+        url: "/v1/plan-revisions?status=active",
+        headers: bearer(token)
+      })
+    ).json().items[0];
+    expect(rev1.revision_number).toBe(1);
+    expect(rev1.sessions.length).toBeGreaterThanOrEqual(1);
+    const taskASessionsBefore = rev1.sessions as Array<{
+      task_id: string;
+      start_at: string;
+      end_at: string;
+      title: string;
+    }>;
+    expect(taskASessionsBefore.every((s) => s.task_id === taskAId)).toBe(true);
+
+    // 2. Create & stage Task B (still draft/unscheduled)
+    const draftBRes = await app.inject({
+      method: "POST",
+      url: "/v1/task-drafts",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("prs-tdr-b") },
+      payload: {
+        title: "Review Makalah",
+        estimate_minutes: 60,
+        deadline: "2026-11-28T10:00:00Z"
+      }
+    });
+    const draftB = draftBRes.json();
+    const taskBRes = await app.inject({
+      method: "POST",
+      url: `/v1/task-drafts/${draftB.id}/stage`,
+      headers: {
+        ...bearer(token),
+        "if-match": `"${draftB.version}"`,
+        "idempotency-key": idempotencyKey("prs-stg-b")
+      }
+    });
+    const taskBId = taskBRes.json().id as string;
+
+    // 3. Faux AI reschedules ONLY Task B in the same window
+    faux.setResponses([
+      fauxAssistantMessage([fauxToolCall("get_workspace_snapshot", {}, { id: "tc_prs_snap" })], {
+        stopReason: "toolUse"
+      }),
+      fauxAssistantMessage(
+        [
+          fauxToolCall(
+            "propose_plan_reschedule",
+            {
+              task_ids: [taskBId],
+              window_start_at: "2026-11-27T02:00:00Z",
+              window_end_at: "2026-11-27T08:00:00Z",
+              distribution: "auto",
+              reason: "Tambahkan Review Makalah ke slot kosong"
+            },
+            { id: "tc_prs_prop" }
+          )
+        ],
+        { stopReason: "toolUse" }
+      ),
+      fauxAssistantMessage(
+        "Usulan jadwal untuk Review Makalah sudah siap tanpa menggeser jadwal Belajar Matematika."
+      )
+    ]);
+
+    const sesRes = await app.inject({
+      method: "POST",
+      url: "/v1/assistant/sessions",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("prs-ses") },
+      payload: {}
+    });
+    const sessionId = sesRes.json().id as string;
+
+    const msgRes = await app.inject({
+      method: "POST",
+      url: `/v1/assistant/sessions/${sessionId}/messages`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("prs-msg") },
+      payload: {
+        content: "Jadwalkan Review Makalah besok pagi tanpa mengubah jadwal Belajar Matematika",
+        timezone: TEST_TIMEZONE
+      }
+    });
+    expect(msgRes.statusCode).toBe(200);
+    const prop = msgRes.json().proposals[0];
+    expect(prop).toBeDefined();
+    expect(prop.action_type).toBe("reschedule_plan");
+    expect(prop.summary).toContain(`${taskASessionsBefore.length} jadwal tidak berubah`);
+    expect(prop.summary.toLowerCase()).not.toContain("dihapus");
+
+    // Verify 1: schedule_diff marks Task A unchanged, 0 removed, Task B added, and no overlap
+    const changes = prop.schedule_diff.changes as Array<{
+      task_id: string;
+      change: string;
+      before: { start_at: string; end_at: string } | null;
+      after: { start_at: string; end_at: string } | null;
+    }>;
+    expect(changes.filter((c) => c.change === "removed")).toHaveLength(0);
+    const changesA = changes.filter((c) => c.task_id === taskAId);
+    const changesB = changes.filter((c) => c.task_id === taskBId);
+    expect(changesA).toHaveLength(taskASessionsBefore.length);
+    for (const [idx, sA] of taskASessionsBefore.entries()) {
+      expect(changesA[idx]).toMatchObject({
+        task_id: taskAId,
+        change: "unchanged",
+        before: { start_at: sA.start_at, end_at: sA.end_at },
+        after: { start_at: sA.start_at, end_at: sA.end_at }
+      });
+    }
+    expect(changesB.length).toBeGreaterThanOrEqual(1);
+    for (const cB of changesB) {
+      expect(cB).toMatchObject({
+        task_id: taskBId,
+        change: "added",
+        before: null
+      });
+      expect(cB.after).not.toBeNull();
+      const bStart = Date.parse(cB.after!.start_at);
+      const bEnd = Date.parse(cB.after!.end_at);
+      for (const sA of taskASessionsBefore) {
+        const aStart = Date.parse(sA.start_at);
+        const aEnd = Date.parse(sA.end_at);
+        expect(bStart < aEnd && bEnd > aStart).toBe(false);
+      }
+    }
+
+    // Verify 2: Approving preserves Task A's intact session AND includes Task B's new session
+    const approveRes = await app.inject({
+      method: "POST",
+      url: `/v1/assistant/proposals/${prop.id}/approve`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("prs-app") },
+      payload: { proposal_hash: prop.proposal_hash }
+    });
+    expect(approveRes.statusCode).toBe(200);
+
+    const rev2 = (
+      await app.inject({
+        method: "GET",
+        url: "/v1/plan-revisions?status=active",
+        headers: bearer(token)
+      })
+    ).json().items[0];
+    expect(rev2.revision_number).toBe(2);
+    expect(rev2.task_ids).toEqual(expect.arrayContaining([taskAId, taskBId]));
+    expect(rev2.sessions).toHaveLength(taskASessionsBefore.length + changesB.length);
+    const sessionsAAfter = rev2.sessions.filter((s: { task_id: string }) => s.task_id === taskAId);
+    const sessionsBAfter = rev2.sessions.filter((s: { task_id: string }) => s.task_id === taskBId);
+    expect(sessionsAAfter).toHaveLength(taskASessionsBefore.length);
+    for (const [idx, sA] of taskASessionsBefore.entries()) {
+      expect(sessionsAAfter[idx]).toMatchObject({
+        task_id: taskAId,
+        start_at: sA.start_at,
+        end_at: sA.end_at
+      });
+    }
+    expect(sessionsBAfter).toHaveLength(changesB.length);
+    for (const [idx, cB] of changesB.entries()) {
+      expect(sessionsBAfter[idx]).toMatchObject({
+        task_id: taskBId,
+        start_at: cB.after!.start_at,
+        end_at: cB.after!.end_at
+      });
+    }
   });
 });

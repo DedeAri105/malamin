@@ -139,7 +139,7 @@ export function CaptureConfirmationCard({
                 </ul>
               </div>
             )}
-            {proposedSteps.length > 0 && (
+            {proposedSteps.length > 0 ? (
               <div className="mt-2.5 border-t border-sage/30 pt-2.5 text-xs text-ink space-y-1.5">
                 <p className="font-semibold text-ink-sage">
                   Usulan langkah persiapan ({proposedSteps.length} langkah · {totalProposedMinutes} menit ·{" "}
@@ -158,6 +158,10 @@ export function CaptureConfirmationCard({
                   ))}
                 </ol>
               </div>
+            ) : (
+              <p className="pt-1 text-xs text-ink-sage">
+                Siap dijadwalkan sebagai 1 blok kegiatan
+              </p>
             )}
           </div>
         </div>
@@ -190,7 +194,7 @@ export function CaptureConfirmationCard({
               disabled={preparingPlan}
             >
               <LayersIcon size={14} />
-              Siapkan Rencana
+              Planning Plan
             </Button>
           )}
           {showSettingsLink && (

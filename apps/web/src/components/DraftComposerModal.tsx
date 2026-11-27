@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import type { Energy, Priority, Task, TaskDraft } from "@malamin/core";
+import type { Priority, Task, TaskDraft } from "@malamin/core";
 import { api, ApiError } from "../api/client";
 import { CloseIcon } from "./Icons";
 import { TagInput, type TagSuggestion } from "./TagInput";
@@ -11,7 +11,7 @@ import {
   StatusPill,
   trapFocusKeyDown
 } from "./ui";
-import { ENERGY_LABELS, PRIORITY_LABELS } from "../utils/labels";
+import { PRIORITY_LABELS } from "../utils/labels";
 import { localDateTimeToUtcIso } from "../utils/time";
 
 export interface DraftComposerModalProps {
@@ -38,7 +38,6 @@ export function DraftComposerModal({
   const [deadlineLocal, setDeadlineLocal] = useState(initialDeadlineLocal);
   const [estimateMinutes, setEstimateMinutes] = useState("60");
   const [priority, setPriority] = useState<Priority>("medium");
-  const [energy, setEnergy] = useState<Energy>("medium");
   const [notes, setNotes] = useState("");
   const [submittingMode, setSubmittingMode] = useState<"draft" | "stage" | null>(null);
   const [error, setError] = useState<ApiError | string | null>(null);
@@ -109,7 +108,6 @@ export function DraftComposerModal({
         estimate_minutes: estimateNum,
         progress: 0,
         priority,
-        energy_requirement: energy,
         notes: notes.trim(),
         source: "manual"
       });
@@ -206,7 +204,7 @@ export function DraftComposerModal({
             disabled={submittingMode !== null}
           />
 
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <label htmlFor="composer-estimate" className={LABEL_CLASSES}>
                 Estimasi durasi (menit)
@@ -236,24 +234,6 @@ export function DraftComposerModal({
                 {(Object.keys(PRIORITY_LABELS) as Priority[]).map((p) => (
                   <option key={p} value={p}>
                     {PRIORITY_LABELS[p]}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label htmlFor="composer-energy" className={LABEL_CLASSES}>
-                Kebutuhan energi
-              </label>
-              <select
-                id="composer-energy"
-                value={energy}
-                onChange={(e) => setEnergy(e.target.value as Energy)}
-                className={INPUT_CLASSES}
-              >
-                {(Object.keys(ENERGY_LABELS) as Energy[]).map((en) => (
-                  <option key={en} value={en}>
-                    {ENERGY_LABELS[en]}
                   </option>
                 ))}
               </select>

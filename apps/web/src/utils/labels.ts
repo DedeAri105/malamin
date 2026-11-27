@@ -1,5 +1,4 @@
 import type {
-  Energy,
   Priority,
   TaskDraftStatus,
   TaskStatus,
@@ -10,12 +9,6 @@ export const PRIORITY_LABELS: Record<Priority, string> = {
   low: "Rendah",
   medium: "Sedang",
   high: "Tinggi"
-};
-
-export const ENERGY_LABELS: Record<Energy, string> = {
-  low: "Energi Ringan",
-  medium: "Energi Sedang",
-  high: "Fokus Tinggi"
 };
 
 export const TASK_STATUS_LABELS: Record<TaskStatus, string> = {
@@ -51,7 +44,6 @@ export const FIELD_LABELS: Record<string, string> = {
   estimate_minutes: "Estimasi durasi",
   progress: "Progres",
   priority: "Prioritas",
-  energy_requirement: "Kebutuhan energi",
   commitment_id: "Komitmen terkait",
   notes: "Catatan"
 };

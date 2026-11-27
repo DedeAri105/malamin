@@ -193,7 +193,7 @@ describe("deterministic planner", () => {
     expect(result.alternatives.length).toBeGreaterThan(0);
   });
 
-  it("lowers cognitive load when current_energy is low by scheduling lighter work first and capping chunks", () => {
+  it("ignores current_energy and energy_requirement so low energy emits no energy reasons or chunk caps", () => {
     const result = computeDeterministicPlan(
       baseInput({
         current_energy: "low",
@@ -222,11 +222,14 @@ describe("deterministic planner", () => {
     );
 
     expect(result.sessions.length).toBeGreaterThan(0);
-    expect(result.sessions[0]!.task_id).toBe("tsk_light");
+    // Ordered by deadline (equal) then priority ("high" before "medium"), NOT by energy_requirement
+    expect(result.sessions[0]!.task_id).toBe("tsk_heavy");
+    // Chunks use policy.max_session_minutes (50), not capped at 30
+    expect(result.sessions[0]!.duration_minutes).toBe(45);
+    expect(result.reasons.some((r) => r.toLowerCase().includes("energi"))).toBe(false);
     for (const s of result.sessions) {
-      expect(s.duration_minutes).toBeLessThanOrEqual(30);
+      expect(s.reason.toLowerCase()).not.toContain("energi");
     }
-    expect(result.reasons.some((r) => r.toLowerCase().includes("energi rendah"))).toBe(true);
   });
 
   it("rejects invalid time windows deterministically", () => {
@@ -495,8 +498,8 @@ describe("multi-day distribution and tight deadline scheduling", () => {
     expect(new Set(dayKeys).size).toBe(1);
   });
 
-  it("auto spreads when multi-day and >60m, but stays same-day when deadline is within 24 hours", () => {
-    const spreadAuto = computeDeterministicPlan(
+  it("uses auto as the default distribution and produces clear Indonesian reasons", () => {
+    const defaultSpread = computeDeterministicPlan(
       baseInput({
         now: "2026-11-27T01:00:00Z",
         tasks: [
@@ -506,19 +509,20 @@ describe("multi-day distribution and tight deadline scheduling", () => {
             deadline: "2026-11-30T10:00:00Z",
             estimate_minutes: 105,
             progress: 0,
-            priority: "high",
-            energy_requirement: "medium"
+            priority: "high"
           }
         ],
         preparation_steps: multiSteps,
-        window: multiDayWindow,
-        distribution: "auto"
+        window: multiDayWindow
       })
     );
-    const spreadDays = spreadAuto.sessions.map((s) =>
+    const spreadDays = defaultSpread.sessions.map((s) =>
       new Date(Date.parse(s.start_at) + 7 * 3600_000).toISOString().slice(0, 10)
     );
     expect(new Set(spreadDays).size).toBeGreaterThanOrEqual(2);
+    expect(defaultSpread.reasons.some((r) => /Dicicil di \d+ hari karena tenggat masih \d+ hari lagi/i.test(r))).toBe(
+      true
+    );
 
     const tightAuto = computeDeterministicPlan(
       baseInput({
@@ -530,13 +534,11 @@ describe("multi-day distribution and tight deadline scheduling", () => {
             deadline: "2026-11-27T17:00:00Z", // 16 hours away
             estimate_minutes: 105,
             progress: 0,
-            priority: "high",
-            energy_requirement: "medium"
+            priority: "high"
           }
         ],
         preparation_steps: multiSteps,
-        window: multiDayWindow,
-        distribution: "auto"
+        window: multiDayWindow
       })
     );
     expect(tightAuto.conflicts).toHaveLength(0);
@@ -545,5 +547,116 @@ describe("multi-day distribution and tight deadline scheduling", () => {
     );
     expect(new Set(tightDays).size).toBe(1);
     expect(tightAuto.reasons.some((r) => r.includes("kurang dari 24 jam"))).toBe(true);
+  });
+});
+
+describe("pinned sessions (manual date/time overrides)", () => {
+  it("places pinned sessions at exact start_at and avoids overlapping unpinned sessions", () => {
+    const basePlan = computeDeterministicPlan(baseInput());
+    const pinnedPlan = computeDeterministicPlan(
+      baseInput({
+        pinned_sessions: [
+          {
+            task_id: "tsk_alpha",
+            preparation_step_id: "step_2",
+            start_at: "2026-11-26T10:00:00Z"
+          }
+        ]
+      })
+    );
+
+    expect(pinnedPlan.conflicts).toHaveLength(0);
+    expect(pinnedPlan.sessions).toHaveLength(2);
+
+    const step2 = pinnedPlan.sessions.find((s) => s.preparation_step_id === "step_2")!;
+    const step1 = pinnedPlan.sessions.find((s) => s.preparation_step_id === "step_1")!;
+
+    expect(step2.start_at).toBe("2026-11-26T10:00:00Z");
+    expect(step2.end_at).toBe("2026-11-26T10:45:00Z");
+    // 10-minute break after 10:45 -> 10:55
+    expect(step1.start_at).toBe("2026-11-26T10:55:00Z");
+    expect(step1.end_at).toBe("2026-11-26T11:35:00Z");
+    expect(pinnedPlan.plan_hash).not.toBe(basePlan.plan_hash);
+  });
+
+  it("emits PINNED_CONFLICT warning when a pinned session overlaps an active commitment", () => {
+    const plan = computeDeterministicPlan(
+      baseInput({
+        commitments: [
+          {
+            start_at: "2026-11-26T11:00:00Z",
+            end_at: "2026-11-26T12:00:00Z"
+          }
+        ],
+        pinned_sessions: [
+          {
+            task_id: "tsk_alpha",
+            preparation_step_id: "step_1",
+            start_at: "2026-11-26T11:15:00Z"
+          }
+        ]
+      })
+    );
+
+    const pinnedConflict = plan.conflicts.find((c) => c.code === "PINNED_CONFLICT");
+    expect(pinnedConflict).toBeDefined();
+    expect(pinnedConflict!.severity).toBe("warning");
+    expect(pinnedConflict!.task_id).toBe("tsk_alpha");
+    expect(pinnedConflict!.preparation_step_id).toBe("step_1");
+
+    const step1 = plan.sessions.find((s) => s.preparation_step_id === "step_1")!;
+    expect(step1.start_at).toBe("2026-11-26T11:15:00Z");
+    expect(step1.end_at).toBe("2026-11-26T11:55:00Z");
+  });
+
+  it("expands window and adds assumption when a pinned session lies outside the requested window", () => {
+    const plan = computeDeterministicPlan(
+      baseInput({
+        pinned_sessions: [
+          {
+            task_id: "tsk_alpha",
+            preparation_step_id: "step_2",
+            start_at: "2026-11-27T08:00:00Z"
+          }
+        ]
+      })
+    );
+
+    expect(plan.assumptions).toContain("Rentang diperluas mengikuti jadwal yang kamu pilih");
+    expect(plan.window.start_at).toBe("2026-11-26T10:00:00Z");
+    expect(plan.window.end_at).toBe("2026-11-27T08:45:00Z");
+
+    const step2 = plan.sessions.find((s) => s.preparation_step_id === "step_2")!;
+    expect(step2.start_at).toBe("2026-11-27T08:00:00Z");
+    expect(step2.end_at).toBe("2026-11-27T08:45:00Z");
+  });
+
+  it("still marks DEADLINE_VIOLATION if a pinned session finishes past the task deadline", () => {
+    const plan = computeDeterministicPlan(
+      baseInput({
+        tasks: [
+          {
+            id: "tsk_alpha",
+            title: "Makalah",
+            deadline: "2026-11-26T12:00:00Z",
+            estimate_minutes: 40,
+            progress: 0,
+            priority: "high"
+          }
+        ],
+        preparation_steps: [],
+        pinned_sessions: [
+          {
+            task_id: "tsk_alpha",
+            preparation_step_id: null,
+            start_at: "2026-11-26T12:00:00Z"
+          }
+        ]
+      })
+    );
+
+    expect(plan.conflicts.some((c) => c.code === "DEADLINE_VIOLATION" && c.severity === "blocking")).toBe(
+      true
+    );
   });
 });

@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import type {
-  Energy,
   PlanRevision,
   Priority,
   TagSummary,
@@ -35,7 +34,6 @@ import {
 } from "../components/ui";
 import {
   DRAFT_STATUS_LABELS,
-  ENERGY_LABELS,
   PRIORITY_LABELS,
   TASK_STATUS_LABELS
 } from "../utils/labels";
@@ -118,7 +116,6 @@ export function TasksScreen({
   const [draftEditDeadline, setDraftEditDeadline] = useState("");
   const [draftEditEstimate, setDraftEditEstimate] = useState("");
   const [draftEditPriority, setDraftEditPriority] = useState<Priority>("medium");
-  const [draftEditEnergy, setDraftEditEnergy] = useState<Energy>("medium");
   const [draftEditNotes, setDraftEditNotes] = useState("");
   const [savingDraft, setSavingDraft] = useState(false);
   const selectedDraftRef = useRef<HTMLLIElement | null>(null);
@@ -218,7 +215,6 @@ export function TasksScreen({
     setDraftEditDeadline(utcIsoToLocalDateTimeInput(draft.deadline, timezone));
     setDraftEditEstimate(draft.estimate_minutes === null ? "" : String(draft.estimate_minutes));
     setDraftEditPriority(draft.priority);
-    setDraftEditEnergy(draft.energy_requirement);
     setDraftEditNotes(draft.notes);
   };
 
@@ -256,7 +252,6 @@ export function TasksScreen({
         deadline: deadline ? deadline.replace(/\.\d{3}Z$/, "Z") : null,
         estimate_minutes: estimate,
         priority: draftEditPriority,
-        energy_requirement: draftEditEnergy,
         notes: draftEditNotes
       });
       setEditingDraftId(null);
@@ -419,7 +414,7 @@ export function TasksScreen({
       {/* Kotak Masuk Draft (above Task list) */}
       <section
         aria-label="Kotak masuk draft kegiatan"
-        className="rounded-xl border border-border bg-surface p-5 space-y-4"
+        className="rounded-xl border border-border bg-surface p-4 sm:p-5 space-y-3.5 sm:space-y-4"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -573,43 +568,23 @@ export function TasksScreen({
                           />
                         </div>
                       </div>
-                      <div className="grid gap-2 sm:grid-cols-2">
-                        <div>
-                          <label htmlFor={`draft-priority-${draft.id}`} className={LABEL_CLASSES}>
-                            Prioritas
-                          </label>
-                          <select
-                            id={`draft-priority-${draft.id}`}
-                            className={INPUT_CLASSES}
-                            value={draftEditPriority}
-                            onChange={(e) => setDraftEditPriority(e.target.value as Priority)}
-                            disabled={savingDraft}
-                          >
-                            {(Object.keys(PRIORITY_LABELS) as Priority[]).map((p) => (
-                              <option key={p} value={p}>
-                                {PRIORITY_LABELS[p]}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                        <div>
-                          <label htmlFor={`draft-energy-${draft.id}`} className={LABEL_CLASSES}>
-                            Energi
-                          </label>
-                          <select
-                            id={`draft-energy-${draft.id}`}
-                            className={INPUT_CLASSES}
-                            value={draftEditEnergy}
-                            onChange={(e) => setDraftEditEnergy(e.target.value as Energy)}
-                            disabled={savingDraft}
-                          >
-                            {(Object.keys(ENERGY_LABELS) as Energy[]).map((en) => (
-                              <option key={en} value={en}>
-                                {ENERGY_LABELS[en]}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
+                      <div>
+                        <label htmlFor={`draft-priority-${draft.id}`} className={LABEL_CLASSES}>
+                          Prioritas
+                        </label>
+                        <select
+                          id={`draft-priority-${draft.id}`}
+                          className={INPUT_CLASSES}
+                          value={draftEditPriority}
+                          onChange={(e) => setDraftEditPriority(e.target.value as Priority)}
+                          disabled={savingDraft}
+                        >
+                          {(Object.keys(PRIORITY_LABELS) as Priority[]).map((p) => (
+                            <option key={p} value={p}>
+                              {PRIORITY_LABELS[p]}
+                            </option>
+                          ))}
+                        </select>
                       </div>
                       <div>
                         <label htmlFor={`draft-notes-${draft.id}`} className={LABEL_CLASSES}>
@@ -680,9 +655,9 @@ export function TasksScreen({
       {/* Filter Bar */}
       <section
         aria-label="Filter daftar tugas"
-        className="rounded-xl border border-border bg-surface p-4 flex flex-wrap items-end justify-between gap-3"
+        className="rounded-xl border border-border bg-surface p-3.5 sm:p-4 flex flex-wrap items-end justify-between gap-3"
       >
-        <div className="grid gap-3 sm:grid-cols-3 flex-1 min-w-[240px]">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 flex-1 min-w-[240px]">
           <div>
             <label htmlFor="tasks-filter-tag" className="block text-xs font-semibold text-ink mb-1">
               Tag
@@ -724,7 +699,7 @@ export function TasksScreen({
             </select>
           </div>
 
-          <div>
+          <div className="col-span-2 sm:col-span-1">
             <label
               htmlFor="tasks-filter-deadline"
               className="block text-xs font-semibold text-ink mb-1"
@@ -745,16 +720,16 @@ export function TasksScreen({
           </div>
         </div>
 
-        <Button variant="primary" onClick={onOpenComposer}>
+        <Button variant="primary" onClick={onOpenComposer} className="w-full sm:w-auto">
           <PlusIcon size={16} />
           <span>Tambah Kegiatan</span>
         </Button>
       </section>
 
       {/* Main Split: Task List + Detail Panel */}
-      <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
+      <div className="grid gap-6 lg:grid-cols-[1fr_400px]">
         {/* Task List */}
-        <section className="rounded-xl border border-border bg-surface p-5 space-y-4 min-w-0">
+        <section className="rounded-xl border border-border bg-surface p-4 sm:p-5 space-y-4 min-w-0">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-base font-semibold text-ink">
               Daftar Kegiatan ({filteredTasks.length})
@@ -1023,18 +998,19 @@ export function TasksScreen({
                       onClick={() => onOpenPlanPreview(selectedTask)}
                     >
                       <LayersIcon size={15} />
-                      <span>Susun Rencana &amp; Pratinjau</span>
+                      <span>Planning Plan &amp; Pratinjau</span>
                     </Button>
                   )}
 
                   {selectedTask.status !== "archived" && (
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
                       {selectedTask.status !== "completed" && (
                         <Button
                           variant="secondary"
                           size="sm"
                           onClick={() => startEditingTask(selectedTask)}
                           disabled={mutatingTask}
+                          className="px-2.5"
                         >
                           Ubah Kegiatan
                         </Button>
@@ -1045,6 +1021,7 @@ export function TasksScreen({
                           size="sm"
                           onClick={() => setConfirmingTaskAction("complete")}
                           disabled={mutatingTask}
+                          className="px-2.5"
                         >
                           Selesaikan
                         </Button>
@@ -1054,6 +1031,7 @@ export function TasksScreen({
                         size="sm"
                         onClick={() => setConfirmingTaskAction("archive")}
                         disabled={mutatingTask}
+                        className="px-2.5"
                       >
                         Arsipkan
                       </Button>
@@ -1067,12 +1045,6 @@ export function TasksScreen({
                   <span className="text-muted">Prioritas</span>
                   <span className="font-semibold text-ink">
                     {PRIORITY_LABELS[selectedTask.priority]}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted">Kebutuhan energi</span>
-                  <span className="font-semibold text-ink">
-                    {ENERGY_LABELS[selectedTask.energy_requirement]}
                   </span>
                 </div>
                 <div className="flex justify-between">
@@ -1118,8 +1090,8 @@ export function TasksScreen({
 
                 {selectedTaskSteps.length === 0 ? (
                   <p className="text-xs leading-5 text-muted">
-                    Belum ada langkah persiapan yang disetujui untuk kegiatan ini. Susun langkah
-                    dan tinjau jadwalnya lewat pratinjau rencana.
+                    Belum ada langkah persiapan yang disetujui untuk kegiatan ini. Buka Planning Plan &amp;
+                    Pratinjau untuk menyusun langkah dan meninjau jadwalnya.
                   </p>
                 ) : (
                   <ol className="space-y-1.5">
@@ -1129,7 +1101,7 @@ export function TasksScreen({
                           {step.order}. {step.title}
                         </p>
                         <p className="tabular-time text-muted">
-                          {step.estimated_minutes} menit · {ENERGY_LABELS[step.energy_requirement]}
+                          {step.estimated_minutes} menit
                         </p>
                       </li>
                     ))}

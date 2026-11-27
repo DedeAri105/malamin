@@ -162,8 +162,9 @@ Pertanyaan minimum:
 - Availability mingguan.
 - Commitment tetap.
 - Durasi sesi dan jeda.
-- Pola energi opsional.
 - Quiet hours reminder.
+
+*(Catatan: fitur energi/beban kognitif dihapus dari UX dan agen; kolom DB legacy tetap ada bernilai default `"medium"` tanpa migrasi.)*
 
 Jika dilewati:
 
@@ -336,7 +337,7 @@ State:
 
 ### Input
 
-- Composer bahasa alami di `Hari Ini` (textarea tenang dengan `Cmd/Ctrl+Enter` kirim dan `Esc` lepas fokus).
+- Composer bahasa alami di `Hari Ini` (textarea tenang yang mendukung `Enter` kirim, `Shift+Enter` baris baru, dan `Esc` lepas fokus; pada input jawaban klarifikasi, `Enter` mengirim jawaban).
 - Tag opsional (`tags: string[]`, lowercase, maks. 8/task).
 - Lampiran/link opsional bila diizinkan.
 - Contoh prompt.
@@ -351,11 +352,12 @@ Contoh:
 2. Buat `TaskDraft`.
 3. Isi field yang dipahami.
 4. Tandai missing/assumed fields.
-5. Tampilkan draft editable.
-6. Tanyakan hanya blocker, maksimal tiga (dengan chip opsi klik-pilih di atas input teks kustom sebagai fallback bila server mengirim `options`).
-7. Simpan incomplete draft bila user belum menjawab.
+5. Usulkan langkah persiapan secara adaptif (`0..N` langkah sesuai kompleksitas tugas; todo sederhana/singkat boleh `0` langkah sehingga konfirmasi menampilkan `"Siap dijadwalkan sebagai 1 blok kegiatan"`).
+6. Tampilkan draft editable.
+7. Tanyakan hanya blocker, maksimal tiga (dengan chip opsi klik-pilih di atas input teks kustom sebagai fallback bila server mengirim `options`).
+8. Simpan incomplete draft bila user belum menjawab.
 
-Saat client meminta streaming, server mengirim event SSE aktivitas nyata sebelum response akhir: membaca input, menyelesaikan waktu, membaca konteks, menyusun draft, dan menyusun langkah persiapan. UI tidak menampilkan raw thinking atau argumen tool. Timeout 90 detik tidak membuang draft AI yang sudah valid; status `partial` menjelaskan bahwa finalisasi belum selesai.
+Saat client meminta streaming (`?stream=true`), server mengirim event SSE aktivitas nyata (`activity`), langkah tool (`step`), teks (`text`), dan — untuk model reasoning yang mendukung — stream `thinking` sementara (yang hanya disimpan di state UI in-memory dan tidak pernah disimpan ke DB atau raw audit log; argumen tool sensitif tetap tidak dikirim). Timeout 90 detik tidak membuang draft AI yang sudah valid; status `partial` menjelaskan bahwa finalisasi belum selesai.
 
 Field:
 
@@ -365,10 +367,11 @@ Field:
 - estimasi;
 - progres;
 - prioritas;
-- energy requirement;
 - commitment terkait;
 - notes;
 - missing/confirmation fields.
+
+*(Fitur energi dihapus dari UX dan agen; kolom DB legacy `energy_requirement` tetap bernilai default `"medium"` tanpa migrasi.)*
 
 ### Out-of-scope
 
@@ -393,11 +396,11 @@ Tidak ada tool call.
 ### Alur
 
 1. Sistem membaca task, deadline, progres, durasi, dan konteks.
-2. AI mengusulkan preparation steps sebagai draft.
-3. User melihat urutan langkah dan alasan.
+2. AI/template mengusulkan preparation steps adaptif `0..N` langkah sesuai kompleksitas tugas sebagai draft (todo sederhana atau tugas singkat `<= 60` menit boleh `0` langkah dan dikerjakan sebagai satu blok).
+3. User melihat urutan langkah dan alasan (pada tahap persiapan preview, langkah dapat dibiarkan kosong `"Tanpa langkah — dikerjakan sebagai satu blok"` atau ditambah/diedit).
 4. User dapat edit/tambah/hapus/reorder.
-5. Planner deterministik menjadwalkan langkah.
-6. Preview menampilkan jadwal, asumsi, konflik, dan alternatif.
+5. Planner deterministik menjadwalkan secara otomatis (`"auto"`).
+6. Preview menampilkan jadwal, asumsi, konflik, alternatif, dan kontrol edit manual jam per jadwal.
 7. User approve atau menolak.
 8. Jika disetujui, plan revision aktif dan reminder diturunkan.
 
@@ -449,21 +452,24 @@ Cross-midnight harus menampilkan tanggal lokal dengan jelas.
 Isi minimum:
 
 - Task dan tag terkait.
-- Preparation steps.
-- Window.
-- Daftar sesi.
+- Preparation steps (`0..N` langkah).
+- Window (otomatis diperluas bila user memilih jadwal manual di luar rentang awal).
+- Ringkasan penjadwalan otomatis (`"Diatur otomatis: dicicil di N hari"` atau `"Diatur otomatis: sekaligus di 1 hari"` tanpa kontrol Pola Penjadwalan manual atau Energi).
+- Daftar sesi beserta kontrol edit tanggal/jam mulai langsung per jadwal (`session_overrides` / `pinned_sessions`):
+  - Sesi yang diubah manual mendapat lencana `"Diatur manual"` dan tombol `"Kembalikan otomatis"` untuk melepaskan pin.
+  - Bentrokan pada jadwal pilihan manual memunculkan peringatan non-blocking `PINNED_CONFLICT`.
 - Alasan prioritas.
 - Asumsi.
-- Konflik.
-- Alternatif.
+- Konflik (blocking maupun warning) dan alternatif (termasuk tombol bantu reschedule lewat Asisten bila penuh/bentrok).
 - Diff terhadap revisi sebelumnya.
 - `planHash`, `contextVersion`, expiry.
 
 Aksi:
 
 - `Ubah`.
+- `Terapkan perubahan jam` (ketika ada suntingan manual `session_overrides` yang belum dihitung ulang).
 - `Tolak`.
-- `Setujui`.
+- `Setujui Rencana`.
 
 Preview belum mengubah data aktif.
 
@@ -512,7 +518,7 @@ Pemicu:
 - User menekan “Rencanaku terganggu”.
 - Outcome parsial/stuck.
 - Commitment baru.
-- Waktu/energi berubah.
+- Waktu/komitmen berubah.
 
 Alur:
 
@@ -610,11 +616,17 @@ Kanal final: in-app, Web Notification, mobile push, atau kombinasi masih terbuka
 - Audit lokal.
 - Reset demo.
 
-### 15.8 Panel Asisten Konsultasi (M4.5 Phase B)
+### 15.8 Panel Asisten Konsultasi (M4.5 Phase B & Phase C)
 
+- Tata letak chat **viewport-locked** dengan daftar percakapan di samping (atau drawer lipat di mobile), area thread yang menggulir internal beserta tombol mengambang `↓ Pesan terbaru` saat user menggulir ke atas, serta sticky bottom composer (`Enter` kirim, `Shift+Enter` baris baru, `Esc` lepas fokus).
 - Membuat, membuka, dan mengelola sesi konsultasi persisten di SQLite lokal.
-- Mengirim pesan konsultasi (streaming SSE opsional tanpa raw thinking atau argumen tool sensitif); out-of-scope tetap mendapat respons bounded dengan nol tool call.
-- Menerima usulan pengaturan (rutinitas, komitmen, tugas, preferensi) sebagai kartu diff berstatus `Menunggu Persetujuan`, tanpa mutasi langsung sebelum aksi `Setujui Perubahan` (atau `Tolak`).
+- Mengirim pesan konsultasi dengan SSE streaming (`activity`, `step`, `text`, `thinking`):
+  - Panel `"Lihat proses"` (`AgentThinkingPanel`) tersembunyi secara default baik saat proses berjalan (`Berpikir · N dtk`) maupun setelah selesai (`Berpikir selama N dtk · Lihat proses`), berisi timeline langkah tool (`step`) dan stream `thinking` sementara (tidak pernah disimpan ke DB/raw audit log; hanya `thinking_chars` yang diaudit).
+  - Untuk model non-reasoning, panel menampilkan catatan jujur: `"Model ini tidak menampilkan proses berpikir; berikut langkah yang dijalankan."`
+  - Out-of-scope tetap mendapat respons bounded dengan nol tool call.
+- Tombol **Retry (`Coba lagi`)**: tersedia pada balasan asisten terakhir (mengirim `retry_of_message_id` untuk mengulang jawaban tanpa proposal `approved`; ditolak `409` jika sudah ada perubahan yang disetujui) dan pada `ErrorBanner` saat pengiriman gagal.
+- Menerima usulan pengaturan (rutinitas, komitmen, tugas, preferensi) maupun penjadwalan ulang (`propose_plan_reschedule`) sebagai kartu diff berstatus `Menunggu Persetujuan`, tanpa mutasi langsung sebelum aksi `Setujui Perubahan` (atau `Tolak`).
+- Untuk usulan jadwal ulang, kartu menampilkan `schedule_diff` sebelum/sesudah (`Digeser`/`Baru`/`Dihapus`, bebas kata `"sesi"`, plus ringkasan jadwal yang tetap) serta tombol `Detail` yang membuka halaman **`ScheduleChangeDetailScreen`** (`Detail Perubahan Jadwal`). Di halaman detail tersebut user dapat mengubah waktu mulai per jadwal (`datetime-local`), menekan `Reset jam`, lalu menekan `Hitung ulang` (`POST /v1/assistant/proposals/:proposalId/revise`) sebelum menekan `Setujui Perubahan`.
 - Export sesi ke JSON bebas secret dan hapus sesi dengan dialog konfirmasi destruktif.
 
 ## 16. State machine
@@ -723,7 +735,7 @@ Connection state tidak boleh mengubah plan version secara diam-diam.
 15. Replan.
 16. Reminder Center.
 17. Revision History.
-18. Panel Asisten Konsultasi (aktif pada M4.5 Phase B).
+18. Panel Asisten Konsultasi & Halaman Detail Perubahan Jadwal (`ScheduleChangeDetailScreen`, M4.5 Phase B & Phase C).
 
 ### Pengaturan
 

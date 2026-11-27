@@ -1,11 +1,13 @@
 import type { Database } from "bun:sqlite";
 import {
+  assistantScheduleDiffSchema,
   storageFailure,
   type AssistantMessage,
   type AssistantProposal,
   type AssistantProposalActionType,
   type AssistantProposalDiffItem,
   type AssistantProposalStatus,
+  type AssistantScheduleDiff,
   type AssistantSessionDetail,
   type AssistantSessionSummary,
   type CaptureProviderStatus
@@ -89,6 +91,19 @@ export function toAssistantMessage(row: AssistantMessageRow): AssistantMessage {
   };
 }
 
+function parseScheduleDiffFromPayload(payloadJson: string): AssistantScheduleDiff | null {
+  try {
+    const parsed: unknown = JSON.parse(payloadJson);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+    const candidate = (parsed as Record<string, unknown>).schedule_diff;
+    if (!candidate) return null;
+    const validated = assistantScheduleDiffSchema.safeParse(candidate);
+    return validated.success ? validated.data : null;
+  } catch {
+    return null;
+  }
+}
+
 export function toAssistantProposal(row: AssistantProposalRow): AssistantProposal {
   return {
     id: row.id,
@@ -98,6 +113,7 @@ export function toAssistantProposal(row: AssistantProposalRow): AssistantProposa
     title: row.title,
     summary: row.summary,
     diff: parseJsonArray<AssistantProposalDiffItem>(row.diff_json),
+    schedule_diff: parseScheduleDiffFromPayload(row.payload_json),
     proposal_hash: row.proposal_hash,
     expected_context_version: row.expected_context_version,
     status: row.status,
@@ -248,6 +264,51 @@ export function insertAssistantMessage(
     .get(values.accountId, values.id) as AssistantMessageRow | null;
   if (!row) throw storageFailure(new Error("Assistant message tidak tersimpan"));
   return row;
+}
+
+export function listAssistantMessagesForSession(
+  db: Database,
+  accountId: string,
+  sessionId: string
+): AssistantMessage[] {
+  const rows = db
+    .query(
+      `SELECT id, session_id, account_id, role, content, provider_status, tools_used, created_at
+       FROM assistant_messages
+       WHERE account_id = ? AND session_id = ?
+       ORDER BY created_at ASC, rowid ASC`
+    )
+    .all(accountId, sessionId) as AssistantMessageRow[];
+  return rows.map(toAssistantMessage);
+}
+
+export function deleteAssistantMessagesByIds(
+  db: Database,
+  accountId: string,
+  sessionId: string,
+  messageIds: readonly string[]
+): void {
+  if (messageIds.length === 0) return;
+  const placeholders = messageIds.map(() => "?").join(", ");
+  db.prepare(
+    `DELETE FROM assistant_messages
+     WHERE account_id = ? AND session_id = ? AND id IN (${placeholders})`
+  ).run(accountId, sessionId, ...messageIds);
+}
+
+export function listAssistantProposalsForMessage(
+  db: Database,
+  accountId: string,
+  sessionId: string,
+  messageId: string
+): AssistantProposalRow[] {
+  return db
+    .query(
+      `SELECT * FROM assistant_proposals
+       WHERE account_id = ? AND session_id = ? AND message_id = ?
+       ORDER BY created_at ASC, rowid ASC`
+    )
+    .all(accountId, sessionId, messageId) as AssistantProposalRow[];
 }
 
 export function listRecentAssistantMessages(

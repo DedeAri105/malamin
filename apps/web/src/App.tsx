@@ -34,6 +34,7 @@ import {
   OnboardingWizard,
   type OnboardingProgressState
 } from "./screens/OnboardingWizard";
+import { ScheduleChangeDetailScreen } from "./screens/ScheduleChangeDetailScreen";
 import { SettingsScreen, type SettingsTab } from "./screens/SettingsScreen";
 import { TasksScreen } from "./screens/TasksScreen";
 import { TodayScreen } from "./screens/TodayScreen";
@@ -105,6 +106,7 @@ export function App() {
   // Navigation & Modals
   const [activeSection, setActiveSection] = useState<NavSection>("today");
   const [settingsTab, setSettingsTab] = useState<SettingsTab>("routine");
+  const [assistantDetailProposalId, setAssistantDetailProposalId] = useState<string | null>(null);
   const activeSectionRef = useRef<NavSection>(activeSection);
   activeSectionRef.current = activeSection;
   const isCaptureBackgroundSuccessRef = useRef(false);
@@ -192,6 +194,7 @@ export function App() {
     activeSectionRef.current = "today";
     setActiveSection("today");
     setSettingsTab("routine");
+    setAssistantDetailProposalId(null);
     setComposerOpen(false);
     setPlanPreviewTask(null);
     setPlanPreviewInitialSteps(null);
@@ -593,6 +596,10 @@ export function App() {
   });
   assistantResetRef.current = assistantController.reset;
 
+  const assistantDetailProposal = assistantDetailProposalId
+    ? assistantController.proposals.find((p) => p.id === assistantDetailProposalId) ?? null
+    : null;
+
   useEffect(() => {
     if (!authenticated || !account?.onboarding_completed || bootstrapping) return;
     if (!assistantLoadedOnceRef.current) {
@@ -639,6 +646,7 @@ export function App() {
 
   const handleAskAssistant = useCallback(
     (prompt: string) => {
+      setAssistantDetailProposalId(null);
       handleNavigate("assistant");
       void assistantController.sendMessage(prompt);
     },
@@ -1001,12 +1009,36 @@ export function App() {
             />
           )}
 
-          {activeSection === "assistant" && (
-            <AssistantScreen
-              controller={assistantController}
-              onOpenAiSettings={() => handleOpenSettings("ai")}
-            />
-          )}
+          {activeSection === "assistant" &&
+            (assistantDetailProposal ? (
+              <ScheduleChangeDetailScreen
+                proposal={assistantDetailProposal}
+                deciding={assistantController.decidingProposalId === assistantDetailProposal.id}
+                revising={assistantController.revisingProposalId === assistantDetailProposal.id}
+                error={assistantController.error}
+                onClearError={assistantController.clearError}
+                onBack={() => setAssistantDetailProposalId(null)}
+                onApprove={(p) => assistantController.approveProposal(p)}
+                onReject={(p) => assistantController.rejectProposal(p)}
+                onRevise={async (proposalId, proposalHash, overrides) => {
+                  const revised = await assistantController.reviseProposal(
+                    proposalId,
+                    proposalHash,
+                    overrides
+                  );
+                  if (revised) {
+                    setAssistantDetailProposalId(revised.id);
+                  }
+                  return revised;
+                }}
+              />
+            ) : (
+              <AssistantScreen
+                controller={assistantController}
+                onOpenAiSettings={() => handleOpenSettings("ai")}
+                onOpenProposalDetail={(proposal) => setAssistantDetailProposalId(proposal.id)}
+              />
+            ))}
 
           {activeSection === "settings" && (
             <SettingsScreen

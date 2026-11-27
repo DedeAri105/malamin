@@ -60,7 +60,8 @@ const REQUIRED_PATHS = [
   "/v1/assistant/sessions/{sessionId}/export",
   "/v1/assistant/sessions/{sessionId}/messages",
   "/v1/assistant/proposals/{proposalId}/approve",
-  "/v1/assistant/proposals/{proposalId}/reject"
+  "/v1/assistant/proposals/{proposalId}/reject",
+  "/v1/assistant/proposals/{proposalId}/revise"
 ];
 
 describe("OpenAPI document", () => {
@@ -110,9 +111,11 @@ describe("OpenAPI document", () => {
       "AssistantSessionDetail",
       "AssistantMessage",
       "AssistantProposal",
+      "AssistantScheduleDiff",
       "SendAssistantMessageResponse",
       "ApproveAssistantProposalResponse",
       "RejectAssistantProposalResponse",
+      "ReviseAssistantProposalResponse",
       "AssistantSessionExport"
     ]) {
       expect(document.components.schemas[schema], `missing schema ${schema}`).toBeDefined();

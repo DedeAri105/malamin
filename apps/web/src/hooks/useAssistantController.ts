@@ -4,9 +4,126 @@ import type {
   AssistantMessage,
   AssistantProposal,
   AssistantSessionSummary,
-  CaptureActivity
+  AssistantStreamEvent,
+  CaptureActivity,
+  SessionOverride
 } from "@malamin/core";
 import { api, ApiError } from "../api/client";
+
+export interface AssistantStreamStep {
+  id: string;
+  tool: string;
+  label: string;
+  status: "start" | "end";
+}
+
+export interface AssistantStreamingState {
+  startedAtMs: number;
+  thinkingText: string;
+  textBuffer: string;
+  steps: AssistantStreamStep[];
+  hasThinking: boolean;
+}
+
+export interface AssistantProcessSummary {
+  durationSeconds: number;
+  thinkingText: string;
+  steps: AssistantStreamStep[];
+  hasThinking: boolean;
+}
+
+type ClientStreamEvent =
+  | { kind: "thinking"; delta: string }
+  | { kind: "text"; delta: string; reset?: boolean }
+  | { kind: "step"; tool: string; label: string; status: "start" | "end" };
+
+function normalizeStreamEvent(
+  raw: AssistantStreamEvent | ClientStreamEvent
+): ClientStreamEvent | null {
+  if ("kind" in raw) {
+    return raw;
+  }
+  if ("event" in raw) {
+    if (raw.event === "thinking") {
+      return { kind: "thinking", delta: raw.data.delta };
+    }
+    if (raw.event === "text") {
+      return {
+        kind: "text",
+        delta: raw.data.delta,
+        ...(raw.data.reset !== undefined ? { reset: raw.data.reset } : {})
+      };
+    }
+    if (raw.event === "step") {
+      return {
+        kind: "step",
+        tool: raw.data.tool,
+        label: raw.data.label,
+        status: raw.data.status
+      };
+    }
+  }
+  return null;
+}
+
+function applyStreamEvent(
+  prev: AssistantStreamingState,
+  event: ClientStreamEvent
+): AssistantStreamingState {
+  if (event.kind === "thinking") {
+    return {
+      ...prev,
+      thinkingText: prev.thinkingText + event.delta,
+      hasThinking: true
+    };
+  }
+
+  if (event.kind === "text") {
+    return {
+      ...prev,
+      textBuffer: event.reset ? event.delta : prev.textBuffer + event.delta
+    };
+  }
+
+  // event.kind === "step"
+  if (event.status === "start") {
+    const nextStep: AssistantStreamStep = {
+      id: `${event.tool}-${prev.steps.length + 1}`,
+      tool: event.tool,
+      label: event.label,
+      status: "start"
+    };
+    return {
+      ...prev,
+      steps: [...prev.steps, nextStep]
+    };
+  }
+
+  const nextSteps = [...prev.steps];
+  for (let i = nextSteps.length - 1; i >= 0; i -= 1) {
+    if (nextSteps[i]!.tool === event.tool && nextSteps[i]!.status === "start") {
+      nextSteps[i] = {
+        ...nextSteps[i]!,
+        label: event.label || nextSteps[i]!.label,
+        status: "end"
+      };
+      return { ...prev, steps: nextSteps };
+    }
+  }
+
+  return {
+    ...prev,
+    steps: [
+      ...nextSteps,
+      {
+        id: `${event.tool}-${nextSteps.length + 1}`,
+        tool: event.tool,
+        label: event.label,
+        status: "end"
+      }
+    ]
+  };
+}
 
 export interface UseAssistantControllerOptions {
   timezone: string;
@@ -25,11 +142,15 @@ export interface AssistantController {
   loadingDetail: boolean;
   sending: boolean;
   activity: CaptureActivity | null;
+  streamingState: AssistantStreamingState | null;
+  processSummaries: Record<string, AssistantProcessSummary>;
   error: ApiError | string | null;
+  lastFailedContent: string | null;
   clearError: () => void;
   draftInput: string;
   setDraftInput: (next: string) => void;
   decidingProposalId: string | null;
+  revisingProposalId: string | null;
   deletingSessionId: string | null;
   exportingSessionId: string | null;
   loadSessions: () => Promise<void>;
@@ -38,8 +159,15 @@ export interface AssistantController {
   deleteSession: (sessionId: string) => Promise<boolean>;
   exportSession: (sessionId: string) => Promise<void>;
   sendMessage: (overrideContent?: string) => Promise<boolean>;
+  retryLastMessage: (assistantMessageId: string) => Promise<boolean>;
+  retryFailedSend: () => Promise<boolean>;
   approveProposal: (proposal: AssistantProposal) => Promise<boolean>;
   rejectProposal: (proposal: AssistantProposal) => Promise<boolean>;
+  reviseProposal: (
+    proposalId: string,
+    proposalHash: string,
+    sessionOverrides: SessionOverride[]
+  ) => Promise<AssistantProposal | null>;
   reset: () => void;
 }
 
@@ -76,9 +204,15 @@ export function useAssistantController(
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [sending, setSending] = useState(false);
   const [activity, setActivity] = useState<CaptureActivity | null>(null);
+  const [streamingState, setStreamingState] = useState<AssistantStreamingState | null>(null);
+  const [processSummaries, setProcessSummaries] = useState<
+    Record<string, AssistantProcessSummary>
+  >({});
   const [error, setError] = useState<ApiError | string | null>(null);
+  const [lastFailedContent, setLastFailedContent] = useState<string | null>(null);
   const [draftInput, setDraftInput] = useState("");
   const [decidingProposalId, setDecidingProposalId] = useState<string | null>(null);
+  const [revisingProposalId, setRevisingProposalId] = useState<string | null>(null);
   const [deletingSessionId, setDeletingSessionId] = useState<string | null>(null);
   const [exportingSessionId, setExportingSessionId] = useState<string | null>(null);
 
@@ -88,12 +222,18 @@ export function useAssistantController(
   const decidingRef = useRef(false);
   const activeSessionIdRef = useRef<string | null>(null);
   const sessionsRef = useRef<AssistantSessionSummary[]>([]);
+  const messagesRef = useRef<AssistantMessage[]>([]);
+  const proposalsRef = useRef<AssistantProposal[]>([]);
   const draftInputRef = useRef("");
+  const lastFailedContentRef = useRef<string | null>(null);
   const latestOptionsRef = useRef(options);
 
   latestOptionsRef.current = options;
   sessionsRef.current = sessions;
+  messagesRef.current = messages;
+  proposalsRef.current = proposals;
   draftInputRef.current = draftInput;
+  lastFailedContentRef.current = lastFailedContent;
 
   const commitActiveSessionId = useCallback((nextId: string | null) => {
     activeSessionIdRef.current = nextId;
@@ -111,6 +251,7 @@ export function useAssistantController(
       commitActiveSessionId(sessionId);
       setLoadingDetail(true);
       setError(null);
+      setLastFailedContent(null);
 
       try {
         const detail = await api.getAssistantSession(sessionId);
@@ -185,6 +326,7 @@ export function useAssistantController(
     async (title?: string): Promise<AssistantSessionSummary | null> => {
       const gen = generationRef.current;
       setError(null);
+      setLastFailedContent(null);
 
       try {
         const created = await api.createAssistantSession(title ? { title } : {});
@@ -297,16 +439,30 @@ export function useAssistantController(
       if (!content || sendingRef.current) return false;
 
       const gen = generationRef.current;
+      const initialStream: AssistantStreamingState = {
+        startedAtMs: Date.now(),
+        thinkingText: "",
+        textBuffer: "",
+        steps: [],
+        hasThinking: false
+      };
+      let streamAcc = initialStream;
+
       sendingRef.current = true;
       setSending(true);
       setActivity(null);
+      setStreamingState(initialStream);
       setError(null);
+      setLastFailedContent(null);
 
       try {
         let targetSessionId = activeSessionIdRef.current;
         if (!targetSessionId) {
           const created = await createSession();
           if (!created || generationRef.current !== gen) {
+            if (generationRef.current === gen) {
+              setLastFailedContent(content);
+            }
             return false;
           }
           targetSessionId = created.id;
@@ -323,10 +479,31 @@ export function useAssistantController(
             if (generationRef.current === gen) {
               setActivity(nextActivity);
             }
+          },
+          (rawEvent) => {
+            if (generationRef.current !== gen) return;
+            const normalized = normalizeStreamEvent(rawEvent);
+            if (!normalized) return;
+            streamAcc = applyStreamEvent(streamAcc, normalized);
+            setStreamingState(streamAcc);
           }
         );
 
         if (generationRef.current !== gen) return false;
+
+        const durationSeconds = Math.max(
+          1,
+          Math.round((Date.now() - streamAcc.startedAtMs) / 1000)
+        );
+        setProcessSummaries((prev) => ({
+          ...prev,
+          [res.assistant_message.id]: {
+            durationSeconds,
+            thinkingText: streamAcc.thinkingText,
+            steps: streamAcc.steps,
+            hasThinking: streamAcc.hasThinking
+          }
+        }));
 
         setSessions((prev) => {
           const next = upsertSessionSummary(prev, res.session, true);
@@ -361,6 +538,7 @@ export function useAssistantController(
       } catch (err) {
         if (generationRef.current !== gen) return false;
         if (err instanceof ApiError && err.status === 401) return false;
+        setLastFailedContent(content);
         setError(
           err instanceof ApiError
             ? err
@@ -372,10 +550,159 @@ export function useAssistantController(
           sendingRef.current = false;
           setSending(false);
           setActivity(null);
+          setStreamingState(null);
         }
       }
     },
     [createSession]
+  );
+
+  const retryFailedSend = useCallback(async (): Promise<boolean> => {
+    const failed = lastFailedContentRef.current;
+    if (!failed || sendingRef.current) return false;
+    if (draftInputRef.current.trim() === failed) {
+      return sendMessage();
+    }
+    return sendMessage(failed);
+  }, [sendMessage]);
+
+  const retryLastMessage = useCallback(
+    async (assistantMessageId: string): Promise<boolean> => {
+      if (sendingRef.current) return false;
+      const targetSessionId = activeSessionIdRef.current;
+      if (!targetSessionId) return false;
+
+      const currentMessages = messagesRef.current;
+      const assistantIndex = currentMessages.findIndex((m) => m.id === assistantMessageId);
+      if (
+        assistantIndex < 1 ||
+        assistantIndex !== currentMessages.length - 1 ||
+        currentMessages[assistantIndex]?.role !== "assistant"
+      ) {
+        return false;
+      }
+
+      const prevUserMsg = currentMessages[assistantIndex - 1];
+      if (!prevUserMsg || prevUserMsg.role !== "user") {
+        return false;
+      }
+
+      const hasApprovedAttachment = proposalsRef.current.some(
+        (p) => p.message_id === assistantMessageId && p.status === "approved"
+      );
+      if (hasApprovedAttachment) {
+        return false;
+      }
+
+      const gen = generationRef.current;
+      const initialStream: AssistantStreamingState = {
+        startedAtMs: Date.now(),
+        thinkingText: "",
+        textBuffer: "",
+        steps: [],
+        hasThinking: false
+      };
+      let streamAcc = initialStream;
+
+      sendingRef.current = true;
+      setSending(true);
+      setActivity(null);
+      setStreamingState(initialStream);
+      setError(null);
+      setLastFailedContent(null);
+
+      try {
+        const res = await api.sendAssistantMessage(
+          targetSessionId,
+          {
+            content: prevUserMsg.content,
+            timezone: latestOptionsRef.current.timezone,
+            retry_of_message_id: assistantMessageId
+          },
+          undefined,
+          (nextActivity) => {
+            if (generationRef.current === gen) {
+              setActivity(nextActivity);
+            }
+          },
+          (rawEvent) => {
+            if (generationRef.current !== gen) return;
+            const normalized = normalizeStreamEvent(rawEvent);
+            if (!normalized) return;
+            streamAcc = applyStreamEvent(streamAcc, normalized);
+            setStreamingState(streamAcc);
+          }
+        );
+
+        if (generationRef.current !== gen) return false;
+
+        const durationSeconds = Math.max(
+          1,
+          Math.round((Date.now() - streamAcc.startedAtMs) / 1000)
+        );
+        setProcessSummaries((prev) => {
+          const next = { ...prev };
+          delete next[assistantMessageId];
+          next[res.assistant_message.id] = {
+            durationSeconds,
+            thinkingText: streamAcc.thinkingText,
+            steps: streamAcc.steps,
+            hasThinking: streamAcc.hasThinking
+          };
+          return next;
+        });
+
+        setSessions((prev) => {
+          const next = upsertSessionSummary(prev, res.session, true);
+          sessionsRef.current = next;
+          return next;
+        });
+
+        if (
+          activeSessionIdRef.current === res.session.id ||
+          activeSessionIdRef.current === targetSessionId
+        ) {
+          setMessages((prev) => {
+            const withoutOldPair = prev.filter(
+              (m) => m.id !== prevUserMsg.id && m.id !== assistantMessageId
+            );
+            const seen = new Set(withoutOldPair.map((m) => m.id));
+            const additions = [res.user_message, res.assistant_message].filter(
+              (m) => !seen.has(m.id)
+            );
+            return [...withoutOldPair, ...additions];
+          });
+
+          setProposals((prev) => {
+            const withoutOldProposals = prev.filter(
+              (p) => p.message_id !== assistantMessageId && p.message_id !== prevUserMsg.id
+            );
+            const seen = new Set(withoutOldProposals.map((p) => p.id));
+            const additions = res.proposals.filter((p) => !seen.has(p.id));
+            return [...withoutOldProposals, ...additions];
+          });
+        }
+
+        return true;
+      } catch (err) {
+        if (generationRef.current !== gen) return false;
+        if (err instanceof ApiError && err.status === 401) return false;
+        setError(
+          err instanceof ApiError
+            ? err
+            : "Gagal mencoba ulang pesan Asisten. Periksa koneksi server lokal lalu coba lagi."
+        );
+        return false;
+      } finally {
+        if (generationRef.current === gen) {
+          sendingRef.current = false;
+          setSending(false);
+          setActivity(null);
+          setStreamingState(null);
+        }
+      }
+    },
+    []
   );
 
   const approveProposal = useCallback(
@@ -471,12 +798,81 @@ export function useAssistantController(
     []
   );
 
+  const reviseProposal = useCallback(
+    async (
+      proposalId: string,
+      proposalHash: string,
+      sessionOverrides: SessionOverride[]
+    ): Promise<AssistantProposal | null> => {
+      if (decidingRef.current) return null;
+      const gen = generationRef.current;
+      decidingRef.current = true;
+      setRevisingProposalId(proposalId);
+      setError(null);
+
+      try {
+        const res = await api.reviseAssistantProposal(proposalId, {
+          proposal_hash: proposalHash,
+          session_overrides: sessionOverrides
+        });
+        if (generationRef.current !== gen) return null;
+
+        const oldProposal = proposalsRef.current.find((item) => item.id === proposalId);
+
+        setProposals((prev) => {
+          const updatedOld = prev.map((item) =>
+            item.id === proposalId ? { ...item, status: "expired" as const } : item
+          );
+          const exists = updatedOld.some((item) => item.id === res.proposal.id);
+          if (exists) {
+            return updatedOld.map((item) =>
+              item.id === res.proposal.id ? res.proposal : item
+            );
+          }
+          return [...updatedOld, res.proposal];
+        });
+
+        setSessions((prev) =>
+          prev.map((session) => {
+            if (session.id !== res.proposal.session_id) return session;
+            const delta =
+              (oldProposal?.status === "pending" ? -1 : 0) +
+              (res.proposal.status === "pending" ? 1 : 0);
+            if (delta === 0) return session;
+            return {
+              ...session,
+              pending_proposals_count: Math.max(0, session.pending_proposals_count + delta)
+            };
+          })
+        );
+
+        return res.proposal;
+      } catch (err) {
+        if (generationRef.current !== gen) return null;
+        if (err instanceof ApiError && err.status === 401) return null;
+        setError(
+          err instanceof ApiError ? err : "Gagal menghitung ulang usulan jadwal Asisten."
+        );
+        return null;
+      } finally {
+        if (generationRef.current === gen) {
+          decidingRef.current = false;
+          setRevisingProposalId(null);
+        }
+      }
+    },
+    []
+  );
+
   const reset = useCallback(() => {
     generationRef.current += 1;
     detailRequestIdRef.current += 1;
     sendingRef.current = false;
     decidingRef.current = false;
     sessionsRef.current = [];
+    messagesRef.current = [];
+    proposalsRef.current = [];
+    lastFailedContentRef.current = null;
     setSessions([]);
     commitActiveSessionId(null);
     setMessages([]);
@@ -485,9 +881,13 @@ export function useAssistantController(
     setLoadingDetail(false);
     setSending(false);
     setActivity(null);
+    setStreamingState(null);
+    setProcessSummaries({});
     setError(null);
+    setLastFailedContent(null);
     setDraftInput("");
     setDecidingProposalId(null);
+    setRevisingProposalId(null);
     setDeletingSessionId(null);
     setExportingSessionId(null);
   }, [commitActiveSessionId]);
@@ -501,11 +901,15 @@ export function useAssistantController(
     loadingDetail,
     sending,
     activity,
+    streamingState,
+    processSummaries,
     error,
+    lastFailedContent,
     clearError,
     draftInput,
     setDraftInput,
     decidingProposalId,
+    revisingProposalId,
     deletingSessionId,
     exportingSessionId,
     loadSessions,
@@ -514,8 +918,11 @@ export function useAssistantController(
     deleteSession,
     exportSession,
     sendMessage,
+    retryLastMessage,
+    retryFailedSend,
     approveProposal,
     rejectProposal,
+    reviseProposal,
     reset
   };
 }

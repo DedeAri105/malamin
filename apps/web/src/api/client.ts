@@ -14,6 +14,7 @@ import type {
   AssistantSessionExport,
   AssistantSessionListResponse,
   AssistantSessionSummary,
+  AssistantStreamEvent,
   CalendarResponse,
   CalendarView,
   CaptureResponse,
@@ -38,8 +39,11 @@ import type {
   Priority,
   PutAiCredentialRequest,
   RejectAssistantProposalResponse,
+  ReviseAssistantProposalRequest,
+  ReviseAssistantProposalResponse,
   SendAssistantMessageRequest,
   SendAssistantMessageResponse,
+  SessionOverride,
   TagSummary,
   TagsListResponse,
   TaskDraftStatus,
@@ -262,6 +266,7 @@ interface RequestOptions {
   signal?: AbortSignal;
   stream?: boolean;
   onActivity?: (activity: CaptureActivity) => void;
+  onStream?: (event: AssistantStreamEvent) => void;
 }
 
 type PendingMutation = {
@@ -275,6 +280,7 @@ const pendingMutations = new Map<string, PendingMutation>();
 async function consumeSse<T>(
   response: Response,
   onActivity: ((activity: CaptureActivity) => void) | undefined,
+  onStream: ((event: AssistantStreamEvent) => void) | undefined,
   requestId: string
 ): Promise<T> {
   if (!response.body) {
@@ -303,6 +309,48 @@ async function consumeSse<T>(
     const data: unknown = JSON.parse(rawData);
     if (eventName === "activity") {
       onActivity?.(data as CaptureActivity);
+      return { done: false };
+    }
+    if (eventName === "thinking") {
+      const payload = data as { delta?: string };
+      if (typeof payload.delta === "string") {
+        onStream?.({ event: "thinking", data: { delta: payload.delta } });
+      }
+      return { done: false };
+    }
+    if (eventName === "text") {
+      const payload = data as { delta?: string; reset?: boolean };
+      if (typeof payload.delta === "string" || payload.reset) {
+        onStream?.({
+          event: "text",
+          data: {
+            delta: typeof payload.delta === "string" ? payload.delta : "",
+            ...(payload.reset !== undefined ? { reset: payload.reset } : {})
+          }
+        });
+      }
+      return { done: false };
+    }
+    if (eventName === "step") {
+      const payload = data as {
+        tool?: string;
+        label?: string;
+        status?: "start" | "end";
+      };
+      if (
+        typeof payload.tool === "string" &&
+        typeof payload.label === "string" &&
+        (payload.status === "start" || payload.status === "end")
+      ) {
+        onStream?.({
+          event: "step",
+          data: {
+            tool: payload.tool,
+            label: payload.label,
+            status: payload.status
+          }
+        });
+      }
       return { done: false };
     }
     if (eventName === "final") {
@@ -372,7 +420,8 @@ async function request<T>(options: RequestOptions): Promise<T> {
     silentAuth = false,
     signal,
     stream = false,
-    onActivity
+    onActivity,
+    onStream
   } = options;
 
   const requestId = generateId("req");
@@ -494,7 +543,7 @@ async function request<T>(options: RequestOptions): Promise<T> {
 
     if (stream) {
       try {
-        const result = await consumeSse<T>(response, onActivity, responseRequestId);
+        const result = await consumeSse<T>(response, onActivity, onStream, responseRequestId);
         keepPendingKey = false;
         return result;
       } catch (err) {
@@ -944,8 +993,9 @@ export const api = {
       task_ids: string[];
       preparation_steps?: PlanDraftInputStep[];
       window: PlanningWindow;
-      current_energy: Energy;
+      current_energy?: Energy;
       distribution?: PlanDistributionMode;
+      session_overrides?: SessionOverride[];
       expected_context_version?: number;
       policy?: Partial<PlannerPolicy>;
     },
@@ -1013,15 +1063,18 @@ export const api = {
   async createCapture(
     payload: CreateCaptureRequest,
     idempotencyKey?: string,
-    onActivity?: (activity: CaptureActivity) => void
+    onActivity?: (activity: CaptureActivity) => void,
+    onStream?: (event: AssistantStreamEvent) => void
   ): Promise<CaptureResponse> {
+    const wantsStream = onActivity !== undefined || onStream !== undefined;
     return request<CaptureResponse>({
       method: "POST",
-      path: `/captures${onActivity ? "?stream=true" : ""}`,
+      path: `/captures${wantsStream ? "?stream=true" : ""}`,
       body: payload,
       idempotencyKey,
-      stream: onActivity !== undefined,
-      onActivity
+      stream: wantsStream,
+      onActivity,
+      onStream
     });
   },
 
@@ -1152,15 +1205,18 @@ export const api = {
     sessionId: string,
     payload: SendAssistantMessageRequest,
     signal?: AbortSignal,
-    onActivity?: (activity: CaptureActivity) => void
+    onActivity?: (activity: CaptureActivity) => void,
+    onStream?: (event: AssistantStreamEvent) => void
   ): Promise<SendAssistantMessageResponse> {
+    const wantsStream = Boolean(onActivity || onStream);
     return request<SendAssistantMessageResponse>({
       method: "POST",
-      path: `/assistant/sessions/${encodeURIComponent(sessionId)}/messages${onActivity ? "?stream=true" : ""}`,
+      path: `/assistant/sessions/${encodeURIComponent(sessionId)}/messages${wantsStream ? "?stream=true" : ""}`,
       body: payload,
       signal,
-      stream: Boolean(onActivity),
-      onActivity
+      stream: wantsStream,
+      onActivity,
+      onStream
     });
   },
 
@@ -1172,6 +1228,19 @@ export const api = {
     return request<ApproveAssistantProposalResponse>({
       method: "POST",
       path: `/assistant/proposals/${encodeURIComponent(proposalId)}/approve`,
+      body: payload,
+      idempotencyKey
+    });
+  },
+
+  async reviseAssistantProposal(
+    proposalId: string,
+    payload: ReviseAssistantProposalRequest,
+    idempotencyKey?: string
+  ): Promise<ReviseAssistantProposalResponse> {
+    return request<ReviseAssistantProposalResponse>({
+      method: "POST",
+      path: `/assistant/proposals/${encodeURIComponent(proposalId)}/revise`,
       body: payload,
       idempotencyKey
     });

@@ -5,6 +5,7 @@ import type {
   AssistantProposal,
   AssistantSessionSummary
 } from "@malamin/core";
+import { ApiError } from "../api/client";
 import { AssistantScreen, type AssistantController } from "./AssistantScreen";
 
 function createStubController(
@@ -19,11 +20,15 @@ function createStubController(
     loadingDetail: false,
     sending: false,
     activity: null,
+    streamingState: null,
+    processSummaries: {},
     error: null,
+    lastFailedContent: null,
     clearError: () => undefined,
     draftInput: "",
     setDraftInput: () => undefined,
     decidingProposalId: null,
+    revisingProposalId: null,
     deletingSessionId: null,
     exportingSessionId: null,
     loadSessions: async () => undefined,
@@ -32,8 +37,11 @@ function createStubController(
     deleteSession: async () => false,
     exportSession: async () => undefined,
     sendMessage: async () => false,
+    retryLastMessage: async () => false,
+    retryFailedSend: async () => false,
     approveProposal: async () => false,
     rejectProposal: async () => false,
+    reviseProposal: async () => null,
     reset: () => undefined,
     ...overrides
   };
@@ -84,6 +92,7 @@ const sampleProposal: AssistantProposal = {
       after: "23:00–06:30"
     }
   ],
+  schedule_diff: null,
   proposal_hash: "hash_sleep_1",
   expected_context_version: 2,
   status: "pending",
@@ -93,7 +102,7 @@ const sampleProposal: AssistantProposal = {
 };
 
 describe("AssistantScreen", () => {
-  it("renders empty state with welcome message and starter prompt chips", () => {
+  it("renders empty state with welcome message, starter prompt chips, and Enter hint", () => {
     const html = renderToStaticMarkup(
       <AssistantScreen
         controller={createStubController()}
@@ -108,17 +117,27 @@ describe("AssistantScreen", () => {
     expect(html).toContain("Tambah komitmen kuliah SPK besok jam 10:00–12:00");
     expect(html).toContain("Ringkas tugas &amp; jadwal saya minggu ini");
     expect(html).toContain("Atur AI di Pengaturan");
-    expect(html).toContain("Ctrl/Cmd+Enter");
+    expect(html).toContain("Enter untuk kirim · Shift+Enter baris baru");
+    expect(html).not.toContain("Ctrl/Cmd+Enter");
+    expect(html).toContain("100dvh");
   });
 
-  it("renders populated session with user message, assistant message, and pending proposal card", () => {
+  it("renders populated session with user message, assistant message, Coba lagi button, and pending proposal card", () => {
     const html = renderToStaticMarkup(
       <AssistantScreen
         controller={createStubController({
           sessions: [sampleSession],
           activeSessionId: sampleSession.id,
           messages: sampleMessages,
-          proposals: [sampleProposal]
+          proposals: [sampleProposal],
+          processSummaries: {
+            msg_asst_1: {
+              durationSeconds: 3,
+              thinkingText: "",
+              steps: [{ id: "step-1", tool: "propose_update_availability", label: "Menyusun usulan jam tidur", status: "end" }],
+              hasThinking: false
+            }
+          }
         })}
         onOpenAiSettings={() => undefined}
       />
@@ -131,6 +150,8 @@ describe("AssistantScreen", () => {
       "Aku sudah menyiapkan usulan perubahan jam tidur. Silakan tinjau perbedaannya."
     );
     expect(html).toContain("Ditangani dalam mode lokal tanpa AI.");
+    expect(html).toContain("Berpikir selama 3 dtk · Lihat proses");
+    expect(html).toContain("Coba lagi");
     expect(html).toContain("Menunggu Persetujuan");
     expect(html).toContain("Perbarui jam tidur");
     expect(html).toContain("22:00–06:00");
@@ -139,7 +160,46 @@ describe("AssistantScreen", () => {
     expect(html).toContain("Ekspor JSON");
   });
 
-  it("renders sending status footer without layout shift controls", () => {
+  it("hides Coba lagi on last assistant message when an attached proposal is already approved", () => {
+    const html = renderToStaticMarkup(
+      <AssistantScreen
+        controller={createStubController({
+          sessions: [sampleSession],
+          activeSessionId: sampleSession.id,
+          messages: sampleMessages,
+          proposals: [{ ...sampleProposal, status: "approved" }]
+        })}
+        onOpenAiSettings={() => undefined}
+      />
+    );
+
+    expect(html).not.toContain("Coba lagi");
+  });
+
+  it("renders retry action in footer ErrorBanner when send fails and lastFailedContent is present", () => {
+    const html = renderToStaticMarkup(
+      <AssistantScreen
+        controller={createStubController({
+          draftInput: "Tolong cek jadwal besok",
+          lastFailedContent: "Tolong cek jadwal besok",
+          error: new ApiError({
+            status: 429,
+            code: "RATE_LIMITED",
+            message: "Batas permintaan tercapai sementara.",
+            retryable: true,
+            requestId: "req_1"
+          })
+        })}
+        onOpenAiSettings={() => undefined}
+      />
+    );
+
+    expect(html).toContain("Batas permintaan tercapai sementara.");
+    expect(html).toContain("Coba lagi");
+    expect(html).toContain("Tolong cek jadwal besok");
+  });
+
+  it("renders live AgentThinkingPanel with streaming textBuffer safely escaped as plain text", () => {
     const html = renderToStaticMarkup(
       <AssistantScreen
         controller={createStubController({
@@ -147,6 +207,20 @@ describe("AssistantScreen", () => {
           activity: {
             stage: "preparing_draft",
             label: "Menyusun usulan rutinitas"
+          },
+          streamingState: {
+            startedAtMs: Date.now() - 2000,
+            thinkingText: "<script>alert(1)</script>",
+            textBuffer: "Sebentar ya, <b>sedang disiapkan</b>.",
+            steps: [
+              {
+                id: "s1",
+                tool: "get_planning_context",
+                label: "Membaca jadwal aktif",
+                status: "end"
+              }
+            ],
+            hasThinking: true
           }
         })}
         onOpenAiSettings={() => undefined}
@@ -155,5 +229,10 @@ describe("AssistantScreen", () => {
 
     expect(html).toContain("Asisten sedang meninjau... · Menyusun usulan rutinitas");
     expect(html).toContain("Asisten MalamIn sedang meninjau");
+    expect(html).toContain("Lihat proses");
+    expect(html).toContain("Berpikir · ");
+    expect(html).toContain("&lt;b&gt;sedang disiapkan&lt;/b&gt;");
+    expect(html).not.toContain("<b>sedang disiapkan</b>");
+    expect(html).not.toContain("<script>alert(1)</script>");
   });
 });

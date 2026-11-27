@@ -18,6 +18,8 @@ import {
   assistantMessageSchema,
   assistantProposalDiffItemSchema,
   assistantProposalSchema,
+  assistantScheduleChangeItemSchema,
+  assistantScheduleDiffSchema,
   assistantSessionDetailSchema,
   assistantSessionExportSchema,
   assistantSessionListResponseSchema,
@@ -56,6 +58,8 @@ import {
   registerSchema,
   rejectAssistantProposalResponseSchema,
   reminderSchema,
+  reviseAssistantProposalRequestSchema,
+  reviseAssistantProposalResponseSchema,
   saveAvailabilitySchema,
   sendAssistantMessageRequestSchema,
   sendAssistantMessageResponseSchema,
@@ -197,6 +201,8 @@ export function buildOpenApiDocument() {
     CapturePreparationProposal: capturePreparationProposalSchema,
     CaptureResponse: captureResponseSchema,
     AssistantProposalDiffItem: assistantProposalDiffItemSchema,
+    AssistantScheduleChangeItem: assistantScheduleChangeItemSchema,
+    AssistantScheduleDiff: assistantScheduleDiffSchema,
     AssistantProposal: assistantProposalSchema,
     AssistantMessage: assistantMessageSchema,
     AssistantSessionSummary: assistantSessionSummarySchema,
@@ -208,6 +214,8 @@ export function buildOpenApiDocument() {
     ApproveAssistantProposalRequest: approveAssistantProposalRequestSchema,
     ApproveAssistantProposalResponse: approveAssistantProposalResponseSchema,
     RejectAssistantProposalResponse: rejectAssistantProposalResponseSchema,
+    ReviseAssistantProposalRequest: reviseAssistantProposalRequestSchema,
+    ReviseAssistantProposalResponse: reviseAssistantProposalResponseSchema,
     AssistantSessionExport: assistantSessionExportSchema
   };
   for (const [name, schema] of Object.entries(schemas)) {
@@ -991,6 +999,22 @@ export function buildOpenApiDocument() {
     },
     responses: {
       200: { description: "Usulan ditolak", ...json(rejectAssistantProposalResponseSchema) },
+      ...errorResponses
+    }
+  });
+
+  registry.registerPath({
+    method: "post",
+    path: "/v1/assistant/proposals/{proposalId}/revise",
+    tags: ["Assistant"],
+    summary: "Merevisi waktu sesi pada kartu usulan jadwal ulang dengan pinned_sessions",
+    security: bearer,
+    request: {
+      params: params("proposalId"),
+      body: { content: { "application/json": { schema: reviseAssistantProposalRequestSchema } } }
+    },
+    responses: {
+      200: { description: "Kartu usulan baru hasil revisi dibuat", ...json(reviseAssistantProposalResponseSchema) },
       ...errorResponses
     }
   });

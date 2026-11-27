@@ -288,7 +288,7 @@ export function CalendarScreen({
       <ErrorBanner error={error} onRetry={onRetry} retryLabel="Muat Ulang Kalender" />
 
       {/* Top Toolbar */}
-      <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface p-4">
+      <section className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 rounded-xl border border-border bg-surface p-3 sm:p-4">
         <div className="flex flex-wrap items-center gap-2">
           <div className="inline-flex rounded-lg border border-border bg-canvas p-0.5">
             <button
@@ -339,14 +339,14 @@ export function CalendarScreen({
         </div>
 
         {/* Legend (Non-Color Signal Rule: border + label + icon) */}
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <StatusPill tone="neutral" icon={<CalendarClockIcon size={12} />}>
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs">
+          <StatusPill tone="neutral" icon={<CalendarClockIcon size={12} />} className="px-2.5 py-0.5 text-[11px] sm:px-3 sm:py-1 sm:text-xs">
             Komitmen Tetap
           </StatusPill>
-          <StatusPill tone="primary" icon={<CheckCircleIcon size={12} />}>
+          <StatusPill tone="primary" icon={<CheckCircleIcon size={12} />} className="px-2.5 py-0.5 text-[11px] sm:px-3 sm:py-1 sm:text-xs">
             Rencana Aktif
           </StatusPill>
-          <StatusPill tone="coral" icon={<FlagIcon size={12} />}>
+          <StatusPill tone="coral" icon={<FlagIcon size={12} />} className="px-2.5 py-0.5 text-[11px] sm:px-3 sm:py-1 sm:text-xs">
             Target / Deadline
           </StatusPill>
         </div>
@@ -499,9 +499,11 @@ export function CalendarScreen({
                           <p className="text-sm font-semibold text-ink break-words">
                             {s.task_title}
                           </p>
-                          <p className="text-xs font-medium text-ink-teal break-words">
-                            Langkah: {s.title}
-                          </p>
+                          {s.title.trim().toLowerCase() !== s.task_title.trim().toLowerCase() && (
+                            <p className="text-xs font-medium text-ink-teal break-words">
+                              Langkah: {s.title}
+                            </p>
+                          )}
                         </div>
                         <TagChips tags={s.tags} tone="surface" />
                       </button>
@@ -652,7 +654,9 @@ export function CalendarScreen({
                               </span>
                             </div>
                             <p className="truncate font-semibold">{s.task_title}</p>
-                            <p className="truncate text-[11px] opacity-85">{s.title}</p>
+                            {s.title.trim().toLowerCase() !== s.task_title.trim().toLowerCase() && (
+                              <p className="truncate text-[11px] opacity-85">{s.title}</p>
+                            )}
                           </button>
                         ))}
 
@@ -839,7 +843,7 @@ export function CalendarScreen({
                         }}
                       >
                         <LayersIcon size={14} />
-                        <span>Susun Rencana & Pratinjau</span>
+                        <span>Planning Plan & Pratinjau</span>
                       </Button>
                     ) : null;
                   })()}
@@ -905,7 +909,7 @@ export function CalendarScreen({
 
                 <Button variant="secondary" size="sm" onClick={() => onOpenPlanPreview(task)}>
                   <LayersIcon size={13} />
-                  <span>Susun Rencana</span>
+                  <span>Planning Plan</span>
                 </Button>
               </li>
             ))}

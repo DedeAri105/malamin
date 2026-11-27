@@ -27,7 +27,8 @@
 | M3 — Three-view Web | Hari Ini, Kalender, Tugas konsisten |
 | M4 — AI capture & backward planning | NL draft, clarification, decomposition proposal, BYOK |
 | M4.5 Phase A — UX simplification & Area → Tag | First-run ringkas, audit polish, default Kalender mobile, `tags: string[]` & `GET /v1/tags` (selesai — 212 Vitest + 14/14 Playwright) |
-| M4.5 Phase B — Asisten konsultasi & approval settings | Navigasi 5 bagian dengan panel `'Asisten'` persisten lokal + diff approval cards untuk pengaturan + opsi klarifikasi capture (aktif sebelum M5) |
+| M4.5 Phase B — Asisten konsultasi & approval settings | Navigasi 5 bagian dengan panel `'Asisten'` persisten lokal + diff approval cards untuk pengaturan + opsi klarifikasi capture (terimplementasi lokal) |
+| M4.5 Phase C — UX agentik & penjadwalan adaptif | Penghapusan energi di UX/agen (DB legacy `"medium"`), `distribution: "auto"` + `session_overrides` / `pinned_sessions`, langkah persiapan `0..N`, SSE `thinking`/`text`/`step`, Retry, `schedule_diff` + `ScheduleChangeDetailScreen` + `revise`, `Enter`/`Shift+Enter`, viewport-locked chat (terimplementasi lokal, menunggu verifikasi akhir sebelum M5) |
 | M5 — Daily lifecycle | Focus, outcome, replan, reminder UX |
 | M6 — Mobile Flutter | Server connection, Hari Ini, capture, agenda, focus/outcome |
 | M7 — Showcase hardening | Demo mahasiswa, memory, export, security, fallback |
@@ -184,16 +185,16 @@ Pekerjaan lanjutan pada tahap ini hanya sinkronisasi dokumentasi dan kontrak wor
 - Migrasi DB mengonversi nama Area non-default lama ke `tags`, `GET /v1/tags` mengembalikan jumlah akurat, dan API publik bebas `area_id`/`MISSING_AREA`.
 - `typecheck`, test unit/kontrak/E2E Playwright desktop + mobile lulus.
 
-## 7B. Fase 4.5 Phase B — Asisten Konsultasi & Pengaturan Berbasis Approval (Aktif)
+## 7B. Fase 4.5 Phase B — Asisten Konsultasi & Pengaturan Berbasis Approval (Terimplementasi Lokal)
 
-**Status:** fase aktif sebelum M5 (diputuskan 26 November 2026).
+**Status:** terimplementasi lokal, menunggu verifikasi gabungan Phase B + Phase C sebelum M5.
 
 ### Pekerjaan
 
 - Perluasan navigasi utama menjadi 5 bagian (`Hari Ini`, `Kalender`, `Tugas`, `Asisten`, `Pengaturan`).
 - Panel/halaman khusus `'Asisten'` dengan sesi konsultasi persisten di SQLite lokal (dapat dihapus dengan konfirmasi dan diekspor ke JSON tanpa secret).
-- Tool agentic sempit (`propose_*`) untuk pengaturan (rutinitas, komitmen, tugas, preferensi) yang menghasilkan **kartu persetujuan diff (*diff approval cards*)**.
-- Eksekusi perubahan pengaturan secara deterministik dan teraudit hanya setelah user mengklik *Setujui Perubahan* (tetap mematuhi allowlist tool dan aturan approval MalamIn).
+- Tool agentic sempit (`propose_*`) untuk pengaturan (rutinitas, komitmen, tugas, preferensi, serta `propose_plan_reschedule`) yang menghasilkan **kartu persetujuan diff (*diff approval cards*)**.
+- Eksekusi perubahan pengaturan/jadwal secara deterministik dan teraudit hanya setelah user mengklik *Setujui Perubahan* (tetap mematuhi allowlist tool dan aturan approval MalamIn).
 - Peningkatan capture: opsi klarifikasi klik-pilih (`options`) di atas input kustom dan resolusi idiom tanggal Indonesia `"besok <hari>"` / `"<hari> besok"`.
 
 ### Exit criteria
@@ -201,6 +202,22 @@ Pekerjaan lanjutan pada tahap ini hanya sinkronisasi dokumentasi dan kontrak wor
 - Sesi konsultasi Asisten tersimpan di SQLite lokal serta dapat dihapus/diekspor tanpa secret leakage.
 - Tidak ada mutasi pengaturan atau jadwal sebelum user menyetujui diff approval card.
 - Out-of-scope intent tetap nol tool call dan mode deterministik tetap bekerja tanpa provider.
+
+## 7C. Fase 4.5 Phase C — Penyempurnaan UX Agentik & Penjadwalan Adaptif (Aktif / Cut Line Sebelum M5)
+
+**Status:** terimplementasi lokal; seluruh exit criteria Phase B & Phase C wajib terverifikasi sebelum membuka M5 (Daily Lifecycle).
+
+### Pekerjaan
+
+- **Penghapusan konsep energi dari UX dan agen:** hapus kontrol/badge Energi dari Task Draft Editor, Plan Preview, Capture Confirmation, Pengaturan, dan argumen/prompt agen; kolom DB legacy tetap ada bernilai default `"medium"` tanpa migrasi.
+- **Penjadwalan otomatis (`"auto"`) + edit langsung:** jadikan `distribution: "auto"` sebagai default tanpa kontrol Pola Penjadwalan manual; dukung edit tanggal/jam mulai per jadwal pada `PlanPreviewModal` (`session_overrides` / `pinned_sessions`, lencana `"Diatur manual"`, tombol `"Kembalikan otomatis"`, perluasan window otomatis, serta peringatan non-blocking `PINNED_CONFLICT`).
+- **Langkah persiapan adaptif `0..N`:** `buildDefaultPreparationSteps` dan capture AI menyesuaikan jumlah langkah (`0` langkah untuk todo sederhana/singkat `<= 60` menit atau tanpa deadline; `1..20` langkah bila kompleksitas membutuhkan).
+- **Streaming proses berpikir & kontrol chat Asisten:** event SSE `thinking` (cap 24.000 char, `thinkingLevel: reasoning ? "low" : "off"`, transient in-memory UI only — tidak disimpan ke DB/raw audit log), `text` (`delta`, `reset?`), dan `step` (`tool`, `label`, `status`); komponen `AgentThinkingPanel` (`"Lihat proses"` tersembunyi default, timer, timeline langkah, catatan jujur model non-reasoning) dengan animasi yang menghormati `prefers-reduced-motion`.
+- **Retry, `schedule_diff`, & `ScheduleChangeDetailScreen`:** tombol `Coba lagi` (`retry_of_message_id` pada pesan asisten terakhir tanpa proposal `approved`, serta retry kirim gagal), kartu `schedule_diff` bebas kata `"sesi"` (`Digeser`/`Baru`/`Dihapus`), halaman detail `ScheduleChangeDetailScreen` untuk edit jam mulai manual + `Reset jam` + `Hitung ulang` (`POST /v1/assistant/proposals/:proposalId/revise`), shortcut `Enter` kirim / `Shift+Enter` baris baru, serta layout chat viewport-locked.
+
+### Exit criteria & Cut line sebelum M5
+
+- Typecheck, build, Vitest (termasuk kontrak planner, retry, revise, `0..N` langkah, `thinking` transient, UI components), dan Playwright E2E desktop + mobile lulus penuh untuk seluruh cakupan M4.5 Phase A–C sebelum mengerjakan M5.
 
 ## 8. Fase 5 — Daily lifecycle
 
@@ -343,7 +360,7 @@ Boleh dipotong:
 - Skill marketplace.
 - Multi-agent.
 - Cloud sync.
-- Advanced energy/analytics.
+- Advanced analytics pasca-MVP (konsep energi dihapus dari UX & agen).
 - Multi-user.
 
 ## 14. Definition of done per fase

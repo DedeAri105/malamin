@@ -43,7 +43,7 @@ describe("CaptureConfirmationCard", () => {
 
     expect(html).toContain("Belum dijadwalkan");
     expect(html).toContain("Buka Draft");
-    expect(html).toContain("Siapkan Rencana");
+    expect(html).toContain("Planning Plan");
     expect(html).toContain("parser lokal MalamIn");
   });
 
@@ -138,5 +138,20 @@ describe("CaptureConfirmationCard", () => {
     expect(html).toContain("Usulan langkah persiapan (2 langkah · 55 menit · Usulan AI · belum dijadwalkan)");
     expect(html).toContain("Susun kerangka slide SPK");
     expect(html).toContain("30 mnt");
+  });
+
+  it("renders single-block summary when there are 0 preparation steps", () => {
+    const html = renderToStaticMarkup(
+      <CaptureConfirmationCard
+        confirmation={{
+          ...confirmation,
+          proposal: null
+        }}
+        timezone="Asia/Jakarta"
+      />
+    );
+
+    expect(html).toContain("Siap dijadwalkan sebagai 1 blok kegiatan");
+    expect(html).not.toContain("Usulan langkah persiapan");
   });
 });

@@ -58,6 +58,9 @@ vi.mock("react", async () => {
         harness.callbacks[idx] = { deps, fn };
       }
       return harness.callbacks[idx]!.fn as T;
+    },
+    useEffect(effect: () => void | (() => void), deps?: unknown[]) {
+      if (!harness.active) return actual.useEffect(effect, deps);
     }
   };
 });
@@ -182,7 +185,10 @@ describe("CaptureComposer + useCaptureController navigation persistence", () => 
     let controller = renderParent();
     controller.setText("Presentasi Etika Profesi besok 45 menit");
     controller = renderParent();
-    expect(renderComposer(controller)).toContain("Presentasi Etika Profesi besok 45 menit");
+    const idleHtml = renderComposer(controller);
+    expect(idleHtml).toContain("Presentasi Etika Profesi besok 45 menit");
+    expect(idleHtml).toContain("Shift+Enter");
+    expect(idleHtml).not.toContain("Ctrl/Cmd+Enter");
 
     // 2. Submit while mounted -> submitting becomes true and replaces shortcut hint in-place
     const pendingSubmit = controller.submitCapture();
@@ -190,7 +196,7 @@ describe("CaptureComposer + useCaptureController navigation persistence", () => 
     expect(controller.submitting).toBe(true);
     const submittingHtml = renderComposer(controller);
     expect(submittingHtml).toContain("Membaca kegiatan yang kamu tulis...");
-    expect(submittingHtml).not.toContain("Ctrl/Cmd+Enter");
+    expect(submittingHtml).not.toContain("Shift+Enter");
 
     // 3. Simulate navigating away from Hari Ini (CaptureComposer unmounts, parent stays mounted)
     // CaptureComposer is no longer rendered, then the in-flight request resolves
@@ -388,5 +394,108 @@ describe("CaptureComposer + useCaptureController navigation persistence", () => 
     const selectedHtml = renderComposer(controller);
     expect(selectedHtml).toContain('aria-pressed="true"');
     expect(selectedHtml).toContain('value="Jumat, 27 Nov"');
+  });
+
+  it("submits on Enter, preserves newline on Shift+Enter, ignores IME composition, and blurs on Escape", () => {
+    const submitCapture = vi.fn().mockResolvedValue(undefined);
+    const controller: CaptureController = {
+      text: "Buat draft presentasi besok pagi",
+      setText: vi.fn(),
+      submitting: false,
+      activity: null,
+      error: null,
+      clearError: vi.fn(),
+      clarification: null,
+      answers: {},
+      setAnswer: vi.fn(),
+      outOfScope: null,
+      clearOutOfScope: vi.fn(),
+      submitCapture,
+      reset: vi.fn()
+    };
+
+    function findTextarea(node: unknown): { props: { onKeyDown?: (e: unknown) => void } } | null {
+      if (!node || typeof node !== "object") return null;
+      const el = node as { type?: unknown; props?: Record<string, unknown> };
+      if (el.type === "textarea" && el.props?.id === "nl-capture-input") {
+        return el as { props: { onKeyDown?: (e: unknown) => void } };
+      }
+      const children = el.props?.children;
+      if (Array.isArray(children)) {
+        for (const child of children) {
+          const found = findTextarea(child);
+          if (found) return found;
+        }
+      } else if (children) {
+        return findTextarea(children);
+      }
+      return null;
+    }
+
+    harness.active = true;
+    harness.hookIndex = 0;
+    const tree = CaptureComposer({
+      controller,
+      onQuickCreateActivity: () => undefined,
+      onOpenSettings: () => undefined
+    });
+    harness.active = false;
+    const textarea = findTextarea(tree);
+    expect(textarea).not.toBeNull();
+    const onKeyDown = textarea!.props.onKeyDown!;
+
+    // Shift+Enter -> newline, does not submit
+    const shiftPrevent = vi.fn();
+    onKeyDown({
+      key: "Enter",
+      shiftKey: true,
+      ctrlKey: false,
+      metaKey: false,
+      altKey: false,
+      nativeEvent: { isComposing: false },
+      preventDefault: shiftPrevent
+    });
+    expect(shiftPrevent).not.toHaveBeenCalled();
+    expect(submitCapture).not.toHaveBeenCalled();
+
+    // IME composing -> does not submit
+    const imePrevent = vi.fn();
+    onKeyDown({
+      key: "Enter",
+      shiftKey: false,
+      ctrlKey: false,
+      metaKey: false,
+      altKey: false,
+      nativeEvent: { isComposing: true },
+      preventDefault: imePrevent
+    });
+    expect(imePrevent).not.toHaveBeenCalled();
+    expect(submitCapture).not.toHaveBeenCalled();
+
+    // Plain Enter -> submits
+    const enterPrevent = vi.fn();
+    onKeyDown({
+      key: "Enter",
+      shiftKey: false,
+      ctrlKey: false,
+      metaKey: false,
+      altKey: false,
+      nativeEvent: { isComposing: false },
+      preventDefault: enterPrevent
+    });
+    expect(enterPrevent).toHaveBeenCalledTimes(1);
+    expect(submitCapture).toHaveBeenCalledTimes(1);
+
+    // Escape -> blurs textarea
+    const escPrevent = vi.fn();
+    const blur = vi.fn();
+    onKeyDown({
+      key: "Escape",
+      nativeEvent: { isComposing: false },
+      preventDefault: escPrevent,
+      currentTarget: { blur }
+    });
+    expect(escPrevent).toHaveBeenCalledTimes(1);
+    expect(blur).toHaveBeenCalledTimes(1);
   });
 });

@@ -146,4 +146,51 @@ test.describe("M4.5 Phase B — Besok <hari>, Clarification Options & Asisten", 
     await expect(confirmDialog).toBeHidden();
     await expect(threadRegion.getByText("Disetujui & Diterapkan")).toHaveCount(0);
   });
+
+  test("submits Asisten message with Enter, keeps newline on Shift+Enter, and keeps composer visible in long threads", async ({
+    page
+  }, testInfo) => {
+    const isMobile = testInfo.project.name === "mobile";
+    await signInOrRegister(page, isMobile);
+
+    await navigateTo(page, "Asisten", isMobile);
+    await page.getByRole("button", { name: "Sesi Baru" }).first().click();
+
+    const threadRegion = page.getByRole("region", { name: "Percakapan Asisten MalamIn" });
+    const assistantInput = page.getByLabel("Tulis pesan untuk Asisten MalamIn");
+    await expect(assistantInput).toBeVisible();
+
+    // Shift+Enter inserts newline without submitting
+    await assistantInput.focus();
+    await assistantInput.fill("Baris pertama");
+    await assistantInput.press("Shift+Enter");
+    await assistantInput.type("Baris kedua");
+    expect(await assistantInput.inputValue()).toContain("\n");
+    await expect(threadRegion.getByLabel("Riwayat pesan konsultasi")).toHaveCount(0);
+
+    // Enter sends the message immediately
+    const historyList = threadRegion.getByLabel("Riwayat pesan konsultasi");
+    await assistantInput.fill("Ringkas jadwal saya hari ini");
+    await assistantInput.press("Enter");
+    await expect(historyList.getByText("Ringkas jadwal saya hari ini")).toBeVisible();
+    await expect(historyList.getByRole("button", { name: "Coba lagi" }).first()).toBeVisible();
+
+    // Build a longer thread so the inner message list scrolls while composer stays pinned in viewport
+    for (let i = 1; i <= 4; i += 1) {
+      const prompt = `Cek ringkasan agenda ke-${i} minggu ini\nDengan detail jam kosong dan komitmen harian`;
+      await assistantInput.fill(prompt);
+      await assistantInput.press("Enter");
+      await expect(historyList.getByText(`Cek ringkasan agenda ke-${i} minggu ini`)).toBeVisible();
+    }
+
+    await expect(assistantInput).toBeInViewport();
+    await expect(threadRegion.getByRole("button", { name: "Kirim", exact: true })).toBeInViewport();
+    if (!isMobile) {
+      await expect(
+        page.getByRole("complementary", { name: "Sesi Konsultasi" }).getByRole("button", {
+          name: "Sesi Baru"
+        })
+      ).toBeInViewport();
+    }
+  });
 });

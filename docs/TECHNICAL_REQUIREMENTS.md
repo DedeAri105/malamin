@@ -143,6 +143,9 @@ Hari Ini / Kalender / Tugas
 - `AuditEvent`.
 - `IntegrationConnection`.
 - `ActivityGuide`.
+- `AssistantSession`.
+- `AssistantMessage`.
+- `AssistantProposal`.
 
 ### Aturan data
 
@@ -175,13 +178,14 @@ Field:
 - estimate.
 - progress.
 - priority.
-- energyRequirement.
 - commitmentId opsional.
 - notes.
 - missingFields.
 - assumedFields.
 - source.
 - status `draft` / `incomplete` / `ready` / `staged` / `discarded`; transisi kanonis mengikuti [CORE_CONTRACTS.md](CORE_CONTRACTS.md).
+
+*(Catatan: fitur energi dihapus dari UX dan agen; field `energy_requirement` tetap opsional pada schema input dengan default `"medium"`, dan kolom DB legacy bernilai default `"medium"` tanpa migrasi.)*
 
 Field tidak boleh diisi tebakan tanpa status konfirmasi.
 
@@ -237,11 +241,11 @@ Mengubah deadline/target menjadi preparation steps yang dapat diedit dan dijadwa
 
 ### Tahap
 
-1. Task draft memiliki deadline.
+1. Task draft memiliki deadline atau kebutuhan persiapan.
 2. Sistem mengambil konteks: estimasi, progres, availability, commitment, prioritas.
-3. AI atau template menghasilkan **proposal** `PreparationStep[]`.
-4. User dapat edit/add/remove/reorder.
-5. Scheduler deterministik memilih slot waktu.
+3. AI atau template menghasilkan **proposal** `PreparationStep[]` adaptif `0..N` langkah sesuai kompleksitas tugas (`buildDefaultPreparationSteps` mengembalikan `[]` bila tidak ada deadline atau `estimateMinutes <= 60`, 2 langkah untuk `61..120` atau `null` dengan deadline, 3 langkah untuk `> 120`; capture AI memanggil `propose_preparation_plan` hanya bila diperlukan, dan membiarkan `0` langkah untuk todo sederhana).
+4. User dapat edit/add/remove/reorder (termasuk mengosongkan menjadi `0` langkah).
+5. Scheduler deterministik memilih slot waktu (`distribution: "auto"` atau slot manual `session_overrides`).
 6. Plan preview menampilkan langkah + sesi + alasan + konflik.
 7. Approval mengaktifkan revision.
 8. Reminder diturunkan dari revision aktif.
@@ -255,10 +259,11 @@ Mengubah deadline/target menjadi preparation steps yang dapat diedit dan dijadwa
 - estimatedMinutes.
 - order.
 - status.
-- energyRequirement.
 - source (`ai_proposal`, `template`, `user`).
 - needsConfirmation.
 - version.
+
+*(Kolom DB legacy `energy_requirement` tetap bernilai default `"medium"` tanpa migrasi dan tidak diekspos sebagai kontrol UX/agen.)*
 
 ### Aturan
 
@@ -280,11 +285,14 @@ Mengubah deadline/target menjadi preparation steps yang dapat diedit dan dijadwa
 
 Input minimum:
 
-- task/preparation IDs.
+- task/preparation IDs (`0..N` langkah).
 - window.
-- current energy.
+- `distribution` (default `"auto"`).
+- `pinned_sessions` opsional (dari `session_overrides`).
 - context version.
 - constraints tervalidasi.
+
+*(Fitur energi dihapus dari UX dan agen; `current_energy`/`energy_requirement` hanya opsional pada schema input dengan default `"medium"` dan kolom DB legacy tetap bernilai default `"medium"` tanpa migrasi.)*
 
 Output minimum:
 
@@ -299,14 +307,13 @@ Output minimum:
 
 Invariant:
 
-- Tidak ada sesi di luar window.
-- Tidak ada overlap dengan commitment.
+- Tidak ada sesi di luar window (bila ada `pinned_sessions` di luar rentang awal, `effectiveWindow` diperluas otomatis dengan asumsi eksplisit).
+- Tidak ada overlap dengan commitment pada penempatan otomatis; bentrokan `pinned_sessions` ditandai `PINNED_CONFLICT` (`severity: "warning"`).
 - Deadline diperiksa; pelanggaran ditandai.
 - Duration/min/max session dihormati.
 - Jeda dipertahankan.
-- Task/preparation besar dipecah masuk akal.
+- Pada mode `"auto"`, tugas multi-langkah `> 60` menit dengan tenggat `> 24` jam dicicil lintas hari yang valid; tugas ringkas atau tenggat dekat (`<= 24` jam) dijadwalkan berurutan.
 - Prioritas mempertimbangkan deadline, dampak, progres, ukuran langkah.
-- Energi rendah menurunkan cognitive load.
 - Keputusan penting memiliki alasan.
 - Core constraint tidak terpenuhi → conflict/alternatives, bukan jadwal palsu.
 - Window 20 menit dengan minimum 25 menit → alternatif/clarification.
@@ -402,7 +409,12 @@ Pi bukan sandbox. Setiap run wajib memiliki:
 - audit.
 - redaction.
 
-Numeric default harus diputuskan sebelum agent diaktifkan.
+Numeric default harus diputuskan sebelum agent diaktifkan (batas operasional terpusat di `apps/server/src/config.ts`: `maxSteps: 6`, `maxToolCalls: 8`, `timeoutMs: 90_000`, `maxOutputTokens: 1_024`, `maxCostUsd: 0.05`, `maxToolOutputChars: 8_000`).
+
+Aturan streaming & reasoning pada agent (`capture-agent.ts` & `assistant-agent.ts`):
+- `thinkingLevel` disetel ke `model.reasoning ? "low" : "off"`.
+- Event SSE `thinking` (`{ delta }`) dibatasi maksimal `MAX_STREAM_THINKING_CHARS = 24_000` karakter per run; selain itu stream mengirim `activity`, `step` (`{ tool, label, status }`), `text` (`{ delta, reset? }`), `final`, dan `error`.
+- Stream `thinking` hanya merupakan transient UI state (in-memory) dan **tidak pernah** disimpan ke SQLite (`assistant_messages` / `assistant_proposals`) atau raw audit log (audit hanya mencatat jumlah karakter `thinking_chars`). Argumen tool sensitif tidak pernah dikirim ke browser.
 
 ### Alur agent
 
@@ -445,11 +457,13 @@ Kontrak penting:
 - `apply_plan` → draft ID + hash + approval token + expected context version.
 - `schedule_reminder` → menolak sumber non-approved.
 
-### Arsitektur Asisten & Pengaturan Berbasis Approval (M4.5 Phase B — aktif sebelum M5)
+### Arsitektur Asisten & Pengaturan Berbasis Approval (M4.5 Phase B & Phase C)
 
 - Panel/halaman khusus `'Asisten'` menyediakan sesi konsultasi persisten di SQLite lokal (`AssistantSession`, `AssistantMessage`, `AssistantProposal`) yang dapat dihapus dengan konfirmasi dan diekspor sebagai JSON bebas secret oleh user (lihat kontrak REST pada [CORE_CONTRACTS.md](CORE_CONTRACTS.md) §3.6).
-- Agent pada `'Asisten'` dibekali tool pengaturan yang sempit (`propose_*` untuk rutinitas, komitmen, tugas, preferensi); tool tidak pernah memutasi state langsung, melainkan mengembalikan proposal perubahan ter-hash sebagai **diff approval card**.
+- Agent pada `'Asisten'` dibekali tool pengaturan yang sempit (`propose_*` untuk rutinitas, komitmen, tugas, serta `propose_plan_reschedule` untuk penjadwalan ulang); tool tidak pernah memutasi state langsung, melainkan mengembalikan proposal perubahan ter-hash sebagai **diff approval card** (dengan `schedule_diff` untuk `reschedule_plan`).
 - Perubahan diterapkan secara deterministik dan dicatat ke audit log hanya setelah user secara eksplisit menekan *Setujui Perubahan* (mengikuti validasi `proposal_hash`, `expected_context_version`, dan redaction; intent out-of-scope tetap memanggil nol tool).
+- Untuk proposal `reschedule_plan` berstatus `pending`, `POST /v1/assistant/proposals/:proposalId/revise` memvalidasi `session_overrides` (`pinned_sessions`), menghitung ulang rencana deterministik melalui `computeRescheduleProposal`, menandai proposal lama `expired`, dan menerbitkan proposal baru.
+- `POST /v1/assistant/sessions/:sessionId/messages` mendukung `retry_of_message_id` untuk mengulang balasan asisten terakhir (ditolak `409` jika sudah ada proposal `approved`) serta SSE streaming `thinking`/`text`/`step` dengan aturan non-persisten untuk `thinking`.
 
 ## 14. Memori dan Activity Guide
 

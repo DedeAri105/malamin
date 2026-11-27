@@ -2,10 +2,10 @@ import { useEffect, useMemo, useRef, useState, type ComponentProps } from "react
 import type {
   ApplyPlanResponse,
   Energy,
-  PlanDistributionMode,
   PlanDraft,
   PlanDraftInputStep,
   PreparationStep,
+  SessionOverride,
   Task
 } from "@malamin/core";
 
@@ -31,7 +31,6 @@ import {
   StatusPill,
   trapFocusKeyDown
 } from "./ui";
-import { ENERGY_LABELS } from "../utils/labels";
 import {
   formatDateTimeInZone,
   formatTimeInZone,
@@ -48,7 +47,8 @@ const CONFLICT_LABELS: Record<string, string> = {
   DEADLINE_VIOLATION: "Melewati tenggat",
   INSUFFICIENT_CAPACITY: "Waktu tidak cukup",
   NO_AVAILABLE_SLOTS: "Tidak ada slot kosong",
-  COMMITMENT_CONFLICT: "Bentrok dengan komitmen"
+  COMMITMENT_CONFLICT: "Bentrok dengan komitmen",
+  PINNED_CONFLICT: "Jadwal pilihanmu bentrok"
 };
 
 
@@ -56,7 +56,7 @@ export interface PlanPreviewInitialStep {
   title: string;
   estimated_minutes: number;
   order: number;
-  energy_requirement: Energy;
+  energy_requirement?: Energy;
 }
 
 export interface PlanPreviewModalProps {
@@ -76,9 +76,28 @@ interface EditableStep {
   title: string;
   estimated_minutes: number;
   order: number;
-  energy_requirement: Energy;
+  energy_requirement?: Energy;
   serverVersion?: number;
   persisted?: boolean;
+}
+
+function sessionOverrideKey(taskId: string, preparationStepId: string | null): string {
+  return `${taskId}::${preparationStepId ?? "task"}`;
+}
+
+function formatAutoScheduleSummary(
+  sessions: PlanDraft["sessions"],
+  timezone: string
+): string {
+  const dayKeys = new Set<string>();
+  for (const session of sessions) {
+    const key = getLocalDateKeyInZone(session.start_at, timezone);
+    if (key) dayKeys.add(key);
+  }
+  if (dayKeys.size >= 2) {
+    return `Diatur otomatis: dicicil di ${dayKeys.size} hari`;
+  }
+  return "Diatur otomatis: sekaligus di 1 hari";
 }
 
 function computeRoundedStart(baseMs: number): Date {
@@ -241,12 +260,13 @@ export function PlanPreviewModal({
 
   const [windowStartLocal, setWindowStartLocal] = useState("");
   const [windowEndLocal, setWindowEndLocal] = useState("");
-  const [currentEnergy, setCurrentEnergy] = useState<Energy>("medium");
-  const [distribution, setDistribution] = useState<PlanDistributionMode>("auto");
 
   const [computingDraft, setComputingDraft] = useState(false);
   const [planDraft, setPlanDraft] = useState<PlanDraft | null>(null);
   const [nowTick, setNowTick] = useState(() => Date.now());
+  const [appliedOverrides, setAppliedOverrides] = useState<Record<string, SessionOverride>>({});
+  const [editedSessionTimes, setEditedSessionTimes] = useState<Record<string, string>>({});
+  const [updatingOverrides, setUpdatingOverrides] = useState(false);
 
   const [approving, setApproving] = useState(false);
   const [rejecting, setRejecting] = useState(false);
@@ -286,8 +306,7 @@ export function PlanPreviewModal({
             task_id: targetTask.id,
             title: `Kerjakan ${targetTask.title}`,
             estimated_minutes: targetTask.estimate_minutes ?? 45,
-            order: 1,
-            energy_requirement: targetTask.energy_requirement
+            order: 1
           }
         ]);
       })
@@ -301,17 +320,18 @@ export function PlanPreviewModal({
     if (!open || !task) return;
     setStage("prepare");
     setPlanDraft(null);
+    setAppliedOverrides({});
+    setEditedSessionTimes({});
+    setUpdatingOverrides(false);
     setError(null);
     setConfirmRejectOpen(false);
 
-    const initialStepCount = initialProposalSteps?.length ?? (task.deadline ? 3 : 1);
+    const initialStepCount = initialProposalSteps?.length ?? (task.deadline ? 2 : 1);
     const defaults = defaultWindowInputs(timezone, task.deadline, initialStepCount);
     setWindowStartLocal(defaults.startLocal);
     setWindowEndLocal(defaults.endLocal);
-    setCurrentEnergy(task.energy_requirement);
-    setDistribution("auto");
 
-    if (initialProposalSteps && initialProposalSteps.length > 0) {
+    if (initialProposalSteps !== null) {
       const seedStamp = Date.now();
       setSteps(
         initialProposalSteps.map((step, index) => ({
@@ -350,7 +370,13 @@ export function PlanPreviewModal({
     previousFocusRef.current = document.activeElement as HTMLElement | null;
     closeBtnRef.current?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !approving && !rejecting && !confirmRejectOpen) {
+      if (
+        event.key === "Escape" &&
+        !approving &&
+        !rejecting &&
+        !updatingOverrides &&
+        !confirmRejectOpen
+      ) {
         onClose();
         return;
       }
@@ -363,7 +389,7 @@ export function PlanPreviewModal({
       window.removeEventListener("keydown", onKeyDown);
       previousFocusRef.current?.focus();
     };
-  }, [open, approving, rejecting, confirmRejectOpen, onClose]);
+  }, [open, approving, rejecting, updatingOverrides, confirmRejectOpen, onClose]);
 
   const isExpired = useMemo(() => {
     if (!planDraft) return false;
@@ -379,6 +405,36 @@ export function PlanPreviewModal({
     () => (planDraft?.conflicts ?? []).filter((c) => c.severity === "blocking"),
     [planDraft]
   );
+
+  const pendingSessionEdits = useMemo(() => {
+    if (!planDraft) return [];
+    const edits: Array<{
+      key: string;
+      session: PlanDraft["sessions"][number];
+      localValue: string;
+    }> = [];
+    for (const [key, localValue] of Object.entries(editedSessionTimes)) {
+      const session = planDraft.sessions.find(
+        (s) => sessionOverrideKey(s.task_id, s.preparation_step_id) === key
+      );
+      if (!session) continue;
+      const serverLocal = utcIsoToLocalDateTimeInput(
+        session.start_at,
+        planDraft.window.timezone
+      );
+      if (localValue !== serverLocal) {
+        edits.push({ key, session, localValue });
+      }
+    }
+    return edits;
+  }, [planDraft, editedSessionTimes]);
+
+  const hasPendingTimeEdits = pendingSessionEdits.length > 0;
+
+  const autoScheduleSummary = useMemo(() => {
+    if (!planDraft || planDraft.sessions.length === 0) return null;
+    return formatAutoScheduleSummary(planDraft.sessions, planDraft.window.timezone);
+  }, [planDraft]);
 
   const canApprove =
     planDraft !== null &&
@@ -401,8 +457,7 @@ export function PlanPreviewModal({
         task_id: task.id,
         title: `Langkah ${prev.length + 1}`,
         estimated_minutes: 30,
-        order: prev.length + 1,
-        energy_requirement: "medium"
+        order: prev.length + 1
       }
     ]);
   };
@@ -443,7 +498,7 @@ export function PlanPreviewModal({
         title: s.title.trim(),
         estimated_minutes: s.estimated_minutes,
         order: i + 1,
-        energy_requirement: s.energy_requirement
+        energy_requirement: s.energy_requirement ?? "medium"
       });
     }
 
@@ -451,16 +506,16 @@ export function PlanPreviewModal({
     try {
       const draft = await api.createPlanDraft({
         task_ids: [task.id],
-        preparation_steps: validSteps.length > 0 ? validSteps : undefined,
+        preparation_steps: validSteps,
         window: {
           start_at: startUtc.replace(/\.\d{3}Z$/, "Z"),
           end_at: endUtc.replace(/\.\d{3}Z$/, "Z"),
           timezone
-        },
-        current_energy: currentEnergy,
-        distribution
+        }
       });
       setPlanDraft(draft);
+      setAppliedOverrides({});
+      setEditedSessionTimes({});
       setStage("preview");
       setNowTick(Date.now());
     } catch (err) {
@@ -476,11 +531,84 @@ export function PlanPreviewModal({
           })
         );
       } else {
-        setError("Gagal menghitung pratinjau rencana deterministik.");
+        setError("Gagal menghitung pratinjau Planning Plan deterministik.");
       }
     } finally {
       setComputingDraft(false);
     }
+  };
+
+  const applyOverridesRequest = async (
+    nextOverrides: Record<string, SessionOverride>,
+    clearEdits: "all" | string
+  ) => {
+    if (!planDraft) return;
+    setError(null);
+    setUpdatingOverrides(true);
+    try {
+      const res = await api.decidePlanDraft(planDraft.id, {
+        decision: "request_changes",
+        plan_hash: planDraft.plan_hash,
+        expected_context_version: planDraft.expected_context_version,
+        changes: {
+          session_overrides: Object.values(nextOverrides)
+        }
+      });
+      setPlanDraft(res.draft);
+      setAppliedOverrides(nextOverrides);
+      if (clearEdits === "all") {
+        setEditedSessionTimes({});
+      } else {
+        setEditedSessionTimes((prev) => {
+          const copy = { ...prev };
+          delete copy[clearEdits];
+          return copy;
+        });
+      }
+      setNowTick(Date.now());
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setError(
+          new ApiError({
+            status: err.status,
+            code: err.code,
+            message: getActionablePlanError(err),
+            retryable: err.retryable,
+            details: err.details,
+            requestId: err.requestId
+          })
+        );
+      } else {
+        setError("Gagal memperbarui jadwal sesi pada pratinjau.");
+      }
+    } finally {
+      setUpdatingOverrides(false);
+    }
+  };
+
+  const handleApplySessionTimeEdits = async () => {
+    if (!planDraft || pendingSessionEdits.length === 0) return;
+    const nextOverrides: Record<string, SessionOverride> = { ...appliedOverrides };
+    for (const edit of pendingSessionEdits) {
+      const utcIso = localDateTimeToUtcIso(edit.localValue, planDraft.window.timezone);
+      if (!utcIso) {
+        setError("Format tanggal atau jam jadwal tidak valid.");
+        return;
+      }
+      nextOverrides[edit.key] = {
+        task_id: edit.session.task_id,
+        preparation_step_id: edit.session.preparation_step_id,
+        start_at: utcIso.replace(/\.\d{3}Z$/, "Z")
+      };
+    }
+    await applyOverridesRequest(nextOverrides, "all");
+  };
+
+  const handleRevertSessionOverride = async (key: string) => {
+    if (!planDraft) return;
+    const nextOverrides: Record<string, SessionOverride> = { ...appliedOverrides };
+    delete nextOverrides[key];
+    await applyOverridesRequest(nextOverrides, key);
   };
 
   const handleApproveAndApply = async () => {
@@ -578,11 +706,11 @@ export function PlanPreviewModal({
           className="overlay-lift flex flex-col w-full h-full sm:h-auto sm:max-h-[90vh] sm:max-w-3xl rounded-none sm:rounded-2xl border-0 sm:border sm:border-border bg-surface overflow-hidden"
         >
           {/* Fixed Header */}
-          <div className="shrink-0 flex items-start justify-between gap-3 border-b border-border px-5 py-4 sm:px-6">
+          <div className="shrink-0 flex items-start justify-between gap-3 border-b border-border px-4 py-3 sm:px-6 sm:py-4">
             <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 id="plan-preview-title" className="text-lg font-semibold text-ink">
-                  {stage === "prepare" ? "Susun Langkah & Jendela Rencana" : "Pratinjau Rencana"}
+                  {stage === "prepare" ? "Planning Plan — Langkah & Rentang" : "Pratinjau Planning Plan"}
                 </h2>
                 {stage === "prepare" ? (
                   <StatusPill tone="draft" icon={<LayersIcon size={12} />}>
@@ -651,8 +779,8 @@ export function PlanPreviewModal({
                     <div>
                       <h3 className="text-sm font-semibold text-ink">Langkah Persiapan (Draft)</h3>
                       <p className="text-xs text-muted">
-                        Ubah judul, estimasi durasi, atau kebutuhan energi sebelum planner menghitung
-                        jadwal. Belum masuk ke rencana aktif.
+                        Ubah judul atau estimasi durasi sebelum planner menghitung jadwal. Belum
+                        masuk ke rencana aktif.
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -689,6 +817,19 @@ export function PlanPreviewModal({
                       </svg>
                       Menyusun usulan langkah persiapan...
                     </div>
+                  ) : steps.length === 0 ? (
+                    <div
+                      data-testid="plan-empty-steps"
+                      className="draft-dashed rounded-xl bg-canvas p-4 flex flex-wrap items-center justify-between gap-3"
+                    >
+                      <p className="text-xs text-muted">
+                        Tanpa langkah — dikerjakan sebagai satu blok
+                      </p>
+                      <Button variant="secondary" size="sm" onClick={handleAddStep}>
+                        <PlusIcon size={14} />
+                        <span>Tambah langkah</span>
+                      </Button>
+                    </div>
                   ) : (
                     <div className="space-y-2.5">
                       {steps.map((step, index) => {
@@ -704,18 +845,16 @@ export function PlanPreviewModal({
                               <span className="tabular-time text-xs font-semibold text-primary">
                                 Langkah {index + 1}
                               </span>
-                              {steps.length > 1 && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleRemoveStep(index)}
-                                  aria-label={`Hapus langkah ${index + 1}`}
-                                  className="rounded-lg p-1 text-muted hover:bg-danger-soft hover:text-danger cursor-pointer"
-                                >
-                                  <TrashIcon size={14} />
-                                </button>
-                              )}
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveStep(index)}
+                                aria-label={`Hapus langkah ${index + 1}`}
+                                className="rounded-lg p-1 text-muted hover:bg-danger-soft hover:text-danger cursor-pointer"
+                              >
+                                <TrashIcon size={14} />
+                              </button>
                             </div>
-                            <div className="grid gap-2.5 sm:grid-cols-[1fr_132px_150px]">
+                            <div className="grid gap-2.5 sm:grid-cols-[1fr_140px]">
                               <div>
                                 <label
                                   htmlFor={`step-title-${index}`}
@@ -757,31 +896,6 @@ export function PlanPreviewModal({
                                   <span className="shrink-0 text-xs font-medium text-muted">mnt</span>
                                 </div>
                               </div>
-                              <div>
-                                <label
-                                  htmlFor={`step-energy-${index}`}
-                                  className="block text-[11px] font-semibold text-muted mb-1"
-                                >
-                                  Energi
-                                </label>
-                                <select
-                                  id={`step-energy-${index}`}
-                                  value={step.energy_requirement}
-                                  onChange={(e) =>
-                                    handleStepChange(index, {
-                                      energy_requirement: e.target.value as Energy
-                                    })
-                                  }
-                                  aria-label={`Energi langkah ${index + 1}`}
-                                  className={INPUT_CLASSES}
-                                >
-                                  {(Object.keys(ENERGY_LABELS) as Energy[]).map((en) => (
-                                    <option key={en} value={en}>
-                                      {ENERGY_LABELS[en]}
-                                    </option>
-                                  ))}
-                                </select>
-                              </div>
                             </div>
                             {isBelowMinSession && (
                               <p className="rounded-lg bg-warning-soft/80 px-2.5 py-1.5 text-[11px] leading-4 text-ink-amber">
@@ -795,7 +909,7 @@ export function PlanPreviewModal({
                   )}
                 </section>
 
-                {/* Step 2: Explicit Window + Energy */}
+                {/* Step 2: Explicit Window */}
                 <section className="rounded-xl bg-sand p-4 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-sm font-semibold text-ink">
@@ -853,7 +967,7 @@ export function PlanPreviewModal({
                       )}
                     </div>
                   </div>
-                  <div className="grid gap-3 sm:grid-cols-3">
+                  <div className="grid gap-3 sm:grid-cols-2">
                     <div>
                       <label htmlFor="plan-window-start" className={LABEL_CLASSES}>
                         Mulai
@@ -878,23 +992,6 @@ export function PlanPreviewModal({
                         className={`${INPUT_CLASSES} tabular-time`}
                       />
                     </div>
-                    <div>
-                      <label htmlFor="plan-energy" className={LABEL_CLASSES}>
-                        Energi saat ini
-                      </label>
-                      <select
-                        id="plan-energy"
-                        value={currentEnergy}
-                        onChange={(e) => setCurrentEnergy(e.target.value as Energy)}
-                        className={INPUT_CLASSES}
-                      >
-                        {(Object.keys(ENERGY_LABELS) as Energy[]).map((en) => (
-                          <option key={en} value={en}>
-                            {ENERGY_LABELS[en]}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
                   </div>
                   {windowSummary24h && (
                     <p
@@ -905,86 +1002,6 @@ export function PlanPreviewModal({
                       <span className="font-medium text-ink">{windowSummary24h}</span>
                     </p>
                   )}
-
-                  <div className="border-t border-border/70 pt-3 space-y-2">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-ink">Pola Penjadwalan</span>
-                      <span className="text-[11px] text-muted">
-                        Atur apakah langkah dikerjakan sekaligus atau dicicil lintas hari
-                      </span>
-                    </div>
-                    <div
-                      role="group"
-                      aria-label="Pola penjadwalan"
-                      className="grid gap-2 sm:grid-cols-3"
-                    >
-                      {(
-                        [
-                          {
-                            value: "auto" as const,
-                            title: "Otomatis",
-                            desc: "Cicil bila santai, padatkan bila mepet"
-                          },
-                          {
-                            value: "same_day" as const,
-                            title: "Kerjakan Langsung",
-                            desc: "Jadwalkan berurutan di satu hari"
-                          },
-                          {
-                            value: "spread_days" as const,
-                            title: "Cicil per Hari",
-                            desc: "Bagi langkah ke beberapa hari"
-                          }
-                        ] as const
-                      ).map((opt) => {
-                        const active = distribution === opt.value;
-                        return (
-                          <button
-                            key={opt.value}
-                            type="button"
-                            aria-pressed={active}
-                            onClick={() => {
-                              setDistribution(opt.value);
-                              if (opt.value === "spread_days" && task.deadline) {
-                                const deadlineMs = Date.parse(task.deadline);
-                                const startUtc = localDateTimeToUtcIso(windowStartLocal, timezone);
-                                const endUtc = localDateTimeToUtcIso(windowEndLocal, timezone);
-                                const nowMs = Date.now();
-                                if (
-                                  startUtc &&
-                                  endUtc &&
-                                  Number.isFinite(deadlineMs) &&
-                                  deadlineMs - nowMs > 24 * 60 * 60 * 1000 &&
-                                  Date.parse(endUtc) - Date.parse(startUtc) < 24 * 60 * 60 * 1000
-                                ) {
-                                  const cappedEnd = Math.min(
-                                    deadlineMs,
-                                    Date.parse(startUtc) + 7 * 24 * 60 * 60 * 1000
-                                  );
-                                  if (cappedEnd > Date.parse(startUtc)) {
-                                    setWindowEndLocal(
-                                      utcIsoToLocalDateTimeInput(
-                                        new Date(cappedEnd).toISOString(),
-                                        timezone
-                                      )
-                                    );
-                                  }
-                                }
-                              }
-                            }}
-                            className={`rounded-lg border px-3 py-2 text-left transition-colors cursor-pointer ${
-                              active
-                                ? "border-primary bg-primary-soft/65 text-ink"
-                                : "border-border bg-surface text-ink hover:border-primary/60"
-                            }`}
-                          >
-                            <p className="text-xs font-semibold">{opt.title}</p>
-                            <p className="mt-0.5 text-[11px] text-muted leading-4">{opt.desc}</p>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
                 </section>
               </div>
             ) : planDraft ? (
@@ -1041,17 +1058,37 @@ export function PlanPreviewModal({
                     </div>
                   </div>
                   <ul className="space-y-1.5 text-xs text-ink">
-                    {planDraft.conflicts.map((conflict, idx) => (
-                      <li key={idx} className="rounded-lg bg-surface/80 px-3 py-2">
-                        <span className="text-[11px] font-semibold text-ink-amber">
-                          {CONFLICT_LABELS[conflict.code]} ·{" "}
-                          {conflict.severity === "blocking"
-                            ? "harus diselesaikan"
-                            : "perlu diperiksa"}
-                        </span>
-                        <p className="mt-0.5">{conflict.message}</p>
-                      </li>
-                    ))}
+                    {planDraft.conflicts.map((conflict, idx) => {
+                      const isPinnedWarning =
+                        conflict.code === "PINNED_CONFLICT" || conflict.severity === "warning";
+                      return (
+                        <li
+                          key={idx}
+                          className={`rounded-lg px-3 py-2 border ${
+                            isPinnedWarning
+                              ? "border-warning/45 bg-surface/90"
+                              : "border-danger/35 bg-surface/90"
+                          }`}
+                        >
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <StatusPill tone={isPinnedWarning ? "warning" : "danger"}>
+                              {conflict.severity === "blocking" ? "Blocking" : "Peringatan"}
+                            </StatusPill>
+                            <span
+                              className={`text-[11px] font-semibold ${
+                                isPinnedWarning ? "text-ink-amber" : "text-danger"
+                              }`}
+                            >
+                              {CONFLICT_LABELS[conflict.code] ?? conflict.code} ·{" "}
+                              {conflict.severity === "blocking"
+                                ? "harus diselesaikan"
+                                : "perlu diperiksa"}
+                            </span>
+                          </div>
+                          <p className="mt-1">{conflict.message}</p>
+                        </li>
+                      );
+                    })}
                   </ul>
                   {planDraft.alternatives.length > 0 && (
                     <div className="space-y-1.5 pt-1">
@@ -1085,7 +1122,7 @@ export function PlanPreviewModal({
                 </section>
               )}
 
-              {/* Proposed Sessions (Dashed DraftGhost) */}
+              {/* Proposed Sessions (Dashed DraftGhost + Direct Time Overrides) */}
               <section className="space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-sm font-semibold text-ink">
@@ -1098,6 +1135,47 @@ export function PlanPreviewModal({
                   </span>
                 </div>
 
+                {autoScheduleSummary && (
+                  <div
+                    data-testid="plan-auto-schedule-info"
+                    className="rounded-xl bg-sand px-3.5 py-2.5 text-xs space-y-1"
+                  >
+                    <p className="font-semibold text-ink">{autoScheduleSummary}</p>
+                    {planDraft.reasons.length > 0 && (
+                      <p className="text-muted">{planDraft.reasons[0]}</p>
+                    )}
+                    {planDraft.sessions.length > 0 && !hasPendingTimeEdits && (
+                      <p className="text-muted">
+                        Ketuk tanggal atau jam di bawah bila ingin menyesuaikan jadwal secara manual.
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {planDraft.sessions.length > 0 && hasPendingTimeEdits && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/40 bg-primary-soft/50 px-3.5 py-2">
+                    <p className="text-xs font-medium text-ink">
+                      Ada perubahan jam yang belum diterapkan ke pratinjau.
+                    </p>
+                    <Button
+                      type="button"
+                      variant="primary"
+                      size="sm"
+                      loading={updatingOverrides}
+                      disabled={
+                        updatingOverrides ||
+                        approving ||
+                        rejecting ||
+                        isExpired ||
+                        isContextStale
+                      }
+                      onClick={() => void handleApplySessionTimeEdits()}
+                    >
+                      Terapkan perubahan jam
+                    </Button>
+                  </div>
+                )}
+
                 {planDraft.sessions.length === 0 ? (
                   <div className="rounded-xl bg-sand p-4 text-xs text-muted">
                     Belum ada sesi yang muat pada jendela ini. Klik Ubah untuk menyesuaikan durasi
@@ -1105,28 +1183,90 @@ export function PlanPreviewModal({
                   </div>
                 ) : (
                   <ul className="space-y-2">
-                    {planDraft.sessions.map((session) => (
-                      <li
-                        key={session.id}
-                        className="draft-dashed rounded-xl bg-surface p-3.5 space-y-1"
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <p className="text-sm font-semibold text-ink break-words">
-                            {session.title}
+                    {planDraft.sessions.map((session) => {
+                      const overrideKey = sessionOverrideKey(
+                        session.task_id,
+                        session.preparation_step_id
+                      );
+                      const isAppliedOverride = Boolean(appliedOverrides[overrideKey]);
+                      const serverStartLocal = utcIsoToLocalDateTimeInput(
+                        session.start_at,
+                        planDraft.window.timezone
+                      );
+                      const inputValue = editedSessionTimes[overrideKey] ?? serverStartLocal;
+                      const controlsDisabled =
+                        updatingOverrides ||
+                        approving ||
+                        rejecting ||
+                        isExpired ||
+                        isContextStale;
+
+                      return (
+                        <li
+                          key={session.id}
+                          className="draft-dashed rounded-xl bg-surface p-3.5 space-y-2"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <p className="text-sm font-semibold text-ink break-words">
+                              {session.title}
+                            </p>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {isAppliedOverride ? (
+                                <StatusPill tone="primary">Diatur manual</StatusPill>
+                              ) : (
+                                <StatusPill tone="neutral">Pratinjau Draft</StatusPill>
+                              )}
+                            </div>
+                          </div>
+                          <p className="tabular-time text-xs font-medium text-primary">
+                            {formatDateTimeInZone(session.start_at, planDraft.window.timezone)} –{" "}
+                            {formatTimeInZone(session.end_at, planDraft.window.timezone)} ·{" "}
+                            {session.duration_minutes} menit
+                            {session.chunk_count > 1
+                              ? ` (Bagian ${session.chunk_index}/${session.chunk_count})`
+                              : ""}
                           </p>
-                          <StatusPill tone="draft">Pratinjau Draft</StatusPill>
-                        </div>
-                        <p className="tabular-time text-xs font-medium text-primary">
-                          {formatDateTimeInZone(session.start_at, planDraft.window.timezone)} –{" "}
-                          {formatTimeInZone(session.end_at, planDraft.window.timezone)} ·{" "}
-                          {session.duration_minutes} menit
-                          {session.chunk_count > 1
-                            ? ` (Bagian ${session.chunk_index}/${session.chunk_count})`
-                            : ""}
-                        </p>
-                        <p className="text-xs text-muted">{session.reason}</p>
-                      </li>
-                    ))}
+                          <p className="text-xs text-muted">{session.reason}</p>
+
+                          {session.chunk_index === 1 && (
+                            <div className="flex flex-wrap items-end justify-between gap-2 border-t border-border/60 pt-2">
+                              <div className="min-w-[210px] flex-1 max-w-xs">
+                                <label
+                                  htmlFor={`session-start-${session.id}`}
+                                  className="block text-[11px] font-semibold text-muted mb-1"
+                                >
+                                  Tanggal &amp; jam mulai ({planDraft.window.timezone})
+                                </label>
+                                <input
+                                  id={`session-start-${session.id}`}
+                                  type="datetime-local"
+                                  value={inputValue}
+                                  disabled={controlsDisabled}
+                                  onChange={(e) =>
+                                    setEditedSessionTimes((prev) => ({
+                                      ...prev,
+                                      [overrideKey]: e.target.value
+                                    }))
+                                  }
+                                  className={`${INPUT_CLASSES} tabular-time`}
+                                />
+                              </div>
+                              {isAppliedOverride && (
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  disabled={controlsDisabled}
+                                  onClick={() => void handleRevertSessionOverride(overrideKey)}
+                                >
+                                  Kembalikan otomatis
+                                </Button>
+                              )}
+                            </div>
+                          )}
+                        </li>
+                      );
+                    })}
                   </ul>
                 )}
               </section>
@@ -1220,7 +1360,7 @@ export function PlanPreviewModal({
                 loading={computingDraft}
                 disabled={loadingProposal}
               >
-                {computingDraft ? "Menghitung..." : "Hitung Pratinjau Rencana"}
+                {computingDraft ? "Menghitung..." : "Hitung Planning Plan"}
               </Button>
             </div>
           ) : planDraft ? (
@@ -1231,7 +1371,7 @@ export function PlanPreviewModal({
                   setError(null);
                   setStage("prepare");
                 }}
-                disabled={approving || rejecting}
+                disabled={approving || rejecting || updatingOverrides}
               >
                 Ubah
               </Button>
@@ -1240,7 +1380,7 @@ export function PlanPreviewModal({
                 <Button
                   variant="danger-outline"
                   onClick={() => setConfirmRejectOpen(true)}
-                  disabled={approving || rejecting || planDraft.status === "rejected"}
+                  disabled={approving || rejecting || updatingOverrides || planDraft.status === "rejected"}
                 >
                   Tolak
                 </Button>
@@ -1248,7 +1388,7 @@ export function PlanPreviewModal({
                   variant="primary"
                   onClick={() => void handleApproveAndApply()}
                   loading={approving}
-                  disabled={!canApprove || rejecting}
+                  disabled={!canApprove || rejecting || updatingOverrides || hasPendingTimeEdits}
                 >
                   <CheckCircleIcon size={15} />
                   <span>Setujui Rencana</span>

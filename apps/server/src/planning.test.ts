@@ -1014,4 +1014,159 @@ describe("M2 planning regression coverage", () => {
       db.close();
     }
   });
+
+  it("defaults distribution to 'auto', supports session_overrides (pinned_sessions) on drafts & request_changes, and rejects invalid overrides with 422", async () => {
+    const fixedNow = new Date("2026-11-26T02:00:00Z");
+    context = await createTestApp({ clock: () => fixedNow });
+    const { app } = context;
+    const { token } = await registerAccount(app);
+
+    // Task with 2 steps totaling 100 minutes (>60m) and multi-day window (3 days) -> auto spreads across days
+    const { task: taskWithSteps, proposal } = await seedTaskWithProposal(
+      app,
+      token,
+      "auto-spread",
+      "Proyek Riset",
+      [
+        { title: "Kumpulkan data", estimated_minutes: 50, order: 1 },
+        { title: "Analisis hasil", estimated_minutes: 50, order: 2 }
+      ]
+    );
+
+    const autoDraftRes = await app.inject({
+      method: "POST",
+      url: "/v1/plans/drafts",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("auto-pln") },
+      payload: {
+        task_ids: [taskWithSteps.id],
+        window: {
+          start_at: "2026-11-26T03:00:00Z",
+          end_at: "2026-11-28T14:00:00Z",
+          timezone: "Asia/Jakarta"
+        }
+      }
+    });
+    expect(autoDraftRes.statusCode).toBe(201);
+    const autoDraft = autoDraftRes.json();
+    expect(autoDraft.current_energy).toBe("medium");
+    expect(autoDraft.sessions).toHaveLength(2);
+    const localDays = new Set(
+      autoDraft.sessions.map((s: { start_at: string }) => s.start_at.slice(0, 10))
+    );
+    expect(localDays.size).toBe(2);
+
+    // Invalid override: non-null preparation_step_id mismatch -> 422 VALIDATION_FAILED
+    const invalidOverrideRes = await app.inject({
+      method: "POST",
+      url: "/v1/plans/drafts",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("pin-invalid") },
+      payload: {
+        task_ids: [taskWithSteps.id],
+        window: {
+          start_at: "2026-11-26T03:00:00Z",
+          end_at: "2026-11-26T10:00:00Z",
+          timezone: "Asia/Jakarta"
+        },
+        session_overrides: [
+          {
+            task_id: taskWithSteps.id,
+            preparation_step_id: null,
+            start_at: "2026-11-26T04:00:00Z"
+          }
+        ]
+      }
+    });
+    expect(invalidOverrideRes.statusCode).toBe(422);
+    expect(invalidOverrideRes.json().code).toBe("VALIDATION_FAILED");
+
+    // Valid pinned override outside initial window (before deadline 2026-11-27T10:00:00Z) expands saved draft.window
+    const pinnedStartOutside = "2026-11-27T02:00:00Z";
+    const pinnedDraftRes = await app.inject({
+      method: "POST",
+      url: "/v1/plans/drafts",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("pin-valid") },
+      payload: {
+        task_ids: [taskWithSteps.id],
+        window: {
+          start_at: "2026-11-26T03:00:00Z",
+          end_at: "2026-11-26T10:00:00Z",
+          timezone: "Asia/Jakarta"
+        },
+        session_overrides: [
+          {
+            task_id: taskWithSteps.id,
+            preparation_step_id: proposal.steps[0].id,
+            start_at: pinnedStartOutside
+          }
+        ]
+      }
+    });
+    expect(pinnedDraftRes.statusCode).toBe(201);
+    const pinnedDraft = pinnedDraftRes.json();
+    const pinnedSession = pinnedDraft.sessions.find(
+      (s: { preparation_step_id: string | null }) => s.preparation_step_id === proposal.steps[0].id
+    );
+    expect(pinnedSession.start_at).toBe(pinnedStartOutside);
+    expect(Date.parse(pinnedDraft.window.end_at)).toBeGreaterThanOrEqual(
+      Date.parse("2026-11-27T02:50:00Z")
+    );
+
+    // Approve first, then request_changes with new session_overrides -> invalidates old approval & updates pinned session
+    const approveRes = await app.inject({
+      method: "POST",
+      url: `/v1/plans/drafts/${pinnedDraft.id}/decision`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("pin-app-old") },
+      payload: {
+        decision: "approve",
+        plan_hash: pinnedDraft.plan_hash,
+        expected_context_version: pinnedDraft.expected_context_version
+      }
+    });
+    expect(approveRes.statusCode).toBe(200);
+    const oldToken = approveRes.json().approval.approval_token as string;
+
+    const newPinnedStart = "2026-11-27T05:00:00Z";
+    const rcRes = await app.inject({
+      method: "POST",
+      url: `/v1/plans/drafts/${pinnedDraft.id}/decision`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("pin-rc") },
+      payload: {
+        decision: "request_changes",
+        plan_hash: pinnedDraft.plan_hash,
+        expected_context_version: pinnedDraft.expected_context_version,
+        changes: {
+          session_overrides: [
+            {
+              task_id: taskWithSteps.id,
+              preparation_step_id: proposal.steps[1].id,
+              start_at: newPinnedStart
+            }
+          ]
+        }
+      }
+    });
+    expect(rcRes.statusCode).toBe(200);
+    const updatedDraft = rcRes.json().draft;
+    expect(updatedDraft.plan_hash).not.toBe(pinnedDraft.plan_hash);
+    const updatedSession = updatedDraft.sessions.find(
+      (s: { preparation_step_id: string | null }) => s.preparation_step_id === proposal.steps[1].id
+    );
+    expect(updatedSession.start_at).toBe(newPinnedStart);
+    expect(Date.parse(updatedDraft.window.end_at)).toBeGreaterThanOrEqual(
+      Date.parse("2026-11-27T05:50:00Z")
+    );
+
+    const staleApply = await app.inject({
+      method: "POST",
+      url: `/v1/plans/drafts/${pinnedDraft.id}/apply`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("pin-stale-apply") },
+      payload: {
+        draft_id: pinnedDraft.id,
+        plan_hash: updatedDraft.plan_hash,
+        expected_context_version: updatedDraft.expected_context_version,
+        approval_token: oldToken
+      }
+    });
+    expect(staleApply.statusCode).toBe(409);
+  });
 });

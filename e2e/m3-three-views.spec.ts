@@ -141,13 +141,13 @@ test.describe("M3 Three-View Web & Plan Preview/Approval", () => {
       fullPage: true
     });
 
-    await page.getByRole("button", { name: "Susun Rencana & Pratinjau" }).click();
-    const previewDialog = page.getByRole("dialog", { name: /Susun Langkah|Pratinjau Rencana/i });
+    await page.getByRole("button", { name: "Planning Plan & Pratinjau" }).click();
+    const previewDialog = page.getByRole("dialog", { name: /Planning Plan — Langkah & Rentang|Pratinjau Planning Plan/i });
     await expect(previewDialog).toBeVisible();
 
     // Wait for proposal steps to load, then compute deterministic plan preview
-    await expect(previewDialog.getByRole("button", { name: "Hitung Pratinjau Rencana" })).toBeEnabled();
-    await previewDialog.getByRole("button", { name: "Hitung Pratinjau Rencana" }).click();
+    await expect(previewDialog.getByRole("button", { name: "Hitung Planning Plan" })).toBeEnabled();
+    await previewDialog.getByRole("button", { name: "Hitung Planning Plan" }).click();
 
     // Verify Preview UI shows Menunggu Persetujuan, planHash, and sessions
     await expect(previewDialog.getByText("Menunggu Persetujuan")).toBeVisible();

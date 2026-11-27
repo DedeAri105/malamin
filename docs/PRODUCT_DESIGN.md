@@ -42,7 +42,7 @@ Sidebar (5 bagian utama)
     └── Data & audit
 ```
 
-Catatan M4.5 Phase B: halaman `'Asisten'` menyediakan konsultasi AI persisten lokal dan usulan perubahan pengaturan berbasis kartu persetujuan diff (*diff approval cards*: `Menunggu Persetujuan` → `Setujui Perubahan` / `Tolak`).
+Catatan M4.5 Phase B & Phase C: halaman `'Asisten'` menyediakan konsultasi AI persisten lokal (chat viewport-locked, stream proses berpikir `"Lihat proses"` tersembunyi default, tombol `Coba lagi`, `Enter` kirim / `Shift+Enter` baris baru) dan usulan perubahan pengaturan berbasis kartu persetujuan diff (*diff approval cards*: `Menunggu Persetujuan` → `Setujui Perubahan` / `Tolak`), termasuk kartu `schedule_diff` bebas kata `"sesi"` dan halaman detail `ScheduleChangeDetail` untuk edit manual waktu mulai.
 
 Composer harus selalu mudah dijangkau melalui shortcut/tombol global.
 
@@ -226,9 +226,9 @@ Mengelola backlog dan progres.
 
 ### Penempatan & copy
 
-- Ditempatkan di kanvas utama **Hari Ini** sebagai textarea tenang (bukan jendela chat untuk composer inline ini). *Catatan M4.5 Phase B:* aturan umum "bukan jendela chat" kini digantikan (*superseded*) oleh halaman/panel khusus `'Asisten'` untuk konsultasi persisten lokal + diff approval cards pengaturan.
+- Ditempatkan di kanvas utama **Hari Ini** sebagai textarea tenang (bukan jendela chat untuk composer inline ini). *Catatan M4.5 Phase B & Phase C:* aturan umum "bukan jendela chat" kini digantikan (*superseded*) oleh halaman/panel khusus `'Asisten'` untuk konsultasi persisten lokal + diff approval cards pengaturan.
 - Label: `Tangkap kegiatan dengan bahasa alami`.
-- Tombol kirim: `Buat Draft` (mendukung `Cmd/Ctrl+Enter` untuk kirim dan `Esc` untuk lepas fokus tanpa lonjakan tata letak).
+- Tombol kirim: `Buat Draft` (mendukung `Enter` untuk kirim, `Shift+Enter` untuk baris baru, dan `Esc` untuk lepas fokus tanpa lonjakan tata letak; pada input klarifikasi, `Enter` mengirim jawaban).
 - Tombol terstruktur `Tambah Kegiatan` tetap dipertahankan sebagai jalur terpisah agar kedua cara membuat draft tidak membingungkan.
 - Jika `provider_status` adalah `not_configured` atau `unavailable`, tampilkan dengan bahasa sederhana bahwa draft dibuat oleh parser lokal MalamIn. Jika `partial`, jelaskan bahwa AI sudah menyusun draft tetapi langkah akhir belum selesai; jangan menyebutnya fallback parser lokal.
 
@@ -236,8 +236,8 @@ Mengelola backlog dan progres.
 
 - Satu textarea utama yang membesar mengikuti teks panjang tanpa menggeser halaman.
 - Contoh yang mudah dipahami.
-- Setelah `draft_created`, user tetap di **Hari Ini** dan melihat konfirmasi inline bahwa draft sudah tersimpan tetapi **belum dijadwalkan**. Konfirmasi menampilkan target/durasi terbaca, `assumptions`, status provider yang jujur, serta aksi `Buka Draft` dan `Siapkan Rencana`.
-- Submitting menampilkan status hidup, spinner pada tombol, dan aktivitas tingkat tinggi yang benar-benar dikirim server melalui SSE (membaca input, menyelesaikan waktu, menyusun draft/langkah). Sebelum event pertama, gunakan copy generik `Sedang memproses di server lokal…`.
+- Setelah `draft_created`, user tetap di **Hari Ini** dan melihat konfirmasi inline bahwa draft sudah tersimpan tetapi **belum dijadwalkan**. Konfirmasi menampilkan target/durasi terbaca, `assumptions`, status provider yang jujur, usulan langkah persiapan adaptif `0..N` (atau keterangan `"Siap dijadwalkan sebagai 1 blok kegiatan"` bila `0` langkah, tanpa badge/kontrol energi), serta aksi `Buka Draft` dan `Siapkan Rencana`.
+- Submitting menampilkan status hidup (`AgentWorkingIndicator` dengan titik bergerak `ThreeDotsWave`, shimmer bar, dan label transisi halus yang menghormati `prefers-reduced-motion` melalui `motion-reduce:animate-none` dan media query CSS) serta aktivitas tingkat tinggi yang benar-benar dikirim server melalui SSE. Sebelum event pertama, antarmuka menunggu respons tanpa mengarang langkah.
 - Jangan memaksa user memahami schema.
 
 ### Contoh
@@ -257,8 +257,8 @@ Mengelola backlog dan progres.
 
 ### Feedback
 
-- Gunakan status teks dan spinner yang punya konteks, bukan animasi tanpa keterangan.
-- Tampilkan hanya aktivitas tingkat tinggi. Raw thinking, token stream, prompt, dan argumen tool tidak pernah ditampilkan.
+- Gunakan status teks dan animasi indikator (`ThreeDotsWave`, `agent-pulse-soft`, `agent-shimmer-bar`) yang punya konteks dan menghormati `prefers-reduced-motion`, bukan animasi tanpa keterangan.
+- Untuk composer capture, tampilkan aktivitas tingkat tinggi; prompt sistem dan argumen tool sensitif tidak pernah ditampilkan. Pada panel `'Asisten'`, stream `thinking` sementara boleh dibuka lewat toggle `"Lihat proses"` (tersembunyi default, transient UI state, tidak disimpan ke DB/raw audit log).
 - Pesan error utama selalu actionable dan bebas kode teknis; kode serta request ID hanya muncul di detail dukungan.
 - Provider unavailable menawarkan form/manual mode.
 
@@ -272,9 +272,10 @@ Field utama:
 - estimasi;
 - prioritas;
 - progres;
-- energy;
 - notes;
 - missing fields.
+
+*(Fitur energi/beban kognitif dihapus dari UX dan agen; kolom DB legacy tetap ada bernilai default `"medium"` tanpa migrasi, sehingga tidak ada input atau badge Energi pada editor maupun formulir.)*
 
 Aturan visual:
 
@@ -345,20 +346,22 @@ Perubahan tanggal/timezone memerlukan konfirmasi.
 
 ### Isi
 
-- Window.
-- Preparation steps.
-- Sesi.
+- Window (otomatis diperluas bila user memilih jadwal manual di luar rentang).
+- Preparation steps (`0..N` langkah; bila kosong menampilkan `"Tanpa langkah — dikerjakan sebagai satu blok"`).
+- Ringkasan penjadwalan otomatis (`"Diatur otomatis: dicicil di N hari"` / `"Diatur otomatis: sekaligus di 1 hari"`, tanpa kontrol Pola Penjadwalan manual atau kontrol Energi).
+- Sesi dengan input tanggal/jam mulai langsung (`datetime-local`), lencana `"Diatur manual"` dan tombol `"Kembalikan otomatis"` untuk override per jadwal.
 - Alasan prioritas.
 - Asumsi.
-- Konflik/alternatif.
+- Konflik (termasuk peringatan non-blocking `PINNED_CONFLICT` bila jadwal pilihan manual bertabrakan) dan alternatif (plus tombol minta Asisten bantu reschedule).
 - Diff terhadap revisi sebelumnya.
 - Expiry/hash/context version bila perlu di detail teknis.
 
 ### Aksi
 
 - `Ubah`.
+- `Terapkan perubahan jam` (bila ada edit manual yang belum dihitung ulang).
 - `Tolak`.
-- `Setujui`.
+- `Setujui Rencana`.
 
 Modal/drawer panjang (`PlanPreview`, editor draft, dan form pengaturan) memakai **sticky footer** agar tombol aksi utama tetap terjangkau tanpa scroll ulang ke dasar. Preview harus terasa seperti keputusan, bukan sukses final. Jangan gunakan tombol “Simpan” yang ambigu.
 
@@ -435,10 +438,15 @@ Prinsip:
 - Tambah/hapus tag bebas huruf kecil pada `Task` atau `TaskDraft` (maks. 8 tag per item, terdeduplikasi).
 - Filter daftar tugas berdasarkan tag aktif (`GET /v1/tags`).
 
-### Panel Asisten Konsultasi (M4.5 Phase B)
+### Panel Asisten Konsultasi (M4.5 Phase B & Phase C)
 
-- Panel/halaman khusus `'Asisten'` dengan daftar sesi lokal SQLite yang dapat diekspor ke JSON bebas secret atau dihapus setelah dialog konfirmasi destruktif.
-- Tool pengaturan sempit (`propose_*` untuk rutinitas, komitmen, tugas, preferensi) menghasilkan **kartu persetujuan diff (*diff approval cards*)** berstatus `Menunggu Persetujuan` dengan aksi `Setujui Perubahan` dan `Tolak`; tidak ada mutasi pengaturan sebelum user menyetujui.
+- Tata letak chat **viewport-locked** dengan sidebar daftar sesi lokal SQLite (dapat diekspor ke JSON bebas secret atau dihapus setelah dialog konfirmasi destruktif), thread yang menggulir internal dengan tombol mengambang `↓ Pesan terbaru`, dan sticky bottom composer (`Enter` untuk kirim, `Shift+Enter` untuk baris baru, `Esc` untuk lepas fokus).
+- Saat memproses, `AgentThinkingPanel` menampilkan status `"Asisten MalamIn sedang meninjau"`, timer detik (`Berpikir · N dtk`), serta animasi `ThreeDotsWave` / shimmer / pulse yang menghormati `prefers-reduced-motion` (`motion-reduce:animate-none` dan `@media (prefers-reduced-motion: reduce)`).
+- Toggle `"Lihat proses"` **tersembunyi secara default** baik saat live maupun pada ringkasan (`Berpikir selama N dtk · Lihat proses`), memuat timeline langkah tool (`step`) dan stream `thinking` sementara (tidak disimpan ke DB/raw audit log). Untuk model non-reasoning, panel menampilkan catatan jujur: `"Model ini tidak menampilkan proses berpikir; berikut langkah yang dijalankan."`
+- Tombol **Retry (`Coba lagi`)** muncul pada balasan asisten terakhir (bila tidak ada proposal yang sudah disetujui) dan pada `ErrorBanner` saat pengiriman gagal.
+- Tool pengaturan sempit (`propose_*` untuk rutinitas, komitmen, tugas, preferensi, serta `propose_plan_reschedule`) menghasilkan **kartu persetujuan diff (*diff approval cards*)** berstatus `Menunggu Persetujuan` dengan aksi `Setujui Perubahan` dan `Tolak`; tidak ada mutasi pengaturan sebelum user menyetujui.
+- Kartu perubahan jadwal (`reschedule_plan` dengan `schedule_diff`) **bebas dari kata `"sesi"`** dan memakai badge status `Digeser` (amber), `Baru` (sage), dan `Dihapus` (danger), plus lipatan jadwal yang tidak berubah dan tombol `Detail`.
+- Halaman detail penjadwalan ulang (`ScheduleChangeDetailScreen` — `Detail Perubahan Jadwal`) mengelompokkan jadwal per hari, menampilkan perbandingan kolom `Sebelum` dan `Sesudah` yang dapat diedit manual (`datetime-local`), tautan `Reset jam`, dan tombol `Hitung ulang` di samping `Tolak` dan `Setujui Perubahan`.
 
 ### Profile/routine (tab `Rutinitas & Komitmen` di Pengaturan)
 
@@ -449,6 +457,8 @@ Prinsip:
 - Commitment.
 - Session duration/break.
 - Quiet hours.
+
+*(Tidak ada kontrol Energi di Pengaturan; kolom DB legacy tetap bernilai default `"medium"` tanpa migrasi.)*
 
 ### Integrations
 

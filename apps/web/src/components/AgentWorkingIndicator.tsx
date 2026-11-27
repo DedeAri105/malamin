@@ -58,7 +58,9 @@ export function AgentWorkingIndicator({
         className={`flex items-center gap-2.5 text-xs text-ink min-w-0 ${className}`}
       >
         <ThreeDotsWave className="shrink-0" />
-        <span className="font-medium truncate">{activeLabel}</span>
+        <span key={activeLabel} className="agent-label-fade font-medium truncate motion-reduce:animate-none">
+          {activeLabel}
+        </span>
       </div>
     );
   }
@@ -67,10 +69,12 @@ export function AgentWorkingIndicator({
     return (
       <div className={`flex items-center gap-2.5 min-w-0 ${className}`}>
         <span className="relative flex h-2.5 w-2.5 shrink-0" aria-hidden="true">
-          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-60 motion-reduce:animate-none" />
-          <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-primary" />
+          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-55 motion-reduce:animate-none" />
+          <span className="agent-pulse-soft relative inline-flex h-2.5 w-2.5 rounded-full bg-primary motion-reduce:animate-none" />
         </span>
-        <span className="font-semibold break-words">{activeLabel}</span>
+        <span key={activeLabel} className="agent-label-fade font-semibold break-words motion-reduce:animate-none">
+          {activeLabel}
+        </span>
         <ThreeDotsWave className="shrink-0" />
       </div>
     );
@@ -82,26 +86,28 @@ export function AgentWorkingIndicator({
       role="status"
       aria-live="polite"
       aria-label={title}
-      className={`max-w-[92%] rounded-xl border border-primary/25 bg-primary-soft/35 px-4 py-3 space-y-2 ${className}`}
+      className={`max-w-[92%] rounded-xl border border-primary/25 bg-primary-soft/35 px-4 py-3 space-y-2 transition-opacity duration-200 motion-reduce:transition-none ${className}`}
     >
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2 text-xs font-semibold text-primary">
           <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-65 motion-reduce:animate-none" />
-            <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-60 motion-reduce:animate-none" />
+            <span className="agent-pulse-soft relative inline-flex h-2 w-2 rounded-full bg-primary motion-reduce:animate-none" />
           </span>
           <span>{title}</span>
         </div>
         <ThreeDotsWave />
       </div>
 
-      <p className="text-xs leading-5 text-ink">{activeLabel}</p>
+      <p key={activeLabel} className="agent-label-fade text-xs leading-5 text-ink motion-reduce:animate-none">
+        {activeLabel}
+      </p>
 
       <div
         aria-hidden="true"
         className="h-1 w-full overflow-hidden rounded-full bg-primary-soft"
       >
-        <div className="agent-shimmer-bar h-full w-1/3 rounded-full bg-primary/60" />
+        <div className="agent-shimmer-bar h-full w-1/3 rounded-full bg-primary/60 motion-reduce:animate-none" />
       </div>
     </div>
   );

@@ -189,7 +189,7 @@ export function SettingsScreen({
               ) : (
                 <div className="rounded-xl bg-sand p-3.5 text-xs leading-5 text-muted">
                   Belum ada revisi rencana yang diterapkan. Buka halaman Tugas atau Kalender lalu
-                  pilih Susun Rencana untuk membuat dan menyetujui pratinjau.
+                  pilih Planning Plan untuk membuat dan menyetujui pratinjau.
                 </div>
               )}
             </div>

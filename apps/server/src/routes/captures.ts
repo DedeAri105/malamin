@@ -22,6 +22,7 @@ import {
   taskDraftSchema,
   validationFailed,
   type AiIntent,
+  type AssistantStreamEvent,
   type CaptureActivity,
   type CaptureClarificationQuestion,
   type CapturePreparationProposal,
@@ -73,6 +74,7 @@ type PendingCaptureState = {
   tools_used: string[];
   blocked_tools: string[];
   estimated_cost_usd: number;
+  thinking_chars?: number;
   proposed_steps: ProposedCaptureStep[] | null;
 };
 
@@ -116,31 +118,41 @@ export function registerCaptureRoutes(
           description: step.description,
           estimated_minutes: step.estimated_minutes,
           order: step.order || index + 1,
-          energy_requirement: step.energy_requirement,
+          energy_requirement: step.energy_requirement ?? "medium",
           source: "ai_proposal",
           needs_confirmation: true
         }))
       };
-    } else if (state.deadline !== null) {
-      const templateSteps = buildDefaultPreparationSteps(state.title, state.estimate_minutes);
-      proposal = {
-        source: "template",
-        status: "proposed",
-        steps: templateSteps.map((step) => ({
-          ...step,
+    } else if (
+      (state.provider_status === "not_configured" || state.provider_status === "unavailable") &&
+      state.deadline !== null
+    ) {
+      const templateSteps = buildDefaultPreparationSteps(
+        state.title,
+        state.estimate_minutes,
+        Boolean(state.deadline)
+      );
+      if (templateSteps.length > 0) {
+        proposal = {
           source: "template",
-          needs_confirmation: true
-        }))
-      };
+          status: "proposed",
+          steps: templateSteps.map((step) => ({
+            ...step,
+            source: "template",
+            needs_confirmation: true
+          }))
+        };
+      }
     }
 
     const createdRow = withTransaction(db, () => {
       const createdAt = nowIso();
       if (clarificationId) {
+        const persistedRound = Math.max(1, Math.min(3, clarificationRound));
         updateCaptureClarification(db, {
           id: clarificationId,
           account_id: accountId,
-          round: clarificationRound,
+          round: persistedRound,
           state_json: JSON.stringify(state),
           questions_json: "[]",
           status: "resolved",
@@ -187,7 +199,8 @@ export function registerCaptureRoutes(
           tools_used: state.tools_used,
           blocked_tools: state.blocked_tools,
           has_proposal: proposal !== null,
-          estimated_cost_usd: state.estimated_cost_usd
+          estimated_cost_usd: state.estimated_cost_usd,
+          thinking_chars: state.thinking_chars ?? 0
         }
       });
 
@@ -231,8 +244,11 @@ export function registerCaptureRoutes(
       }
 
       const stream = (request.query as { stream?: string } | undefined)?.stream === "true";
-      const writeSse = (event: "activity" | "final" | "error", data: unknown) => {
-        if (!stream) return;
+      const writeSse = (
+        event: "activity" | "thinking" | "text" | "step" | "final" | "error",
+        data: unknown
+      ) => {
+        if (!stream || reply.raw.writableEnded || reply.raw.destroyed) return;
         reply.raw.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
       };
       if (stream) {
@@ -312,7 +328,8 @@ export function registerCaptureRoutes(
                 field: q.field,
                 answer: rawAnswer,
                 timezone: input.timezone,
-                nowIso: runNowIso
+                nowIso: runNowIso,
+                existingDeadline: state.deadline
               });
               if (!parsed.resolved) {
                 remainingQuestions.push(q);
@@ -335,13 +352,16 @@ export function registerCaptureRoutes(
               }
             }
 
-            const nextRound = pending.round + 1;
+            const persistedRound = Math.max(
+              1,
+              Math.min(3, Math.min(pending.round + 1, limits.maxClarificationRounds))
+            );
             const cappedRemaining = remainingQuestions.slice(0, limits.maxClarificationQuestions);
             if (cappedRemaining.length > 0 && pending.round < limits.maxClarificationRounds) {
               updateCaptureClarification(db, {
                 id: pending.id,
                 account_id: auth.accountId,
-                round: nextRound,
+                round: persistedRound,
                 state_json: JSON.stringify(state),
                 questions_json: JSON.stringify(cappedRemaining),
                 status: "pending",
@@ -355,7 +375,7 @@ export function registerCaptureRoutes(
                 statusCode: 200,
                 details: {
                   intent: pending.intent,
-                  round: nextRound,
+                  round: persistedRound,
                   question_count: cappedRemaining.length
                 }
               });
@@ -422,6 +442,9 @@ export function registerCaptureRoutes(
                       signal: abortController.signal,
                       onActivity: (activity: CaptureActivity) => {
                         writeSse("activity", activity);
+                      },
+                      onStream: (streamEvent: AssistantStreamEvent) => {
+                        writeSse(streamEvent.event, streamEvent.data);
                       }
                     });
 
@@ -430,6 +453,7 @@ export function registerCaptureRoutes(
                       new Set([...state.blocked_tools, ...prepResult.blockedTools])
                     );
                     state.estimated_cost_usd += prepResult.estimatedCostUsd;
+                    state.thinking_chars = (state.thinking_chars ?? 0) + prepResult.thinkingChars;
 
                     if (!prepResult.ok) {
                       if (prepResult.reason !== "limit_exhausted" && prepResult.reason !== "cancelled") {
@@ -465,7 +489,7 @@ export function registerCaptureRoutes(
               pending.intent as Exclude<AiIntent, "out_of_scope">,
               state,
               pending.id,
-              nextRound
+              persistedRound
             );
           }
 
@@ -571,6 +595,7 @@ export function registerCaptureRoutes(
           let selectedProvider: string | null = null;
           let selectedModel: string | null = null;
           let estimatedCostUsd = 0;
+          let thinkingChars = 0;
           let providerError: { code: string; message: string } | null = null;
 
           const selection = getAiSelection(db, auth.accountId);
@@ -604,12 +629,16 @@ export function registerCaptureRoutes(
                   signal: abortController.signal,
                   onActivity: (activity: CaptureActivity) => {
                     writeSse("activity", activity);
+                  },
+                  onStream: (streamEvent: AssistantStreamEvent) => {
+                    writeSse(streamEvent.event, streamEvent.data);
                   }
                 });
 
                 toolsUsed = agentResult.toolsUsed;
                 blockedTools = agentResult.blockedTools;
                 estimatedCostUsd = agentResult.estimatedCostUsd;
+                thinkingChars = agentResult.thinkingChars;
 
                 if (!agentResult.ok) {
                   if (agentResult.reason === "limit_exhausted") {
@@ -627,6 +656,7 @@ export function registerCaptureRoutes(
                         blocked_tools: blockedTools,
                         steps_executed: agentResult.stepsExecuted,
                         estimated_cost_usd: estimatedCostUsd,
+                        thinking_chars: thinkingChars,
                         reason: agentResult.errorMessage
                       }
                     });
@@ -671,8 +701,7 @@ export function registerCaptureRoutes(
                 ? aiProposedDraft.estimate_minutes
                 : deterministic.estimate_minutes,
             priority: aiProposedDraft?.priority ?? deterministic.priority,
-            energy_requirement:
-              aiProposedDraft?.energy_requirement ?? deterministic.energy_requirement,
+            energy_requirement: "medium",
             notes: aiProposedDraft?.notes ?? deterministic.notes,
             assumptions: Array.from(
               new Set([
@@ -687,6 +716,7 @@ export function registerCaptureRoutes(
             tools_used: toolsUsed,
             blocked_tools: blockedTools,
             estimated_cost_usd: estimatedCostUsd,
+            thinking_chars: thinkingChars,
             proposed_steps: aiProposedSteps
           };
 
@@ -735,7 +765,8 @@ export function registerCaptureRoutes(
                   question_count: blockingQuestions.length,
                   provider_status: providerStatus,
                   provider_error: providerError,
-                  tools_used: toolsUsed
+                  tools_used: toolsUsed,
+                  thinking_chars: thinkingChars
                 }
               });
             });
