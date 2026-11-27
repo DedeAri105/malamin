@@ -135,7 +135,8 @@ export function CaptureComposer({
   }, [clarification?.clarificationId]);
 
   const trimmedText = text.trim();
-  const canSubmit = !submitting && (Boolean(clarification) || trimmedText.length > 0);
+  const canSubmit =
+    !submitting && !controller.agentCapture && (Boolean(clarification) || trimmedText.length > 0);
 
   const handleFormSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -151,6 +152,7 @@ export function CaptureComposer({
     }
     if (
       !clarification &&
+      !controller.agentCapture &&
       event.key === "Enter" &&
       !event.shiftKey &&
       !event.ctrlKey &&

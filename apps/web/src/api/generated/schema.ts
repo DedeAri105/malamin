@@ -69,7 +69,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -90,7 +90,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -111,7 +111,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -132,7 +132,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -153,7 +153,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -174,7 +174,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -195,7 +195,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -216,7 +216,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -237,7 +237,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -320,7 +320,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -341,7 +341,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -362,7 +362,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -383,7 +383,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -404,7 +404,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -425,7 +425,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -446,7 +446,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -467,7 +467,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -488,7 +488,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -546,7 +546,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -567,7 +567,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -588,7 +588,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -609,7 +609,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -630,7 +630,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -651,7 +651,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -672,7 +672,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -693,7 +693,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -714,7 +714,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -829,7 +829,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -850,7 +850,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -871,7 +871,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -892,7 +892,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -913,7 +913,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -934,7 +934,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -955,7 +955,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -976,7 +976,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -997,7 +997,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -1075,7 +1075,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -1096,7 +1096,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -1117,7 +1117,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -1138,7 +1138,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -1159,7 +1159,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -1180,7 +1180,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -1201,7 +1201,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -1222,7 +1222,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -1243,7 +1243,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -1319,7 +1319,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -1340,7 +1340,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -1361,7 +1361,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -1382,7 +1382,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -1403,7 +1403,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -1424,7 +1424,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -1445,7 +1445,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -1466,7 +1466,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -1487,7 +1487,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -1551,7 +1551,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -1572,7 +1572,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -1593,7 +1593,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -1614,7 +1614,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -1635,7 +1635,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -1656,7 +1656,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -1677,7 +1677,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -1698,7 +1698,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -1719,7 +1719,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -1814,7 +1814,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -1835,7 +1835,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -1856,7 +1856,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -1877,7 +1877,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -1898,7 +1898,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -1919,7 +1919,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -1940,7 +1940,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -1961,7 +1961,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -1982,7 +1982,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -2080,7 +2080,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -2101,7 +2101,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -2122,7 +2122,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -2143,7 +2143,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -2164,7 +2164,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -2185,7 +2185,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -2206,7 +2206,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -2227,7 +2227,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -2248,7 +2248,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -2335,7 +2335,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -2356,7 +2356,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -2377,7 +2377,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -2398,7 +2398,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -2419,7 +2419,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -2440,7 +2440,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -2461,7 +2461,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -2482,7 +2482,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -2503,7 +2503,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -2606,7 +2606,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -2627,7 +2627,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -2648,7 +2648,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -2669,7 +2669,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -2690,7 +2690,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -2711,7 +2711,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -2732,7 +2732,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -2753,7 +2753,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -2774,7 +2774,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -2863,7 +2863,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -2884,7 +2884,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -2905,7 +2905,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -2926,7 +2926,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -2947,7 +2947,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -2968,7 +2968,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -2989,7 +2989,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -3010,7 +3010,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -3031,7 +3031,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -3126,7 +3126,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -3147,7 +3147,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -3168,7 +3168,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -3189,7 +3189,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -3210,7 +3210,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -3231,7 +3231,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -3252,7 +3252,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -3273,7 +3273,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -3294,7 +3294,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -3382,7 +3382,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -3403,7 +3403,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -3424,7 +3424,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -3445,7 +3445,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -3466,7 +3466,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -3487,7 +3487,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -3508,7 +3508,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -3529,7 +3529,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -3550,7 +3550,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -3646,7 +3646,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -3667,7 +3667,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -3688,7 +3688,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -3709,7 +3709,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -3730,7 +3730,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -3751,7 +3751,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -3772,7 +3772,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -3793,7 +3793,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -3814,7 +3814,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -3903,7 +3903,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -3924,7 +3924,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -3945,7 +3945,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -3966,7 +3966,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -3987,7 +3987,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -4008,7 +4008,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -4029,7 +4029,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -4050,7 +4050,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -4071,7 +4071,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -4164,7 +4164,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -4185,7 +4185,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -4206,7 +4206,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -4227,7 +4227,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -4248,7 +4248,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -4269,7 +4269,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -4290,7 +4290,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -4311,7 +4311,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -4332,7 +4332,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -4409,7 +4409,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -4430,7 +4430,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -4451,7 +4451,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -4472,7 +4472,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -4493,7 +4493,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -4514,7 +4514,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -4535,7 +4535,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -4556,7 +4556,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -4577,7 +4577,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -4661,7 +4661,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -4682,7 +4682,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -4703,7 +4703,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -4724,7 +4724,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -4745,7 +4745,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -4766,7 +4766,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -4787,7 +4787,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -4808,7 +4808,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -4829,7 +4829,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -4914,7 +4914,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -4935,7 +4935,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -4956,7 +4956,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -4977,7 +4977,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -4998,7 +4998,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -5019,7 +5019,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -5040,7 +5040,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -5061,7 +5061,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -5082,7 +5082,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -5161,7 +5161,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -5182,7 +5182,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -5203,7 +5203,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -5224,7 +5224,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -5245,7 +5245,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -5266,7 +5266,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -5287,7 +5287,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -5308,7 +5308,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -5329,7 +5329,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -5428,7 +5428,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -5449,7 +5449,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -5470,7 +5470,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -5491,7 +5491,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -5512,7 +5512,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -5533,7 +5533,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -5554,7 +5554,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -5575,7 +5575,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -5596,7 +5596,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -5677,7 +5677,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -5698,7 +5698,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -5719,7 +5719,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -5740,7 +5740,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -5761,7 +5761,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -5782,7 +5782,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -5803,7 +5803,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -5824,7 +5824,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -5845,7 +5845,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -5935,7 +5935,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -5956,7 +5956,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -5977,7 +5977,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -5998,7 +5998,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -6019,7 +6019,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -6040,7 +6040,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -6061,7 +6061,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -6082,7 +6082,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -6103,7 +6103,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -6177,7 +6177,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -6198,7 +6198,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -6219,7 +6219,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -6240,7 +6240,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -6261,7 +6261,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -6282,7 +6282,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -6303,7 +6303,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -6324,7 +6324,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -6345,7 +6345,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -6431,7 +6431,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -6452,7 +6452,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -6473,7 +6473,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -6494,7 +6494,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -6515,7 +6515,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -6536,7 +6536,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -6557,7 +6557,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -6578,7 +6578,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -6599,7 +6599,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -6659,7 +6659,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -6680,7 +6680,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -6701,7 +6701,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -6722,7 +6722,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -6743,7 +6743,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -6764,7 +6764,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -6785,7 +6785,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -6806,7 +6806,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -6827,7 +6827,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -6943,7 +6943,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -6964,7 +6964,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -6985,7 +6985,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -7006,7 +7006,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -7027,7 +7027,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -7048,7 +7048,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -7069,7 +7069,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -7090,7 +7090,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -7111,7 +7111,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -7218,7 +7218,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -7239,7 +7239,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -7260,7 +7260,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -7281,7 +7281,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -7302,7 +7302,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -7323,7 +7323,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -7344,7 +7344,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -7365,7 +7365,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -7386,7 +7386,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -7454,6 +7454,7 @@ export interface paths {
                          * @enum {string}
                          */
                         planning_mode?: "auto" | "ai" | "deterministic";
+                        planning_note?: string;
                         /** @enum {string} */
                         distribution?: "auto" | "same_day" | "spread_days";
                         session_overrides?: {
@@ -7598,7 +7599,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -7619,7 +7620,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -7640,7 +7641,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -7661,7 +7662,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -7682,7 +7683,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -7703,7 +7704,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -7724,7 +7725,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -7745,7 +7746,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -7766,7 +7767,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -7929,7 +7930,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -7950,7 +7951,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -7971,7 +7972,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -7992,7 +7993,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -8013,7 +8014,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -8034,7 +8035,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -8055,7 +8056,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -8076,7 +8077,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -8097,7 +8098,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -8336,7 +8337,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -8357,7 +8358,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -8378,7 +8379,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -8399,7 +8400,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -8420,7 +8421,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -8441,7 +8442,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -8462,7 +8463,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -8483,7 +8484,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -8504,7 +8505,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -8663,7 +8664,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -8684,7 +8685,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -8705,7 +8706,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -8726,7 +8727,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -8747,7 +8748,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -8768,7 +8769,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -8789,7 +8790,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -8810,7 +8811,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -8831,7 +8832,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -9043,7 +9044,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -9064,7 +9065,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -9085,7 +9086,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -9106,7 +9107,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -9127,7 +9128,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -9148,7 +9149,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -9169,7 +9170,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -9190,7 +9191,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -9211,7 +9212,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -9335,7 +9336,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -9356,7 +9357,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -9377,7 +9378,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -9398,7 +9399,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -9419,7 +9420,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -9440,7 +9441,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -9461,7 +9462,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -9482,7 +9483,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -9503,7 +9504,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -9623,7 +9624,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -9644,7 +9645,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -9665,7 +9666,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -9686,7 +9687,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -9707,7 +9708,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -9728,7 +9729,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -9749,7 +9750,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -9770,7 +9771,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -9791,7 +9792,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -9884,7 +9885,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -9905,7 +9906,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -9926,7 +9927,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -9947,7 +9948,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -9968,7 +9969,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -9989,7 +9990,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -10010,7 +10011,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -10031,7 +10032,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -10052,7 +10053,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -10153,7 +10154,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -10174,7 +10175,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -10195,7 +10196,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -10216,7 +10217,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -10237,7 +10238,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -10258,7 +10259,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -10279,7 +10280,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -10300,7 +10301,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -10321,7 +10322,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -10412,7 +10413,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -10433,7 +10434,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -10454,7 +10455,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -10475,7 +10476,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -10496,7 +10497,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -10517,7 +10518,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -10538,7 +10539,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -10559,7 +10560,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -10580,7 +10581,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -10764,7 +10765,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -10785,7 +10786,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -10806,7 +10807,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -10827,7 +10828,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -10848,7 +10849,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -10869,7 +10870,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -10890,7 +10891,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -10911,7 +10912,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -10932,7 +10933,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -11082,7 +11083,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -11103,7 +11104,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -11124,7 +11125,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -11145,7 +11146,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -11166,7 +11167,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -11187,7 +11188,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -11208,7 +11209,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -11229,7 +11230,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -11250,7 +11251,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -11323,7 +11324,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -11344,7 +11345,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -11365,7 +11366,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -11386,7 +11387,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -11407,7 +11408,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -11428,7 +11429,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -11449,7 +11450,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -11470,7 +11471,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -11491,7 +11492,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -11554,7 +11555,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -11575,7 +11576,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -11596,7 +11597,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -11617,7 +11618,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -11638,7 +11639,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -11659,7 +11660,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -11680,7 +11681,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -11701,7 +11702,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -11722,7 +11723,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -11792,7 +11793,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -11813,7 +11814,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -11834,7 +11835,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -11855,7 +11856,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -11876,7 +11877,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -11897,7 +11898,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -11918,7 +11919,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -11939,7 +11940,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -11960,7 +11961,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -12041,7 +12042,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -12062,7 +12063,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -12083,7 +12084,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -12104,7 +12105,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -12125,7 +12126,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -12146,7 +12147,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -12167,7 +12168,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -12188,7 +12189,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -12209,7 +12210,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -12286,7 +12287,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -12307,7 +12308,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -12328,7 +12329,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -12349,7 +12350,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -12370,7 +12371,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -12391,7 +12392,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -12412,7 +12413,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -12433,7 +12434,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -12454,7 +12455,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -12510,7 +12511,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -12531,7 +12532,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -12552,7 +12553,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -12573,7 +12574,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -12594,7 +12595,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -12615,7 +12616,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -12636,7 +12637,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -12657,7 +12658,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -12678,7 +12679,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -12750,7 +12751,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -12771,7 +12772,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -12792,7 +12793,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -12813,7 +12814,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -12834,7 +12835,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -12855,7 +12856,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -12876,7 +12877,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -12897,7 +12898,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -12918,7 +12919,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -13095,7 +13096,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -13116,7 +13117,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -13137,7 +13138,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -13158,7 +13159,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -13179,7 +13180,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -13200,7 +13201,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -13221,7 +13222,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -13242,7 +13243,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -13263,7 +13264,1118 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            message: string;
+                            retryable: boolean;
+                            /** @default {} */
+                            details: {
+                                [key: string]: unknown;
+                            };
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agent/capture-sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mulai sesi capture AI-first; pertanyaan/konfirmasi tampil sebagai popup */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description Kunci idempotensi unik untuk replay aman pada mutasi. */
+                    "Idempotency-Key": string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        text: string;
+                        timezone: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Sesi menunggu jawaban atau konfirmasi */
+                200: {
+                    headers: {
+                        /** @description Request ID untuk tracing. */
+                        "X-Request-Id"?: string;
+                        /** @description Versi resource terbaru. */
+                        ETag?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            session_id: string;
+                            /** @enum {string} */
+                            status: "waiting_for_user" | "waiting_for_confirmation" | "completed" | "failed" | "cancelled";
+                            questions: {
+                                id: string;
+                                code: string;
+                                question: string;
+                                field: string;
+                                options?: string[];
+                            }[];
+                            proposal: {
+                                title: string;
+                                tags: string[];
+                                deadline: string | null;
+                                start_at: string | null;
+                                end_at: string | null;
+                                estimate_minutes: number | null;
+                                priority: string;
+                                notes: string;
+                                assumptions: string[];
+                                steps: {
+                                    title: string;
+                                    description: string | null;
+                                    estimated_minutes: number;
+                                    order: number;
+                                }[];
+                            } | null;
+                            result: {
+                                /** @enum {string} */
+                                disposition: "draft_created" | "needs_clarification" | "out_of_scope";
+                                /** @enum {string} */
+                                intent: "capture_task" | "clarify_task" | "propose_preparation" | "propose_plan" | "explain_plan" | "apply_plan" | "record_outcome" | "replan" | "schedule_reminder" | "manage_preference" | "export_data" | "out_of_scope";
+                                /** @enum {string} */
+                                provider_status: "not_used" | "not_configured" | "used" | "partial" | "unavailable";
+                                provider_error: {
+                                    /** @enum {string} */
+                                    code: "rate_limited" | "auth" | "model_access_disabled" | "model_unavailable" | "timeout" | "provider_error";
+                                    message: string;
+                                } | null;
+                                clarification_id: string | null;
+                                questions: {
+                                    id: string;
+                                    /** @enum {string} */
+                                    code: "MISSING_DEADLINE" | "MISSING_ESTIMATE" | "AMBIGUOUS_TIME_WINDOW" | "CLARIFY_DETAILS";
+                                    question: string;
+                                    /** @enum {string} */
+                                    field: "deadline" | "estimate_minutes" | "time_window" | "notes";
+                                    options?: string[];
+                                }[];
+                                /** Format: date-time */
+                                expires_at: string | null;
+                                explanation: string | null;
+                                nearest_action: string | null;
+                                draft: {
+                                    id: string;
+                                    account_id: string;
+                                    title: string;
+                                    tags: string[];
+                                    /** Format: date-time */
+                                    deadline: string | null;
+                                    estimate_minutes: number | null;
+                                    progress: number;
+                                    /** @enum {string} */
+                                    priority: "low" | "medium" | "high";
+                                    /** @enum {string} */
+                                    energy_requirement: "low" | "medium" | "high";
+                                    commitment_id: string | null;
+                                    notes: string;
+                                    missing_fields: string[];
+                                    assumed_fields: string[];
+                                    /** @enum {string} */
+                                    source: "manual" | "capture" | "import";
+                                    /** @enum {string} */
+                                    status: "draft" | "incomplete" | "ready" | "staged" | "discarded";
+                                    version: number;
+                                    /** Format: date-time */
+                                    created_at: string;
+                                    /** Format: date-time */
+                                    updated_at: string;
+                                } | null;
+                                proposal: {
+                                    /** @enum {string} */
+                                    source: "ai_proposal";
+                                    /** @enum {string} */
+                                    status: "proposed";
+                                    steps: {
+                                        title: string;
+                                        description: string;
+                                        estimated_minutes: number;
+                                        order: number;
+                                        /**
+                                         * @default medium
+                                         * @enum {string}
+                                         */
+                                        energy_requirement: "low" | "medium" | "high";
+                                        /** @enum {string} */
+                                        source: "ai_proposal";
+                                        /** @enum {boolean} */
+                                        needs_confirmation: true;
+                                    }[];
+                                } | null;
+                                applied_commitment?: {
+                                    id: string;
+                                    account_id: string;
+                                    title: string;
+                                    /** Format: date-time */
+                                    start_at: string;
+                                    /** Format: date-time */
+                                    end_at: string;
+                                    /** @enum {string} */
+                                    source: "manual" | "calendar" | "import";
+                                    /** @enum {string} */
+                                    status: "active" | "cancelled";
+                                    version: number;
+                                    /** Format: date-time */
+                                    created_at: string;
+                                    /** Format: date-time */
+                                    updated_at: string;
+                                } | null;
+                                expected_context_version?: number | null;
+                                assumptions: string[];
+                                requires_confirmation: boolean;
+                                clarification_questions: string[];
+                                tools_used: string[];
+                            } | null;
+                            error: {
+                                code?: string;
+                                message?: string;
+                            } | null;
+                        };
+                    };
+                };
+                /** @description Permintaan tidak valid */
+                400: {
+                    headers: {
+                        /** @description Request ID untuk tracing. */
+                        "X-Request-Id"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            message: string;
+                            retryable: boolean;
+                            /** @default {} */
+                            details: {
+                                [key: string]: unknown;
+                            };
+                            requestId: string;
+                        };
+                    };
+                };
+                /** @description Autentikasi diperlukan atau sesi berakhir */
+                401: {
+                    headers: {
+                        /** @description Request ID untuk tracing. */
+                        "X-Request-Id"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            message: string;
+                            retryable: boolean;
+                            /** @default {} */
+                            details: {
+                                [key: string]: unknown;
+                            };
+                            requestId: string;
+                        };
+                    };
+                };
+                /** @description Resource tidak ditemukan */
+                404: {
+                    headers: {
+                        /** @description Request ID untuk tracing. */
+                        "X-Request-Id"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            message: string;
+                            retryable: boolean;
+                            /** @default {} */
+                            details: {
+                                [key: string]: unknown;
+                            };
+                            requestId: string;
+                        };
+                    };
+                };
+                /** @description Konflik domain atau idempotensi */
+                409: {
+                    headers: {
+                        /** @description Request ID untuk tracing. */
+                        "X-Request-Id"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            message: string;
+                            retryable: boolean;
+                            /** @default {} */
+                            details: {
+                                [key: string]: unknown;
+                            };
+                            requestId: string;
+                        };
+                    };
+                };
+                /** @description Draft rencana kedaluwarsa */
+                410: {
+                    headers: {
+                        /** @description Request ID untuk tracing. */
+                        "X-Request-Id"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            message: string;
+                            retryable: boolean;
+                            /** @default {} */
+                            details: {
+                                [key: string]: unknown;
+                            };
+                            requestId: string;
+                        };
+                    };
+                };
+                /** @description Versi resource tidak cocok */
+                412: {
+                    headers: {
+                        /** @description Request ID untuk tracing. */
+                        "X-Request-Id"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            message: string;
+                            retryable: boolean;
+                            /** @default {} */
+                            details: {
+                                [key: string]: unknown;
+                            };
+                            requestId: string;
+                        };
+                    };
+                };
+                /** @description Validasi gagal */
+                422: {
+                    headers: {
+                        /** @description Request ID untuk tracing. */
+                        "X-Request-Id"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            message: string;
+                            retryable: boolean;
+                            /** @default {} */
+                            details: {
+                                [key: string]: unknown;
+                            };
+                            requestId: string;
+                        };
+                    };
+                };
+                /** @description Terlalu banyak percobaan */
+                429: {
+                    headers: {
+                        /** @description Request ID untuk tracing. */
+                        "X-Request-Id"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            message: string;
+                            retryable: boolean;
+                            /** @default {} */
+                            details: {
+                                [key: string]: unknown;
+                            };
+                            requestId: string;
+                        };
+                    };
+                };
+                /** @description Kesalahan internal atau penyimpanan */
+                500: {
+                    headers: {
+                        /** @description Request ID untuk tracing. */
+                        "X-Request-Id"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            message: string;
+                            retryable: boolean;
+                            /** @default {} */
+                            details: {
+                                [key: string]: unknown;
+                            };
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agent/capture-sessions/{sessionId}/answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Kembalikan jawaban popup ke agen AI yang sama */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description Kunci idempotensi unik untuk replay aman pada mutasi. */
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    sessionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        answers: {
+                            [key: string]: string;
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Agen melanjutkan percakapan */
+                200: {
+                    headers: {
+                        /** @description Request ID untuk tracing. */
+                        "X-Request-Id"?: string;
+                        /** @description Versi resource terbaru. */
+                        ETag?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            session_id: string;
+                            /** @enum {string} */
+                            status: "waiting_for_user" | "waiting_for_confirmation" | "completed" | "failed" | "cancelled";
+                            questions: {
+                                id: string;
+                                code: string;
+                                question: string;
+                                field: string;
+                                options?: string[];
+                            }[];
+                            proposal: {
+                                title: string;
+                                tags: string[];
+                                deadline: string | null;
+                                start_at: string | null;
+                                end_at: string | null;
+                                estimate_minutes: number | null;
+                                priority: string;
+                                notes: string;
+                                assumptions: string[];
+                                steps: {
+                                    title: string;
+                                    description: string | null;
+                                    estimated_minutes: number;
+                                    order: number;
+                                }[];
+                            } | null;
+                            result: {
+                                /** @enum {string} */
+                                disposition: "draft_created" | "needs_clarification" | "out_of_scope";
+                                /** @enum {string} */
+                                intent: "capture_task" | "clarify_task" | "propose_preparation" | "propose_plan" | "explain_plan" | "apply_plan" | "record_outcome" | "replan" | "schedule_reminder" | "manage_preference" | "export_data" | "out_of_scope";
+                                /** @enum {string} */
+                                provider_status: "not_used" | "not_configured" | "used" | "partial" | "unavailable";
+                                provider_error: {
+                                    /** @enum {string} */
+                                    code: "rate_limited" | "auth" | "model_access_disabled" | "model_unavailable" | "timeout" | "provider_error";
+                                    message: string;
+                                } | null;
+                                clarification_id: string | null;
+                                questions: {
+                                    id: string;
+                                    /** @enum {string} */
+                                    code: "MISSING_DEADLINE" | "MISSING_ESTIMATE" | "AMBIGUOUS_TIME_WINDOW" | "CLARIFY_DETAILS";
+                                    question: string;
+                                    /** @enum {string} */
+                                    field: "deadline" | "estimate_minutes" | "time_window" | "notes";
+                                    options?: string[];
+                                }[];
+                                /** Format: date-time */
+                                expires_at: string | null;
+                                explanation: string | null;
+                                nearest_action: string | null;
+                                draft: {
+                                    id: string;
+                                    account_id: string;
+                                    title: string;
+                                    tags: string[];
+                                    /** Format: date-time */
+                                    deadline: string | null;
+                                    estimate_minutes: number | null;
+                                    progress: number;
+                                    /** @enum {string} */
+                                    priority: "low" | "medium" | "high";
+                                    /** @enum {string} */
+                                    energy_requirement: "low" | "medium" | "high";
+                                    commitment_id: string | null;
+                                    notes: string;
+                                    missing_fields: string[];
+                                    assumed_fields: string[];
+                                    /** @enum {string} */
+                                    source: "manual" | "capture" | "import";
+                                    /** @enum {string} */
+                                    status: "draft" | "incomplete" | "ready" | "staged" | "discarded";
+                                    version: number;
+                                    /** Format: date-time */
+                                    created_at: string;
+                                    /** Format: date-time */
+                                    updated_at: string;
+                                } | null;
+                                proposal: {
+                                    /** @enum {string} */
+                                    source: "ai_proposal";
+                                    /** @enum {string} */
+                                    status: "proposed";
+                                    steps: {
+                                        title: string;
+                                        description: string;
+                                        estimated_minutes: number;
+                                        order: number;
+                                        /**
+                                         * @default medium
+                                         * @enum {string}
+                                         */
+                                        energy_requirement: "low" | "medium" | "high";
+                                        /** @enum {string} */
+                                        source: "ai_proposal";
+                                        /** @enum {boolean} */
+                                        needs_confirmation: true;
+                                    }[];
+                                } | null;
+                                applied_commitment?: {
+                                    id: string;
+                                    account_id: string;
+                                    title: string;
+                                    /** Format: date-time */
+                                    start_at: string;
+                                    /** Format: date-time */
+                                    end_at: string;
+                                    /** @enum {string} */
+                                    source: "manual" | "calendar" | "import";
+                                    /** @enum {string} */
+                                    status: "active" | "cancelled";
+                                    version: number;
+                                    /** Format: date-time */
+                                    created_at: string;
+                                    /** Format: date-time */
+                                    updated_at: string;
+                                } | null;
+                                expected_context_version?: number | null;
+                                assumptions: string[];
+                                requires_confirmation: boolean;
+                                clarification_questions: string[];
+                                tools_used: string[];
+                            } | null;
+                            error: {
+                                code?: string;
+                                message?: string;
+                            } | null;
+                        };
+                    };
+                };
+                /** @description Permintaan tidak valid */
+                400: {
+                    headers: {
+                        /** @description Request ID untuk tracing. */
+                        "X-Request-Id"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            message: string;
+                            retryable: boolean;
+                            /** @default {} */
+                            details: {
+                                [key: string]: unknown;
+                            };
+                            requestId: string;
+                        };
+                    };
+                };
+                /** @description Autentikasi diperlukan atau sesi berakhir */
+                401: {
+                    headers: {
+                        /** @description Request ID untuk tracing. */
+                        "X-Request-Id"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            message: string;
+                            retryable: boolean;
+                            /** @default {} */
+                            details: {
+                                [key: string]: unknown;
+                            };
+                            requestId: string;
+                        };
+                    };
+                };
+                /** @description Resource tidak ditemukan */
+                404: {
+                    headers: {
+                        /** @description Request ID untuk tracing. */
+                        "X-Request-Id"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            message: string;
+                            retryable: boolean;
+                            /** @default {} */
+                            details: {
+                                [key: string]: unknown;
+                            };
+                            requestId: string;
+                        };
+                    };
+                };
+                /** @description Konflik domain atau idempotensi */
+                409: {
+                    headers: {
+                        /** @description Request ID untuk tracing. */
+                        "X-Request-Id"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            message: string;
+                            retryable: boolean;
+                            /** @default {} */
+                            details: {
+                                [key: string]: unknown;
+                            };
+                            requestId: string;
+                        };
+                    };
+                };
+                /** @description Draft rencana kedaluwarsa */
+                410: {
+                    headers: {
+                        /** @description Request ID untuk tracing. */
+                        "X-Request-Id"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            message: string;
+                            retryable: boolean;
+                            /** @default {} */
+                            details: {
+                                [key: string]: unknown;
+                            };
+                            requestId: string;
+                        };
+                    };
+                };
+                /** @description Versi resource tidak cocok */
+                412: {
+                    headers: {
+                        /** @description Request ID untuk tracing. */
+                        "X-Request-Id"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            message: string;
+                            retryable: boolean;
+                            /** @default {} */
+                            details: {
+                                [key: string]: unknown;
+                            };
+                            requestId: string;
+                        };
+                    };
+                };
+                /** @description Validasi gagal */
+                422: {
+                    headers: {
+                        /** @description Request ID untuk tracing. */
+                        "X-Request-Id"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            message: string;
+                            retryable: boolean;
+                            /** @default {} */
+                            details: {
+                                [key: string]: unknown;
+                            };
+                            requestId: string;
+                        };
+                    };
+                };
+                /** @description Terlalu banyak percobaan */
+                429: {
+                    headers: {
+                        /** @description Request ID untuk tracing. */
+                        "X-Request-Id"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            message: string;
+                            retryable: boolean;
+                            /** @default {} */
+                            details: {
+                                [key: string]: unknown;
+                            };
+                            requestId: string;
+                        };
+                    };
+                };
+                /** @description Kesalahan internal atau penyimpanan */
+                500: {
+                    headers: {
+                        /** @description Request ID untuk tracing. */
+                        "X-Request-Id"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            message: string;
+                            retryable: boolean;
+                            /** @default {} */
+                            details: {
+                                [key: string]: unknown;
+                            };
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agent/capture-sessions/{sessionId}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Setujui proposal; agen memanggil tool commit_capture_plan */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description Kunci idempotensi unik untuk replay aman pada mutasi. */
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    sessionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        approved: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Hasil penyimpanan oleh agen */
+                200: {
+                    headers: {
+                        /** @description Request ID untuk tracing. */
+                        "X-Request-Id"?: string;
+                        /** @description Versi resource terbaru. */
+                        ETag?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            session_id: string;
+                            /** @enum {string} */
+                            status: "waiting_for_user" | "waiting_for_confirmation" | "completed" | "failed" | "cancelled";
+                            questions: {
+                                id: string;
+                                code: string;
+                                question: string;
+                                field: string;
+                                options?: string[];
+                            }[];
+                            proposal: {
+                                title: string;
+                                tags: string[];
+                                deadline: string | null;
+                                start_at: string | null;
+                                end_at: string | null;
+                                estimate_minutes: number | null;
+                                priority: string;
+                                notes: string;
+                                assumptions: string[];
+                                steps: {
+                                    title: string;
+                                    description: string | null;
+                                    estimated_minutes: number;
+                                    order: number;
+                                }[];
+                            } | null;
+                            result: {
+                                /** @enum {string} */
+                                disposition: "draft_created" | "needs_clarification" | "out_of_scope";
+                                /** @enum {string} */
+                                intent: "capture_task" | "clarify_task" | "propose_preparation" | "propose_plan" | "explain_plan" | "apply_plan" | "record_outcome" | "replan" | "schedule_reminder" | "manage_preference" | "export_data" | "out_of_scope";
+                                /** @enum {string} */
+                                provider_status: "not_used" | "not_configured" | "used" | "partial" | "unavailable";
+                                provider_error: {
+                                    /** @enum {string} */
+                                    code: "rate_limited" | "auth" | "model_access_disabled" | "model_unavailable" | "timeout" | "provider_error";
+                                    message: string;
+                                } | null;
+                                clarification_id: string | null;
+                                questions: {
+                                    id: string;
+                                    /** @enum {string} */
+                                    code: "MISSING_DEADLINE" | "MISSING_ESTIMATE" | "AMBIGUOUS_TIME_WINDOW" | "CLARIFY_DETAILS";
+                                    question: string;
+                                    /** @enum {string} */
+                                    field: "deadline" | "estimate_minutes" | "time_window" | "notes";
+                                    options?: string[];
+                                }[];
+                                /** Format: date-time */
+                                expires_at: string | null;
+                                explanation: string | null;
+                                nearest_action: string | null;
+                                draft: {
+                                    id: string;
+                                    account_id: string;
+                                    title: string;
+                                    tags: string[];
+                                    /** Format: date-time */
+                                    deadline: string | null;
+                                    estimate_minutes: number | null;
+                                    progress: number;
+                                    /** @enum {string} */
+                                    priority: "low" | "medium" | "high";
+                                    /** @enum {string} */
+                                    energy_requirement: "low" | "medium" | "high";
+                                    commitment_id: string | null;
+                                    notes: string;
+                                    missing_fields: string[];
+                                    assumed_fields: string[];
+                                    /** @enum {string} */
+                                    source: "manual" | "capture" | "import";
+                                    /** @enum {string} */
+                                    status: "draft" | "incomplete" | "ready" | "staged" | "discarded";
+                                    version: number;
+                                    /** Format: date-time */
+                                    created_at: string;
+                                    /** Format: date-time */
+                                    updated_at: string;
+                                } | null;
+                                proposal: {
+                                    /** @enum {string} */
+                                    source: "ai_proposal";
+                                    /** @enum {string} */
+                                    status: "proposed";
+                                    steps: {
+                                        title: string;
+                                        description: string;
+                                        estimated_minutes: number;
+                                        order: number;
+                                        /**
+                                         * @default medium
+                                         * @enum {string}
+                                         */
+                                        energy_requirement: "low" | "medium" | "high";
+                                        /** @enum {string} */
+                                        source: "ai_proposal";
+                                        /** @enum {boolean} */
+                                        needs_confirmation: true;
+                                    }[];
+                                } | null;
+                                applied_commitment?: {
+                                    id: string;
+                                    account_id: string;
+                                    title: string;
+                                    /** Format: date-time */
+                                    start_at: string;
+                                    /** Format: date-time */
+                                    end_at: string;
+                                    /** @enum {string} */
+                                    source: "manual" | "calendar" | "import";
+                                    /** @enum {string} */
+                                    status: "active" | "cancelled";
+                                    version: number;
+                                    /** Format: date-time */
+                                    created_at: string;
+                                    /** Format: date-time */
+                                    updated_at: string;
+                                } | null;
+                                expected_context_version?: number | null;
+                                assumptions: string[];
+                                requires_confirmation: boolean;
+                                clarification_questions: string[];
+                                tools_used: string[];
+                            } | null;
+                            error: {
+                                code?: string;
+                                message?: string;
+                            } | null;
+                        };
+                    };
+                };
+                /** @description Permintaan tidak valid */
+                400: {
+                    headers: {
+                        /** @description Request ID untuk tracing. */
+                        "X-Request-Id"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            message: string;
+                            retryable: boolean;
+                            /** @default {} */
+                            details: {
+                                [key: string]: unknown;
+                            };
+                            requestId: string;
+                        };
+                    };
+                };
+                /** @description Autentikasi diperlukan atau sesi berakhir */
+                401: {
+                    headers: {
+                        /** @description Request ID untuk tracing. */
+                        "X-Request-Id"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            message: string;
+                            retryable: boolean;
+                            /** @default {} */
+                            details: {
+                                [key: string]: unknown;
+                            };
+                            requestId: string;
+                        };
+                    };
+                };
+                /** @description Resource tidak ditemukan */
+                404: {
+                    headers: {
+                        /** @description Request ID untuk tracing. */
+                        "X-Request-Id"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            message: string;
+                            retryable: boolean;
+                            /** @default {} */
+                            details: {
+                                [key: string]: unknown;
+                            };
+                            requestId: string;
+                        };
+                    };
+                };
+                /** @description Konflik domain atau idempotensi */
+                409: {
+                    headers: {
+                        /** @description Request ID untuk tracing. */
+                        "X-Request-Id"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            message: string;
+                            retryable: boolean;
+                            /** @default {} */
+                            details: {
+                                [key: string]: unknown;
+                            };
+                            requestId: string;
+                        };
+                    };
+                };
+                /** @description Draft rencana kedaluwarsa */
+                410: {
+                    headers: {
+                        /** @description Request ID untuk tracing. */
+                        "X-Request-Id"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            message: string;
+                            retryable: boolean;
+                            /** @default {} */
+                            details: {
+                                [key: string]: unknown;
+                            };
+                            requestId: string;
+                        };
+                    };
+                };
+                /** @description Versi resource tidak cocok */
+                412: {
+                    headers: {
+                        /** @description Request ID untuk tracing. */
+                        "X-Request-Id"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            message: string;
+                            retryable: boolean;
+                            /** @default {} */
+                            details: {
+                                [key: string]: unknown;
+                            };
+                            requestId: string;
+                        };
+                    };
+                };
+                /** @description Validasi gagal */
+                422: {
+                    headers: {
+                        /** @description Request ID untuk tracing. */
+                        "X-Request-Id"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            message: string;
+                            retryable: boolean;
+                            /** @default {} */
+                            details: {
+                                [key: string]: unknown;
+                            };
+                            requestId: string;
+                        };
+                    };
+                };
+                /** @description Terlalu banyak percobaan */
+                429: {
+                    headers: {
+                        /** @description Request ID untuk tracing. */
+                        "X-Request-Id"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            message: string;
+                            retryable: boolean;
+                            /** @default {} */
+                            details: {
+                                [key: string]: unknown;
+                            };
+                            requestId: string;
+                        };
+                    };
+                };
+                /** @description Kesalahan internal atau penyimpanan */
+                500: {
+                    headers: {
+                        /** @description Request ID untuk tracing. */
+                        "X-Request-Id"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -13333,7 +14445,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -13354,7 +14466,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -13375,7 +14487,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -13396,7 +14508,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -13417,7 +14529,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -13438,7 +14550,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -13459,7 +14571,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -13480,7 +14592,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -13501,7 +14613,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -13566,7 +14678,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -13587,7 +14699,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -13608,7 +14720,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -13629,7 +14741,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -13650,7 +14762,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -13671,7 +14783,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -13692,7 +14804,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -13713,7 +14825,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -13734,7 +14846,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -13870,7 +14982,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -13891,7 +15003,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -13912,7 +15024,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -13933,7 +15045,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -13954,7 +15066,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -13975,7 +15087,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -13996,7 +15108,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -14017,7 +15129,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -14038,7 +15150,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -14087,7 +15199,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -14108,7 +15220,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -14129,7 +15241,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -14150,7 +15262,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -14171,7 +15283,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -14192,7 +15304,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -14213,7 +15325,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -14234,7 +15346,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -14255,7 +15367,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -14392,7 +15504,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -14413,7 +15525,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -14434,7 +15546,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -14455,7 +15567,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -14476,7 +15588,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -14497,7 +15609,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -14518,7 +15630,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -14539,7 +15651,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -14560,7 +15672,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -14738,7 +15850,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -14759,7 +15871,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -14780,7 +15892,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -14801,7 +15913,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -14822,7 +15934,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -14843,7 +15955,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -14864,7 +15976,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -14885,7 +15997,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -14906,7 +16018,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -15033,7 +16145,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -15054,7 +16166,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -15075,7 +16187,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -15096,7 +16208,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -15117,7 +16229,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -15138,7 +16250,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -15159,7 +16271,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -15180,7 +16292,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -15201,7 +16313,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -15321,7 +16433,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -15342,7 +16454,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -15363,7 +16475,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -15384,7 +16496,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -15405,7 +16517,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -15426,7 +16538,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -15447,7 +16559,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -15468,7 +16580,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -15489,7 +16601,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -15608,7 +16720,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -15629,7 +16741,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -15650,7 +16762,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -15671,7 +16783,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -15692,7 +16804,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -15713,7 +16825,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -15734,7 +16846,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -15755,7 +16867,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -15776,7 +16888,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -15907,7 +17019,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -15928,7 +17040,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -15949,7 +17061,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -15970,7 +17082,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -15991,7 +17103,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -16012,7 +17124,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -16033,7 +17145,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -16054,7 +17166,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -16075,7 +17187,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             /** @enum {string} */
-                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
                             message: string;
                             retryable: boolean;
                             /** @default {} */
@@ -16100,7 +17212,7 @@ export interface components {
     schemas: {
         ErrorEnvelope: {
             /** @enum {string} */
-            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
             message: string;
             retryable: boolean;
             /** @default {} */
@@ -16653,6 +17765,7 @@ export interface components {
              * @enum {string}
              */
             planning_mode: "auto" | "ai" | "deterministic";
+            planning_note?: string;
             /** @enum {string} */
             distribution?: "auto" | "same_day" | "spread_days";
             session_overrides?: {

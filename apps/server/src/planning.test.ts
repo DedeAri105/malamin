@@ -131,7 +131,8 @@ async function seedTaskWithProposal(
   token: string,
   prefix: string,
   title: string,
-  steps: Array<{ title: string; estimated_minutes: number; order: number }>
+  steps: Array<{ title: string; estimated_minutes: number; order: number }>,
+  overrides: { priority?: string; deadline?: string } = {}
 ) {
   const draftRes = await app.inject({
     method: "POST",
@@ -139,9 +140,9 @@ async function seedTaskWithProposal(
     headers: { ...bearer(token), "idempotency-key": idempotencyKey(`${prefix}-draft`) },
     payload: {
       title,
-      deadline: "2026-11-27T10:00:00Z",
+      deadline: overrides.deadline ?? "2026-11-27T10:00:00Z",
       estimate_minutes: steps.reduce((total, step) => total + step.estimated_minutes, 0),
-      priority: "medium",
+      priority: overrides.priority ?? "medium",
       energy_requirement: "medium"
     }
   });
@@ -963,6 +964,33 @@ describe("M2 planning regression coverage", () => {
     });
     expect(taskARes.statusCode).toBe(200);
     expect(taskARes.json().status).toBe("scheduled");
+  });
+
+  it("pulls a later-deadline active task into the draft when a new urgent task needs room", async () => {
+    const fixedNow = new Date("2026-11-26T02:00:00Z");
+    context = await createTestApp({ clock: () => fixedNow });
+    const { app } = context;
+    const { token } = await registerAccount(app);
+    const { task: taskA } = await seedPlanningScenario(app, token);
+
+    const draftA = await createPlanDraftForTask(app, token, taskA.id);
+    await approveAndApply(app, token, draftA, "reschedule-a");
+
+    const { task: taskB } = await seedTaskWithProposal(
+      app,
+      token,
+      "reschedule-b",
+      "Ujian mendesak",
+      [{ title: "Review materi ujian", estimated_minutes: 45, order: 1 }],
+      { priority: "high", deadline: "2026-11-27T05:00:00Z" }
+    );
+
+    const draftB = await createPlanDraftForTask(app, token, taskB.id, idempotencyKey("reschedule-b-plan"));
+    expect(draftB.task_ids).toEqual(expect.arrayContaining([taskA.id, taskB.id]));
+    expect(new Set(draftB.sessions.map((session: { task_id: string }) => session.task_id))).toEqual(
+      new Set([taskA.id, taskB.id])
+    );
+    expect(draftB.assumptions.join(" ")).toContain("dijadwalkan ulang");
   });
 
   it("loads preparation steps only from the latest proposal when steps are omitted", async () => {

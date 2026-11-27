@@ -46,7 +46,7 @@ export { classifyProviderError };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const TOOL_CALL_LIMITS: Readonly<Record<string, number>> = {
-  resolve_time_window: 2,
+  resolve_time_window: 4,
   get_planning_context: 1,
   stage_task: 1,
   propose_preparation_plan: 1,
@@ -104,6 +104,8 @@ function prepareStageTaskArgs(args: unknown): unknown {
     "title",
     "tags",
     "deadline",
+    "start_at",
+    "end_at",
     "estimate_minutes",
     "priority",
     "notes",
@@ -116,6 +118,12 @@ function prepareStageTaskArgs(args: unknown): unknown {
   }
   if ("deadline" in out) {
     out.deadline = normalizeIsoToUtc(out.deadline);
+  }
+  if ("start_at" in out) {
+    out.start_at = normalizeIsoToUtc(out.start_at);
+  }
+  if ("end_at" in out) {
+    out.end_at = normalizeIsoToUtc(out.end_at);
   }
   if ("estimate_minutes" in out) {
     out.estimate_minutes = coerceNumberInput(out.estimate_minutes);

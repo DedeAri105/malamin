@@ -56,6 +56,7 @@ export const errorCodeSchema = z.enum([
   "RATE_LIMITED",
   "INTERNAL_ERROR",
   "PROVIDER_UNAVAILABLE",
+  "PROVIDER_NOT_CONFIGURED",
   "INTEGRATION_AUTH_REQUIRED",
   "STORAGE_FAILURE"
 ]);
@@ -703,6 +704,7 @@ export const createPlanDraftSchema = z.object({
   window: planningWindowSchema,
   current_energy: energySchema.optional().default("medium"),
   planning_mode: z.enum(["auto", "ai", "deterministic"]).optional().default("auto"),
+  planning_note: z.string().trim().max(500).optional(),
   distribution: planDistributionModeSchema.optional(),
   session_overrides: z.array(sessionOverrideSchema).max(100).optional(),
   expected_context_version: z.number().int().positive().optional(),

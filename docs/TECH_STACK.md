@@ -279,7 +279,7 @@ bun --bun run build
 bun --bun run test:e2e
 ```
 
-`bun --bun run check` menjalankan `typecheck`, `test`, dan `build`. Flag `--bun` memaksa tool JavaScript/TypeScript memakai Bun, bukan Node melalui shebang. Flutter memerlukan analisis/test tersendiri saat fase Mobile dimulai. Baseline lokal terkini: 305 test dan 22/22 Playwright desktop + mobile lulus.
+`bun --bun run check` menjalankan `typecheck`, `test`, dan `build`. Flag `--bun` memaksa tool JavaScript/TypeScript memakai Bun, bukan Node melalui shebang. Flutter memerlukan analisis/test tersendiri saat fase Mobile dimulai. Baseline lokal terkini: 311 test dan 22/22 Playwright desktop + mobile lulus.
 
 ## 14. Dependency policy
 

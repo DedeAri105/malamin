@@ -236,20 +236,18 @@ describe("PlanPreviewModal W2 planner simplification and direct overrides", () =
     );
     harness.active = false;
 
-    expect(html).toContain("flex flex-col w-full h-full sm:h-auto");
-    expect(html).toContain("flex-1 overflow-y-auto");
-    expect(html).toContain("shrink-0 flex flex-wrap items-center justify-end gap-2 border-t");
+    expect(html).toContain("flex h-full max-h-full w-full flex-col");
+    expect(html).toContain("min-h-0 flex-1 space-y-4 overflow-y-auto");
+    expect(html).toContain("border-t border-border");
     expect(html).toContain("Susun Jadwal");
 
     expect(html).toContain("Judul langkah");
-    expect(html).toContain("Durasi");
-    expect(html).toContain(">mnt<");
-    expect(html).toContain("<textarea");
+    expect(html).toContain("Estimasi menit langkah 1");
+    expect(html).toContain('type="number"');
     expect(html).not.toContain("Energi");
     expect(html).not.toContain("Pola Penjadwalan");
 
-    expect(html).toContain("Di bawah durasi sesi minimum (25 menit)");
-    expect(html).toContain('data-testid="plan-window-summary-24h"');
+    expect(html).toContain("AI menjadwalkan sebelum");
     expect(html).toContain("09.00–13.00");
     expect(html).toContain("#kuliah");
   });
@@ -376,8 +374,8 @@ describe("PlanPreviewModal W2 planner simplification and direct overrides", () =
     expect(html).toContain("Direncanakan AI");
     expect(html).toContain("Langkah dicicil ke 2 hari agar ritme harian tetap seimbang.");
     expect(html).toContain('type="datetime-local"');
-    expect(html).toContain("Diatur manual");
-    expect(html).toContain("Kembalikan otomatis");
+    expect(html).toContain("Edit manual");
+    expect(html).toContain("Kembalikan ke usulan AI");
     expect(html).toContain("Terapkan perubahan jam");
     expect(html).toContain("Jadwal pilihanmu bentrok");
     expect(html).toContain("Peringatan");
@@ -445,12 +443,12 @@ describe("PlanPreviewModal W2 planner simplification and direct overrides", () =
     });
     harness.active = false;
 
-    const approveBtn = findElementWithClick(treeApprove, "Setujui Rencana");
+    const approveBtn = findElementWithClick(treeApprove, "Terapkan Perubahan");
     expect(approveBtn).not.toBeNull();
     expect(approveBtn!.props.disabled).toBeFalsy();
 
     decidePlanDraftMock.mockResolvedValueOnce({ draft: singleDayDraft, approval: null });
-    const revertBtn = findElementWithClick(treeApprove, "Kembalikan otomatis");
+    const revertBtn = findElementWithClick(treeApprove, "Kembalikan ke usulan AI");
     expect(revertBtn).not.toBeNull();
     await revertBtn!.props.onClick!();
     expect(decidePlanDraftMock).toHaveBeenLastCalledWith(singleDayDraft.id, {

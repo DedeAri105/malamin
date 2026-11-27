@@ -606,6 +606,41 @@ function normalizeCursorPage<T>(data: CursorPage<T> | T[]): CursorPage<T> {
   };
 }
 
+export interface AgentCaptureQuestion {
+  id: string;
+  code: string;
+  question: string;
+  field: string;
+  options?: string[];
+}
+
+export interface AgentCaptureProposalView {
+  title: string;
+  tags: string[];
+  deadline: string | null;
+  start_at: string | null;
+  end_at: string | null;
+  estimate_minutes: number | null;
+  priority: string;
+  notes: string;
+  assumptions: string[];
+  steps: Array<{
+    title: string;
+    description: string | null;
+    estimated_minutes: number;
+    order: number;
+  }>;
+}
+
+export interface AgentCaptureSessionResponse {
+  session_id: string;
+  status: "waiting_for_user" | "waiting_for_confirmation" | "completed" | "failed" | "cancelled";
+  questions: AgentCaptureQuestion[];
+  proposal: AgentCaptureProposalView | null;
+  result: CaptureResponse | null;
+  error: { code?: string; message?: string } | null;
+}
+
 export const api = {
   // Auth & Session
   async register(payload: RegisterPayload, idempotencyKey?: string): Promise<SessionResponse> {
@@ -1000,6 +1035,7 @@ export const api = {
       expected_context_version?: number;
       policy?: Partial<PlannerPolicy>;
       planning_mode?: "auto" | "ai" | "deterministic";
+      planning_note?: string;
     },
     idempotencyKey?: string
   ): Promise<PlanDraft> {
@@ -1061,7 +1097,7 @@ export const api = {
     return normalizeCursorPage(data);
   },
 
-  // M4 Natural-Language Capture & AI BYOK Settings
+// M4 Natural-Language Capture & AI BYOK Settings
   async createCapture(
     payload: CreateCaptureRequest,
     idempotencyKey?: string,
@@ -1077,6 +1113,45 @@ export const api = {
       stream: wantsStream,
       onActivity,
       onStream
+    });
+  },
+
+  // AI-first capture session: questions and confirmations are popups; writes happen through the agent.
+  async createAgentCaptureSession(
+    payload: { text: string; timezone: string },
+    idempotencyKey?: string
+  ): Promise<AgentCaptureSessionResponse> {
+    return request<AgentCaptureSessionResponse>({
+      method: "POST",
+      path: "/agent/capture-sessions",
+      body: payload,
+      idempotencyKey
+    });
+  },
+
+  async answerAgentCaptureSession(
+    sessionId: string,
+    answers: Record<string, string>,
+    idempotencyKey?: string
+  ): Promise<AgentCaptureSessionResponse> {
+    return request<AgentCaptureSessionResponse>({
+      method: "POST",
+      path: `/agent/capture-sessions/${encodeURIComponent(sessionId)}/answers`,
+      body: { answers },
+      idempotencyKey
+    });
+  },
+
+  async confirmAgentCaptureSession(
+    sessionId: string,
+    approved: boolean,
+    idempotencyKey?: string
+  ): Promise<AgentCaptureSessionResponse> {
+    return request<AgentCaptureSessionResponse>({
+      method: "POST",
+      path: `/agent/capture-sessions/${encodeURIComponent(sessionId)}/confirm`,
+      body: { approved },
+      idempotencyKey
     });
   },
 

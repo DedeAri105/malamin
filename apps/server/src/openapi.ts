@@ -890,6 +890,110 @@ export function buildOpenApiDocument() {
     }
   });
 
+  // --- AI-first capture sessions ---
+
+  const agentCaptureQuestionSchema = z.object({
+    id: z.string(),
+    code: z.string(),
+    question: z.string(),
+    field: z.string(),
+    options: z.array(z.string()).optional()
+  });
+  const agentCaptureProposalSchema = z.object({
+    title: z.string(),
+    tags: z.array(z.string()),
+    deadline: z.string().nullable(),
+    start_at: z.string().nullable(),
+    end_at: z.string().nullable(),
+    estimate_minutes: z.number().nullable(),
+    priority: z.string(),
+    notes: z.string(),
+    assumptions: z.array(z.string()),
+    steps: z.array(
+      z.object({
+        title: z.string(),
+        description: z.string().nullable(),
+        estimated_minutes: z.number(),
+        order: z.number()
+      })
+    )
+  });
+  const agentCaptureSessionSchema = z.object({
+    session_id: z.string(),
+    status: z.enum([
+      "waiting_for_user",
+      "waiting_for_confirmation",
+      "completed",
+      "failed",
+      "cancelled"
+    ]),
+    questions: z.array(agentCaptureQuestionSchema),
+    proposal: agentCaptureProposalSchema.nullable(),
+    result: captureResponseSchema.nullable(),
+    error: z.object({ code: z.string().optional(), message: z.string().optional() }).nullable()
+  });
+
+  registry.registerPath({
+    method: "post",
+    path: "/v1/agent/capture-sessions",
+    tags: ["Captures"],
+    summary: "Mulai sesi capture AI-first; pertanyaan/konfirmasi tampil sebagai popup",
+    security: bearer,
+    request: {
+      body: {
+        content: {
+          "application/json": {
+            schema: z.object({ text: z.string(), timezone: z.string() })
+          }
+        }
+      }
+    },
+    responses: {
+      200: { description: "Sesi menunggu jawaban atau konfirmasi", ...json(agentCaptureSessionSchema) },
+      ...errorResponses
+    }
+  });
+
+  registry.registerPath({
+    method: "post",
+    path: "/v1/agent/capture-sessions/{sessionId}/answers",
+    tags: ["Captures"],
+    summary: "Kembalikan jawaban popup ke agen AI yang sama",
+    security: bearer,
+    request: {
+      params: z.object({ sessionId: z.string() }),
+      body: {
+        content: {
+          "application/json": {
+            schema: z.object({ answers: z.record(z.string(), z.string()) })
+          }
+        }
+      }
+    },
+    responses: {
+      200: { description: "Agen melanjutkan percakapan", ...json(agentCaptureSessionSchema) },
+      ...errorResponses
+    }
+  });
+
+  registry.registerPath({
+    method: "post",
+    path: "/v1/agent/capture-sessions/{sessionId}/confirm",
+    tags: ["Captures"],
+    summary: "Setujui proposal; agen memanggil tool commit_capture_plan",
+    security: bearer,
+    request: {
+      params: z.object({ sessionId: z.string() }),
+      body: {
+        content: { "application/json": { schema: z.object({ approved: z.boolean() }) } }
+      }
+    },
+    responses: {
+      200: { description: "Hasil penyimpanan oleh agen", ...json(agentCaptureSessionSchema) },
+      ...errorResponses
+    }
+  });
+
   // --- M4.5 Phase B: Assistant Sessions & Diff Approval Cards ---
 
   registry.registerPath({

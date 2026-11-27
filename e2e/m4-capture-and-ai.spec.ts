@@ -170,13 +170,15 @@ test.describe("M4 NL Capture on Hari Ini & AI BYOK Settings", () => {
       await route.continue();
     });
     await directConfirm.getByRole("button", { name: "Planning Plan" }).click();
-    await expect(page.getByRole("heading", { name: "Planning Plan — Langkah & Rentang" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Usulan Rencana" })).toBeVisible();
     await expect(page.getByText("Tanpa langkah persiapan — dijadwalkan sebagai satu blok")).toBeVisible();
     expect(preparationProposalCalls).toBe(0);
 
     await page.getByRole("button", { name: "Gunakan template standar" }).click();
     await expect.poll(() => preparationProposalCalls).toBe(1);
-    await expect(page.getByText("Siapkan bahan & rencana kerja")).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "Judul langkah 1" })).toHaveValue(
+      "Siapkan bahan & rencana kerja"
+    );
     await page.getByRole("button", { name: "Tutup panel pratinjau rencana" }).click();
     await navigateTo(page, "Tugas", isMobile);
     const stagedTask = page.getByText("Presentasi Etika Profesi", { exact: true }).first();
@@ -262,7 +264,7 @@ test.describe("M4 NL Capture on Hari Ini & AI BYOK Settings", () => {
 
     // Explicit scheduled goals open Planning Plan automatically; the prep schedule still needs approval.
     await expect(
-      page.getByRole("heading", { name: "Planning Plan — Langkah & Rentang" })
+      page.getByRole("heading", { name: "Usulan Rencana" })
     ).toBeVisible();
     await page.getByRole("button", { name: "Tutup panel pratinjau rencana" }).click();
     await expect(confirmRegion).toBeVisible();

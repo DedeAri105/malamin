@@ -420,6 +420,9 @@ Pi bukan sandbox. Setiap run wajib memiliki:
 Numeric default harus diputuskan sebelum agent diaktifkan (batas operasional terpusat di `apps/server/src/config.ts`: `maxSteps: 6`, `maxToolCalls: 8`, `timeoutMs: 90_000`, `maxOutputTokens: 1_024`, `maxCostUsd: 0.05`, `maxToolOutputChars: 8_000`).
 
 Aturan capture adaptif (`malamin-capture.skill.ts`):
+- Web memakai `POST /v1/agent/capture-sessions` bila provider aktif. Pertanyaan agen dan proposal dirender sebagai popup; jawaban dikirim balik ke agen yang sama lewat `/answers`, bukan digabung deterministik oleh server.
+- Persetujuan proposal menjalankan agen commit yang memanggil `commit_capture_plan`; tool tersebut memakai validasi/transaksi server. Server tidak menulis data atas nama agen tanpa tool call.
+- Tanpa provider, Web memakai mode lokal/manual dengan label jujur; kegagalan provider pada mode AI tidak fallback diam-diam ke parser lokal.
 - Agent mengklasifikasikan acara tetap, goal berjadwal, todo sederhana, task kompleks, prioritas, dan kebutuhan preparation steps sebelum memilih tool.
 - Input berentang eksplisit mengisi `start_at`/`end_at`; capture membuat komitmen Kalender otomatis bila bebas konflik, lalu TaskDraft persiapan terhubung memakai deadline = `start_at`. Bentrok menghasilkan `CONSTRAINT_VIOLATION` tanpa mutasi.
 - Goal berjadwal seperti ujian/interview/presentasi boleh memperoleh langkah persiapan adaptif; acara tetap tanpa persiapan dan todo sederhana boleh `0` langkah.

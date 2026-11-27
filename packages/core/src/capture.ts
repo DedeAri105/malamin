@@ -537,6 +537,9 @@ function splitTitleFromCommentary(rawText: string): { taskText: string; commenta
 function cleanTitle(rawText: string): string {
   let cleaned = rawText.replace(/\s+/g, " ").trim();
 
+  // Drop conversational openers so first-person framing below can be recognized.
+  cleaned = cleaned.replace(/^(?:ok|oke|okay|ya|yah|siap|nah|jadi)\b[\s,.:;-]*/i, "").trim();
+
   // Drop a leading meta sentence ("Aku ada tugas yang harus dikumpulkan nih.") when a
   // following sentence actually names the activity.
   const sentences = cleaned.split(/(?<=[.!?])\s+/);
@@ -650,6 +653,10 @@ function cleanTitle(rawText: string): string {
  * Deterministic rule-based capture extraction fallback.
  * Works with zero AI provider configured and never claims AI parsing.
  */
+export function sanitizeCaptureTitle(rawTitle: string): string {
+  return cleanTitle(rawTitle);
+}
+
 export function extractDeterministicCapture(input: {
   text: string;
   timezone: string;

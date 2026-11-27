@@ -123,6 +123,12 @@ function computeSmartStartDate(timezone: string, taskDeadline?: string | null): 
   const { hour } = getLocalHourMinuteInZone(baseStart.toISOString(), timezone);
   const todayKey = getLocalDateKeyInZone(baseStart.toISOString(), timezone);
   const deadlineKey = getLocalDateKeyInZone(taskDeadline, timezone);
+  if (hour < 6) {
+    const morningUtc = localDateTimeToUtcIso(`${todayKey}T08:00`, timezone);
+    if (morningUtc && Date.parse(morningUtc) < deadlineMs) {
+      return new Date(morningUtc);
+    }
+  }
   if (hour >= 21 && deadlineKey !== todayKey && deadlineMs - nowMs >= 12 * 60 * 60 * 1000) {
     const tomorrowKey = shiftIsoDate(todayKey, 1);
     const tomorrowMorningUtc = localDateTimeToUtcIso(`${tomorrowKey}T09:00`, timezone);
@@ -275,6 +281,7 @@ export function PlanPreviewModal({
   const [confirmRejectOpen, setConfirmRejectOpen] = useState(false);
 
   const [error, setError] = useState<ApiError | string | null>(null);
+  const [revisionNote, setRevisionNote] = useState("");
 
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
@@ -458,7 +465,7 @@ export function PlanPreviewModal({
     );
   };
 
-  const handleComputePreview = async () => {
+  const handleComputePreview = async (note = revisionNote) => {
     setError(null);
     const startUtc = localDateTimeToUtcIso(windowStartLocal, timezone);
     const endUtc = localDateTimeToUtcIso(windowEndLocal, timezone);
@@ -502,7 +509,8 @@ export function PlanPreviewModal({
           end_at: endUtc.replace(/\.\d{3}Z$/, "Z"),
           timezone
         },
-        planning_mode: "auto"
+        planning_mode: "auto",
+        planning_note: note.trim() || undefined
       });
       setPlanDraft(draft);
       setAppliedOverrides({});
@@ -679,6 +687,25 @@ export function PlanPreviewModal({
   };
 
   const windowSummary24h = formatWindowSummary24h(windowStartLocal, windowEndLocal, timezone);
+  const sessionDays: Array<{ key: string; label: string; sessions: PlanDraft["sessions"] }> = [];
+  for (const session of planDraft?.sessions ?? []) {
+    const key = getLocalDateKeyInZone(session.start_at, planDraft!.window.timezone);
+    let group = sessionDays.find((item) => item.key === key);
+    if (!group) {
+      group = {
+        key,
+        label: formatShortDateInZone(session.start_at, planDraft!.window.timezone),
+        sessions: []
+      };
+      sessionDays.push(group);
+    }
+    group.sessions.push(session);
+  }
+  const planStatusLabel = isExpired
+    ? "Kedaluwarsa"
+    : blockingConflicts.length > 0
+      ? "Perlu penyesuaian"
+      : "Menunggu persetujuan";
 
   return (
     <>
@@ -686,7 +713,7 @@ export function PlanPreviewModal({
         className="fixed inset-0 z-50 flex items-center justify-center bg-ink/35 p-0 sm:p-4"
         role="presentation"
         onClick={(e) => {
-          if (e.target === e.currentTarget && !approving && !rejecting) onClose();
+          if (e.target === e.currentTarget && !approving && !computingDraft) onClose();
         }}
       >
         <div
@@ -694,695 +721,382 @@ export function PlanPreviewModal({
           role="dialog"
           aria-modal="true"
           aria-labelledby="plan-preview-title"
-          className="overlay-lift flex flex-col w-full h-full sm:h-auto sm:max-h-[90vh] sm:max-w-3xl rounded-none sm:rounded-2xl border-0 sm:border sm:border-border bg-surface overflow-hidden"
+          className="flex h-full max-h-full w-full flex-col overflow-hidden border border-border bg-paper shadow-xl sm:h-auto sm:max-h-[92vh] sm:max-w-3xl sm:rounded-2xl"
         >
-          {/* Fixed Header */}
-          <div className="shrink-0 flex items-start justify-between gap-3 border-b border-border px-4 py-3 sm:px-6 sm:py-4">
-            <div className="min-w-0 space-y-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 id="plan-preview-title" className="text-lg font-semibold text-ink">
-                  {stage === "prepare" ? "Planning Plan — Langkah & Rentang" : "Pratinjau Planning Plan"}
-                </h2>
-                {stage === "prepare" ? (
-                  <StatusPill tone="draft" icon={<LayersIcon size={12} />}>
-                    Usulan Editable
-                  </StatusPill>
-                ) : isExpired ? (
-                  <StatusPill tone="danger" icon={<AlertIcon size={12} />}>
-                    Kedaluwarsa
-                  </StatusPill>
-                ) : isContextStale ? (
-                  <StatusPill tone="warning" icon={<AlertIcon size={12} />}>
-                    Konteks Berubah
-                  </StatusPill>
-                ) : (
-                  <StatusPill tone="warning" icon={<ClockIcon size={12} />}>
-                    Menunggu Persetujuan
-                  </StatusPill>
-                )}
-                {stage === "preview" && planDraft && (
-                  <StatusPill
-                    tone={planDraft.planning_source === "ai" ? "sage" : "draft"}
-                    icon={<LayersIcon size={12} />}
-                  >
-                    {planDraft.planning_source === "ai" ? "Direncanakan AI" : "Mode deterministik"}
-                  </StatusPill>
-                )}
+          <header className="flex items-start justify-between gap-4 border-b border-border px-5 py-4">
+            <div className="min-w-0">
+              <div className="mb-2 flex flex-wrap items-center gap-2">
+                <StatusPill tone={planDraft ? (isExpired ? "danger" : "warning") : "sage"}>
+                  {planDraft ? planStatusLabel : "Usulan AI"}
+                </StatusPill>
+                {planDraft?.planning_source === "ai" ? (
+                  <StatusPill tone="sage">Direncanakan AI</StatusPill>
+                ) : planDraft ? (
+                  <StatusPill tone="neutral">Mode deterministik</StatusPill>
+                ) : null}
               </div>
-              <p className="text-sm font-medium text-ink break-words">{task.title}</p>
-              {(task.deadline || task.tags.length > 0) && (
-                <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                  {task.deadline && (
-                    <StatusPill tone="coral" icon={<FlagIcon size={12} />}>
-                      Target: {formatDateTimeInZone(task.deadline, timezone)}
-                    </StatusPill>
-                  )}
+              <h2 id="plan-preview-title" className="text-xl font-semibold text-ink">
+                Usulan Rencana
+              </h2>
+              <p className="mt-1 truncate text-sm text-ink-muted">{task.title}</p>
+              {task.deadline ? (
+                <p className="mt-1 text-xs text-ink-muted">
+                  Target {formatDateTimeInZone(task.deadline, timezone)}
+                </p>
+              ) : null}
+              {task.tags.length > 0 ? (
+                <p className="mt-1 flex flex-wrap gap-1.5 text-xs text-ink-muted">
                   {task.tags.map((tag) => (
-                    <span
-                      key={tag}
-                      className="rounded-full bg-sand px-2.5 py-0.5 text-[11px] font-medium text-ink"
-                    >
-                      #{tag}
-                    </span>
+                    <span key={tag}>#{tag}</span>
                   ))}
-                </div>
-              )}
+                </p>
+              ) : null}
             </div>
-
             <button
               ref={closeBtnRef}
               type="button"
-              onClick={onClose}
-              disabled={approving || rejecting}
               aria-label="Tutup panel pratinjau rencana"
-              className="rounded-lg p-1.5 text-muted hover:bg-sand hover:text-ink cursor-pointer shrink-0"
+              className="rounded-lg p-2 text-ink-muted hover:bg-paper-soft hover:text-ink"
+              onClick={onClose}
+              disabled={approving}
             >
               <CloseIcon size={18} />
             </button>
-          </div>
+          </header>
 
-          {/* Scrollable Body */}
-          <div className="flex-1 overflow-y-auto px-5 py-4 sm:px-6 space-y-5">
-            <ErrorBanner
-              error={error}
-              onRetry={stage === "preview" ? () => void handleComputePreview() : undefined}
-              retryLabel="Hitung Ulang Pratinjau"
-              onDismiss={() => setError(null)}
-            />
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
+            {error ? (
+              <ErrorBanner
+                error={error instanceof ApiError ? error : String(error)}
+                onDismiss={() => setError(null)}
+              />
+            ) : null}
 
-            {stage === "prepare" ? (
-              <div className="space-y-5">
-                {/* Step 1: Preparation Steps */}
-                <section className="space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <h3 className="text-sm font-semibold text-ink">Langkah Persiapan (Draft)</h3>
-                      <p className="text-xs text-muted">
-                        Ubah judul atau estimasi durasi sebelum AI menyusun dan kode memvalidasi jadwal. Belum
-                        masuk ke rencana aktif.
-                      </p>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      {steps.length === 0 && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          disabled={loadingProposal}
-                          onClick={() => void loadTemplateProposalSteps(task)}
-                        >
-                          Gunakan template standar
-                        </Button>
-                      )}
-                      <Button variant="secondary" size="sm" onClick={handleAddStep}>
-                        <PlusIcon size={14} />
-                        <span>Tambah Langkah</span>
-                      </Button>
-                    </div>
-                  </div>
-
-                  {loadingProposal ? (
-                    <div
-                      role="status"
-                      aria-live="polite"
-                      className="flex items-center gap-2.5 rounded-xl bg-sand p-4 text-xs text-muted"
-                    >
-                      <svg
-                        aria-hidden="true"
-                        viewBox="0 0 20 20"
-                        className="h-4 w-4 shrink-0 animate-spin text-primary motion-reduce:animate-none"
-                      >
-                        <circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" strokeWidth="2" opacity="0.25" />
-                        <path d="M10 3a7 7 0 0 1 7 7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                      </svg>
-                      Menyusun usulan langkah persiapan...
-                    </div>
-                  ) : steps.length === 0 ? (
-                    <div
-                      data-testid="plan-empty-steps"
-                      className="draft-dashed rounded-xl bg-canvas p-4 flex flex-wrap items-center justify-between gap-3"
-                    >
-                      <p className="text-xs text-muted">
-                        Tanpa langkah persiapan — dijadwalkan sebagai satu blok
-                      </p>
-                      <Button variant="secondary" size="sm" onClick={handleAddStep}>
-                        <PlusIcon size={14} />
-                        <span>Tambah langkah</span>
-                      </Button>
-                    </div>
-                  ) : (
-                    <div className="space-y-2.5">
-                      {steps.map((step, index) => {
-                        const isBelowMinSession =
-                          step.estimated_minutes > 0 &&
-                          step.estimated_minutes < PLANNER_MIN_SESSION_MINUTES;
-                        return (
-                          <div
-                            key={step.id}
-                            className="draft-dashed rounded-xl bg-canvas p-3 space-y-2.5"
-                          >
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="tabular-time text-xs font-semibold text-primary">
-                                Langkah {index + 1}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => handleRemoveStep(index)}
-                                aria-label={`Hapus langkah ${index + 1}`}
-                                className="rounded-lg p-1 text-muted hover:bg-danger-soft hover:text-danger cursor-pointer"
-                              >
-                                <TrashIcon size={14} />
-                              </button>
-                            </div>
-                            <div className="grid gap-2.5 sm:grid-cols-[1fr_140px]">
-                              <div>
-                                <label
-                                  htmlFor={`step-title-${index}`}
-                                  className="block text-[11px] font-semibold text-muted mb-1"
-                                >
-                                  Judul langkah
-                                </label>
-                                <AutoGrowTextarea
-                                  id={`step-title-${index}`}
-                                  value={step.title}
-                                  onChange={(e) => handleStepChange(index, { title: e.target.value })}
-                                  className={INPUT_CLASSES}
-                                  placeholder="Judul langkah persiapan"
-                                  aria-label={`Judul langkah ${index + 1}`}
-                                />
-                              </div>
-                              <div>
-                                <label
-                                  htmlFor={`step-min-${index}`}
-                                  className="block text-[11px] font-semibold text-muted mb-1"
-                                >
-                                  Durasi
-                                </label>
-                                <div className="flex items-center gap-1.5">
-                                  <input
-                                    id={`step-min-${index}`}
-                                    type="number"
-                                    min={5}
-                                    max={1440}
-                                    value={step.estimated_minutes}
-                                    onChange={(e) =>
-                                      handleStepChange(index, {
-                                        estimated_minutes: Number(e.target.value) || 0
-                                      })
-                                    }
-                                    aria-label={`Estimasi menit langkah ${index + 1}`}
-                                    className={`${INPUT_CLASSES} tabular-time`}
-                                  />
-                                  <span className="shrink-0 text-xs font-medium text-muted">mnt</span>
-                                </div>
-                              </div>
-                            </div>
-                            {isBelowMinSession && (
-                              <p className="rounded-lg bg-warning-soft/80 px-2.5 py-1.5 text-[11px] leading-4 text-ink-amber">
-                                Di bawah durasi sesi minimum ({PLANNER_MIN_SESSION_MINUTES} menit). AI harus menyesuaikan kandidat atau kode akan menolaknya.
-                              </p>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </section>
-
-                {/* Step 2: Explicit Window */}
-                <section className="rounded-xl bg-sand p-4 space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-sm font-semibold text-ink">
-                      Jendela Waktu Perencanaan ({timezone})
-                    </h3>
-                    <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Preset jendela waktu">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const start = computeRoundedStart(Date.now() + 15 * 60 * 1000);
-                          const startMs = start.getTime();
-                          let endMs = startMs + 2 * 60 * 60 * 1000;
-                          if (task.deadline) {
-                            const deadlineMs = Date.parse(task.deadline);
-                            if (Number.isFinite(deadlineMs) && deadlineMs > startMs + 25 * 60 * 1000) {
-                              endMs = Math.min(endMs, deadlineMs);
-                            }
-                          }
-                          setWindowStartLocal(utcIsoToLocalDateTimeInput(start.toISOString(), timezone));
-                          setWindowEndLocal(utcIsoToLocalDateTimeInput(new Date(endMs).toISOString(), timezone));
-                        }}
-                        className="rounded-full border border-border bg-surface px-2.5 py-0.5 text-[11px] font-medium text-ink hover:border-primary/60 cursor-pointer"
-                      >
-                        Sekarang (+2 jam)
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const todayKey = getLocalDateKeyInZone(new Date().toISOString(), timezone);
-                          const tomorrowKey = shiftIsoDate(todayKey, 1);
-                          setWindowStartLocal(`${tomorrowKey}T09:00`);
-                          setWindowEndLocal(`${tomorrowKey}T12:00`);
-                        }}
-                        className="rounded-full border border-border bg-surface px-2.5 py-0.5 text-[11px] font-medium text-ink hover:border-primary/60 cursor-pointer"
-                      >
-                        Besok pagi (09.00–12.00)
-                      </button>
-                      {task.deadline && Number.isFinite(Date.parse(task.deadline)) && Date.parse(task.deadline) > Date.now() + 5 * 60 * 1000 && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (!task.deadline) return;
-                            const deadlineMs = Date.parse(task.deadline);
-                            let start = computeSmartStartDate(timezone, task.deadline);
-                            if (start.getTime() >= deadlineMs) {
-                              start = computeRoundedStart(Date.now() + 5 * 60 * 1000);
-                            }
-                            setWindowStartLocal(utcIsoToLocalDateTimeInput(start.toISOString(), timezone));
-                            setWindowEndLocal(utcIsoToLocalDateTimeInput(task.deadline, timezone));
-                          }}
-                          className="rounded-full border border-border bg-surface px-2.5 py-0.5 text-[11px] font-medium text-ink hover:border-primary/60 cursor-pointer"
-                        >
-                          Sampai tenggat
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <div>
-                      <label htmlFor="plan-window-start" className={LABEL_CLASSES}>
-                        Mulai
-                      </label>
+            <section className="rounded-xl border border-border bg-paper-soft/40 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                    Jendela penjadwalan
+                  </p>
+                  <p className="mt-1 text-sm text-ink">
+                    {task.deadline
+                      ? `AI menjadwalkan sebelum ${formatDateTimeInZone(task.deadline, timezone)}`
+                      : "AI menjadwalkan mulai sekarang"}
+                  </p>
+                  {windowSummary24h ? (
+                    <p className="mt-0.5 text-xs text-ink-muted">{windowSummary24h}</p>
+                  ) : null}
+                </div>
+                <details className="text-sm text-ink-muted">
+                  <summary className="cursor-pointer text-xs font-medium text-primary">
+                    Ubah batas waktu
+                  </summary>
+                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                    <label className="block">
+                      <span className={LABEL_CLASSES}>Mulai</span>
                       <input
-                        id="plan-window-start"
                         type="datetime-local"
+                        className={INPUT_CLASSES}
                         value={windowStartLocal}
                         onChange={(e) => setWindowStartLocal(e.target.value)}
-                        className={`${INPUT_CLASSES} tabular-time`}
                       />
-                    </div>
-                    <div>
-                      <label htmlFor="plan-window-end" className={LABEL_CLASSES}>
-                        Selesai
-                      </label>
+                    </label>
+                    <label className="block">
+                      <span className={LABEL_CLASSES}>Selesai</span>
                       <input
-                        id="plan-window-end"
                         type="datetime-local"
+                        className={INPUT_CLASSES}
                         value={windowEndLocal}
                         onChange={(e) => setWindowEndLocal(e.target.value)}
-                        className={`${INPUT_CLASSES} tabular-time`}
                       />
-                    </div>
+                    </label>
                   </div>
-                  {windowSummary24h && (
-                    <p
-                      data-testid="plan-window-summary-24h"
-                      className="tabular-time text-xs text-muted"
-                    >
-                      Ringkasan 24 jam:{" "}
-                      <span className="font-medium text-ink">{windowSummary24h}</span>
-                    </p>
-                  )}
-                </section>
+                </details>
               </div>
-            ) : planDraft ? (
-              <div className="space-y-5">
-              {/* Staleness / Expiry alert */}
-              {(isExpired || isContextStale) && (
-                <div
-                  role="alert"
-                  className="rounded-xl border border-warning bg-warning-soft p-4 text-ink-amber space-y-2"
-                >
-                  <div className="flex items-start gap-2">
-                    <AlertIcon size={18} className="mt-0.5 shrink-0 text-warning" />
-                    <div className="space-y-1">
-                      <p className="text-sm font-semibold text-ink">
-                        {isExpired
-                          ? "Pratinjau ini sudah kedaluwarsa dan tidak dapat diterapkan."
-                          : "Konteks rencana berubah sejak pratinjau dibuat."}
-                      </p>
-                      <p className="text-xs leading-5">
-                        Susun ulang pratinjau agar kode memvalidasi konteks terbaru, komitmen, dan
-                        kondisi terbaru.
-                      </p>
-                    </div>
+            </section>
+
+            <details className="rounded-xl border border-border bg-paper p-3" open>
+              <summary className="cursor-pointer text-sm font-medium text-ink">
+                Persiapan AI {"\u2014"} {steps.length} langkah
+                <span className="ml-2 text-xs font-normal text-ink-muted">Lihat / ubah langkah</span>
+              </summary>
+              <div className="mt-3 space-y-2">
+                {steps.map((step, index) => (
+                  <div key={step.id} className="grid gap-2 sm:grid-cols-[1fr_96px_40px]">
+                    <label className="sr-only" htmlFor={`step-title-${index}`}>
+                      Judul langkah {index + 1}
+                    </label>
+                    <input
+                      id={`step-title-${index}`}
+                      className={INPUT_CLASSES}
+                      value={step.title}
+                      onChange={(e) => handleStepChange(index, { title: e.target.value })}
+                      aria-label={`Judul langkah ${index + 1}`}
+                    />
+                    <input
+                      className={INPUT_CLASSES}
+                      type="number"
+                      min={5}
+                      max={1440}
+                      value={step.estimated_minutes}
+                      onChange={(e) =>
+                        handleStepChange(index, { estimated_minutes: Number(e.target.value) })
+                      }
+                      aria-label={`Estimasi menit langkah ${index + 1}`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveStep(index)}
+                      className="rounded-lg p-2 text-ink-muted hover:bg-danger-soft hover:text-danger"
+                      aria-label={`Hapus langkah ${index + 1}`}
+                    >
+                      <TrashIcon size={15} />
+                    </button>
                   </div>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => void handleComputePreview()}
-                    loading={computingDraft}
-                  >
-                    <RefreshIcon size={14} />
-                    <span>Hitung Ulang Pratinjau</span>
+                ))}
+                <div className="flex flex-wrap gap-2">
+                  <Button size="sm" variant="secondary" onClick={handleAddStep}>
+                    <PlusIcon size={14} /> Tambah langkah
                   </Button>
+                  {steps.length === 0 ? (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => void loadTemplateProposalSteps(task)}
+                      loading={loadingProposal}
+                    >
+                      Gunakan template standar
+                    </Button>
+                  ) : null}
                 </div>
-              )}
+                {steps.length === 0 ? (
+                  <p className="text-xs text-ink-muted">
+                    Tanpa langkah persiapan {"\u2014"} dijadwalkan sebagai satu blok.
+                  </p>
+                ) : null}
+              </div>
+            </details>
 
-              {/* Conflicts & Alternatives */}
-              {planDraft.conflicts.length > 0 && (
-                <section
-                  aria-label="Konflik dan alternatif jadwal"
-                  className="rounded-xl border border-warning bg-warning-soft p-4 space-y-3"
-                >
-                  <div className="flex items-start gap-2">
-                    <AlertIcon size={18} className="mt-0.5 shrink-0 text-warning" />
-                    <div>
-                      <h3 className="text-sm font-semibold text-ink">
-                        Konflik Terdeteksi ({planDraft.conflicts.length})
-                      </h3>
-                      <p className="text-xs text-ink-amber">
-                        {blockingConflicts.length > 0
-                          ? "Persetujuan ditahan sampai konflik blocking diselesaikan. Ubah langkah atau perluas jendela waktu."
-                          : "Periksa peringatan sebelum menyetujui rencana."}
-                      </p>
-                    </div>
-                  </div>
-                  <ul className="space-y-1.5 text-xs text-ink">
-                    {planDraft.conflicts.map((conflict, idx) => {
-                      const isPinnedWarning =
-                        conflict.code === "PINNED_CONFLICT" || conflict.severity === "warning";
-                      return (
-                        <li
-                          key={idx}
-                          className={`rounded-lg px-3 py-2 border ${
-                            isPinnedWarning
-                              ? "border-warning/45 bg-surface/90"
-                              : "border-danger/35 bg-surface/90"
-                          }`}
-                        >
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <StatusPill tone={isPinnedWarning ? "warning" : "danger"}>
-                              {conflict.severity === "blocking" ? "Blocking" : "Peringatan"}
-                            </StatusPill>
-                            <span
-                              className={`text-[11px] font-semibold ${
-                                isPinnedWarning ? "text-ink-amber" : "text-danger"
-                              }`}
-                            >
-                              {CONFLICT_LABELS[conflict.code] ?? conflict.code} ·{" "}
-                              {conflict.severity === "blocking"
-                                ? "harus diselesaikan"
-                                : "perlu diperiksa"}
-                            </span>
-                          </div>
-                          <p className="mt-1">{conflict.message}</p>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                  {planDraft.alternatives.length > 0 && (
-                    <div className="space-y-1.5 pt-1">
-                      <p className="text-xs font-semibold text-ink">Alternatif yang disarankan:</p>
-                      <ul className="space-y-1 text-xs text-ink-amber">
-                        {planDraft.alternatives.map((alt, idx) => (
-                          <li key={idx}>
-                            • <strong>{alt.label}:</strong> {alt.description}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                  {onAskAssistantReschedule && (
-                    <div className="pt-1">
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => {
-                          const prompt = `Jadwalkan ulang kegiatan "${task.title}" karena waktu pada rentang yang dipilih penuh/bentrok (${planDraft.conflicts[0]?.message ?? "kapasitas penuh"}). Tolong carikan slot pengganti atau cicil langkahnya sebelum tenggat.`;
-                          onClose();
-                          onAskAssistantReschedule(prompt);
-                        }}
-                      >
-                        <RefreshIcon size={14} />
-                        <span>Minta Asisten Bantu Reschedule</span>
-                      </Button>
-                    </div>
-                  )}
-                </section>
-              )}
-
-              {/* Proposed Sessions (Dashed DraftGhost + Direct Time Overrides) */}
-              <section className="space-y-2.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-sm font-semibold text-ink">
-                    Usulan Sesi ({planDraft.sessions.length})
-                  </h3>
-                  <span className="tabular-time text-xs text-muted">
-                    Jendela: {formatTimeInZone(planDraft.window.start_at, planDraft.window.timezone)}
-                    –{formatTimeInZone(planDraft.window.end_at, planDraft.window.timezone)} (
-                    {planDraft.window.timezone})
-                  </span>
-                </div>
-
-                {autoScheduleSummary && (
-                  <div
-                    data-testid="plan-auto-schedule-info"
-                    className="rounded-xl bg-sand px-3.5 py-2.5 text-xs space-y-1"
-                  >
-                    <p className="font-semibold text-ink">{autoScheduleSummary}</p>
-                    {planDraft.reasons.length > 0 && (
-                      <p className="text-muted">{planDraft.reasons[0]}</p>
-                    )}
-                    {planDraft.sessions.length > 0 && !hasPendingTimeEdits && (
-                      <p className="text-muted">
-                        Ketuk tanggal atau jam di bawah bila ingin menyesuaikan jadwal secara manual.
-                      </p>
-                    )}
-                  </div>
-                )}
-
-                {planDraft.sessions.length > 0 && hasPendingTimeEdits && (
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/40 bg-primary-soft/50 px-3.5 py-2">
-                    <p className="text-xs font-medium text-ink">
-                      Ada perubahan jam yang belum diterapkan ke pratinjau.
+            {planDraft ? (
+              <>
+                {isExpired || isContextStale ? (
+                  <div className="rounded-xl border border-warning/40 bg-warning-soft/50 p-3 text-sm text-ink">
+                    <p className="flex items-center gap-2 font-medium">
+                      <AlertIcon size={15} /> Rencana perlu disusun ulang
+                    </p>
+                    <p className="mt-1 text-xs text-ink-muted">
+                      {isExpired ? "Usulan ini sudah kedaluwarsa." : "Data tugas, rutinitas, atau komitmen berubah."}
                     </p>
                     <Button
-                      type="button"
-                      variant="primary"
                       size="sm"
-                      loading={updatingOverrides}
-                      disabled={
-                        updatingOverrides ||
-                        approving ||
-                        rejecting ||
-                        isExpired ||
-                        isContextStale
-                      }
-                      onClick={() => void handleApplySessionTimeEdits()}
+                      variant="secondary"
+                      className="mt-2"
+                      onClick={() => void handleComputePreview()}
+                      loading={computingDraft}
                     >
-                      Terapkan perubahan jam
+                      Susun ulang
                     </Button>
                   </div>
-                )}
+                ) : null}
 
-                {planDraft.sessions.length === 0 ? (
-                  <div className="rounded-xl bg-sand p-4 text-xs text-muted">
-                    Belum ada sesi yang muat pada jendela ini. Klik Ubah untuk menyesuaikan durasi
-                    atau memperluas jendela waktu.
-                  </div>
-                ) : (
-                  <ul className="space-y-2">
-                    {planDraft.sessions.map((session) => {
-                      const overrideKey = sessionOverrideKey(
-                        session.task_id,
-                        session.preparation_step_id
-                      );
-                      const isAppliedOverride = Boolean(appliedOverrides[overrideKey]);
-                      const serverStartLocal = utcIsoToLocalDateTimeInput(
-                        session.start_at,
-                        planDraft.window.timezone
-                      );
-                      const inputValue = editedSessionTimes[overrideKey] ?? serverStartLocal;
-                      const controlsDisabled =
-                        updatingOverrides ||
-                        approving ||
-                        rejecting ||
-                        isExpired ||
-                        isContextStale;
-
-                      return (
-                        <li
-                          key={session.id}
-                          className="draft-dashed rounded-xl bg-surface p-3.5 space-y-2"
-                        >
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <p className="text-sm font-semibold text-ink break-words">
-                              {session.title}
-                            </p>
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              {isAppliedOverride ? (
-                                <StatusPill tone="primary">Diatur manual</StatusPill>
-                              ) : (
-                                <StatusPill tone="neutral">Pratinjau Draft</StatusPill>
-                              )}
+                <section aria-label="Linimasa usulan rencana" className="space-y-3">
+                  {sessionDays.length === 0 ? (
+                    <p className="rounded-xl border border-dashed border-border p-3 text-sm text-ink-muted">
+                      AI belum menempatkan sesi. Ubah batas waktu atau minta AI menyesuaikan.
+                    </p>
+                  ) : null}
+                  {sessionDays.map((day) => (
+                    <div key={day.key}>
+                      <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                        {day.label}
+                      </p>
+                      <ul className="space-y-1.5">
+                        {day.sessions.map((session) => (
+                          <li
+                            key={session.id}
+                            className="flex items-start gap-3 rounded-lg border border-dashed border-primary/40 bg-primary-soft/25 px-3 py-2"
+                          >
+                            <span className="w-24 shrink-0 text-xs font-medium tabular-nums text-ink-teal">
+                              {formatTimeInZone(session.start_at, planDraft.window.timezone)}{"\u2013"}
+                              {formatTimeInZone(session.end_at, planDraft.window.timezone)}
+                            </span>
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-medium text-ink">{session.title}</p>
+                              <p className="text-xs text-ink-muted">
+                                {session.duration_minutes} menit {"\u00b7"} sesi {session.chunk_index}/{session.chunk_count}
+                              </p>
                             </div>
-                          </div>
-                          <p className="tabular-time text-xs font-medium text-primary">
-                            {formatDateTimeInZone(session.start_at, planDraft.window.timezone)} –{" "}
-                            {formatTimeInZone(session.end_at, planDraft.window.timezone)} ·{" "}
-                            {session.duration_minutes} menit
-                            {session.chunk_count > 1
-                              ? ` (Bagian ${session.chunk_index}/${session.chunk_count})`
-                              : ""}
-                          </p>
-                          <p className="text-xs text-muted">{session.reason}</p>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                  {autoScheduleSummary ? (
+                    <p className="text-xs text-ink-muted">{autoScheduleSummary}</p>
+                  ) : null}
+                </section>
 
-                          {session.chunk_index === 1 && (
-                            <div className="flex flex-wrap items-end justify-between gap-2 border-t border-border/60 pt-2">
-                              <div className="min-w-[210px] flex-1 max-w-xs">
-                                <label
-                                  htmlFor={`session-start-${session.id}`}
-                                  className="block text-[11px] font-semibold text-muted mb-1"
-                                >
-                                  Tanggal &amp; jam mulai ({planDraft.window.timezone})
-                                </label>
-                                <input
-                                  id={`session-start-${session.id}`}
-                                  type="datetime-local"
-                                  value={inputValue}
-                                  disabled={controlsDisabled}
-                                  onChange={(e) =>
-                                    setEditedSessionTimes((prev) => ({
-                                      ...prev,
-                                      [overrideKey]: e.target.value
-                                    }))
-                                  }
-                                  className={`${INPUT_CLASSES} tabular-time`}
-                                />
-                              </div>
-                              {isAppliedOverride && (
-                                <Button
-                                  type="button"
-                                  variant="ghost"
-                                  size="sm"
-                                  disabled={controlsDisabled}
-                                  onClick={() => void handleRevertSessionOverride(overrideKey)}
-                                >
-                                  Kembalikan otomatis
-                                </Button>
-                              )}
-                            </div>
-                          )}
+                {blockingConflicts.length > 0 ? (
+                  <section
+                    aria-label="Konflik dan alternatif jadwal"
+                    className="rounded-xl border border-danger/35 bg-danger-soft/40 p-3"
+                  >
+                    <p className="flex items-center gap-2 text-sm font-medium text-ink">
+                      <AlertIcon size={15} /> {blockingConflicts.length} hal perlu disesuaikan
+                    </p>
+                    <ul className="mt-2 space-y-1 text-xs text-ink">
+                      {blockingConflicts.map((conflict, index) => (
+                        <li key={`${conflict.code}-${index}`}>
+                          {CONFLICT_LABELS[conflict.code] ?? conflict.code}: {conflict.message}
                         </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </section>
-
-              {/* Reasons & Assumptions in Sand Tray (no nested white cards) */}
-              <section className="rounded-xl bg-sand p-4 space-y-3">
-                <h3 className="text-sm font-semibold text-ink">Alasan & Asumsi Rencana</h3>
-                {planDraft.reasons.length > 0 && (
-                  <ul className="space-y-1 text-xs leading-5 text-ink">
-                    {planDraft.reasons.map((reason, idx) => (
-                      <li key={idx}>• {reason}</li>
-                    ))}
-                  </ul>
-                )}
-                {planDraft.assumptions.length > 0 && (
-                  <div className="border-t border-border pt-2.5 space-y-1">
-                    <p className="text-xs font-semibold text-muted">Asumsi aktif:</p>
-                    <ul className="space-y-1 text-xs leading-5 text-muted">
-                      {planDraft.assumptions.map((assumption, idx) => (
-                        <li key={idx}>• {assumption}</li>
                       ))}
                     </ul>
-                  </div>
-                )}
-              </section>
+                  </section>
+                ) : null}
 
-              {/* Diff Summary */}
-              <section className="rounded-xl bg-sand p-4 space-y-2">
-                <h3 className="text-sm font-semibold text-ink">Ringkasan Perubahan (Diff)</h3>
-                <div className="grid gap-3 sm:grid-cols-2 text-xs">
-                  <div>
-                    <p className="font-semibold text-muted">
-                      Rencana Sebelumnya ({planDraft.diff.before.length})
-                    </p>
-                    {planDraft.diff.before.length === 0 ? (
-                      <p className="mt-1 text-muted">Belum ada sesi aktif sebelumnya.</p>
-                    ) : (
-                      <ul className="mt-1 space-y-1 text-muted">
-                        {planDraft.diff.before.map((entry, idx) => (
-                          <li key={idx} className="tabular-time">
-                            − {entry.title} ({formatTimeInZone(entry.start_at, timezone)}–
-                            {formatTimeInZone(entry.end_at, timezone)})
+                {planDraft.conflicts.filter((conflict) => conflict.severity === "warning").length > 0 ? (
+                  <section className="rounded-xl border border-warning/35 bg-warning-soft/35 p-3 text-xs text-ink">
+                    <p className="font-medium">Peringatan</p>
+                    <ul className="mt-1 space-y-1">
+                      {planDraft.conflicts
+                        .filter((conflict) => conflict.severity === "warning")
+                        .map((conflict, index) => (
+                          <li key={`warning-${conflict.code}-${index}`}>
+                            {CONFLICT_LABELS[conflict.code] ?? conflict.code}: {conflict.message}
                           </li>
                         ))}
-                      </ul>
+                    </ul>
+                  </section>
+                ) : null}
+
+                <section className="rounded-xl border border-border bg-paper-soft/30 p-3">
+                  <p className="text-sm font-medium text-ink">Minta AI ubah</p>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {["Lebih pendek", "Pindahkan ke sore", "Jangan pakai Minggu", "Bagi lebih merata"].map(
+                      (chip) => (
+                        <button
+                          key={chip}
+                          type="button"
+                          className="rounded-full border border-border px-2.5 py-1 text-xs text-ink-muted hover:border-primary hover:text-primary"
+                          onClick={() => {
+                            setRevisionNote(chip);
+                            void handleComputePreview(chip);
+                          }}
+                          disabled={computingDraft}
+                        >
+                          {chip}
+                        </button>
+                      )
                     )}
                   </div>
-                  <div>
-                    <p className="font-semibold text-ink-teal">
-                      Usulan Baru ({planDraft.diff.after.length})
-                    </p>
-                    {planDraft.diff.after.length === 0 ? (
-                      <p className="mt-1 text-muted">Tidak ada sesi baru.</p>
-                    ) : (
-                      <ul className="mt-1 space-y-1 text-ink">
-                        {planDraft.diff.after.map((entry, idx) => (
-                          <li key={idx} className="tabular-time">
-                            + {entry.title} ({formatTimeInZone(entry.start_at, timezone)}–
-                            {formatTimeInZone(entry.end_at, timezone)})
-                          </li>
+                  <div className="mt-2 flex items-end gap-2">
+                    <AutoGrowTextarea
+                      className={INPUT_CLASSES}
+                      value={revisionNote}
+                      onChange={(event) => setRevisionNote(event.target.value)}
+                      placeholder="Contoh: geser sesi kedua ke akhir pekan"
+                      aria-label="Instruksi perubahan rencana"
+                    />
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => void handleComputePreview()}
+                      loading={computingDraft}
+                    >
+                      <RefreshIcon size={14} /> Minta AI ubah
+                    </Button>
+                  </div>
+                </section>
+
+                <details className="rounded-xl border border-border bg-paper p-3">
+                  <summary className="cursor-pointer text-sm font-medium text-ink">
+                    Alasan & asumsi
+                  </summary>
+                  <div className="mt-2 space-y-2 text-xs text-ink-muted">
+                    {planDraft.reasons.length > 0 ? (
+                      <ul className="list-disc space-y-1 pl-4">
+                        {planDraft.reasons.map((reason, index) => (
+                          <li key={`reason-${index}`}>{reason}</li>
                         ))}
                       </ul>
+                    ) : (
+                      <p>Tidak ada catatan alasan tambahan.</p>
                     )}
+                    {planDraft.assumptions.length > 0 ? (
+                      <ul className="list-disc space-y-1 pl-4">
+                        {planDraft.assumptions.map((assumption, index) => (
+                          <li key={`assumption-${index}`}>{assumption}</li>
+                        ))}
+                      </ul>
+                    ) : null}
                   </div>
-                </div>
-              </section>
+                </details>
 
-              {/* Honest Mono Metadata */}
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg bg-sand px-3 py-2 font-mono text-[11px] text-muted">
-                <span title={planDraft.plan_hash}>
-                  planHash: {planDraft.plan_hash.slice(0, 19)}…
-                </span>
-                <span>contextVersion: v{planDraft.expected_context_version}</span>
-                <span className="tabular-time">
-                  berlaku s.d. {formatTimeInZone(planDraft.expires_at, timezone)}
-                </span>
-              </div>
-              </div>
+                <details className="rounded-xl border border-border bg-paper p-3">
+                  <summary className="cursor-pointer text-sm font-medium text-ink">Edit manual</summary>
+                  <div className="mt-2 space-y-2">
+                    {planDraft.sessions.map((session) => {
+                      const key = sessionOverrideKey(session.task_id, session.preparation_step_id);
+                      const value =
+                        editedSessionTimes[key] ??
+                        utcIsoToLocalDateTimeInput(session.start_at, planDraft.window.timezone);
+                      return (
+                        <label key={key} className="grid gap-1 text-xs text-ink-muted sm:grid-cols-[1fr_auto] sm:items-center">
+                          <span className="truncate">{session.title}</span>
+                          <input
+                            type="datetime-local"
+                            className={INPUT_CLASSES}
+                            value={value}
+                            onChange={(e) =>
+                              setEditedSessionTimes((prev) => ({ ...prev, [key]: e.target.value }))
+                            }
+                            aria-label={`Ubah waktu ${session.title}`}
+                          />
+                        </label>
+                      );
+                    })}
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => void handleApplySessionTimeEdits()}
+                        disabled={!hasPendingTimeEdits}
+                        loading={updatingOverrides}
+                      >
+                        Terapkan perubahan jam
+                      </Button>
+                      {Object.keys(appliedOverrides).length > 0 ? (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => void applyOverridesRequest({}, "all")}
+                          disabled={updatingOverrides}
+                        >
+                          Kembalikan ke usulan AI
+                        </Button>
+                      ) : null}
+                    </div>
+                  </div>
+                </details>
+              </>
             ) : null}
           </div>
 
-          {/* Sticky Footer */}
-          {stage === "prepare" ? (
-            <div className="shrink-0 flex flex-wrap items-center justify-end gap-2 border-t border-border bg-surface px-5 py-3.5 sm:px-6">
-              <Button variant="secondary" onClick={onClose} disabled={computingDraft}>
-                Batal
-              </Button>
-              <Button
-                variant="primary"
-                onClick={() => void handleComputePreview()}
-                loading={computingDraft}
-                disabled={loadingProposal}
-              >
-                {computingDraft ? "Menyusun jadwal..." : "Susun Jadwal"}
-              </Button>
-            </div>
-          ) : planDraft ? (
-            <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 border-t border-border bg-surface px-5 py-3.5 sm:px-6">
-              <Button
-                variant="secondary"
-                onClick={() => {
-                  setError(null);
-                  setStage("prepare");
-                }}
-                disabled={approving || rejecting || updatingOverrides}
-              >
-                Ubah
-              </Button>
-
-              <div className="flex flex-wrap gap-2">
+          <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-5 py-3">
+            <Button variant="ghost" onClick={onClose} disabled={approving || computingDraft}>
+              Tutup
+            </Button>
+            <div className="flex flex-wrap gap-2">
+              {planDraft ? (
                 <Button
                   variant="danger-outline"
                   onClick={() => setConfirmRejectOpen(true)}
-                  disabled={approving || rejecting || updatingOverrides || planDraft.status === "rejected"}
+                  disabled={approving || rejecting || updatingOverrides}
                 >
                   Tolak
                 </Button>
+              ) : null}
+              {planDraft ? (
                 <Button
                   variant="primary"
                   onClick={() => void handleApproveAndApply()}
@@ -1390,19 +1104,28 @@ export function PlanPreviewModal({
                   disabled={!canApprove || rejecting || updatingOverrides || hasPendingTimeEdits}
                 >
                   <CheckCircleIcon size={15} />
-                  <span>Setujui Rencana</span>
+                  <span>Terapkan Perubahan</span>
                 </Button>
-              </div>
+              ) : (
+                <Button
+                  variant="primary"
+                  onClick={() => void handleComputePreview()}
+                  loading={computingDraft}
+                  disabled={steps.some((step) => !step.title.trim())}
+                >
+                  <LayersIcon size={15} /> Susun Jadwal
+                </Button>
+              )}
             </div>
-          ) : null}
+          </footer>
         </div>
       </div>
 
       <ConfirmDialog
         open={confirmRejectOpen}
-        title="Tolak pratinjau rencana?"
-        description="Pratinjau ini akan ditandai ditolak dan tidak mengubah rencana aktif maupun jadwal tugasmu."
-        confirmLabel="Ya, Tolak Pratinjau"
+        title="Tolak usulan rencana?"
+        description="Usulan ini akan ditandai ditolak dan tidak mengubah rencana aktif maupun jadwal tugasmu."
+        confirmLabel="Ya, Tolak Usulan"
         destructive
         loading={rejecting}
         onConfirm={() => void handleRejectDraft()}

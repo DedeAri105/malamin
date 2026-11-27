@@ -1912,8 +1912,8 @@ describe("M4 Capture Agent harness normalization, tolerance, and early terminati
             {
               title: "Ujian Arsitektur Enterprise",
               deadline: "2026-11-28T07:30:00Z",
-              start_at: "2026-11-28T07:30:00Z",
-              end_at: "2026-11-28T09:00:00Z",
+              start_at: "2026-11-28T07:30:00.000Z",
+              end_at: "2026-11-28T09:00:00.000Z",
               estimate_minutes: 90,
               priority: "high"
             },
@@ -1980,12 +1980,12 @@ describe("M4 Capture Agent harness normalization, tolerance, and early terminati
     expect(body.disposition).toBe("draft_created");
     expect(body.applied_commitment).toMatchObject({
       title: "Ujian Arsitektur Enterprise",
-      start_at: "2026-11-28T07:30:00Z",
-      end_at: "2026-11-28T09:00:00Z",
+      start_at: "2026-11-28T07:30:00.000Z",
+      end_at: "2026-11-28T09:00:00.000Z",
       status: "active"
     });
     expect(body.draft.commitment_id).toBe(body.applied_commitment.id);
-    expect(body.draft.deadline).toBe("2026-11-28T07:30:00Z");
+    expect(body.draft.deadline).toBe("2026-11-28T07:30:00.000Z");
     expect(body.proposal.source).toBe("ai_proposal");
     expect(body.proposal.steps).toHaveLength(2);
     expect(body.expected_context_version).toBeGreaterThan(0);
@@ -2033,7 +2033,7 @@ describe("M4 Capture Agent harness normalization, tolerance, and early terminati
       payload: {
         title: "Kuliah lain",
         start_at: "2026-11-28T08:00:00Z",
-        end_at: "2026-11-28T09:00:00Z"
+        end_at: "2026-11-28T09:00:00.000Z"
       }
     });
 
@@ -2356,5 +2356,174 @@ describe("M4 Capture Agent harness normalization, tolerance, and early terminati
     expect(c4.statusCode).toBe(200);
     const cb4 = c4.json();
     expect(cb4.disposition).toBe("draft_created");
+  });
+});
+
+describe("AI agent capture sessions", () => {
+  it("pauses for confirmation, then the AI commit tool stores the sanitized draft", async () => {
+    const tempBase = await createTestApp();
+    const { credentials, faux, models } = createFauxRuntime(tempBase.credentialsDir);
+    await tempBase.close();
+
+    faux.setResponses([
+      fauxAssistantMessage(
+        [
+          fauxToolCall(
+            "stage_task",
+            {
+              title: "Ok saya ada ujian SPK",
+              deadline: "2026-12-04T09:30:00Z",
+              priority: "high",
+              assumptions: []
+            },
+            { id: "tc_agent_capture" }
+          )
+        ],
+        { stopReason: "toolUse" }
+      )
+    ]);
+
+    context = await createTestApp({
+      credentials,
+      models,
+      clock: () => new Date("2026-11-27T03:00:00Z")
+    });
+    const { app } = context;
+    const { token } = await registerAccount(app);
+
+    await app.inject({
+      method: "PUT",
+      url: "/v1/ai/credentials/faux-ai",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("agent-capture-cred") },
+      payload: { api_key: "sk-faux-agent-capture-1234567890" }
+    });
+    await app.inject({
+      method: "PUT",
+      url: "/v1/ai/selection",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("agent-capture-sel") },
+      payload: { provider: "faux-ai", model: "faux-chat-1" }
+    });
+
+    const created = await app.inject({
+      method: "POST",
+      url: "/v1/agent/capture-sessions",
+      headers: bearer(token),
+      payload: { text: "Ok saya ada ujian SPK 4 Des 16.30", timezone: TEST_TIMEZONE }
+    });
+    expect(created.statusCode).toBe(200);
+    const createdBody = created.json();
+    expect(createdBody.status).toBe("waiting_for_confirmation");
+    expect(createdBody.proposal.title).toBe("Ujian SPK");
+    expect(createdBody.proposal.deadline).toBe("2026-12-04T09:30:00.000Z");
+    expect(createdBody.result).toBeNull();
+
+    faux.setResponses([
+      fauxAssistantMessage(
+        [fauxToolCall("commit_capture_plan", {}, { id: "tc_agent_commit" })],
+        { stopReason: "toolUse" }
+      )
+    ]);
+
+    const confirmed = await app.inject({
+      method: "POST",
+      url: `/v1/agent/capture-sessions/${createdBody.session_id}/confirm`,
+      headers: bearer(token),
+      payload: { approved: true }
+    });
+    expect(confirmed.statusCode).toBe(200);
+    const confirmedBody = confirmed.json();
+    expect(confirmedBody.status).toBe("completed");
+    expect(confirmedBody.result.draft.title).toBe("Ujian SPK");
+    expect(confirmedBody.result.draft.deadline).toBe("2026-12-04T09:30:00.000Z");
+  });
+});
+
+describe("AI agent capture answers", () => {
+  it("sends popup answers back to the agent instead of merging them in the server", async () => {
+    const tempBase = await createTestApp();
+    const { credentials, faux, models } = createFauxRuntime(tempBase.credentialsDir);
+    await tempBase.close();
+
+    faux.setResponses([
+      fauxAssistantMessage(
+        [
+          fauxToolCall(
+            "stage_task",
+            {
+              title: "Ujian SPK",
+              deadline: "2026-12-04T09:30:00Z",
+              priority: "high",
+              clarification_questions: [
+                { question: "Ujian selesai jam berapa?", options: ["17.00", "18.00"] }
+              ]
+            },
+            { id: "tc_agent_question" }
+          )
+        ],
+        { stopReason: "toolUse" }
+      )
+    ]);
+
+    context = await createTestApp({
+      credentials,
+      models,
+      clock: () => new Date("2026-11-27T03:00:00Z")
+    });
+    const { app } = context;
+    const { token } = await registerAccount(app);
+
+    await app.inject({
+      method: "PUT",
+      url: "/v1/ai/credentials/faux-ai",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("agent-answers-cred") },
+      payload: { api_key: "sk-faux-agent-answers-1234567890" }
+    });
+    await app.inject({
+      method: "PUT",
+      url: "/v1/ai/selection",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("agent-answers-sel") },
+      payload: { provider: "faux-ai", model: "faux-chat-1" }
+    });
+
+    const created = await app.inject({
+      method: "POST",
+      url: "/v1/agent/capture-sessions",
+      headers: bearer(token),
+      payload: { text: "Ok saya ada ujian SPK 4 Des 16.30", timezone: TEST_TIMEZONE }
+    });
+    const createdBody = created.json();
+    expect(createdBody.status).toBe("waiting_for_user");
+    expect(createdBody.questions[0].question).toContain("selesai jam berapa");
+
+    faux.setResponses([
+      fauxAssistantMessage(
+        [
+          fauxToolCall(
+            "stage_task",
+            {
+              title: "Ujian SPK",
+              deadline: "2026-12-04T09:30:00Z",
+              start_at: "2026-12-04T09:30:00Z",
+              end_at: "2026-12-04T10:30:00Z",
+              priority: "high"
+            },
+            { id: "tc_agent_answered" }
+          )
+        ],
+        { stopReason: "toolUse" }
+      )
+    ]);
+
+    const answered = await app.inject({
+      method: "POST",
+      url: `/v1/agent/capture-sessions/${createdBody.session_id}/answers`,
+      headers: bearer(token),
+      payload: { answers: { [createdBody.questions[0].id]: "17.00" } }
+    });
+    expect(answered.statusCode).toBe(200);
+    const answeredBody = answered.json();
+    expect(answeredBody.status).toBe("waiting_for_confirmation");
+     expect(answeredBody.proposal.start_at).toBe("2026-12-04T09:30:00.000Z");
+    expect(answeredBody.proposal.end_at).toBe("2026-12-04T10:30:00.000Z");
   });
 });

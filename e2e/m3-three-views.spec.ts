@@ -142,17 +142,14 @@ test.describe("M3 Three-View Web & Plan Preview/Approval", () => {
     });
 
     await page.getByRole("button", { name: "Planning Plan & Pratinjau" }).click();
-    const previewDialog = page.getByRole("dialog", { name: /Planning Plan — Langkah & Rentang|Pratinjau Planning Plan/i });
+    const previewDialog = page.getByRole("dialog", { name: "Usulan Rencana" });
     await expect(previewDialog).toBeVisible();
 
-    // Wait for proposal steps to load, then compute deterministic plan preview
     await expect(previewDialog.getByRole("button", { name: "Susun Jadwal" })).toBeEnabled();
     await previewDialog.getByRole("button", { name: "Susun Jadwal" }).click();
 
-    // Verify Preview UI shows Menunggu Persetujuan, planHash, and sessions
-    await expect(previewDialog.getByText("Menunggu Persetujuan")).toBeVisible();
-    await expect(previewDialog.getByText(/planHash:/)).toBeVisible();
-    await expect(previewDialog.getByText("Alasan & Asumsi Rencana")).toBeVisible();
+    await expect(previewDialog.getByText("Menunggu persetujuan")).toBeVisible();
+    await expect(previewDialog.getByText("Alasan & asumsi")).toBeVisible();
 
     // Screenshot Plan Preview
     await page.screenshot({
@@ -161,7 +158,7 @@ test.describe("M3 Three-View Web & Plan Preview/Approval", () => {
     });
 
     // Approve & apply
-    await previewDialog.getByRole("button", { name: "Setujui Rencana" }).click();
+    await previewDialog.getByRole("button", { name: "Terapkan Perubahan" }).click();
     await expect(previewDialog).toBeHidden();
 
     // Verify active revision is visible in Hari Ini

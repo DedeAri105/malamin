@@ -78,7 +78,7 @@ describe("SQLite setup", () => {
       const applied = db
         .query("SELECT COUNT(*) AS count FROM schema_migrations")
         .get() as { count: number };
-      expect(applied.count).toBe(8);
+      expect(applied.count).toBe(9);
     } finally {
       db.close(true);
     }
@@ -92,7 +92,7 @@ describe("SQLite setup", () => {
       const applied = db
         .query("SELECT COUNT(*) AS count FROM schema_migrations")
         .get() as { count: number };
-      expect(applied.count).toBe(8);
+      expect(applied.count).toBe(9);
     } finally {
       db.close(true);
     }

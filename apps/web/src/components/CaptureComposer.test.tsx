@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CaptureResponse, TaskDraft } from "@malamin/core";
 
-const { harness, createCaptureMock } = vi.hoisted(() => ({
+const { harness, createCaptureMock, createAgentCaptureMock } = vi.hoisted(() => ({
   harness: {
     active: false,
     hookIndex: 0,
@@ -10,7 +10,8 @@ const { harness, createCaptureMock } = vi.hoisted(() => ({
     refs: [] as Array<{ current: unknown }>,
     callbacks: [] as Array<{ deps: unknown[] | undefined; fn: unknown }>
   },
-  createCaptureMock: vi.fn()
+  createCaptureMock: vi.fn(),
+  createAgentCaptureMock: vi.fn()
 }));
 
 vi.mock("react", async () => {
@@ -71,7 +72,8 @@ vi.mock("../api/client", async () => {
     ...actual,
     api: {
       ...actual.api,
-      createCapture: createCaptureMock
+      createCapture: createCaptureMock,
+      createAgentCaptureSession: createAgentCaptureMock
     }
   };
 });
@@ -164,6 +166,16 @@ describe("CaptureComposer + useCaptureController navigation persistence", () => 
   beforeEach(() => {
     resetHookHarness();
     createCaptureMock.mockReset();
+    createAgentCaptureMock.mockReset();
+    createAgentCaptureMock.mockRejectedValue(
+      new ApiError({
+        status: 412,
+        code: "PROVIDER_NOT_CONFIGURED",
+        message: "Provider belum diatur.",
+        retryable: false,
+        requestId: "req_test"
+      })
+    );
   });
 
   it("delivers draft_created confirmation even when CaptureComposer unmounts before resolution and remounts later", async () => {
@@ -408,6 +420,10 @@ describe("CaptureComposer + useCaptureController navigation persistence", () => 
       clarification: null,
       answers: {},
       setAnswer: vi.fn(),
+      agentCapture: null,
+      setAgentAnswer: vi.fn(),
+      submitAgentAnswers: vi.fn().mockResolvedValue(undefined),
+      confirmAgentCapture: vi.fn().mockResolvedValue(undefined),
       outOfScope: null,
       clearOutOfScope: vi.fn(),
       submitCapture,

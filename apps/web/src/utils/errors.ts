@@ -17,6 +17,7 @@ const FRIENDLY_MESSAGES: Record<ErrorCode, string> = {
   RATE_LIMITED: "Terlalu banyak percobaan dalam waktu singkat. Tunggu sebentar lalu coba lagi.",
   INTERNAL_ERROR: "MalamIn belum bisa memproses permintaan ini. Coba lagi atau muat ulang halaman.",
   PROVIDER_UNAVAILABLE: "Provider AI sedang tidak dapat dipakai. Kamu tetap bisa membuat draft secara manual.",
+  PROVIDER_NOT_CONFIGURED: "Capture AI belum aktif. Atur provider dan kunci API di Pengaturan → AI.",
   INTEGRATION_AUTH_REQUIRED: "Koneksi integrasi perlu diotorisasi ulang.",
   STORAGE_FAILURE: "Data belum bisa disimpan. Periksa ruang penyimpanan lalu coba lagi."
 };

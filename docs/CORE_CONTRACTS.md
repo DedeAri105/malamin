@@ -135,6 +135,9 @@ Web M1 memakai PIN lokal 6–12 digit, hash Argon2id melalui `Bun.password`, dan
 |---|---|---|---|
 | `GET` | `/tags` | List tag aktif beserta jumlah pemakaiannya (`{ tag, count }`) | `200` |
 | `POST` | `/captures` | Natural-language capture; M4, memakai `existing_tags` sebagai konteks | `201` / `200` |
+| `POST` | `/agent/capture-sessions` | Sesi capture AI-first; pertanyaan/konfirmasi dikembalikan sebagai popup | `200` |
+| `POST` | `/agent/capture-sessions/{sessionId}/answers` | Kirim jawaban popup kembali ke agen AI yang sama | `200` |
+| `POST` | `/agent/capture-sessions/{sessionId}/confirm` | Setujui proposal; agen memanggil tool penyimpanan | `200` |
 | `POST` | `/captures/{draftId}/undo` | Batalkan komitmen yang dibuat capture dengan proteksi context version | `200` |
 | `GET` | `/task-drafts` | List draft dengan cursor dan filter status (`tags: string[]` pada tiap item) | `200` |
 | `POST` | `/task-drafts` | Buat draft manual terstruktur dengan `tags?: string[]` | `201` |
@@ -173,6 +176,18 @@ Response `POST /captures` (`200`) membawa:
 - `assumptions`, `requires_confirmation`, `clarification_questions` (maksimal 3), dan `tools_used`.
 
 `POST /captures/{draftId}/undo` membatalkan komitmen yang dibuat oleh capture. Request `{ expected_context_version }`. Server menolak stale undo dengan `409 CONTEXT_VERSION_CONFLICT`, dan task persiapan yang sudah di-stage tetap tersedia.
+
+#### Alur capture AI-first
+
+Ketika provider AI aktif, Web memakai sesi `POST /agent/capture-sessions` alih-alih merge deterministik:
+
+1. Server menjalankan agen capture dengan teks asli dan timezone. Agen boleh memanggil `resolve_time_window`, `get_planning_context`, `stage_task`, dan `propose_preparation_plan`.
+2. Jika agen meminta klarifikasi, response berstatus `waiting_for_user` dan UI menampilkan popup pertanyaan. Jawaban dikirim ke `POST /agent/capture-sessions/{id}/answers` dan diteruskan kembali ke agen; server tidak menggabungkan jawaban secara deterministik.
+3. Jika rancangan siap, response berstatus `waiting_for_confirmation` dan UI menampilkan popup berisi judul, rentang, langkah persiapan, dan catatan.
+4. Saat user menekan setuju, `POST /agent/capture-sessions/{id}/confirm` menjalankan agen commit. Agen memanggil tool `commit_capture_plan`; tool tersebut memakai validasi/transaksi server untuk menyimpan commitment dan TaskDraft. AI tidak menulis database langsung dan tidak memberi approval sendiri.
+5. Jika provider belum dikonfigurasi, Web memakai mode lokal/manual (`POST /captures` deterministik) dengan label jujur. Kegagalan provider setelah mode AI dipilih tidak jatuh diam-diam ke parser lokal.
+
+Sesi disimpan di `agent_capture_sessions` (`waiting_for_user`, `waiting_for_confirmation`, `completed`, `failed`, `cancelled`) dengan teks asli, timezone, jawaban, proposal, dan hasil. Judul AI melewati `sanitizeCaptureTitle` sebagai pengaman terakhir.
 
 #### Alur round-trip klarifikasi `POST /captures`
 
@@ -217,7 +232,7 @@ Semua request ke provider AI wajib mengirim identitas client MalamIn (`User-Agen
 | `GET` | `/plan-revisions` | List histori revision | `200` |
 | `GET` | `/plan-revisions/{revisionId}` | Detail approved revision | `200` |
 
-`POST /plans/drafts` minimum menerima (`planning_mode` default `"auto"`: `"auto"` memakai AI bila provider tersedia lalu fallback deterministik, `"ai"` mewajibkan AI, `"deterministic"` memakai planner manual; `preparation_steps` dapat `0..100` langkah; `distribution` default `"auto"` pada planner; `session_overrides` opsional hingga `100` item dengan `sessionOverrideSchema`: `{ task_id, preparation_step_id, start_at }`; `current_energy` & `energy_requirement` opsional dengan default `"medium"` karena fitur energi dihapus dari UX/agen):
+`POST /plans/drafts` minimum menerima (`planning_mode` default `"auto"`: `"auto"` memakai AI bila provider tersedia lalu fallback deterministik, `"ai"` mewajibkan AI, `"deterministic"` memakai planner manual; `planning_note` opsional maksimal 500 karakter sebagai instruksi revisi AI; `preparation_steps` dapat `0..100` langkah; `distribution` default `"auto"` pada planner; `session_overrides` opsional hingga `100` item dengan `sessionOverrideSchema`: `{ task_id, preparation_step_id, start_at }`; `current_energy` & `energy_requirement` opsional dengan default `"medium"` karena fitur energi dihapus dari UX/agen):
 
 ```json
 {
@@ -368,7 +383,7 @@ Contoh error:
 
 ## 5. Planner authoring dan validasi contract
 
-`planning_mode` menentukan authorship: `"auto"` memakai AI bila provider tersedia dan fallback deterministik dengan asumsi eksplisit; `"ai"` gagal tanpa silently fallback; `"deterministic"` memakai planner lama. `planning_source` (`"ai"`/`"deterministic"`) dipersist pada draft/revision.
+`planning_mode` menentukan authorship: `"auto"` memakai AI bila provider tersedia dan fallback deterministik dengan asumsi eksplisit; `"ai"` gagal tanpa silently fallback; `"deterministic"` memakai planner lama. `planning_source` (`"ai"`/`"deterministic"`) dipersist pada draft/revision. Saat task terpilih berprioritas tinggi dan revisi aktif memuat task dengan tenggat lebih longgar, server dapat menarik task tersebut ke draft yang sama (bukan mempertahankannya sebagai sesi beku), menjadwalkan ulang keduanya, dan mencatat asumsi serta `rescheduled_active_tasks` di audit.
 
 AI author mengirim maksimal tiga kandidat melalui `submit_plan`. Server menetapkan ID sesi, lalu `validatePlanSessions` memeriksa struktur, window, lead time, durasi, availability, commitment/preserved session, deadline, pinned start, overlap, break, kelengkapan work item, total durasi, chunk, dan `same_day`. Validator hanya menolak; tidak mengubah kandidat. Kandidat invalid diberi feedback untuk replan; setelah batas habis mode `auto` fallback, mode `ai` error, dan tidak ada draft invalid yang disimpan.
 

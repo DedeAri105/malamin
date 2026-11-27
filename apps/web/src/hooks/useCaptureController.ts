@@ -5,7 +5,7 @@ import type {
   CaptureProviderStatus,
   CaptureResponse
 } from "@malamin/core";
-import { api, ApiError } from "../api/client";
+import { api, ApiError, type AgentCaptureSessionResponse } from "../api/client";
 
 export type { CaptureResponse } from "@malamin/core";
 
@@ -36,6 +36,11 @@ export interface UseCaptureControllerOptions {
   onSettled?: (outcome: CaptureCompletionOutcome) => void;
 }
 
+export interface AgentCaptureState {
+  session: AgentCaptureSessionResponse;
+  answers: Record<string, string>;
+}
+
 export interface CaptureController {
   text: string;
   setText: (nextText: string) => void;
@@ -46,6 +51,10 @@ export interface CaptureController {
   clarification: ClarificationState | null;
   answers: Record<string, string>;
   setAnswer: (questionId: string, value: string) => void;
+  agentCapture: AgentCaptureState | null;
+  setAgentAnswer: (questionId: string, value: string) => void;
+  submitAgentAnswers: () => Promise<void>;
+  confirmAgentCapture: (approved: boolean) => Promise<void>;
   outOfScope: OutOfScopeState | null;
   clearOutOfScope: () => void;
   submitCapture: () => Promise<void>;
@@ -64,6 +73,7 @@ export function useCaptureController(options: UseCaptureControllerOptions): Capt
   const [clarification, setClarification] = useState<ClarificationState | null>(null);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [outOfScope, setOutOfScope] = useState<OutOfScopeState | null>(null);
+  const [agentCapture, setAgentCapture] = useState<AgentCaptureState | null>(null);
 
   const submittingRef = useRef(false);
   const runGenerationRef = useRef(0);
@@ -93,6 +103,85 @@ export function useCaptureController(options: UseCaptureControllerOptions): Capt
     }));
   }, []);
 
+  const setAgentAnswer = useCallback((questionId: string, value: string) => {
+    setAgentCapture((prev) =>
+      prev
+        ? {
+            ...prev,
+            answers: {
+              ...prev.answers,
+              [questionId]: value
+            }
+          }
+        : prev
+    );
+  }, []);
+
+  const applyAgentSession = useCallback(async (session: AgentCaptureSessionResponse) => {
+    if (session.status === "completed" && session.result) {
+      setTextState("");
+      setAgentCapture(null);
+      setClarification(null);
+      setAnswers({});
+      await latestOptionsRef.current.onDraftCreated(session.result);
+      latestOptionsRef.current.onSettled?.({ kind: "draft_created", response: session.result });
+      return;
+    }
+    if (session.status === "cancelled") {
+      setAgentCapture(null);
+      return;
+    }
+    if (session.status === "failed") {
+      setAgentCapture(null);
+      setError(session.error?.message ?? "AI gagal menyusun kegiatan.");
+      return;
+    }
+    setAgentCapture((prev) => ({ session, answers: prev?.answers ?? {} }));
+  }, []);
+
+  const submitAgentAnswers = useCallback(async () => {
+    const current = agentCapture;
+    if (!current || submittingRef.current) return;
+    submittingRef.current = true;
+    setSubmitting(true);
+    setError(null);
+    try {
+      const session = await api.answerAgentCaptureSession(
+        current.session.session_id,
+        current.answers
+      );
+      await applyAgentSession(session);
+    } catch (err) {
+      setError(err instanceof ApiError ? err : "Gagal mengirim jawaban ke AI.");
+    } finally {
+      submittingRef.current = false;
+      setSubmitting(false);
+    }
+  }, [agentCapture, applyAgentSession]);
+
+  const confirmAgentCapture = useCallback(
+    async (approved: boolean) => {
+      const current = agentCapture;
+      if (!current || submittingRef.current) return;
+      submittingRef.current = true;
+      setSubmitting(true);
+      setError(null);
+      try {
+        const session = await api.confirmAgentCaptureSession(
+          current.session.session_id,
+          approved
+        );
+        await applyAgentSession(session);
+      } catch (err) {
+        setError(err instanceof ApiError ? err : "Gagal memproses persetujuan AI.");
+      } finally {
+        submittingRef.current = false;
+        setSubmitting(false);
+      }
+    },
+    [agentCapture, applyAgentSession]
+  );
+
   const reset = useCallback((resetOptions?: { keepText?: boolean }) => {
     runGenerationRef.current += 1;
     submittingRef.current = false;
@@ -102,6 +191,7 @@ export function useCaptureController(options: UseCaptureControllerOptions): Capt
     setAnswers({});
     setError(null);
     setOutOfScope(null);
+    setAgentCapture(null);
     if (!resetOptions?.keepText) {
       setTextState("");
     }
@@ -131,6 +221,39 @@ export function useCaptureController(options: UseCaptureControllerOptions): Capt
           if (val.length > 0) {
             activeAnswers[q.id] = val;
           }
+        }
+      }
+
+      if (!currentClarification) {
+        try {
+          const agentSession = await api.createAgentCaptureSession({
+            text: trimmedText,
+            timezone: latestOptionsRef.current.timezone
+          });
+          if (runGenerationRef.current !== runId) return;
+          if (agentSession.status === "completed" && agentSession.result) {
+            setTextState("");
+            setAgentCapture(null);
+            setClarification(null);
+            setAnswers({});
+            setOutOfScope(null);
+            void latestOptionsRef.current.onDraftCreated(agentSession.result);
+            latestOptionsRef.current.onSettled?.({
+              kind: "draft_created",
+              response: agentSession.result
+            });
+            return;
+          }
+          setAgentCapture({ session: agentSession, answers: {} });
+          return;
+        } catch (agentError) {
+          if (
+            !(agentError instanceof ApiError) ||
+            agentError.code !== "PROVIDER_NOT_CONFIGURED"
+          ) {
+            throw agentError;
+          }
+          // Explicit local mode: no provider configured, use the local parser.
         }
       }
 
@@ -226,6 +349,10 @@ export function useCaptureController(options: UseCaptureControllerOptions): Capt
     clarification,
     answers,
     setAnswer,
+    agentCapture,
+    setAgentAnswer,
+    submitAgentAnswers,
+    confirmAgentCapture,
     outOfScope,
     clearOutOfScope,
     submitCapture,

@@ -24,6 +24,7 @@ import type { CaptureConfirmation } from "./components/CaptureConfirmationCard";
 import { DraftComposerModal } from "./components/DraftComposerModal";
 import { AlertIcon, CloseIcon } from "./components/Icons";
 import { PlanPreviewModal } from "./components/PlanPreviewModal";
+import { AgentCaptureModal } from "./components/AgentCaptureModal";
 import { Button, ErrorBanner, LoadingSkeleton, SuccessBanner } from "./components/ui";
 import { useAssistantController } from "./hooks/useAssistantController";
 import { useCaptureController, type CaptureCompletionOutcome } from "./hooks/useCaptureController";
@@ -1153,6 +1154,8 @@ export function App() {
           await refreshThreeCanvases();
         }}
       />
+
+      <AgentCaptureModal controller={captureController} timezone={activeTimezone} />
 
       <PlanPreviewModal
         open={planPreviewTask !== null}

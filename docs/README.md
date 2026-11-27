@@ -167,7 +167,7 @@ Saat ini:
 
 - M1 backend dan Web sudah diimplementasikan serta diverifikasi lokal; Git workspace, Bun, shared Zod contracts, Fastify API, SQLite migrations, OpenAPI generation, dan Vite PWA tersedia.
 - M2 planner deterministik + approval + reminder, M3 tiga kanvas + task write, M4 capture/agent/BYOK, M4.5 Phase A (UX simplification, first-run ringkas, migrasi Area → Tag), serta AI-led Planning Plan dengan validator reject-only dan fallback deterministik sudah delivered.
-- Baseline verifikasi terkini (M4.5 Phase A/B/C + Smart Auto + AI-led Planning Plan): 305 Vitest lulus, `typecheck`/`build` lulus, dan 22/22 Playwright desktop + mobile lulus.
+- Baseline verifikasi terkini (M4.5 Phase A/B/C + Smart Auto + AI-led Planning Plan): 311 Vitest lulus, `typecheck`/`build` lulus, dan 22/22 Playwright desktop + mobile lulus.
 - Pi terverifikasi di Bun 1.4.4 dengan `pi-ai@1.6.1` + `pi-agent-core@1.6.1`; provider live dengan akun nyata belum diuji.
 - Desain FigCraft selesai: 64 frame (34 Web + 18 Mobile + 12 State Matrix), native `.figcraft`, screenshot review, `DESIGN.md`, dan `design.json` tersedia.
 - Fase berikutnya: **M5 — Daily Lifecycle** (sesi fokus, outcome, replan UI, reminder UX) setelah review user; Mobile/Flutter tetap M6.

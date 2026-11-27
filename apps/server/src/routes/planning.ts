@@ -435,7 +435,7 @@ export function registerPlanningRoutes(
         const availabilityRow = getAvailability(db, auth.accountId);
         const availability = availabilityRow ? toAvailability(availabilityRow) : null;
         const commitmentRange = commitmentRangeWithOverrides(input.window, input.session_overrides);
-        const commitments = listActiveCommitmentsInRange(
+        let commitments = listActiveCommitmentsInRange(
           db,
           auth.accountId,
           commitmentRange.start_at,
@@ -455,7 +455,70 @@ export function registerPlanningRoutes(
           }
           return false;
         });
-        const preservedTaskIdSet = new Set(preservedTaskIds);
+
+        let planningTasks = tasks;
+        let planningSteps = steps;
+        let planningWindow = input.window;
+        let activePreservedTaskIds = preservedTaskIds;
+        let rescheduleAssumption: string | null = null;
+        const selectedEarliestDeadline = tasks.reduce<number | null>((earliest, task) => {
+          const deadlineMs = task.deadline ? Date.parse(task.deadline) : Number.NaN;
+          if (!Number.isFinite(deadlineMs)) return earliest;
+          return earliest === null || deadlineMs < earliest ? deadlineMs : earliest;
+        }, null);
+        const selectedIsUrgent = tasks.some((task) => task.priority === "high");
+        if (
+          input.planning_mode !== "deterministic" &&
+          selectedIsUrgent &&
+          selectedEarliestDeadline !== null &&
+          preservedTaskIds.length > 0
+        ) {
+          const movableTaskIds = preservedTaskIds.filter((taskId) => {
+            const preservedTask = getTask(db, auth.accountId, taskId);
+            if (!preservedTask?.deadline) return false;
+            const preservedDeadline = Date.parse(preservedTask.deadline);
+            return Number.isFinite(preservedDeadline) && preservedDeadline > selectedEarliestDeadline;
+          });
+          if (movableTaskIds.length > 0) {
+            const movableTasks = loadValidatedTasks(auth.accountId, movableTaskIds);
+            const movableTaskIdSet = new Set(movableTaskIds);
+            const movableSteps = (previousRevision?.preparation_steps ?? []).filter((step) =>
+              movableTaskIdSet.has(step.task_id)
+            );
+            const movableSessions = previousSessions.filter((session) =>
+              movableTaskIdSet.has(session.task_id)
+            );
+            const movableEndMs = Math.max(
+              Date.parse(input.window.end_at),
+              ...movableTasks.map((task) =>
+                task.deadline ? Date.parse(task.deadline) : Number.NaN
+              ),
+              ...movableSessions.map((session) => Date.parse(session.end_at))
+            );
+            planningTasks = [...tasks, ...movableTasks];
+            planningSteps = [...steps, ...movableSteps];
+            planningWindow = {
+              ...input.window,
+              end_at: new Date(movableEndMs).toISOString()
+            };
+            activePreservedTaskIds = preservedTaskIds.filter(
+              (taskId) => !movableTaskIdSet.has(taskId)
+            );
+            rescheduleAssumption = `Task berprioritas lebih rendah dengan tenggat lebih longgar (${movableTasks
+              .map((task) => `“${task.title}”`)
+              .join(", ")}) ikut dijadwalkan ulang agar task mendesak tetap mendapat slot.`;
+          }
+        }
+
+        const preservedTaskIdSet = new Set(activePreservedTaskIds);
+        if (rescheduleAssumption) {
+          commitments = listActiveCommitmentsInRange(
+            db,
+            auth.accountId,
+            planningWindow.start_at,
+            planningWindow.end_at
+          );
+        }
         const preservedSteps = (previousRevision?.preparation_steps ?? []).filter((step) =>
           preservedTaskIdSet.has(step.task_id)
         );
@@ -467,9 +530,9 @@ export function registerPlanningRoutes(
         const now = nowUtc();
 
         const plannerInput = {
-          tasks,
-          preparation_steps: steps,
-          window: input.window,
+          tasks: planningTasks,
+          preparation_steps: planningSteps,
+          window: planningWindow,
           current_energy: currentEnergy,
           distribution: input.distribution ?? "auto",
           pinned_sessions: input.session_overrides,
@@ -517,6 +580,7 @@ export function registerPlanningRoutes(
               limits,
               provider: selection.provider,
               sessionId: createAiSessionId(),
+              instruction: input.planning_note,
               signal: request.raw.signal
             });
 
@@ -604,8 +668,15 @@ export function registerPlanningRoutes(
           }
         }
 
-        const finalTaskIds = [...tasks.map((task) => task.id), ...preservedTaskIds];
-        const finalSteps = [...steps, ...preservedSteps];
+        if (rescheduleAssumption && !plan.assumptions.includes(rescheduleAssumption)) {
+          plan = {
+            ...plan,
+            assumptions: [...plan.assumptions, rescheduleAssumption]
+          };
+        }
+
+        const finalTaskIds = [...planningTasks.map((task) => task.id), ...activePreservedTaskIds];
+        const finalSteps = [...planningSteps, ...preservedSteps];
         const finalSessions = [...plan.sessions, ...preservedSessions].sort(
           (left, right) =>
             Date.parse(left.start_at) - Date.parse(right.start_at) ||
@@ -699,6 +770,7 @@ export function registerPlanningRoutes(
             session_count: finalSessions.length,
             conflict_count: plan.conflicts.length,
             planning_source: planningSource,
+            rescheduled_active_tasks: rescheduleAssumption !== null,
             ...planningAudit
           }
         });
