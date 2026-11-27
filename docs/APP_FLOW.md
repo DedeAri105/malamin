@@ -361,6 +361,8 @@ Contoh:
 
 Saat client meminta streaming (`?stream=true`), server mengirim event SSE aktivitas nyata (`activity`), langkah tool (`step`), teks (`text`), dan — untuk model reasoning yang mendukung — stream `thinking` sementara (yang hanya disimpan di state UI in-memory dan tidak pernah disimpan ke DB atau raw audit log; argumen tool sensitif tetap tidak dikirim). Timeout 90 detik tidak membuang draft AI yang sudah valid; status `partial` menjelaskan bahwa finalisasi belum selesai.
 
+Selama menunggu, composer menampilkan kartu proses `CaptureThinkingCard` (status `role="status"`, orb berdenyut, hitungan detik, frasa yang berganti sesuai `activity`, dan skeleton bar shimmer) sehingga user tahu AI benar-benar berjalan; jalur agen capture memang belum streaming, jadi animasi ini yang menjadi umpan balik utama. Reduced motion dihormati lewat aturan global.
+
 Field:
 
 - judul;
@@ -635,6 +637,7 @@ Kanal final: in-app, Web Notification, mobile push, atau kombinasi masih terbuka
 - Undo hanya tersedia saat proposal masih `approved` dan context version belum berubah; stale Undo menampilkan `CONTEXT_VERSION_CONFLICT` dan meminta muat ulang.
 - Untuk usulan jadwal ulang, kartu menampilkan `schedule_diff` sebelum/sesudah (`Digeser`/`Baru`/`Dihapus`, bebas kata `"sesi"`, plus ringkasan jadwal yang tetap) serta tombol `Detail` yang membuka halaman **`ScheduleChangeDetailScreen`** (`Detail Perubahan Jadwal`). Di halaman detail tersebut user dapat mengubah waktu mulai per jadwal (`datetime-local`), menekan `Reset jam`, lalu menekan `Hitung ulang` (`POST /v1/assistant/proposals/:proposalId/revise`) sebelum menekan `Setujui Perubahan`.
 - Export sesi ke JSON bebas secret dan hapus sesi dengan dialog konfirmasi destruktif.
+- Meter konteks sesi di header menampilkan `terpakai/context window` dari prompt turn terakhir (input + cache read/write) beserta persentasenya. Di atas 75% meter berubah amber dan menyarankan `Sesi baru` karena riwayat yang dikirim ke provider dibatasi 16 pesan / 12.000 karakter sehingga sesi panjang perlu dipecah, bukan diringkas diam-diam.
 
 ## 16. State machine
 

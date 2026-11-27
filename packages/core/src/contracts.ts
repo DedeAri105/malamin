@@ -1034,6 +1034,8 @@ export const assistantMessageSchema = z.object({
   content: z.string(),
   provider_status: captureProviderStatusSchema,
   tools_used: z.array(z.string()),
+  input_tokens: z.number().int().nonnegative().nullable(),
+  context_window: z.number().int().nonnegative().nullable(),
   created_at: utcDateTimeSchema
 });
 

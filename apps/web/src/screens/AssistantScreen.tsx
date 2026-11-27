@@ -76,6 +76,12 @@ function formatMessageTime(isoUtc: string): string {
   }
 }
 
+function formatTokenCount(value: number): string {
+  if (value < 1000) return String(value);
+  const thousands = value / 1000;
+  return `${Number.isInteger(thousands) ? thousands : thousands.toFixed(1).replace(".", ",")}k`;
+}
+
 export function AssistantScreen({
   controller,
   onOpenAiSettings,
@@ -113,6 +119,20 @@ export function AssistantScreen({
     undoProposal,
     rejectProposal
   } = controller;
+
+  // Context footprint is the last assistant turn's prompt size; older rows stay null.
+  let contextUsage: { used: number; window: number; percent: number } | null = null;
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    const message = messages[index]!;
+    if (message.role === "assistant" && message.input_tokens && message.context_window) {
+      contextUsage = {
+        used: message.input_tokens,
+        window: message.context_window,
+        percent: Math.min(100, Math.round((message.input_tokens / message.context_window) * 100))
+      };
+      break;
+    }
+  }
 
   const [aiStatus, setAiStatus] = useState<AiStatusResponse | null>(null);
   const [aiStatusFailed, setAiStatusFailed] = useState(false);
@@ -468,6 +488,51 @@ export function AssistantScreen({
                 </>
               )}
             </div>
+
+            {contextUsage && (
+              <div
+                className={`flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-lg border px-3 py-1.5 text-xs ${
+                  contextUsage.percent >= 75
+                    ? "border-warning/40 bg-warning-soft text-ink-amber"
+                    : "border-border bg-canvas text-muted"
+                }`}
+              >
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
+                  <span className="font-semibold">Konteks</span>
+                  <span
+                    role="progressbar"
+                    aria-label="Pemakaian konteks sesi"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={contextUsage.percent}
+                    className="h-1.5 w-24 overflow-hidden rounded-full bg-border"
+                  >
+                    <span
+                      className={`block h-full rounded-full ${
+                        contextUsage.percent >= 75 ? "bg-warning" : "bg-primary"
+                      }`}
+                      style={{ width: `${contextUsage.percent}%` }}
+                    />
+                  </span>
+                  <span className="tabular-time font-semibold text-ink">
+                    {formatTokenCount(contextUsage.used)}/{formatTokenCount(contextUsage.window)}
+                  </span>
+                  <span className="tabular-time">{contextUsage.percent}%</span>
+                </div>
+                {contextUsage.percent >= 75 && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span>Sesi ini sudah panjang. Mulai sesi baru agar konteksnya tetap akurat.</span>
+                    <button
+                      type="button"
+                      onClick={() => void createSession()}
+                      className="shrink-0 font-semibold text-primary hover:underline cursor-pointer"
+                    >
+                      Sesi baru
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
           </header>
 
           {/* Scrollable thread viewport */}

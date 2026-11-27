@@ -130,6 +130,8 @@ export type AssistantAgentRunResult =
       stepsExecuted: number;
       estimatedCostUsd: number;
       thinkingChars: number;
+      inputTokens: number | null;
+      contextWindow: number | null;
       stopReason?: string;
       warning?: AssistantAgentWarning;
     }
@@ -1469,6 +1471,7 @@ export async function runAssistantAgent(input: {
   let stepsExecuted = 0;
   let estimatedCostUsd = 0;
   let thinkingChars = 0;
+  let lastInputTokens: number | null = null;
   let limitExhaustedReason: string | null = null;
   let lastActivityStage: CaptureActivity["stage"] | null = null;
 
@@ -2460,6 +2463,14 @@ export async function runAssistantAgent(input: {
       if (Number.isFinite(turnCost) && turnCost > 0) {
         estimatedCostUsd += turnCost;
       }
+      const turnUsage = turn.message.usage;
+      // Prompt tokens can arrive as plain input or as cache reads/writes; all of them occupy the context.
+      const turnInput =
+        (turnUsage?.input ?? 0) + (turnUsage?.cacheRead ?? 0) + (turnUsage?.cacheWrite ?? 0);
+      if (Number.isFinite(turnInput) && turnInput > 0) {
+        // The last turn's prompt size is the real context footprint of this session.
+        lastInputTokens = Math.round(turnInput);
+      }
       if (estimatedCostUsd > input.limits.maxCostUsd) {
         limitExhaustedReason = "Batas estimasi biaya agent per giliran tercapai.";
         return { action: "end" };
@@ -2748,6 +2759,8 @@ export async function runAssistantAgent(input: {
     stepsExecuted,
     estimatedCostUsd,
     thinkingChars,
+    inputTokens: lastInputTokens,
+    contextWindow: input.model.contextWindow ?? null,
     stopReason: lastAssistant.stopReason
   };
 }

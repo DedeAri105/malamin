@@ -534,6 +534,50 @@ describe("M4.5 Phase B Assistant Sessions & Diff Approval Cards", () => {
     expect(sseRes.body).toContain("Jadwalmu masih longgar sore ini.");
   });
 
+  it("records the prompt token footprint of the last turn", async () => {
+    const tempBase = await createTestApp();
+    const { credentials, faux, models } = createFauxRuntime(tempBase.credentialsDir);
+    await tempBase.close();
+
+    faux.setResponses([fauxAssistantMessage("Jadwalmu masih longgar sore ini.")]);
+
+    context = await createTestApp({ credentials, models });
+    const { app } = context;
+    const { token } = await registerAccount(app);
+
+    await app.inject({
+      method: "PUT",
+      url: "/v1/ai/credentials/faux-ai",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("tokens-cred") },
+      payload: { api_key: "sk-faux-tokens-1234567890" }
+    });
+    await app.inject({
+      method: "PUT",
+      url: "/v1/ai/selection",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("tokens-sel") },
+      payload: { provider: "faux-ai", model: "faux-chat-1" }
+    });
+
+    const sesRes = await app.inject({
+      method: "POST",
+      url: "/v1/assistant/sessions",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("tokens-ses") },
+      payload: {}
+    });
+    const sessionId = sesRes.json().id as string;
+
+    const res = await app.inject({
+      method: "POST",
+      url: `/v1/assistant/sessions/${sessionId}/messages`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("tokens-msg") },
+      payload: { content: "Cek jadwal saya sore ini", timezone: TEST_TIMEZONE }
+    });
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.assistant_message.input_tokens).toBeGreaterThan(0);
+    expect(body.assistant_message.context_window).toBeGreaterThan(0);
+  });
+
   it("preserves and extracts clarification options from AI stage_task in POST /v1/captures", async () => {
     const tempBase = await createTestApp();
     const { credentials, faux, models } = createFauxRuntime(tempBase.credentialsDir);

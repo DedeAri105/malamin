@@ -6,7 +6,7 @@ import type {
 } from "@malamin/core";
 import { api } from "../api/client";
 import type { CaptureController } from "../hooks/useCaptureController";
-import { AgentWorkingIndicator } from "./AgentWorkingIndicator";
+import { CaptureThinkingCard } from "./CaptureThinkingCard";
 import { AlertIcon, CloseIcon, DraftsIcon, PlusIcon } from "./Icons";
 import { Button, ErrorBanner, INPUT_CLASSES, StatusPill } from "./ui";
 
@@ -263,19 +263,20 @@ export function CaptureComposer({
           }`}
         />
 
+        {submitting && (
+          <CaptureThinkingCard
+            activity={activity}
+            fallbackPhrases={[
+              "Membaca kegiatan yang kamu tulis...",
+              "Menyelesaikan waktu & menyusun draft...",
+              "Menyiapkan usulan langkah persiapan..."
+            ]}
+          />
+        )}
+
         <div className="flex min-h-10 flex-wrap items-center justify-between gap-2">
           <div className="min-w-0 flex-1">
-            {submitting ? (
-              <AgentWorkingIndicator
-                variant="inline"
-                activity={activity}
-                fallbackPhrases={[
-                  "Membaca kegiatan yang kamu tulis...",
-                  "Menyelesaikan waktu & menyusun draft...",
-                  "Menyiapkan usulan langkah persiapan..."
-                ]}
-              />
-            ) : clarification ? (
+            {submitting ? null : clarification ? (
               <p className="text-xs text-muted">
                 Jawab klarifikasi di bawah atau batalkan untuk mengubah teks.
               </p>

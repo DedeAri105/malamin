@@ -67,6 +67,8 @@ const sampleMessages: AssistantMessage[] = [
     content: "Tolong geser jam tidurku jadi 23:00–06:30",
     provider_status: "not_configured",
     tools_used: [],
+    input_tokens: null,
+    context_window: null,
     created_at: "2026-11-26T09:01:00Z"
   },
   {
@@ -76,6 +78,8 @@ const sampleMessages: AssistantMessage[] = [
     content: "Aku sudah menyiapkan usulan perubahan jam tidur. Silakan tinjau perbedaannya.",
     provider_status: "not_configured",
     tools_used: ["propose_update_availability"],
+    input_tokens: 12_400,
+    context_window: 128_000,
     created_at: "2026-11-26T09:01:05Z"
   }
 ];
@@ -165,6 +169,29 @@ describe("AssistantScreen", () => {
     expect(html).toContain("23:00–06:30");
     expect(html).toContain("Setujui Perubahan");
     expect(html).toContain("Ekspor JSON");
+  });
+
+  it("shows the context meter and suggests a new session when usage passes 75%", () => {
+    const html = renderToStaticMarkup(
+      <AssistantScreen
+        controller={createStubController({
+          sessions: [sampleSession],
+          activeSessionId: sampleSession.id,
+          messages: [
+            sampleMessages[0]!,
+            { ...sampleMessages[1]!, input_tokens: 100_000, context_window: 128_000 }
+          ]
+        })}
+        onOpenAiSettings={() => undefined}
+      />
+    );
+
+    expect(html).toContain("Pemakaian konteks sesi");
+    expect(html).toContain('aria-valuenow="78"');
+    expect(html).toContain("100k/128k");
+    expect(html).toContain("78%");
+    expect(html).toContain("Sesi ini sudah panjang. Mulai sesi baru agar konteksnya tetap akurat.");
+    expect(html).toContain("Sesi baru");
   });
 
   it("hides Coba lagi on last assistant message when an attached proposal is already approved", () => {

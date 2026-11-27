@@ -486,6 +486,8 @@ export function registerAssistantRoutes(
             let estimatedCostUsd = 0;
             let stepsExecuted = 0;
             let thinkingChars = 0;
+            let inputTokens: number | null = null;
+            let contextWindow: number | null = null;
             let stopReason: string | null = null;
 
             const selection = getAiSelection(db, auth.accountId);
@@ -531,6 +533,8 @@ export function registerAssistantRoutes(
                   estimatedCostUsd = agentResult.estimatedCostUsd;
                   stepsExecuted = agentResult.stepsExecuted;
                   thinkingChars = agentResult.thinkingChars;
+                  inputTokens = agentResult.ok ? agentResult.inputTokens : null;
+                  contextWindow = agentResult.ok ? agentResult.contextWindow : null;
                   stopReason = agentResult.stopReason ?? null;
 
                   if (!agentResult.ok) {
@@ -627,6 +631,8 @@ export function registerAssistantRoutes(
                 content: assistantContent,
                 providerStatus,
                 toolsUsed,
+                inputTokens,
+                contextWindow,
                 createdAt: assistantCreatedAt
               });
 

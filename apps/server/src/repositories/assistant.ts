@@ -34,6 +34,8 @@ export type AssistantMessageRow = {
   content: string;
   provider_status: string;
   tools_used: string;
+  input_tokens: number | null;
+  context_window: number | null;
   created_at: string;
 };
 
@@ -87,6 +89,8 @@ export function toAssistantMessage(row: AssistantMessageRow): AssistantMessage {
     tools_used: parseJsonArray<string>(row.tools_used).filter(
       (item): item is string => typeof item === "string"
     ),
+    input_tokens: row.input_tokens === null ? null : Number(row.input_tokens),
+    context_window: row.context_window === null ? null : Number(row.context_window),
     created_at: row.created_at
   };
 }
@@ -258,13 +262,15 @@ export function insertAssistantMessage(
     content: string;
     providerStatus: CaptureProviderStatus;
     toolsUsed: string[];
+    inputTokens?: number | null;
+    contextWindow?: number | null;
     createdAt: string;
   }
 ): AssistantMessageRow {
   db.prepare(
     `INSERT INTO assistant_messages
-      (id, session_id, account_id, role, content, provider_status, tools_used, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+      (id, session_id, account_id, role, content, provider_status, tools_used, input_tokens, context_window, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).run(
     values.id,
     values.sessionId,
@@ -273,6 +279,8 @@ export function insertAssistantMessage(
     values.content,
     values.providerStatus,
     JSON.stringify(values.toolsUsed),
+    values.inputTokens ?? null,
+    values.contextWindow ?? null,
     values.createdAt
   );
 
@@ -290,7 +298,7 @@ export function listAssistantMessagesForSession(
 ): AssistantMessage[] {
   const rows = db
     .query(
-      `SELECT id, session_id, account_id, role, content, provider_status, tools_used, created_at
+      `SELECT id, session_id, account_id, role, content, provider_status, tools_used, input_tokens, context_window, created_at
        FROM assistant_messages
        WHERE account_id = ? AND session_id = ?
        ORDER BY created_at ASC, rowid ASC`
@@ -336,7 +344,7 @@ export function listRecentAssistantMessages(
 ): AssistantMessage[] {
   const rows = db
     .query(
-      `SELECT id, session_id, account_id, role, content, provider_status, tools_used, created_at
+      `SELECT id, session_id, account_id, role, content, provider_status, tools_used, input_tokens, context_window, created_at
        FROM (
          SELECT *, rowid AS row_order FROM assistant_messages
          WHERE account_id = ? AND session_id = ?

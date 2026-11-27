@@ -1,0 +1,30 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { CaptureThinkingCard } from "./CaptureThinkingCard";
+
+describe("CaptureThinkingCard", () => {
+  it("shows the pulsing status, elapsed time, and rotating fallback phrase", () => {
+    const html = renderToStaticMarkup(<CaptureThinkingCard />);
+
+    expect(html).toContain('role="status"');
+    expect(html).toContain("AI sedang menyusun draft");
+    expect(html).toContain("Membaca kegiatan yang kamu tulis...");
+    expect(html).toContain("0 dtk");
+    expect(html).toContain("agent-pulse-soft");
+    expect(html).toContain("agent-shimmer-bar");
+  });
+
+  it("prefers the live activity label over the fallback phrases", () => {
+    const html = renderToStaticMarkup(
+      <CaptureThinkingCard
+        activity={{
+          stage: "resolving_time",
+          label: "Menyelesaikan jam ujian Senin, 30 November"
+        }}
+      />
+    );
+
+    expect(html).toContain("Menyelesaikan jam ujian Senin, 30 November");
+    expect(html).not.toContain("Membaca kegiatan yang kamu tulis...");
+  });
+});

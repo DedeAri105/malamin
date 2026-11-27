@@ -7,7 +7,7 @@
 
 ## 1. Batas dan cara membaca dokumen
 
-Dokumen ini adalah **rencana evidence path**, bukan laporan hasil pengujian lengkap. Setiap klaim hanya boleh dinyatakan terpenuhi setelah artefak bukti yang relevan tersedia dan dapat ditelusuri. Baseline lokal yang telah diverifikasi penuh untuk M1–M4.5 Phase A/B/C + Smart Auto: 314 Vitest lulus, typecheck/build lulus, dan 22/22 Playwright desktop + mobile lulus pada Bun 1.4.4. Provider AI live, OAuth, Calendar/Notion/LMS, MCP stdio, dan Mobile/Flutter belum diuji.
+Dokumen ini adalah **rencana evidence path**, bukan laporan hasil pengujian lengkap. Setiap klaim hanya boleh dinyatakan terpenuhi setelah artefak bukti yang relevan tersedia dan dapat ditelusuri. Baseline lokal yang telah diverifikasi penuh untuk M1–M4.5 Phase A/B/C + Smart Auto: 318 Vitest lulus, typecheck/build lulus, dan 22/22 Playwright desktop + mobile lulus pada Bun 1.4.4. Provider AI live, OAuth, Calendar/Notion/LMS, MCP stdio, dan Mobile/Flutter belum diuji.
 
 Tingkat evidence yang dipakai:
 
@@ -58,7 +58,7 @@ bun --bun run test:e2e
 bun --bun run check
 ```
 
-Flutter memakai analisis dan test Flutter secara terpisah saat fase Mobile dimulai. Web E2E memakai Playwright Test dijalankan dengan Bun. Baseline lokal terverifikasi M1–M4.5 Phase A/B/C + Smart Auto: 314 Vitest dan 22/22 Playwright lulus (mencakup skenario `ASST-001`–`ASST-009` dan `UXC-001`–`UXC-002`).
+Flutter memakai analisis dan test Flutter secara terpisah saat fase Mobile dimulai. Web E2E memakai Playwright Test dijalankan dengan Bun. Baseline lokal terverifikasi M1–M4.5 Phase A/B/C + Smart Auto: 318 Vitest dan 22/22 Playwright lulus (mencakup skenario `ASST-001`–`ASST-009` dan `UXC-001`–`UXC-002`).
 
 ### 3.3 Isolasi
 
@@ -215,6 +215,8 @@ Flutter memakai analisis dan test Flutter secara terpisah saat fase Mobile dimul
 | ASST-005 | Retry pesan Asisten (`retry_of_message_id`) & retry kirim gagal | `POST .../messages` dengan `retry_of_message_id` hanya mengizinkan pesan asisten terakhir dan menolak `409` jika ada proposal `approved`; menghapus pasangan pesan lama dan memproses ulang pesan user; tombol `Coba lagi` di `ErrorBanner` mengirim ulang `lastFailedContent` | `CONTRACT` + `UNIT` + `E2E` |
 | ASST-006 | Stream proses berpikir Asisten & catatan non-reasoning | SSE `thinking` (cap 24.000 char), `text` (`delta`, `reset?`), dan `step` (`start`/`end`) dirender di `AgentThinkingPanel` (`"Lihat proses"` tersembunyi default + timer); model non-reasoning menampilkan catatan jujur; `thinking` tidak tersimpan ke DB/raw audit log (hanya `thinking_chars`) | `UNIT` + `CONTRACT` + `E2E` |
 | ASST-007 | Kartu `schedule_diff`, `ScheduleChangeDetailScreen`, & `revise` | Kartu `reschedule_plan` bebas kata `"sesi"` dengan badge `Digeser`/`Baru`/`Dihapus`; tombol `Detail` membuka `ScheduleChangeDetailScreen`; edit waktu mulai manual + `Hitung ulang` memanggil `POST /v1/assistant/proposals/{proposalId}/revise` dengan `session_overrides`, menandai proposal lama `expired`, dan menerbitkan proposal baru | `UNIT` + `CONTRACT` + `E2E` |
+| ASST-010 | Meter konteks sesi & saran sesi baru | Header Asisten menampilkan prompt token turn terakhir (input + cache read/write) dibagi `context_window` model; bar `progressbar` dengan `aria-valuenow`; di atas 75% berubah amber dan menampilkan tombol `Sesi baru`; riwayat tetap dibatasi 16 pesan / 12.000 karakter tanpa ringkasan otomatis | `UNIT` + `CONTRACT` |
+| AGENT-016 | Kartu proses capture | Selama menunggu, composer menampilkan `CaptureThinkingCard` dengan `role="status"`, orb berdenyut, hitungan detik, frasa dari `activity` atau fallback bergilir, dan skeleton shimmer; label `activity` menang atas frasa fallback; reduced motion dihormati | `UNIT` |
 | UXC-001 | Shortcut keyboard, viewport-locked chat, & reduced motion | `Enter` mengirim dan `Shift+Enter` membuat baris baru pada composer capture & Asisten; chat Asisten viewport-locked dengan sticky footer & tombol `↓ Pesan terbaru`; animasi agent menghormati `prefers-reduced-motion` | `UNIT` + `E2E` |
 | UXC-002 | Penghapusan kontrol Energi & Pola Penjadwalan manual | UI (Task Draft Editor, Plan Preview, Capture Confirmation, Rutinitas) dan agen tidak menampilkan kontrol/badge Energi maupun pilihan Pola Penjadwalan manual; edit jam manual per jadwal di `PlanPreviewModal` memicu `"Diatur manual"` / `"Kembalikan otomatis"`; kolom DB legacy energi tetap bernilai `"medium"` | `UNIT` + `CONTRACT` + `E2E` |
 
