@@ -279,7 +279,7 @@ describe("M2 deterministic planning, approval, revision, and reminder API", () =
     const planDraft = planDraftRes.json();
     expect(planDraft.status).toBe("awaiting_approval");
     expect(planDraft.plan_hash).toMatch(/^sha256:[a-f0-9]{64}$/);
-    expect(planDraft.expires_at).toBe("2026-11-26T02:15:00Z");
+    expect(planDraft.expires_at).toBe("2026-11-27T02:00:00Z");
     expect(planDraft.sessions).toHaveLength(2);
     expect(planDraft.conflicts).toHaveLength(0);
 
@@ -575,8 +575,8 @@ describe("M2 deterministic planning, approval, revision, and reminder API", () =
     });
     const { approval } = approveRes.json();
 
-    // Advance clock past 15 minute TTL
-    currentTime = new Date("2026-11-26T02:20:00Z");
+    // Advance clock past the 24 hour draft TTL
+    currentTime = new Date("2026-11-27T02:01:00Z");
 
     const applyRes = await app.inject({
       method: "POST",

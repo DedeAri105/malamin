@@ -237,6 +237,8 @@ describe("PlanPreviewModal W2 planner simplification and direct overrides", () =
     harness.active = false;
 
     expect(html).toContain("flex h-full max-h-full w-full flex-col");
+    expect(html).toContain("bg-surface");
+    expect(html).not.toContain("bg-paper");
     expect(html).toContain("min-h-0 flex-1 space-y-4 overflow-y-auto");
     expect(html).toContain("border-t border-border");
     expect(html).toContain("Susun Jadwal");

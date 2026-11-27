@@ -6,7 +6,7 @@ import { DEFAULT_PLANNER_POLICY, type PlannerPolicy } from "@malamin/core";
  * Kept as a single server-side constant; the server always returns `expires_at`
  * and clients must never hardcode this TTL.
  */
-export const PLAN_DRAFT_TTL_MINUTES = 15;
+export const PLAN_DRAFT_TTL_MINUTES = 1440;
 
 export { DEFAULT_PLANNER_POLICY };
 

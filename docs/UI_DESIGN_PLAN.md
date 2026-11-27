@@ -54,7 +54,7 @@ Riset pola produk sejenis dilakukan pada empat kelompok aplikasi/pola untuk mema
 Keputusan terbuka pada [AGENTS.md](../AGENTS.md) §28 dan [UI_AGENT_GUIDE.md](UI_AGENT_GUIDE.md) §19 **tidak diputuskan sepihak**. Frame FigCraft sudah diberi anotasi komentar desain (*design assumption marker*) pada slot berikut:
 
 - **Kanal & agresivitas reminder:** UI menyediakan pengaturan *Quiet Hours* dan batas frekuensi per hari, sementara pilihan kanal push/web notification ditandai sebagai opsi yang menunggu keputusan backend.
-- **Expiry default PlanDraft / Approval:** Plan Preview menampilkan indikator waktu berlaku (mis. *"Pratinjau berlaku 15 menit"* sebagai placeholder showcase) beserta state pemulihan *"Buat Pratinjau Baru"* saat kedaluwarsa.
+- **Expiry default PlanDraft / Approval:** PlanDraft berlaku 24 jam (`PLAN_DRAFT_TTL_MINUTES = 1440`); Plan Preview tidak menandai kedaluwarsa selama sesi review normal, tetapi tetap menampilkan state pemulihan *"Susun ulang"* bila draft lama dibuka kembali atau context version berubah.
 - **Format final Activity Guide:** layar *Activity Guides* digambarkan sebagai dokumen terstruktur (judul, langkah checklist, estimasi default, versi) yang netral terhadap format Markdown/JSON.
 - **Integrasi live pertama & target LMS:** layar *Sumber & Integrasi* menampilkan Google Calendar, Notion, dan LMS (read-only/paste) dengan status `not_connected` / `ready` / `error` dan impor selalu masuk sebagai draft.
 

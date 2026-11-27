@@ -721,7 +721,7 @@ export function PlanPreviewModal({
           role="dialog"
           aria-modal="true"
           aria-labelledby="plan-preview-title"
-          className="flex h-full max-h-full w-full flex-col overflow-hidden border border-border bg-paper shadow-xl sm:h-auto sm:max-h-[92vh] sm:max-w-3xl sm:rounded-2xl"
+          className="flex h-full max-h-full w-full flex-col overflow-hidden border border-border bg-surface shadow-xl sm:h-auto sm:max-h-[92vh] sm:max-w-3xl sm:rounded-2xl"
         >
           <header className="flex items-start justify-between gap-4 border-b border-border px-5 py-4">
             <div className="min-w-0">
@@ -738,14 +738,14 @@ export function PlanPreviewModal({
               <h2 id="plan-preview-title" className="text-xl font-semibold text-ink">
                 Usulan Rencana
               </h2>
-              <p className="mt-1 truncate text-sm text-ink-muted">{task.title}</p>
+              <p className="mt-1 truncate text-sm text-muted">{task.title}</p>
               {task.deadline ? (
-                <p className="mt-1 text-xs text-ink-muted">
+                <p className="mt-1 text-xs text-muted">
                   Target {formatDateTimeInZone(task.deadline, timezone)}
                 </p>
               ) : null}
               {task.tags.length > 0 ? (
-                <p className="mt-1 flex flex-wrap gap-1.5 text-xs text-ink-muted">
+                <p className="mt-1 flex flex-wrap gap-1.5 text-xs text-muted">
                   {task.tags.map((tag) => (
                     <span key={tag}>#{tag}</span>
                   ))}
@@ -756,7 +756,7 @@ export function PlanPreviewModal({
               ref={closeBtnRef}
               type="button"
               aria-label="Tutup panel pratinjau rencana"
-              className="rounded-lg p-2 text-ink-muted hover:bg-paper-soft hover:text-ink"
+              className="rounded-lg p-2 text-muted hover:bg-sand hover:text-ink"
               onClick={onClose}
               disabled={approving}
             >
@@ -772,10 +772,10 @@ export function PlanPreviewModal({
               />
             ) : null}
 
-            <section className="rounded-xl border border-border bg-paper-soft/40 p-3">
+            <section className="rounded-xl border border-border bg-sand/40 p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-muted">
                     Jendela penjadwalan
                   </p>
                   <p className="mt-1 text-sm text-ink">
@@ -784,10 +784,10 @@ export function PlanPreviewModal({
                       : "AI menjadwalkan mulai sekarang"}
                   </p>
                   {windowSummary24h ? (
-                    <p className="mt-0.5 text-xs text-ink-muted">{windowSummary24h}</p>
+                    <p className="mt-0.5 text-xs text-muted">{windowSummary24h}</p>
                   ) : null}
                 </div>
-                <details className="text-sm text-ink-muted">
+                <details className="text-sm text-muted">
                   <summary className="cursor-pointer text-xs font-medium text-primary">
                     Ubah batas waktu
                   </summary>
@@ -815,10 +815,10 @@ export function PlanPreviewModal({
               </div>
             </section>
 
-            <details className="rounded-xl border border-border bg-paper p-3" open>
+            <details className="rounded-xl border border-border bg-surface p-3" open>
               <summary className="cursor-pointer text-sm font-medium text-ink">
                 Persiapan AI {"\u2014"} {steps.length} langkah
-                <span className="ml-2 text-xs font-normal text-ink-muted">Lihat / ubah langkah</span>
+                <span className="ml-2 text-xs font-normal text-muted">Lihat / ubah langkah</span>
               </summary>
               <div className="mt-3 space-y-2">
                 {steps.map((step, index) => (
@@ -847,7 +847,7 @@ export function PlanPreviewModal({
                     <button
                       type="button"
                       onClick={() => handleRemoveStep(index)}
-                      className="rounded-lg p-2 text-ink-muted hover:bg-danger-soft hover:text-danger"
+                      className="rounded-lg p-2 text-muted hover:bg-danger-soft hover:text-danger"
                       aria-label={`Hapus langkah ${index + 1}`}
                     >
                       <TrashIcon size={15} />
@@ -870,7 +870,7 @@ export function PlanPreviewModal({
                   ) : null}
                 </div>
                 {steps.length === 0 ? (
-                  <p className="text-xs text-ink-muted">
+                  <p className="text-xs text-muted">
                     Tanpa langkah persiapan {"\u2014"} dijadwalkan sebagai satu blok.
                   </p>
                 ) : null}
@@ -884,7 +884,7 @@ export function PlanPreviewModal({
                     <p className="flex items-center gap-2 font-medium">
                       <AlertIcon size={15} /> Rencana perlu disusun ulang
                     </p>
-                    <p className="mt-1 text-xs text-ink-muted">
+                    <p className="mt-1 text-xs text-muted">
                       {isExpired ? "Usulan ini sudah kedaluwarsa." : "Data tugas, rutinitas, atau komitmen berubah."}
                     </p>
                     <Button
@@ -901,13 +901,13 @@ export function PlanPreviewModal({
 
                 <section aria-label="Linimasa usulan rencana" className="space-y-3">
                   {sessionDays.length === 0 ? (
-                    <p className="rounded-xl border border-dashed border-border p-3 text-sm text-ink-muted">
+                    <p className="rounded-xl border border-dashed border-border p-3 text-sm text-muted">
                       AI belum menempatkan sesi. Ubah batas waktu atau minta AI menyesuaikan.
                     </p>
                   ) : null}
                   {sessionDays.map((day) => (
                     <div key={day.key}>
-                      <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                      <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted">
                         {day.label}
                       </p>
                       <ul className="space-y-1.5">
@@ -922,7 +922,7 @@ export function PlanPreviewModal({
                             </span>
                             <div className="min-w-0">
                               <p className="truncate text-sm font-medium text-ink">{session.title}</p>
-                              <p className="text-xs text-ink-muted">
+                              <p className="text-xs text-muted">
                                 {session.duration_minutes} menit {"\u00b7"} sesi {session.chunk_index}/{session.chunk_count}
                               </p>
                             </div>
@@ -932,7 +932,7 @@ export function PlanPreviewModal({
                     </div>
                   ))}
                   {autoScheduleSummary ? (
-                    <p className="text-xs text-ink-muted">{autoScheduleSummary}</p>
+                    <p className="text-xs text-muted">{autoScheduleSummary}</p>
                   ) : null}
                 </section>
 
@@ -969,7 +969,7 @@ export function PlanPreviewModal({
                   </section>
                 ) : null}
 
-                <section className="rounded-xl border border-border bg-paper-soft/30 p-3">
+                <section className="rounded-xl border border-border bg-sand/30 p-3">
                   <p className="text-sm font-medium text-ink">Minta AI ubah</p>
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {["Lebih pendek", "Pindahkan ke sore", "Jangan pakai Minggu", "Bagi lebih merata"].map(
@@ -977,7 +977,7 @@ export function PlanPreviewModal({
                         <button
                           key={chip}
                           type="button"
-                          className="rounded-full border border-border px-2.5 py-1 text-xs text-ink-muted hover:border-primary hover:text-primary"
+                          className="rounded-full border border-border px-2.5 py-1 text-xs text-muted hover:border-primary hover:text-primary"
                           onClick={() => {
                             setRevisionNote(chip);
                             void handleComputePreview(chip);
@@ -1008,11 +1008,11 @@ export function PlanPreviewModal({
                   </div>
                 </section>
 
-                <details className="rounded-xl border border-border bg-paper p-3">
+                <details className="rounded-xl border border-border bg-surface p-3">
                   <summary className="cursor-pointer text-sm font-medium text-ink">
                     Alasan & asumsi
                   </summary>
-                  <div className="mt-2 space-y-2 text-xs text-ink-muted">
+                  <div className="mt-2 space-y-2 text-xs text-muted">
                     {planDraft.reasons.length > 0 ? (
                       <ul className="list-disc space-y-1 pl-4">
                         {planDraft.reasons.map((reason, index) => (
@@ -1032,7 +1032,7 @@ export function PlanPreviewModal({
                   </div>
                 </details>
 
-                <details className="rounded-xl border border-border bg-paper p-3">
+                <details className="rounded-xl border border-border bg-surface p-3">
                   <summary className="cursor-pointer text-sm font-medium text-ink">Edit manual</summary>
                   <div className="mt-2 space-y-2">
                     {planDraft.sessions.map((session) => {
@@ -1041,7 +1041,7 @@ export function PlanPreviewModal({
                         editedSessionTimes[key] ??
                         utcIsoToLocalDateTimeInput(session.start_at, planDraft.window.timezone);
                       return (
-                        <label key={key} className="grid gap-1 text-xs text-ink-muted sm:grid-cols-[1fr_auto] sm:items-center">
+                        <label key={key} className="grid gap-1 text-xs text-muted sm:grid-cols-[1fr_auto] sm:items-center">
                           <span className="truncate">{session.title}</span>
                           <input
                             type="datetime-local"
