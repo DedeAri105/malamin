@@ -421,7 +421,7 @@ Numeric default harus diputuskan sebelum agent diaktifkan (batas operasional ter
 
 Aturan capture adaptif (`malamin-capture.skill.ts`):
 - Web memakai `POST /v1/agent/capture-sessions` bila provider aktif. Pertanyaan agen dan proposal dirender sebagai popup; jawaban dikirim balik ke agen yang sama lewat `/answers`, bukan digabung deterministik oleh server.
-- Persetujuan proposal menjalankan agen commit yang memanggil `commit_capture_plan`; tool tersebut memakai validasi/transaksi server. Server tidak menulis data atas nama agen tanpa tool call.
+- Persetujuan proposal menjalankan agen commit yang memanggil `commit_capture_plan`; tool tersebut memakai validasi/transaksi server. Agen diberi maksimal tiga percobaan dengan instruksi tegas bila model hanya menjawab teks, dan berhenti segera setelah tool berhasil. Server tidak menulis data atas nama agen tanpa tool call.
 - Tanpa provider, Web memakai mode lokal/manual dengan label jujur; kegagalan provider pada mode AI tidak fallback diam-diam ke parser lokal.
 - Agent mengklasifikasikan acara tetap, goal berjadwal, todo sederhana, task kompleks, prioritas, dan kebutuhan preparation steps sebelum memilih tool.
 - Input berentang eksplisit mengisi `start_at`/`end_at`; capture membuat komitmen Kalender otomatis bila bebas konflik, lalu TaskDraft persiapan terhubung memakai deadline = `start_at`. Bentrok menghasilkan `CONSTRAINT_VIOLATION` tanpa mutasi.

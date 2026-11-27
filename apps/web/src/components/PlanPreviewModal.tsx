@@ -10,6 +10,12 @@ import type {
 } from "@malamin/core";
 
 const PLANNER_MIN_SESSION_MINUTES = 25;
+const PLAN_THINKING_MESSAGES = [
+  "Membaca tugas, tenggat, dan komitmen...",
+  "Memeriksa ruang kosong dan konflik...",
+  "Menyusun sesi persiapan...",
+  "Memvalidasi jadwal sebelum menampilkan..."
+];
 import { api, ApiError } from "../api/client";
 import {
   AlertIcon,
@@ -282,6 +288,7 @@ export function PlanPreviewModal({
 
   const [error, setError] = useState<ApiError | string | null>(null);
   const [revisionNote, setRevisionNote] = useState("");
+  const [thinkingStep, setThinkingStep] = useState(0);
 
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
@@ -360,6 +367,17 @@ export function PlanPreviewModal({
     const id = window.setInterval(() => setNowTick(Date.now()), 5000);
     return () => window.clearInterval(id);
   }, [open, stage]);
+
+  useEffect(() => {
+    if (!computingDraft) {
+      setThinkingStep(0);
+      return;
+    }
+    const id = window.setInterval(() => {
+      setThinkingStep((step) => (step + 1) % PLAN_THINKING_MESSAGES.length);
+    }, 1600);
+    return () => window.clearInterval(id);
+  }, [computingDraft]);
 
   // Focus trap & Escape
   useEffect(() => {
@@ -499,6 +517,21 @@ export function PlanPreviewModal({
       });
     }
 
+    const isRevision = note.trim().length > 0;
+    const effectiveEndUtc = isRevision
+      ? (() => {
+          const expanded = defaultWindowInputs(
+            timezone,
+            task.deadline,
+            Math.max(steps.length, 3)
+          );
+          const expandedEnd = localDateTimeToUtcIso(expanded.endLocal, timezone);
+          return expandedEnd && Date.parse(expandedEnd) > Date.parse(endUtc)
+            ? expandedEnd
+            : endUtc;
+        })()
+      : endUtc;
+
     setComputingDraft(true);
     try {
       const draft = await api.createPlanDraft({
@@ -506,10 +539,10 @@ export function PlanPreviewModal({
         preparation_steps: validSteps,
         window: {
           start_at: startUtc.replace(/\.\d{3}Z$/, "Z"),
-          end_at: endUtc.replace(/\.\d{3}Z$/, "Z"),
+          end_at: effectiveEndUtc.replace(/\.\d{3}Z$/, "Z"),
           timezone
         },
-        planning_mode: "auto",
+        planning_mode: isRevision ? "ai" : "auto",
         planning_note: note.trim() || undefined
       });
       setPlanDraft(draft);
@@ -732,7 +765,7 @@ export function PlanPreviewModal({
                 {planDraft?.planning_source === "ai" ? (
                   <StatusPill tone="sage">Direncanakan AI</StatusPill>
                 ) : planDraft ? (
-                  <StatusPill tone="neutral">Mode deterministik</StatusPill>
+                  <StatusPill tone="neutral">Fallback deterministik</StatusPill>
                 ) : null}
               </div>
               <h2 id="plan-preview-title" className="text-xl font-semibold text-ink">
@@ -770,6 +803,21 @@ export function PlanPreviewModal({
                 error={error instanceof ApiError ? error : String(error)}
                 onDismiss={() => setError(null)}
               />
+            ) : null}
+
+            {computingDraft ? (
+              <div
+                role="status"
+                aria-live="polite"
+                className="flex items-center gap-3 rounded-xl border border-primary/30 bg-primary-soft/30 p-3"
+              >
+                <span className="flex gap-1" aria-hidden="true">
+                  <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-primary [animation-delay:-0.3s]" />
+                  <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-primary [animation-delay:-0.15s]" />
+                  <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-primary" />
+                </span>
+                <p className="text-sm text-ink">{PLAN_THINKING_MESSAGES[thinkingStep]}</p>
+              </div>
             ) : null}
 
             <section className="rounded-xl border border-border bg-sand/40 p-3">

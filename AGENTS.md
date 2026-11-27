@@ -1,6 +1,6 @@
 # MalamIn project instructions
 
-> **Status repositori:** M1–M4.5 Phase A/B/C + **Smart Auto + Undo + AI-led Planning Plan** delivered serta terverifikasi lokal (311 Vitest, typecheck/build, 22/22 Playwright desktop + mobile). Fase berikutnya adalah **M5 — Daily Lifecycle** setelah review user; Mobile/Flutter tetap M6.
+> **Status repositori:** M1–M4.5 Phase A/B/C + **Smart Auto + Undo + AI-led Planning Plan** delivered serta terverifikasi lokal (312 Vitest, typecheck/build, 22/22 Playwright desktop + mobile). Fase berikutnya adalah **M5 — Daily Lifecycle** setelah review user; Mobile/Flutter tetap M6.
 >
 > **Aturan kerja:** lanjutkan hanya fase yang disetujui user. Jangan menambah M5/M6, MCP, atau integrasi live sebelum exit criteria fase aktif terpenuhi.
 
@@ -63,7 +63,7 @@ Jangan menyalin seluruh isi dokumen ke tempat baru. Tautkan dokumen dan tambahka
 
 ## 3. Current milestone
 
-M1–M4.5 Phase A/B/C + Smart Auto + AI-led Planning Plan sudah diimplementasikan dan diverifikasi lokal (311 Vitest, typecheck/build, 22/22 Playwright desktop + mobile): auth/session, planner deterministik fallback + validator reject-only + approval + reminder, tiga kanvas Web, capture/agent/BYOK, hardening idempotency/plan preservation, simplifikasi UX, first-run ringkas, migrasi Area → Tag, panel `'Asisten'` persisten, diff approval cards, penjadwalan adaptif `"auto"`, `session_overrides`, langkah persiapan `0..N`, SSE `thinking`/`text`/`step`, Retry, `schedule_diff`, `ScheduleChangeDetail`, Smart Auto + Undo, serta AI schedule author dengan maksimal tiga kandidat. Fase berikutnya adalah **M5 — Daily Lifecycle** setelah review user; Mobile/Flutter tetap M6.
+M1–M4.5 Phase A/B/C + Smart Auto + AI-led Planning Plan sudah diimplementasikan dan diverifikasi lokal (312 Vitest, typecheck/build, 22/22 Playwright desktop + mobile): auth/session, planner deterministik fallback + validator reject-only + approval + reminder, tiga kanvas Web, capture/agent/BYOK, hardening idempotency/plan preservation, simplifikasi UX, first-run ringkas, migrasi Area → Tag, panel `'Asisten'` persisten, diff approval cards, penjadwalan adaptif `"auto"`, `session_overrides`, langkah persiapan `0..N`, SSE `thinking`/`text`/`step`, Retry, `schedule_diff`, `ScheduleChangeDetail`, Smart Auto + Undo, serta AI schedule author dengan maksimal tiga kandidat. Fase berikutnya adalah **M5 — Daily Lifecycle** setelah review user; Mobile/Flutter tetap M6.
 
 Vertical slice M1:
 
@@ -917,7 +917,7 @@ bun --bun run test:e2e
 
 `bun --bun run check` menjalankan `typecheck`, `test`, dan `build`. Script JavaScript/TypeScript harus dipaksa memakai Bun, bukan fallback ke Node melalui shebang. Flutter memerlukan analisis/test tersendiri saat fase Mobile dimulai.
 
-Baseline lokal terverifikasi untuk M4.5 Phase A/B/C + Smart Auto: 311 Vitest dan 22/22 Playwright desktop + mobile lulus. Untuk perubahan dokumentasi, verifikasi:
+Baseline lokal terverifikasi untuk M4.5 Phase A/B/C + Smart Auto: 312 Vitest dan 22/22 Playwright desktop + mobile lulus. Untuk perubahan dokumentasi, verifikasi:
 
 - Markdown link lokal valid.
 - Code fence seimbang.
@@ -1043,13 +1043,13 @@ Keputusan AI-led Planning Plan yang sudah disetujui user pada 27 November 2026:
 - AI author menulis kandidat sesi/alasan/asumsi; validator core hanya menerima atau menolak dan maksimal tiga kandidat dikirim ulang.
 - `planning_mode: "auto"` memakai AI bila provider tersedia dan fallback deterministik dengan asumsi eksplisit; `"ai"` dan `"deterministic"` tetap tersedia.
 - Server menetapkan ID sesi final; approval, context version, hash, apply, audit, dan Undo tetap otoritatif.
-- Planning Plan memakai satu halaman `Usulan Rencana`; revisi bahasa alami dikirim sebagai `planning_note`.
-- Bila task baru berprioritas tinggi dan task aktif lain bertenggat lebih longgar, server menjadwalkan ulang keduanya dalam satu draft/diff; approval tetap diperlukan.
+- Planning Plan memakai satu halaman `Usulan Rencana`; revisi bahasa alami dikirim sebagai `planning_note`, memakai `planning_mode: "ai"`, dan memperluas jendela sampai tenggat (maksimal 7 hari) agar sesi dapat tersebar.
+- Bila task baru berprioritas tinggi dan task aktif lain bertenggat lebih longgar, server menjadwalkan ulang maksimal satu task tersebut dalam satu draft/diff; approval tetap diperlukan.
 
 Keputusan capture AI-first yang disetujui user pada 27 November 2026:
 
 - Provider aktif memakai sesi `/v1/agent/capture-sessions`; pertanyaan dan proposal tampil sebagai popup, dan jawaban user kembali ke agen AI yang sama.
-- Persetujuan proposal menjalankan agen commit yang memanggil tool `commit_capture_plan`; server tetap memvalidasi konflik, transaksi, audit, dan approval. Server tidak melakukan input deterministik atas nama agen.
+- Persetujuan proposal menjalankan agen commit yang memanggil tool `commit_capture_plan` dengan maksimal tiga percobaan; server tetap memvalidasi konflik, transaksi, audit, dan approval. Server tidak melakukan input deterministik atas nama agen.
 - Tanpa provider, Web tetap memakai mode lokal/manual dengan label jujur; kegagalan provider pada mode AI tidak jatuh diam-diam ke parser deterministik.
 - Judul AI dilewatkan `sanitizeCaptureTitle`; opener percakapan seperti `Ok saya ada` dibersihkan tanpa merusak akronim seperti `OKR`.
 

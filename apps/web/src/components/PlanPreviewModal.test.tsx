@@ -322,6 +322,40 @@ describe("PlanPreviewModal W2 planner simplification and direct overrides", () =
     expect(payload).not.toHaveProperty("distribution");
   });
 
+  it("expands the window and uses AI mode for an explicit revision request", async () => {
+    harness.states[0] = "preview";
+    harness.states[1] = [];
+    harness.states[2] = false;
+    harness.states[3] = "2026-11-27T09:00";
+    harness.states[4] = "2026-11-27T13:00";
+    harness.states[5] = false;
+    harness.states[6] = makePlanDraft({ planning_source: "ai" });
+    harness.states[14] = null;
+    harness.states[15] = "";
+    createPlanDraftMock.mockResolvedValueOnce(makePlanDraft({ planning_source: "ai" }));
+
+    harness.active = true;
+    harness.hookIndex = 0;
+    const tree = PlanPreviewModal({
+      open: true,
+      task: sampleTask,
+      timezone: "Asia/Jakarta",
+      currentContextVersion: 1,
+      onClose: () => undefined,
+      onPlanApplied: () => undefined
+    });
+    harness.active = false;
+
+    const chip = findElementWithClick(tree, "Bagi lebih merata");
+    expect(chip).not.toBeNull();
+    await chip!.props.onClick!();
+
+    const payload = createPlanDraftMock.mock.calls[0]![0];
+    expect(payload.planning_mode).toBe("ai");
+    expect(payload.planning_note).toBe("Bagi lebih merata");
+    expect(Date.parse(payload.window.end_at)).toBeGreaterThan(Date.parse("2026-11-27T06:00:00Z"));
+  });
+
   it("renders auto-schedule multi-day summary, datetime-local inputs, manual override badge, and allows PINNED_CONFLICT approval", async () => {
     const overriddenDraft = makePlanDraft({
       planning_source: "ai",

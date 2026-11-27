@@ -2417,9 +2417,12 @@ describe("AI agent capture sessions", () => {
     expect(createdBody.proposal.deadline).toBe("2026-12-04T09:30:00.000Z");
     expect(createdBody.result).toBeNull();
 
+    const callsBeforeConfirm = faux.state.callCount;
+
     faux.setResponses([
+      fauxAssistantMessage([fauxText("Baik, rencana akan disimpan.")]),
       fauxAssistantMessage(
-        [fauxToolCall("commit_capture_plan", {}, { id: "tc_agent_commit" })],
+        [fauxToolCall("commit_capture_plan", { approved: true }, { id: "tc_agent_commit" })],
         { stopReason: "toolUse" }
       )
     ]);
@@ -2435,6 +2438,7 @@ describe("AI agent capture sessions", () => {
     expect(confirmedBody.status).toBe("completed");
     expect(confirmedBody.result.draft.title).toBe("Ujian SPK");
     expect(confirmedBody.result.draft.deadline).toBe("2026-12-04T09:30:00.000Z");
+    expect(faux.state.callCount).toBe(callsBeforeConfirm + 2);
   });
 });
 

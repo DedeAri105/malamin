@@ -7,7 +7,7 @@
 
 ## 1. Batas dan cara membaca dokumen
 
-Dokumen ini adalah **rencana evidence path**, bukan laporan hasil pengujian lengkap. Setiap klaim hanya boleh dinyatakan terpenuhi setelah artefak bukti yang relevan tersedia dan dapat ditelusuri. Baseline lokal yang telah diverifikasi penuh untuk M1–M4.5 Phase A/B/C + Smart Auto: 311 Vitest lulus, typecheck/build lulus, dan 22/22 Playwright desktop + mobile lulus pada Bun 1.4.4. Provider AI live, OAuth, Calendar/Notion/LMS, MCP stdio, dan Mobile/Flutter belum diuji.
+Dokumen ini adalah **rencana evidence path**, bukan laporan hasil pengujian lengkap. Setiap klaim hanya boleh dinyatakan terpenuhi setelah artefak bukti yang relevan tersedia dan dapat ditelusuri. Baseline lokal yang telah diverifikasi penuh untuk M1–M4.5 Phase A/B/C + Smart Auto: 312 Vitest lulus, typecheck/build lulus, dan 22/22 Playwright desktop + mobile lulus pada Bun 1.4.4. Provider AI live, OAuth, Calendar/Notion/LMS, MCP stdio, dan Mobile/Flutter belum diuji.
 
 Tingkat evidence yang dipakai:
 
@@ -58,7 +58,7 @@ bun --bun run test:e2e
 bun --bun run check
 ```
 
-Flutter memakai analisis dan test Flutter secara terpisah saat fase Mobile dimulai. Web E2E memakai Playwright Test dijalankan dengan Bun. Baseline lokal terverifikasi M1–M4.5 Phase A/B/C + Smart Auto: 311 Vitest dan 22/22 Playwright lulus (mencakup skenario `ASST-001`–`ASST-009` dan `UXC-001`–`UXC-002`).
+Flutter memakai analisis dan test Flutter secara terpisah saat fase Mobile dimulai. Web E2E memakai Playwright Test dijalankan dengan Bun. Baseline lokal terverifikasi M1–M4.5 Phase A/B/C + Smart Auto: 312 Vitest dan 22/22 Playwright lulus (mencakup skenario `ASST-001`–`ASST-009` dan `UXC-001`–`UXC-002`).
 
 ### 3.3 Isolasi
 
@@ -185,7 +185,7 @@ Flutter memakai analisis dan test Flutter secara terpisah saat fase Mobile dimul
 | AGENT-012 | Error teknis/raw code | Pesan utama actionable; kode dan request ID hanya untuk detail dukungan | `UNIT` + `E2E` |
 | AGENT-013 | Capture adaptif & anti-loop | Acara/todo/task kompleks dibedakan; prioritas kontekstual; preparation steps 0..N; resolver berulang/after-draft diblokir; tanggal `3 Des 2026` dan deadline ber-kutip diproses tanpa loop; tidak ada template otomatis setelah capture/klarifikasi atau saat Planning Plan dibuka; jawaban waktu/aksi tidak mencemari notes | `UNIT` + `CONTRACT` + `E2E` |
 | AGENT-014 | Goal berjadwal dari capture | Rentang eksplisit membuat commitment Kalender otomatis bila bebas konflik, TaskDraft terhubung memakai `commitment_id` dan deadline = start, Planning Plan langsung dibuka, deadline marker duplikat disembunyikan, Undo stale ditolak, dan rentang bentrok tidak menyimpan mutasi | `UNIT` + `CONTRACT` + `E2E` |
-| AGENT-015 | Capture AI-first + popup | Provider aktif memakai sesi agen; pertanyaan/proposal tampil sebagai popup; jawaban kembali ke agen yang sama; persetujuan menjalankan agen commit yang memanggil `commit_capture_plan`; judul `Ok saya ada ujian SPK` menjadi `Ujian SPK`; `OKR planning` tidak berubah; tanpa provider tetap mode lokal jujur | `UNIT` + `CONTRACT` + `E2E` |
+| AGENT-015 | Capture AI-first + popup | Provider aktif memakai sesi agen; pertanyaan/proposal tampil sebagai popup; jawaban kembali ke agen yang sama; persetujuan menjalankan agen commit yang memanggil `commit_capture_plan`; model yang hanya menjawab teks di-reprompt maksimal tiga kali lalu berhenti setelah tool berhasil; judul `Ok saya ada ujian SPK` menjadi `Ujian SPK`; `OKR planning` tidak berubah; tanpa provider tetap mode lokal jujur | `UNIT` + `CONTRACT` + `E2E` |
 
 ### 4.9 Integrasi dan data lifecycle
 

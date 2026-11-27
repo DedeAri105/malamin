@@ -473,12 +473,22 @@ export function registerPlanningRoutes(
           selectedEarliestDeadline !== null &&
           preservedTaskIds.length > 0
         ) {
-          const movableTaskIds = preservedTaskIds.filter((taskId) => {
-            const preservedTask = getTask(db, auth.accountId, taskId);
-            if (!preservedTask?.deadline) return false;
-            const preservedDeadline = Date.parse(preservedTask.deadline);
-            return Number.isFinite(preservedDeadline) && preservedDeadline > selectedEarliestDeadline;
-          });
+          const movableTaskIds = preservedTaskIds
+            .map((taskId) => getTask(db, auth.accountId, taskId))
+            .filter((preservedTask): preservedTask is NonNullable<typeof preservedTask> => {
+              if (!preservedTask?.deadline) return false;
+              const preservedDeadline = Date.parse(preservedTask.deadline);
+              return Number.isFinite(preservedDeadline) && preservedDeadline > selectedEarliestDeadline;
+            })
+            .sort((left, right) => {
+              const priorityRank = { low: 0, medium: 1, high: 2 } as const;
+              const rankDelta =
+                priorityRank[left.priority as keyof typeof priorityRank] -
+                priorityRank[right.priority as keyof typeof priorityRank];
+              return rankDelta !== 0 ? rankDelta : Date.parse(right.deadline!) - Date.parse(left.deadline!);
+            })
+            .slice(0, 1)
+            .map((preservedTask) => preservedTask.id);
           if (movableTaskIds.length > 0) {
             const movableTasks = loadValidatedTasks(auth.accountId, movableTaskIds);
             const movableTaskIdSet = new Set(movableTaskIds);

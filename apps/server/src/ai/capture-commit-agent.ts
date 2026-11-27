@@ -36,7 +36,13 @@ export async function runCaptureCommitAgent(input: {
       "Simpan rencana capture yang sudah disetujui pengguna ke Kalender dan daftar kegiatan. Panggil hanya setelah pengguna menyetujui.",
     parameters: {
       type: "object",
-      properties: {},
+      properties: {
+        approved: {
+          type: "boolean",
+          description: "Set true karena pengguna sudah menyetujui rencana ini."
+        }
+      },
+      required: ["approved"],
       additionalProperties: false
     },
     async execute() {
@@ -72,12 +78,13 @@ export async function runCaptureCommitAgent(input: {
   const agent = new Agent({
     initialState: {
       systemPrompt:
-        "Kamu adalah agen MalamIn. Pengguna sudah menyetujui rencana capture. Panggil tool commit_capture_plan sekarang. Jangan mengubah isi rencana dan jangan menjawab dengan teks saja.",
+        "Kamu adalah agen MalamIn. Pengguna sudah menyetujui rencana capture. Tugasmu hanya memanggil tool commit_capture_plan dengan approved=true. Jangan mengubah isi rencana, jangan menjelaskan, dan jangan menjawab dengan teks saja.",
       model: input.model,
       thinkingLevel: input.model.reasoning ? "low" : "off",
       tools: [commitTool]
     },
     toolExecution: "sequential",
+    finishTurn: () => (committed ? { action: "end" } : undefined),
     streamFn: (model, context, options) =>
       input.ai.models.streamSimple(model, context, {
         ...options,
@@ -88,10 +95,16 @@ export async function runCaptureCommitAgent(input: {
   });
 
   const timeout = setTimeout(() => agent.abort(), input.limits.timeoutMs);
+  const maxAttempts = 3;
   try {
-    await agent.prompt(
-      `Pengguna menyetujui rencana capture berikut:\n${JSON.stringify(input.proposal)}\n\nPanggil commit_capture_plan.`
-    );
+    for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+      await agent.prompt(
+        attempt === 1
+          ? `Pengguna menyetujui rencana capture berikut:\n${JSON.stringify(input.proposal)}\n\nPanggil commit_capture_plan dengan approved=true.`
+          : "Tool commit_capture_plan belum dipanggil. Jangan menjawab dengan teks. Panggil commit_capture_plan dengan approved=true sekarang."
+      );
+      if (committed) break;
+    }
   } catch (error) {
     return {
       ok: false,
@@ -102,7 +115,10 @@ export async function runCaptureCommitAgent(input: {
   }
 
   if (!committed) {
-    return { ok: false, message: "Agent tidak memanggil commit_capture_plan." };
+    return {
+      ok: false,
+      message: `Agent tidak memanggil commit_capture_plan setelah ${maxAttempts} percobaan.`
+    };
   }
   return { ok: true, response: committed };
 }
