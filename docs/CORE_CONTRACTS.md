@@ -1,7 +1,7 @@
 # MalamIn — Core Domain, API & Workflow Contracts
 
-- **Status:** baseline kontrak implementasi; belum ada OpenAPI artifact atau kode yang memverifikasi kontrak ini
-- **Tanggal:** 25 November 2026
+- **Status:** baseline kontrak implementasi; M1–M4 dan M4.5 Phase A terimplementasi lokal, M4.5 Phase B aktif (Asisten konsultasi & pengaturan berbasis diff approval card + opsi klarifikasi capture)
+- **Tanggal:** 26 November 2026
 - **Acuan:** [PRODUCT.md](../PRODUCT.md), [TECHNICAL_REQUIREMENTS.md](TECHNICAL_REQUIREMENTS.md), [APP_FLOW.md](APP_FLOW.md)
 - **Cakupan:** domain state, REST inti, deterministic planner, approval, reminder, mobile online-first, dan agent intent
 - **Di luar cakupan:** keputusan yang masih terbuka di [AGENTS.md](../AGENTS.md) §28 serta operasional deploy di [OPERATIONS.md](OPERATIONS.md)
@@ -17,7 +17,7 @@ Dokumen ini menetapkan **intended contract** agar Web, Flutter, backend, test, d
 - ID bersifat opaque dan stabil. Client tidak menyusun ID server.
 - List utama memakai cursor pagination: `limit` default `50`, maksimum `100`, dan `cursor` opaque. Response berisi `items`, `next_cursor`, dan `has_more`.
 - Resource mutable membawa `version` dan `ETag`. `PATCH` dan action endpoint yang mengubah resource memerlukan `If-Match`; mismatch menghasilkan `412 SYNC_CONFLICT`, bukan overwrite diam-diam.
-- Semua POST yang mengubah state, menjalankan agent, atau menghasilkan efek samping memerlukan `Idempotency-Key`. Replay key yang sama dengan payload canonical yang sama mengembalikan hasil awal; key yang sama dengan payload berbeda menghasilkan `409 IDEMPOTENCY_CONFLICT`. Endpoint yang menerbitkan token (`/auth/register`, `/auth/sessions`, `/devices/pair`) dikecualikan dari replay karena response berisi token plaintext; client harus menangani `409 account_exists` atau membuat session baru secara eksplisit.
+- Semua POST yang mengubah state, menjalankan agent, atau menghasilkan efek samping memerlukan `Idempotency-Key`. Replay key yang sama dengan payload canonical yang sama mengembalikan hasil awal; key yang sama dengan payload berbeda menghasilkan `409 IDEMPOTENCY_CONFLICT`. Endpoint yang menerbitkan token plaintext (`/auth/register`, `/auth/sessions`, `/devices/pair`, serta `approve` pada `/plans/drafts/{id}/decision`) dikecualikan dari penyimpanan response replay; client harus menangani `409 account_exists`, membuat session baru, atau menerima token approval baru secara eksplisit.
 - Idempotency dicakup per account, method, dan path; endpoint pra-autentikasi dicakup per method/path dan payload hash. Retensi minimum 24 jam. Replay diperiksa sebelum validasi version agar retry setelah response hilang tetap aman.
 - Error memakai envelope yang sudah ditetapkan di `TECHNICAL_REQUIREMENTS.md`; `details` tidak boleh berisi secret atau dokumen sensitif.
 - API tidak pernah mengembalikan provider key, password, PIN, token pairing, cookie, atau authorization header.
@@ -28,8 +28,8 @@ Nilai berikut adalah nama kanonis untuk persistence, OpenAPI, audit, dan client.
 
 | Entity | States | Aturan utama |
 |---|---|---|
-| `Task` | `draft`, `scheduled`, `active`, `completed`, `archived` | `draft` berarti task aktif yang belum dijadwalkan; `scheduled` memiliki sesi dari approved revision; `active` memiliki focus session berjalan |
-| `TaskDraft` | `draft`, `incomplete`, `ready`, `staged`, `discarded` | `staged` berarti sudah menjadi Task; satu draft hanya dapat di-stage sekali |
+| `Task` | `draft`, `scheduled`, `active`, `completed`, `archived` | `draft` berarti task aktif yang belum dijadwalkan; `scheduled` memiliki sesi dari approved revision; `active` memiliki focus session berjalan; mendukung `tags: string[]` (lowercase, maks. 8/task, terdeduplikasi) |
+| `TaskDraft` | `draft`, `incomplete`, `ready`, `staged`, `discarded` | `staged` berarti sudah menjadi Task; satu draft hanya dapat di-stage sekali; mendukung `tags: string[]` (lowercase, maks. 8/task, terdeduplikasi) |
 | `PreparationStep` | `proposed`, `confirmed`, `scheduled`, `completed`, `skipped` | Proposal AI/template selalu `proposed`; approval terpadu mengaktifkan `scheduled` |
 | `PlanDraft` | `draft`, `awaiting_approval`, `rejected`, `expired`, `applied` | Edit setelah preview membuat versi/hash baru dan kembali ke `draft` |
 | `Approval` | `pending`, `approved`, `rejected`, `expired`, `consumed` | Approval approved baru dapat dikonsumsi oleh apply yang valid |
@@ -38,8 +38,9 @@ Nilai berikut adalah nama kanonis untuk persistence, OpenAPI, audit, dan client.
 | `Outcome` | `completed`, `partial`, `stuck`, `skipped` | Outcome tidak otomatis mengubah preference durable |
 | `Reminder` | `scheduled`, `snoozed`, `delivered`, `dismissed`, `cancelled`, `failed` | Reminder tidak mengubah Task atau PlanRevision |
 | `IntegrationConnection` | `not_connected`, `authorization_required`, `connecting`, `importing`, `ready`, `error`, `disconnected` | Import selalu menghasilkan draft, bukan data aktif |
+| `AssistantProposal` | `pending`, `approved`, `rejected`, `expired`, `applied` | Proposal perubahan pengaturan dari `Asisten`; tidak memutasi domain sebelum *Setujui Perubahan* (`AssistantSession` & `AssistantMessage` menyimpan sesi/pesan konsultasi lokal) |
 
-`Area` memakai `active` / `archived`. `Commitment` memakai `active` / `cancelled`. Status legacy hanya boleh dipetakan saat migrasi dan tidak boleh muncul sebagai nilai API baru.
+`Commitment` memakai `active` / `cancelled`. `Tag` adalah daftar string bebas huruf kecil (`tags: string[]`, maks. 8 per task, terdeduplikasi) pada `Task` dan `TaskDraft`. Tabel `areas` / `area_id` hanya dipertahankan sebagai penyimpanan legacy internal DB untuk migrasi nama Area non-default menjadi `tags` dan tidak diekspos pada API publik. Status legacy hanya boleh dipetakan saat migrasi dan tidak boleh muncul sebagai nilai API baru.
 
 ### 2.1 Legal transitions
 
@@ -84,9 +85,6 @@ Reminder:
   failed -> scheduled | cancelled
 ```
 
-Area:
-  active -> archived
-
 Commitment:
   active -> cancelled
 
@@ -123,7 +121,7 @@ Endpoint action dipakai hanya ketika operasi tidak dinyatakan dengan aman sebaga
 | `GET` | `/devices` | List metadata session perangkat yang aman | `200` |
 | `POST` | `/devices/pair` | Pairing URL + PIN lokal menjadi session perangkat | `201` |
 | `DELETE` | `/devices/{deviceSessionId}` | Revoke device session | `204` |
-| `GET` | `/bootstrap` | Account, profile, preferences, areas, connection/sync metadata | `200` |
+| `GET` | `/bootstrap` | Account, profile, preferences, active tag counts, connection/sync metadata | `200` |
 | `POST` | `/onboarding/complete` | Menandai first-run selesai atau dilewati | `200` |
 | `POST` | `/onboarding/restart` | Membuka ulang first-run tanpa menghapus data aktif | `200` |
 
@@ -131,22 +129,19 @@ Web M1 memakai PIN lokal 6–12 digit, hash Argon2id melalui `Bun.password`, dan
 
 **Transport sesi Web (M4).** `POST /auth/register` dan `POST /auth/sessions` mengembalikan token di body **dan** menyetel cookie `malamin_session` (`HttpOnly`, `SameSite=Strict`, `Path=/`, `Max-Age` = sisa umur sesi; `Secure` ditambahkan sebelum eksposur non-loopback). `requireAuth` menerima `Authorization: Bearer` **atau** cookie tersebut, sehingga Mobile/CLI/tests tetap memakai Bearer sementara browser bertahan setelah reload tanpa menyimpan token di `localStorage`/`sessionStorage`. Mutasi yang terautentikasi lewat cookie dengan `Sec-Fetch-Site: cross-site` ditolak `401 AUTH_REQUIRED`. `DELETE /auth/sessions/current` mencabut sesi dan mengosongkan cookie (`Max-Age=0`).
 
-### 3.2 Area, draft, dan time
+### 3.2 Tag, draft, dan time
 
 | Method | Path | Tujuan | Success |
 |---|---|---|---|
-| `GET` | `/areas` | List area aktif/arsip sesuai filter | `200` |
-| `POST` | `/areas` | Buat Area | `201` |
-| `PATCH` | `/areas/{areaId}` | Ubah nama, tipe, atau planning defaults | `200` |
-| `POST` | `/areas/{areaId}/archive` | Arsipkan Area | `200` |
-| `POST` | `/captures` | Natural-language capture; M4, belum aktif di M1 | `201` / `200` |
-| `GET` | `/task-drafts` | List draft dengan cursor dan filter status | `200` |
-| `POST` | `/task-drafts` | Buat draft manual terstruktur | `201` |
-| `GET` | `/task-drafts/{draftId}` | Ambil draft | `200` |
-| `PATCH` | `/task-drafts/{draftId}` | Edit field draft | `200` |
-| `POST` | `/task-drafts/{draftId}/stage` | Jadikan Task aktif; draft sederhana boleh berhenti di sini | `201` |
-| `GET` | `/tasks` | List Task | `200` |
-| `GET` | `/tasks/{taskId}` | Detail Task | `200` |
+| `GET` | `/tags` | List tag aktif beserta jumlah pemakaiannya (`{ tag, count }`) | `200` |
+| `POST` | `/captures` | Natural-language capture; M4, memakai `existing_tags` sebagai konteks | `201` / `200` |
+| `GET` | `/task-drafts` | List draft dengan cursor dan filter status (`tags: string[]` pada tiap item) | `200` |
+| `POST` | `/task-drafts` | Buat draft manual terstruktur dengan `tags?: string[]` | `201` |
+| `GET` | `/task-drafts/{draftId}` | Ambil draft (termasuk `tags: string[]`) | `200` |
+| `PATCH` | `/task-drafts/{draftId}` | Edit field draft (termasuk `tags`) | `200` |
+| `POST` | `/task-drafts/{draftId}/stage` | Jadikan Task aktif (mempertahankan `tags: string[]`); draft sederhana boleh berhenti di sini | `201` |
+| `GET` | `/tasks` | List Task (filter `tag`, status, deadline) | `200` |
+| `GET` | `/tasks/{taskId}` | Detail Task (termasuk `tags: string[]`) | `200` |
 | `GET` | `/availability` | Ambil rutinitas/availability mingguan dan quiet hours | `200` |
 | `PUT` | `/availability` | Create-first dengan `If-None-Match: *`; update wajib `If-Match` | `200` |
 | `GET` | `/commitments` | List commitment aktif/cancelled | `200` |
@@ -155,17 +150,17 @@ Web M1 memakai PIN lokal 6–12 digit, hash Argon2id melalui `Bun.password`, dan
 | `POST` | `/commitments/{commitmentId}/cancel` | Batalkan commitment | `200` |
 | `POST` | `/time-resolutions` | Resolusi deterministik waktu relatif | `201` |
 
-Capture tanpa `area_id` memakai Area default akun (bila ada) supaya draft langsung bisa dipakai. Tenggat/estimasi yang tidak disebut **bukan** pertanyaan blocking: draft tetap dibuat dan kekurangannya muncul di `missing_fields`. Klarifikasi hanya untuk waktu yang tidak bisa diselesaikan (mis. "malam ini" tanpa availability) atau pertanyaan blocking dari agent.
+Endpoint `/areas*` dan field publik `area_id` dihapus mulai M4.5 Phase A; `Task` dan `TaskDraft` memakai `tags: string[]` (dinormalisasi lowercase, maksimal 8 tag per item, terdeduplikasi). Tenggat/estimasi yang tidak disebut **bukan** pertanyaan blocking: draft tetap dibuat dan kekurangannya muncul di `missing_fields`. Klarifikasi hanya untuk waktu yang tidak bisa diselesaikan (mis. "malam ini" tanpa availability) atau pertanyaan blocking dari agent.
 
-`POST /captures` aktif mulai M4. Request menerima `{ text, timezone, now?, area_id?, source?: "web" | "mobile" | "import", clarification_id?, answers? }` dengan header `Idempotency-Key` wajib. Pipeline berjalan berurutan: (1) intent router deterministik sebelum LLM/tool, (2) ekstraksi deterministik lokal + `time-resolutions` sebagai baseline/fallback, (3) jalur Pi agent + narrow tool allowlist hanya bila provider/model dipilih dan credential tersedia, (4) server-authoritative merge yang membentuk `TaskDraft` editable (dan `proposal` langkah persiapan editable bila deadline ada) atau mengembalikan sesi klarifikasi bila ada informasi blocking yang belum lengkap.
+`POST /captures` aktif mulai M4. Request menerima `{ text, timezone, now?, tags?, source?: "web" | "mobile" | "import", clarification_id?, answers? }` dengan header `Idempotency-Key` wajib. Konteks planning yang dikirim ke agent memuat `existing_tags` (daftar tag aktif user) untuk membantu konsistensi penandaan tanpa `area_id`. Pipeline berjalan berurutan: (1) intent router deterministik sebelum LLM/tool, (2) ekstraksi deterministik lokal + `time-resolutions` sebagai baseline/fallback, (3) jalur Pi agent + narrow tool allowlist hanya bila provider/model dipilih dan credential tersedia, (4) server-authoritative merge yang membentuk `TaskDraft` editable (dan `proposal` langkah persiapan editable bila deadline ada) atau mengembalikan sesi klarifikasi bila ada informasi blocking yang belum lengkap.
 
 Response `POST /captures` (`200`) membawa:
 - `disposition`: `"draft_created"`, `"needs_clarification"`, atau `"out_of_scope"`;
 - `intent`: salah satu intent kanonis §9;
-- `provider_status`: `"not_used"`, `"not_configured"`, `"used"`, atau `"unavailable"`;
-- `provider_error`: `{ code, message }` atau `null` — `rate_limited` | `auth` | `model_access_disabled` | `model_unavailable` | `timeout` | `provider_error`. Wajib ditampilkan ke user saat `provider_status: "unavailable"` supaya kegagalan provider tidak tersembunyi di balik hasil deterministik;
+- `provider_status`: `"not_used"`, `"not_configured"`, `"used"`, `"partial"`, atau `"unavailable"`;
+- `provider_error`: `{ code, message }` atau `null` — `rate_limited` | `auth` | `model_access_disabled` | `model_unavailable` | `timeout` | `provider_error`. Wajib ditampilkan sebagai penjelasan yang aman; `partial` berarti AI sudah menghasilkan draft valid tetapi langkah akhir tidak selesai;
 - `clarification_id`: ID sesi klarifikasi (`clr_...`) saat `needs_clarification` (terikat pada akun dan teks capture, TTL dari config server, dikembalikan lewat `expires_at`);
-- `questions`: array maksimal 3 pertanyaan blocking `{ id: "q_...", code, question, field }` (`MISSING_DEADLINE`, `MISSING_ESTIMATE`, `AMBIGUOUS_TIME_WINDOW`, `MISSING_AREA`, `CLARIFY_DETAILS`);
+- `questions`: array maksimal 3 pertanyaan blocking `{ id: "q_...", code, question, field, options?: string[] }` (`MISSING_DEADLINE`, `MISSING_ESTIMATE`, `AMBIGUOUS_TIME_WINDOW`, `CLARIFY_DETAILS`); `options` (opsional) berisi pilihan cepat klik-pilih yang dirender di atas input teks kustom sebagai fallback; kode `MISSING_AREA` sudah dihapus;
 - `expires_at`: timestamp UTC kedaluwarsa sesi klarifikasi (atau `null`);
 - `explanation` & `nearest_action`: terisi untuk `out_of_scope` (respons bounded, `draft: null`, `proposal: null`, `tools_used: []`, nol model call, nol tool call);
 - `draft`: `TaskDraft` editable (atau `null` saat `out_of_scope` / `needs_clarification`);
@@ -179,7 +174,9 @@ Response `POST /captures` (`200`) membawa:
 3. Server memverifikasi bahwa `clarification_id` milik akun yang sedang login (`404 NOT_FOUND` bila tidak ada/milik akun lain), belum kedaluwarsa (`410 PLAN_EXPIRED`), belum selesai (`409 CONSTRAINT_VIOLATION`), dan cocok dengan `text` awal (`422 VALIDATION_FAILED`).
 4. Server menggabungkan **hanya** jawaban untuk `field` yang ditanyakan (tidak pernah mengarang atau menimpa field yang tidak ditanyakan). Hasil lanjutan: `draft_created`, atau `needs_clarification` lagi (maksimum 3 giliran total).
 
-Kegagalan/timeout provider jatuh kembali ke ekstraksi deterministik dengan `provider_status: "unavailable"` di dalam HTTP `200`. Exhaustion batas rate limit / langkah / tool / biaya mengembalikan `429 RATE_LIMITED`, bukan draf parsial.
+`POST /captures?stream=true` mempertahankan kontrak response akhir yang sama, tetapi mengirim SSE `event: activity` dengan `{ stage, label }` dari tool agent yang benar-benar berjalan, lalu `event: final` berisi response capture. Event `error` membawa pesan aman dan request ID. Raw thinking, token stream, prompt, dan argumen tool tidak pernah dikirim ke browser. Client yang tidak meminta stream tetap menerima JSON biasa.
+
+Batas agent capture adalah 90 detik. Jika draft AI valid sudah terbentuk sebelum timeout/error, server mempertahankannya dengan `provider_status: "partial"`; parser lokal hanya menjadi fallback bila draft AI valid belum ada. Exhaustion batas rate limit / langkah / tool / biaya tetap mengembalikan `429 RATE_LIMITED`, bukan draf parsial. Adapter tool agent menormalkan datetime ber-offset ke UTC sebelum validasi kontrak; alasan blokir argumen menyebut field tanpa nilai.
 
 ### 3.5 AI settings dan BYOK (M4)
 
@@ -191,10 +188,13 @@ Kegagalan/timeout provider jatuh kembali ke ekstraksi deterministik dengan `prov
 | `PUT` | `/ai/credentials/{provider}` | Menyimpan BYOK `{ api_key }` terenkripsi (AES-256-GCM + Windows DPAPI); mengembalikan status saja | `200` |
 | `DELETE` | `/ai/credentials/{provider}` | Menghapus ciphertext dan wrapped key untuk provider terkait | `200` |
 | `PUT` | `/ai/selection` | Menyimpan pilihan `{ provider, model }` aktif setelah validasi katalog (tanpa key) | `200` |
+| `POST` | `/ai/test-connection` | Menguji credential + model dengan permintaan provider minimal; mengembalikan status aman dan `checked_at` tanpa output/secret | `200` |
 
-Semua endpoint `/v1/ai/*` memerlukan session Bearer, diaudit dengan redaksi secret, dan mutasi `PUT`/`DELETE` memakai `Idempotency-Key` serta rate limiting.
+Semua endpoint `/v1/ai/*` memerlukan session Bearer, diaudit dengan redaksi secret, dan mutasi memakai `Idempotency-Key` serta rate limiting. `GET /ai/status` hanya membuktikan credential tersimpan, bukan koneksi live. `POST /ai/test-connection` mengembalikan response aman yang boleh di-cache untuk replay; status yang mungkin: `connected`, `rate_limited`, `auth`, `model_access_disabled`, `model_unavailable`, `timeout`, atau `provider_error`.
 
-`POST /time-resolutions` hanya menerima expression atau start/end eksplisit, `timezone`, dan `now` opsional. Server memuat availability dan commitment dari SQLite; client tidak dapat mengganti constraint. Response: `resolution_id`, `status` (`resolved`, `needs_clarification`, `invalid`), `start_at`, `end_at`, `timezone`, `source_window`, `assumptions`, `requires_confirmation`. Status `invalid` memakai error terstruktur, bukan timestamp karangan.
+Semua request ke provider AI wajib mengirim identitas client MalamIn (`User-Agent` dan atribusi provider) serta `sessionId`. `sessionId` dibuat sekali per agent run dan dipakai pada seluruh turn; Test Connection memakai ID baru per uji. Provider yang tidak memakai session ID boleh mengabaikannya. OpenCode Go memakai `sessionId` untuk header `x-opencode-session`, sehingga token yang valid tidak ditolak dengan `MissingSessionID`.
+
+`POST /time-resolutions` hanya menerima expression atau start/end eksplisit, `timezone`, dan `now` opsional. Server memuat availability dan commitment dari SQLite; client tidak dapat mengganti constraint. Response: `resolution_id`, `status` (`resolved`, `needs_clarification`, `invalid`), `start_at`, `end_at`, `timezone`, `source_window`, `assumptions`, `requires_confirmation`. Status `invalid` memakai error terstruktur, bukan timestamp karangan. Idiom tanggal bahasa Indonesia `"besok <hari>"` maupun `"<hari> besok"` (mis. `"besok Jumat"` atau `"Jumat besok"`) diselesaikan secara deterministik ke hari target terdekat yang dimaksud dan **tidak** diperlakukan sebagai konflik atau ekspresi ambigu antara `"besok"` dan nama hari tersebut.
 
 ### 3.3 Planning, approval, dan replan
 
@@ -264,11 +264,11 @@ Nilai `expires_at` wajib dikembalikan server; default durasi expiry masih terbuk
 
 | Method | Path | Tujuan | Success |
 |---|---|---|---|
-| `GET` | `/today` | Prioritas, sesi berikutnya, progres, commitment terdekat | `200` |
-| `GET` | `/calendar` | Commitment, approved session, deadline, dan unscheduled tasks dalam rentang waktu | `200` |
-| `GET` | `/tasks` | Filter Area/status/deadline dan cursor pagination | `200` |
-| `GET` | `/tasks/{taskId}` | Detail Task dan preparation progress | `200` |
-| `PATCH` | `/tasks/{taskId}` | Ubah field Task; transisi status dilakukan lewat command terkait | `200` |
+| `GET` | `/today` | Prioritas, sesi berikutnya, progres, commitment terdekat (item membawa `tags: string[]`) | `200` |
+| `GET` | `/calendar` | Commitment, approved session, deadline, dan unscheduled tasks dalam rentang waktu (item task membawa `tags: string[]`) | `200` |
+| `GET` | `/tasks` | Filter `tag`/status/deadline dan cursor pagination (item membawa `tags: string[]`) | `200` |
+| `GET` | `/tasks/{taskId}` | Detail Task (`tags: string[]`) dan preparation progress | `200` |
+| `PATCH` | `/tasks/{taskId}` | Ubah field Task (termasuk `tags`); transisi status dilakukan lewat command terkait | `200` |
 | `POST` | `/tasks/{taskId}/archive` | Arsipkan Task | `200` |
 | `POST` | `/tasks/{taskId}/complete` | Selesaikan Task; outcome tetap dicatat terpisah | `200` |
 | `POST` | `/focus-sessions` | Mulai sesi dari planned session atau task yang eligible | `201` |
@@ -280,7 +280,31 @@ Nilai `expires_at` wajib dikembalikan server; default durasi expiry masih terbuk
 | `POST` | `/reminders/{reminderId}/snooze` | Menunda reminder tanpa mengubah jadwal | `200` |
 | `POST` | `/reminders/{reminderId}/dismiss` | Menutup reminder tanpa menyelesaikan Task | `200` |
 
-`GET /calendar` menerima `start_at`, `end_at`, `timezone`, dan `view` (`day` / `week`). Web memakai full week; mobile memakai agenda harian dan strip tujuh hari. Task tanpa waktu muncul sebagai unscheduled, bukan commitment palsu.
+`GET /calendar` menerima `start_at`, `end_at`, `timezone`, dan `view` (`day` / `week`). Desktop memakai full week; viewport mobile (`< lg` / `< 1024px`) dan Mobile Flutter secara default memakai agenda harian dan strip tujuh hari. Task tanpa waktu muncul sebagai unscheduled, bukan commitment palsu.
+
+**Status Phase A & Phase B:**
+- **M4.5 Phase A (selesai & terverifikasi lokal):** UX simplification (first-run ringkas, default Kalender mobile) + migrasi Area → Tag (tabel DB `areas`/`area_id` tetap legacy internal untuk konversi nama Area non-default menjadi `tags`).
+- **M4.5 Phase B (aktif sebelum M5):** Navigasi 5 bagian dengan panel `'Asisten'` (sesi konsultasi persisten di SQLite lokal, deletable/exportable), usulan perubahan pengaturan melalui **diff approval cards** yang dieksekusi deterministik + teraudit setelah *Setujui Perubahan*, serta `options?: string[]` pada klarifikasi capture dan resolusi idiom `"besok <hari>"` / `"<hari> besok"`.
+
+### 3.6 Asisten konsultasi & diff approval (M4.5 Phase B)
+
+| Method | Path | Tujuan | Success |
+|---|---|---|---|
+| `GET` | `/assistant/sessions` | List sesi konsultasi Asisten persisten lokal | `200` |
+| `POST` | `/assistant/sessions` | Buat sesi konsultasi Asisten baru | `201` |
+| `GET` | `/assistant/sessions/{sessionId}` | Ambil detail sesi beserta riwayat pesan dan diff proposal | `200` |
+| `DELETE` | `/assistant/sessions/{sessionId}` | Hapus sesi konsultasi lokal setelah konfirmasi user | `204` |
+| `GET` | `/assistant/sessions/{sessionId}/export` | Export sesi konsultasi sebagai JSON human-readable bebas secret | `200` |
+| `POST` | `/assistant/sessions/{sessionId}/messages` | Kirim pesan konsultasi (SSE `?stream=true` opsional); menghasilkan pesan dan opsional diff proposal | `200` / `201` |
+| `POST` | `/assistant/proposals/{proposalId}/approve` | Validasi `proposal_hash` + `expected_context_version` dan terapkan mutasi pengaturan secara deterministik + audit atomik | `200` |
+| `POST` | `/assistant/proposals/{proposalId}/reject` | Tolak diff proposal tanpa memutasi domain | `200` |
+
+Kontrak diff approval & keamanan Asisten (`/v1/assistant/*`):
+- **Diff proposal fields:** Setiap `AssistantProposal` membawa `id`, `session_id`, `action_type` (rutinitas/availability, komitmen, tugas, preferensi dari tool sempit `propose_*`), `diff` (ringkasan `before` / `after`), `proposal_hash`, `expected_context_version`, `status` (`pending`, `approved`, `rejected`, `expired`, `applied`), dan `expires_at`.
+- **Zero direct mutations before *Setujui*:** Tool agent di panel `'Asisten'` hanya boleh mengusulkan diff (`propose_*`); server **tidak pernah** memutasi rutinitas, komitmen, tugas, atau preferensi sebelum user menekan *Setujui Perubahan* (`POST /v1/assistant/proposals/{proposalId}/approve`) dan server memvalidasi ulang `proposal_hash` serta `expected_context_version`.
+- **Out-of-scope zero tool calls:** Intent router berjalan sebelum model/tool; intent di luar scope menghasilkan respons bounded dengan `tools_used: []` dan nol tool call.
+- **Secret-free export:** `GET /v1/assistant/sessions/{sessionId}/export` mengembalikan JSON human-readable yang bersih dari API key, token sesi, cookie, header auth, dan payload sensitif.
+- **SSE opsional:** `POST /v1/assistant/sessions/{sessionId}/messages?stream=true` hanya mengirim event aktivitas tingkat tinggi dan hasil akhir tanpa raw thinking atau argumen tool sensitif.
 
 `POST /outcomes` menerima `outcome`, `task_id`, opsional `focus_session_id` / `preparation_step_id`, `actual_minutes`, dan `note`. Outcome parsial/stuck membuka tindakan replan, bukan apply otomatis.
 
@@ -364,7 +388,7 @@ Bobot numeric akhir boleh ditambahkan nanti sebagai keputusan domain, tetapi uru
 4. Edit/request changes membuat PlanDraft versi baru dan hash baru; Approval lama menjadi tidak berlaku.
 5. Apply memeriksa ulang semua binding serta constraint. Jika valid, server melakukan satu transaksi: membuat PlanRevision, menandai PlanDraft applied, mengonsumsi Approval, supersede revision lama, membatalkan/memperbarui reminder lama, membuat reminder baru, dan menulis AuditEvent.
 6. Kegagalan satu langkah me-rollback seluruh transaksi. Client tidak menampilkan sukses.
-7. Double decision/apply dengan idempotency key yang sama mengembalikan hasil semula. Tanpa key yang sama, decision kedua pada approval final menghasilkan `409 APPROVAL_REQUIRED`; apply kedua pada draft applied mengembalikan revision yang sama hanya bila binding cocok, selain itu `409`.
+7. Request concurrent dengan key sama di-coalesce sebelum awaited work. `reject`/`request_changes` memakai replay idempotency biasa. Karena response `approve` berisi token plaintext dan tidak dicache, retry sequential dapat menerbitkan token approval baru dan membatalkan token lama; client harus memakai token dari response terakhir. Apply tetap idempotent terhadap revision yang sudah diterapkan.
 8. Reject/expired tidak mengubah PlanRevision aktif. Replan selalu membuat draft baru.
 
 ## 7. Reminder workflow
@@ -404,6 +428,7 @@ Intent router berjalan sebelum Pi/tool. Setiap intent hanya mendapatkan allowlis
 | `replan` | `get_planning_context`, `replan` | Menghasilkan draft baru |
 | `schedule_reminder` | `schedule_reminder` | Hanya approved plan/rule |
 | `manage_preference` | `get_preference_memory`, `update_preference` | Bounded, visible, editable, deletable |
+| `assistant_consult` | `get_planning_context`, `propose_*` (pengaturan sempit) | Hanya menghasilkan `AssistantProposal` diff card; nol mutasi langsung sebelum *Setujui Perubahan* |
 | `export_data` | `export_data` | Tanpa secret |
 | `out_of_scope` | tidak ada | Respons bounded; nol tool call |
 

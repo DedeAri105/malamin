@@ -186,13 +186,13 @@ describe("idempotency", () => {
   it("replays the original response and rejects a different payload", async () => {
     const { app } = await setup();
     const { token } = await registerAccount(app);
-    const key = idempotencyKey("area");
-    const payload = { type: "work", display_name: "Kerja" };
+    const key = idempotencyKey("draft");
+    const payload = { title: "Kerja", estimate_minutes: 30 };
     const headers = { ...bearer(token), "idempotency-key": key };
 
     const first = await app.inject({
       method: "POST",
-      url: "/v1/areas",
+      url: "/v1/task-drafts",
       headers,
       payload
     });
@@ -200,7 +200,7 @@ describe("idempotency", () => {
 
     const replay = await app.inject({
       method: "POST",
-      url: "/v1/areas",
+      url: "/v1/task-drafts",
       headers,
       payload
     });
@@ -210,9 +210,9 @@ describe("idempotency", () => {
 
     const conflict = await app.inject({
       method: "POST",
-      url: "/v1/areas",
+      url: "/v1/task-drafts",
       headers,
-      payload: { type: "work", display_name: "Kerja Lain" }
+      payload: { title: "Kerja Lain", estimate_minutes: 30 }
     });
     expect(conflict.statusCode).toBe(409);
     expect(conflict.json().code).toBe("IDEMPOTENCY_CONFLICT");
@@ -224,18 +224,18 @@ describe("idempotency", () => {
 
     const missing = await app.inject({
       method: "POST",
-      url: "/v1/areas",
+      url: "/v1/task-drafts",
       headers: bearer(token),
-      payload: { type: "work", display_name: "Kerja" }
+      payload: { title: "Kerja" }
     });
     expect(missing.statusCode).toBe(400);
     expect(missing.json().code).toBe("INVALID_REQUEST");
 
     const malformed = await app.inject({
       method: "POST",
-      url: "/v1/areas",
+      url: "/v1/task-drafts",
       headers: { ...bearer(token), "idempotency-key": "abc" },
-      payload: { type: "work", display_name: "Kerja" }
+      payload: { title: "Kerja" }
     });
     expect(malformed.statusCode).toBe(400);
     expect(malformed.json().code).toBe("INVALID_REQUEST");
@@ -249,32 +249,32 @@ describe("ETag and If-Match", () => {
 
     const created = await app.inject({
       method: "POST",
-      url: "/v1/areas",
+      url: "/v1/task-drafts",
       headers: { ...bearer(token), "idempotency-key": idempotencyKey("create") },
-      payload: { type: "work", display_name: "Kerja" }
+      payload: { title: "Kerja" }
     });
     expect(created.statusCode).toBe(201);
     expect(created.headers.etag).toBe('"v1"');
-    const areaId = created.json().id;
+    const draftId = created.json().id;
 
     const missing = await app.inject({
       method: "PATCH",
-      url: `/v1/areas/${areaId}`,
+      url: `/v1/task-drafts/${draftId}`,
       headers: { ...bearer(token), "idempotency-key": idempotencyKey("missing") },
-      payload: { display_name: "Baru" }
+      payload: { title: "Baru" }
     });
     expect(missing.statusCode).toBe(400);
     expect(missing.json().code).toBe("INVALID_REQUEST");
 
     const stale = await app.inject({
       method: "PATCH",
-      url: `/v1/areas/${areaId}`,
+      url: `/v1/task-drafts/${draftId}`,
       headers: {
         ...bearer(token),
         "idempotency-key": idempotencyKey("stale"),
         "if-match": '"v99"'
       },
-      payload: { display_name: "Baru" }
+      payload: { title: "Baru" }
     });
     expect(stale.statusCode).toBe(412);
     expect(stale.json().code).toBe("SYNC_CONFLICT");
@@ -282,9 +282,9 @@ describe("ETag and If-Match", () => {
     const validKey = idempotencyKey("valid");
     const updated = await app.inject({
       method: "PATCH",
-      url: `/v1/areas/${areaId}`,
+      url: `/v1/task-drafts/${draftId}`,
       headers: { ...bearer(token), "idempotency-key": validKey, "if-match": '"v1"' },
-      payload: { display_name: "Baru" }
+      payload: { title: "Baru" }
     });
     expect(updated.statusCode).toBe(200);
     expect(updated.json().version).toBe(2);
@@ -298,59 +298,59 @@ describe("ETag and If-Match", () => {
 
     const created = await app.inject({
       method: "POST",
-      url: "/v1/areas",
+      url: "/v1/task-drafts",
       headers: { ...bearer(token), "idempotency-key": idempotencyKey("create") },
-      payload: { type: "work", display_name: "Kerja" }
+      payload: { title: "Kerja" }
     });
-    const areaId = created.json().id;
+    const draftId = created.json().id;
 
     const first = await app.inject({
       method: "PATCH",
-      url: `/v1/areas/${areaId}`,
+      url: `/v1/task-drafts/${draftId}`,
       headers: { ...bearer(token), "idempotency-key": key, "if-match": '"v1"' },
-      payload: { display_name: "Sekali" }
+      payload: { title: "Sekali" }
     });
     expect(first.statusCode).toBe(200);
 
     const replay = await app.inject({
       method: "PATCH",
-      url: `/v1/areas/${areaId}`,
+      url: `/v1/task-drafts/${draftId}`,
       headers: { ...bearer(token), "idempotency-key": key, "if-match": '"v1"' },
-      payload: { display_name: "Sekali" }
+      payload: { title: "Sekali" }
     });
     expect(replay.statusCode).toBe(200);
     expect(replay.json()).toEqual(first.json());
 
     const listed = await app.inject({
       method: "GET",
-      url: "/v1/areas",
+      url: "/v1/task-drafts",
       headers: bearer(token)
     });
     const current = listed
       .json()
-      .items.find((item: { id: string }) => item.id === areaId);
+      .items.find((item: { id: string }) => item.id === draftId);
     expect(current.version).toBe(2);
   });
 });
 
 describe("cursor pagination", () => {
-  it("walks Area pages without duplicates", async () => {
+  it("walks draft pages without duplicates", async () => {
     const { app } = await setup();
     const { token } = await registerAccount(app);
 
-    for (const name of ["Kedua"]) {
+    for (const title of ["Pertama", "Kedua"]) {
       const created = await app.inject({
         method: "POST",
-        url: "/v1/areas",
+        url: "/v1/task-drafts",
         headers: { ...bearer(token), "idempotency-key": idempotencyKey("page") },
-        payload: { type: "project", display_name: name }
+        payload: { title }
       });
       expect(created.statusCode).toBe(201);
     }
 
     const first = await app.inject({
       method: "GET",
-      url: "/v1/areas?limit=1",
+      url: "/v1/task-drafts?limit=1",
       headers: bearer(token)
     });
     expect(first.statusCode).toBe(200);
@@ -360,7 +360,7 @@ describe("cursor pagination", () => {
 
     const second = await app.inject({
       method: "GET",
-      url: `/v1/areas?limit=1&cursor=${encodeURIComponent(first.json().next_cursor)}`,
+      url: `/v1/task-drafts?limit=1&cursor=${encodeURIComponent(first.json().next_cursor)}`,
       headers: bearer(token)
     });
     expect(second.statusCode).toBe(200);
@@ -371,7 +371,7 @@ describe("cursor pagination", () => {
 
     const invalid = await app.inject({
       method: "GET",
-      url: "/v1/areas?cursor=not-a-cursor",
+      url: "/v1/task-drafts?cursor=not-a-cursor",
       headers: bearer(token)
     });
     expect(invalid.statusCode).toBe(400);

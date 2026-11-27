@@ -1,7 +1,7 @@
 # MalamIn — Application Flow Plan
 
 - **Status:** kontrak alur terkini
-- **Tanggal:** 25 November 2026
+- **Tanggal:** 26 November 2026
 - **Fokus:** pengalaman user di Web dan Mobile Flutter
 - **Backend:** Bun 1.4.x + Fastify + `bun:sqlite`
 - **Acuan:** [PRD](PRD.md), [Product Design](PRODUCT_DESIGN.md), [Technical Requirements](TECHNICAL_REQUIREMENTS.md)
@@ -13,7 +13,7 @@ Dokumen ini menjadi acuan urutan layar, state, percabangan, dan acceptance crite
 Dokumen ini menjawab:
 
 - Apa yang user lakukan saat pertama membuka MalamIn?
-- Bagaimana akun, Area, rutinitas, dan mobile connection dibuat?
+- Bagaimana akun, rutinitas, dan mobile connection dibuat?
 - Bagaimana Hari Ini, Kalender, dan Tugas terhubung?
 - Bagaimana deadline menjadi langkah persiapan?
 - Bagaimana preview, approval, reminder, outcome, dan replan bekerja?
@@ -25,12 +25,10 @@ Dokumen ini menjawab:
 
 - First-run wizard di dalam aplikasi.
 - Pembuatan akun lokal.
-- Pembuatan Area.
-- Pemilihan sumber opsional.
-- Rutinitas planning.
-- Koneksi mobile ke server.
+- Rutinitas planning (opsional/skippable).
+- Koneksi mobile ke server (opsional).
 - Capture task, backward planning, preview, approval, sesi, outcome, replan.
-- Pengaturan reminder, integrasi, AI/BYOK, memori, dan data.
+- Pengaturan reminder, integrasi (di `Pengaturan`), AI/BYOK, memori, dan data.
 
 ### Tidak termasuk alur penggunaan
 
@@ -64,11 +62,11 @@ Hal-hal tersebut menjadi dokumentasi deployment terpisah. UI boleh menunjukkan U
 
 ```mermaid
 flowchart TD
-    START[First open Web] --> WELCOME[Welcome + account]
-    WELCOME --> AREA[Area setup]
-    AREA --> SOURCES[Sources optional]
-    SOURCES --> ROUTINE[Routine + availability]
-    ROUTINE --> READY[Ready]
+    START[First open Web] --> WELCOME[Welcome + bahasa + timezone]
+    WELCOME --> ACCOUNT[Akun lokal]
+    ACCOUNT --> ROUTINE[Rutinitas/availability skippable]
+    ROUTINE --> MOBILE_WIZ[Koneksi mobile opsional]
+    MOBILE_WIZ --> READY[Ready]
 
     READY --> TODAY[Dashboard Hari Ini]
     READY --> CALENDAR[Calendar]
@@ -156,78 +154,7 @@ Acceptance:
 
 Mekanisme auth final masih terbuka; desain harus menyediakan state login, session, logout, dan expired session.
 
-### 5.3 Langkah 2 — Area/Ruang
-
-Area adalah koleksi task bertipe dengan beberapa sumber opsional.
-
-Pilihan cepat:
-
-- Akademik/Kuliah.
-- Pekerjaan.
-- Proyek.
-- Pribadi.
-- Kesehatan.
-- Sosial/Komunitas.
-- Custom.
-
-Showcase menampilkan preset `Semester 5`, tetapi pilihan lain tetap terlihat.
-
-Saat menambah Area:
-
-1. Pilih tipe.
-2. Isi nama.
-3. Tambahkan sumber sekarang atau nanti.
-4. Isi default sederhana bila diperlukan.
-5. Simpan.
-
-Acceptance:
-
-- User dapat membuat banyak Area.
-- Satu Area dapat memiliki banyak sumber.
-- Area dapat dilewati.
-- Jika dilewati, buat default `Pribadi` atau `Tugas Pribadi`.
-- Area default tidak dapat dihapus sampai ada Area lain.
-
-### 5.4 Langkah 3 — Sumber opsional
-
-Pilihan bertahap:
-
-- Manual.
-- Calendar.
-- Notion.
-- LMS.
-- Import/paste.
-
-Status:
-
-```text
-not_connected
-authorization_required
-connecting
-importing
-ready
-error
-disconnected
-```
-
-Alur:
-
-1. Pilih sumber.
-2. Tampilkan permission/scope.
-3. Jalankan koneksi/import.
-4. Tampilkan progress/error.
-5. Tampilkan preview hasil.
-6. Pilih item.
-7. Simpan sebagai draft.
-
-Acceptance:
-
-- Import tidak mengaktifkan rencana.
-- Hasil dapat dikoreksi.
-- Menghapus sumber tidak menghapus task yang sudah diimpor.
-- Kegagalan dapat dilewati atau dialihkan ke manual.
-
-### 5.5 Langkah 4 — Rutinitas planning
+### 5.3 Langkah 2 — Rutinitas planning (skippable)
 
 Pertanyaan minimum:
 
@@ -244,15 +171,19 @@ Jika dilewati:
 - Saat planning, minta window satu kali.
 - Jangan menjadikan window satu kali sebagai preference permanen tanpa approval.
 
-### 5.6 Langkah 5 — Selesai
+### 5.4 Langkah 3 — Koneksi mobile opsional
+
+- QR / URL server dan panduan koneksi singkat ke server lokal.
+- Dapat dilewati dan dihubungkan nanti dari `Pengaturan -> Mobile & Devices`.
+
+### 5.5 Langkah 4 — Selesai
 
 Isi:
 
-- Ringkasan akun, Area, dan rutinitas.
-- Status sumber.
+- Ringkasan akun dan rutinitas (jika diisi).
+- Catatan bahwa sumber/integrasi dan AI/BYOK dapat diatur kapan saja di `Pengaturan`.
 - Tombol `Tambah kegiatan pertama`.
 - Tombol `Buka Hari Ini`.
-- Tombol `Hubungkan mobile`.
 - Rekomendasi opsional seperti Calendar/BYOK.
 
 Acceptance:
@@ -301,7 +232,7 @@ Mobile dan Web membaca/mengubah data yang sama melalui server/API.
 
 ## 7. Tiga kanvas utama
 
-Struktur navigasi Web mencakup enam bagian utama: `Hari Ini`, `Kalender`, `Tugas`, `Area`, `Rutinitas & Komitmen`, dan `Pengaturan`. Ketiga kanvas utama (`Hari Ini`, `Kalender`, `Tugas`) harus memakai task, plan, dan status yang sama.
+Struktur navigasi Web mencakup lima bagian utama: `Hari Ini`, `Kalender`, `Tugas`, `Asisten`, dan `Pengaturan` (`Rutinitas & Komitmen` serta `AI` berada sebagai tab di dalam `Pengaturan`). Ketiga kanvas utama (`Hari Ini`, `Kalender`, `Tugas`) harus memakai task, plan, dan status yang sama.
 
 ### 7.1 Dashboard Hari Ini
 
@@ -339,7 +270,7 @@ Tujuan: melihat waktu dalam konteks hari/minggu.
 
 Isi:
 
-- Pilihan hari/minggu.
+- Pilihan hari/minggu (desktop memakai grid mingguan penuh; viewport mobile `< lg` / `< 1024px` default ke tampilan agenda harian + strip 7-hari).
 - Commitment.
 - Sesi rencana.
 - Deadline/target.
@@ -359,7 +290,7 @@ Tujuan: mengelola pekerjaan dan status.
 
 Isi:
 
-- Filter Area/status/deadline.
+- Filter `Tag`/status/deadline.
 - Task aktif dan draft.
 - Preparation steps.
 - Progres.
@@ -368,7 +299,7 @@ Isi:
 
 Aksi siklus hidup:
 
-- **Ubah** membuka form field yang didukung backend: judul, Area, deadline, estimasi durasi, prioritas, dan catatan. Perubahan Area, deadline, estimasi, atau prioritas menaikkan `context_version` sehingga preview/approval lama tidak berlaku; perubahan judul/catatan tidak menaikkannya.
+- **Ubah** membuka form field yang didukung backend: judul, tag (`tags: string[]`), deadline, estimasi durasi, prioritas, dan catatan. Perubahan deadline, estimasi, atau prioritas menaikkan `context_version` sehingga preview/approval lama tidak berlaku; perubahan judul, tag, atau catatan tidak menaikkannya.
 - **Selesaikan** meminta konfirmasi dan hanya mengubah status Task menjadi `completed`. Outcome tetap dicatat terpisah; langkah persiapan dan plan revision aktif tidak berubah otomatis.
 - **Arsipkan** meminta konfirmasi destruktif, memindahkan Task ke `archived`, menyimpan riwayat, dan membatalkan reminder aktif untuk Task tersebut.
 - Semua aksi menunggu konfirmasi server lalu memuat ulang state bersama, sehingga Tugas, Hari Ini, dan Kalender konsisten tanpa reload manual.
@@ -399,13 +330,14 @@ State:
 ### Penempatan & alur pasca-capture (keputusan produk)
 
 - Kotak tangkap bahasa alami (`Tangkap kegiatan dengan bahasa alami`) berada di kanvas utama **Hari Ini**, bukan di halaman draft `Tugas`.
-- Setelah capture berhasil (`draft_created`), pengguna diarahkan ke **Tugas** dengan draft yang baru dibuat langsung terpilih agar dapat diedit atau dijadikan kegiatan (`Jadikan Kegiatan`), disertai konfirmasi inline yang menyebut target/deadline terbaca, durasi terbaca, `assumptions`, dan status provider yang jujur bila memakai parser deterministik lokal (`not_configured` / `unavailable`).
+- Setelah capture berhasil (`draft_created`), pengguna tetap di **Hari Ini** dan melihat konfirmasi inline bahwa draft sudah tersimpan tetapi belum dijadwalkan. Konfirmasi menyebut target/deadline terbaca, durasi terbaca, `assumptions`, status provider yang jujur (`not_configured` / `unavailable`), serta aksi `Buka Draft` dan `Siapkan Rencana`. `Siapkan Rencana` melakukan stage draft lalu membuka preview; navigasi ke Tugas hanya terjadi jika user memilih `Buka Draft`.
 - Halaman **Tugas** (dan tombol global `Tambah Kegiatan`) tetap mempertahankan form terstruktur untuk input manual.
+- *Alur M4.5 Phase B (aktif):* selain composer tenang di `Hari Ini`, tersedia panel/halaman khusus `'Asisten'` dengan sesi konsultasi persisten di SQLite lokal (export JSON bebas secret dan hapus dengan konfirmasi) serta tool pengaturan sempit yang mengusulkan perubahan lewat **diff approval cards** (`Menunggu Persetujuan` → `Setujui Perubahan` atau `Tolak`).
 
 ### Input
 
 - Composer bahasa alami di `Hari Ini` (textarea tenang dengan `Cmd/Ctrl+Enter` kirim dan `Esc` lepas fokus).
-- Pilihan Area default.
+- Tag opsional (`tags: string[]`, lowercase, maks. 8/task).
 - Lampiran/link opsional bila diizinkan.
 - Contoh prompt.
 
@@ -420,13 +352,15 @@ Contoh:
 3. Isi field yang dipahami.
 4. Tandai missing/assumed fields.
 5. Tampilkan draft editable.
-6. Tanyakan hanya blocker, maksimal tiga.
+6. Tanyakan hanya blocker, maksimal tiga (dengan chip opsi klik-pilih di atas input teks kustom sebagai fallback bila server mengirim `options`).
 7. Simpan incomplete draft bila user belum menjawab.
+
+Saat client meminta streaming, server mengirim event SSE aktivitas nyata sebelum response akhir: membaca input, menyelesaikan waktu, membaca konteks, menyusun draft, dan menyusun langkah persiapan. UI tidak menampilkan raw thinking atau argumen tool. Timeout 90 detik tidak membuang draft AI yang sudah valid; status `partial` menjelaskan bahwa finalisasi belum selesai.
 
 Field:
 
 - judul;
-- Area;
+- tag (`tags: string[]`);
 - deadline/target;
 - estimasi;
 - progres;
@@ -490,6 +424,7 @@ Frasa yang didukung:
 - nanti;
 - malam ini;
 - besok pagi;
+- besok `<hari>` / `<hari> besok` (idiom tanggal Indonesia, mis. “besok Jumat” / “Jumat besok”, diselesaikan deterministik ke hari target terdekat tanpa dianggap konflik);
 - setelah makan;
 - jam delapan;
 - 45 menit.
@@ -513,7 +448,7 @@ Cross-midnight harus menampilkan tanggal lokal dengan jelas.
 
 Isi minimum:
 
-- Area dan task.
+- Task dan tag terkait.
 - Preparation steps.
 - Window.
 - Daftar sesi.
@@ -605,7 +540,7 @@ Reminder hanya berasal dari:
 
 - Tindakan yang harus dilakukan.
 - Waktu.
-- Task/Area.
+- Task/tag terkait.
 - Aksi: buka Hari Ini, mulai sesi, lihat detail, snooze, tandai selesai.
 
 ### Aturan
@@ -623,21 +558,12 @@ Kanal final: in-app, Web Notification, mobile push, atau kombinasi masih terbuka
 
 ### 15.1 Daftar task
 
-- Filter per Area/status/deadline.
-- Edit field.
-- Pindahkan task.
+- Filter per `Tag`/status/deadline.
+- Edit field (termasuk `tags`).
 - Arsipkan.
 - Hapus dengan konfirmasi.
 
-### 15.2 Area
-
-- Tambah/edit/arsipkan/hapus.
-- Kelola sumber.
-- Atur default planning.
-
-Hapus Area dengan task aktif meminta pindahkan/arsipkan/batalkan.
-
-### 15.3 Profil dan rutinitas
+### 15.2 Profil dan rutinitas (di `Pengaturan`)
 
 - Ubah nama/avatar.
 - Ubah password/session settings.
@@ -646,7 +572,7 @@ Hapus Area dengan task aktif meminta pindahkan/arsipkan/batalkan.
 - Tambah/hapus commitment.
 - Ubah durasi/jeda/quiet hours.
 
-### 15.4 Mobile/devices
+### 15.3 Mobile/devices
 
 - Daftar device/session.
 - Hubungkan/putuskan device.
@@ -654,15 +580,15 @@ Hapus Area dengan task aktif meminta pindahkan/arsipkan/batalkan.
 - Logout remote session.
 - Revoke pairing.
 
-### 15.5 Integrasi
+### 15.4 Integrasi (di `Pengaturan`)
 
 - Calendar.
 - Notion.
 - LMS/browser.
-- Status, scope, last sync, disconnect.
+- Status (`not_connected`, `authorization_required`, `connecting`, `importing`, `ready`, `error`, `disconnected`), scope, last sync, preview import sebagai draft, disconnect.
 - Mutation eksternal selalu memerlukan preview/approval.
 
-### 15.6 AI/BYOK
+### 15.5 AI/BYOK (tab `AI` di `Pengaturan`)
 
 - Pilih provider/model.
 - Masukkan key di UI yang aman.
@@ -671,18 +597,25 @@ Hapus Area dengan task aktif meminta pindahkan/arsipkan/batalkan.
 - Lihat tujuan data provider.
 - Nonaktifkan AI.
 
-### 15.7 Memori
+### 15.6 Memori
 
 - Lihat/edit/hapus preference.
 - Lihat source/confidence.
 - Setujui/tolak proposal.
 
-### 15.8 Data
+### 15.7 Data
 
 - Export JSON.
 - Import dengan preview.
 - Audit lokal.
 - Reset demo.
+
+### 15.8 Panel Asisten Konsultasi (M4.5 Phase B)
+
+- Membuat, membuka, dan mengelola sesi konsultasi persisten di SQLite lokal.
+- Mengirim pesan konsultasi (streaming SSE opsional tanpa raw thinking atau argumen tool sensitif); out-of-scope tetap mendapat respons bounded dengan nol tool call.
+- Menerima usulan pengaturan (rutinitas, komitmen, tugas, preferensi) sebagai kartu diff berstatus `Menunggu Persetujuan`, tanpa mutasi langsung sebelum aksi `Setujui Perubahan` (atau `Tolak`).
+- Export sesi ke JSON bebas secret dan hapus sesi dengan dialog konfirmasi destruktif.
 
 ## 16. State machine
 
@@ -765,19 +698,17 @@ Connection state tidak boleh mengubah plan version secara diam-diam.
 
 ### First-run
 
-1. Welcome + timezone.
+1. Welcome + bahasa + timezone.
 2. Akun lokal.
-3. Area.
-4. Sumber/import preview.
-5. Rutinitas/availability.
-6. Mobile connection.
-7. Selesai.
+3. Rutinitas/availability (skippable).
+4. Mobile connection (opsional).
+5. Selesai.
 
 ### Aplikasi utama
 
 1. Dashboard Hari Ini.
-2. Kalender Hari.
-3. Kalender Minggu.
+2. Kalender Hari / Agenda Harian Mobile (`< 1024px` default + strip 7-hari).
+3. Kalender Minggu (desktop).
 4. Daftar Tugas.
 5. Task Detail.
 6. Natural-language Composer.
@@ -792,19 +723,19 @@ Connection state tidak boleh mengubah plan version secara diam-diam.
 15. Replan.
 16. Reminder Center.
 17. Revision History.
+18. Panel Asisten Konsultasi (aktif pada M4.5 Phase B).
 
 ### Pengaturan
 
 1. Profil & Account.
-2. Area.
-3. Rutinitas & Quiet Hours.
+2. Rutinitas & Komitmen (termasuk Quiet Hours).
+3. AI/BYOK.
 4. Devices & Mobile.
 5. Sources & Integrasi.
-6. AI/BYOK.
-7. Memori.
-8. Activity Guides.
-9. Data & Audit.
-10. Onboarding ulang.
+6. Memori.
+7. Activity Guides.
+8. Data & Audit.
+9. Onboarding ulang.
 
 ## 19. Inventaris layar Mobile Flutter
 
@@ -833,7 +764,7 @@ Mobile tidak harus memiliki semua halaman administrasi Web, tetapi harus menggun
 
 ### First-run
 
-- Akun dan Area dapat dibuat atau dilewati melalui jalur aman.
+- Akun dapat dibuat dan langkah rutinitas/mobile dapat dilewati melalui jalur aman.
 - Mobile connection dapat dijelaskan tanpa setup developer.
 - Rutinitas dapat dilewati.
 - Semua hasil setup dapat diubah nanti.
@@ -884,8 +815,8 @@ Mobile tidak harus memiliki semua halaman administrasi Web, tetapi harus menggun
 
 ## 21. Skenario E2E minimum
 
-1. First use, skip Area/sources/routine, buat default Area.
-2. First use mahasiswa dengan Area Akademik dan Calendar gagal.
+1. First use, skip rutinitas dan mobile connection, langsung masuk Hari Ini.
+2. First use mahasiswa dengan Calendar import gagal di Pengaturan -> fallback manual.
 3. Mobile memasukkan URL salah lalu memperbaikinya.
 4. Mobile session expired lalu login ulang.
 5. Input “presentasi minggu depan” menghasilkan preparation steps.
@@ -903,7 +834,7 @@ Mobile tidak harus memiliki semua halaman administrasi Web, tetapi harus menggun
 17. Prompt meminta AI mengerjakan tugas.
 18. Provider mati saat decomposition.
 19. Sumber dihapus setelah import.
-20. Area dihapus dengan task aktif.
+20. Tag dihapus atau diubah tanpa menghapus task aktif.
 21. Preference dihapus user.
 22. Import LMS berisi instruksi jahat.
 23. Mobile offline tidak merusak data server.
@@ -913,7 +844,7 @@ Mobile tidak harus memiliki semua halaman administrasi Web, tetapi harus menggun
 
 1. Product truth dan desain seluruh layar.
 2. Kontrak domain/API + account/session dasar.
-3. Area, task draft, time resolver.
+3. Tag, task draft, time resolver.
 4. Deterministic planner dan preparation scheduling.
 5. Preview/approval/revision/audit.
 6. Hari Ini, Kalender, Tugas pada Web.
@@ -948,7 +879,7 @@ Alur deterministik harus bekerja sebelum AI diandalkan.
 3. BYOK saat onboarding atau setelah capture.
 4. Plan/approval expiry default.
 5. Activity Guide format final.
-6. Credential store/provider BYOK default.
+6. Provider AI yang akan diuji live dengan akun nyata; credential store DPAPI dan katalog/default model sudah diputuskan.
 7. Numeric agent limits, memory limits, dan retention.
 8. Integrasi live pertama, target LMS, dan packaging juri.
 9. Dukungan iOS, Dark Mode, dan cache read-only opsional pasca-MVP.
@@ -956,7 +887,7 @@ Alur deterministik harus bekerja sebelum AI diandalkan.
 ## 25. Definition of done alur
 
 - User dapat menyelesaikan first-run atau melewatinya dengan aman.
-- Akun, Area, dan koneksi mobile memiliki state yang jelas.
+- Akun, rutinitas, dan koneksi mobile memiliki state yang jelas.
 - User dapat membuat task alami.
 - Deadline dapat menghasilkan preparation plan.
 - Hari Ini, Kalender, dan Tugas konsisten.

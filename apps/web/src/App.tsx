@@ -2,14 +2,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   Account,
   ApplyPlanResponse,
-  Area,
   Availability,
   CalendarResponse,
   CalendarView,
   CaptureResponse,
   Commitment,
+  Energy,
   PlanRevision,
   SessionResponse,
+  TagSummary,
   Task,
   TaskDraft,
   TaskDraftStatus,
@@ -17,20 +18,24 @@ import type {
   TodayResponse
 } from "@malamin/core";
 import { api, ApiError, clearAuthToken, onSessionExpired } from "./api/client";
+import { ThreeDotsWave } from "./components/AgentWorkingIndicator";
 import { AppShell, type NavSection } from "./components/AppShell";
+import type { CaptureConfirmation } from "./components/CaptureConfirmationCard";
 import { DraftComposerModal } from "./components/DraftComposerModal";
+import { AlertIcon, CloseIcon } from "./components/Icons";
 import { PlanPreviewModal } from "./components/PlanPreviewModal";
-import { ErrorBanner, LoadingSkeleton, SuccessBanner } from "./components/ui";
-import { AreasScreen } from "./screens/AreasScreen";
+import { Button, ErrorBanner, LoadingSkeleton, SuccessBanner } from "./components/ui";
+import { useAssistantController } from "./hooks/useAssistantController";
+import { useCaptureController, type CaptureCompletionOutcome } from "./hooks/useCaptureController";
+import { AssistantScreen } from "./screens/AssistantScreen";
 import { AuthScreen } from "./screens/AuthScreen";
 import { CalendarScreen } from "./screens/CalendarScreen";
 import {
   OnboardingWizard,
   type OnboardingProgressState
 } from "./screens/OnboardingWizard";
-import { RoutineCommitmentsScreen } from "./screens/RoutineCommitmentsScreen";
-import { SettingsScreen } from "./screens/SettingsScreen";
-import { TasksScreen, type CaptureConfirmation } from "./screens/TasksScreen";
+import { SettingsScreen, type SettingsTab } from "./screens/SettingsScreen";
+import { TasksScreen } from "./screens/TasksScreen";
 import { TodayScreen } from "./screens/TodayScreen";
 import {
   buildCalendarRange,
@@ -51,7 +56,7 @@ export function App() {
   const [globalSuccess, setGlobalSuccess] = useState<string | null>(null);
 
   const [account, setAccount] = useState<Account | null>(null);
-  const [areas, setAreas] = useState<Area[]>([]);
+  const [tags, setTags] = useState<TagSummary[]>([]);
   const [availability, setAvailability] = useState<Availability | null>(null);
   const [commitments, setCommitments] = useState<Commitment[]>([]);
   const [activeRevision, setActiveRevision] = useState<PlanRevision | null>(null);
@@ -61,10 +66,20 @@ export function App() {
   const [todayLoading, setTodayLoading] = useState(false);
   const [todayError, setTodayError] = useState<ApiError | string | null>(null);
 
-  // Calendar view state
-  const [calendarView, setCalendarView] = useState<CalendarView>("week");
+  // Calendar view state (mobile < 1024px defaults to daily agenda view)
+  const [calendarView, setCalendarView] = useState<CalendarView>(() =>
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(max-width: 1023px)").matches
+      ? "day"
+      : "week"
+  );
   const [calendarAnchorDate, setCalendarAnchorDate] = useState<string>(() =>
-    getMondayIsoDateInZone(new Date(), "Asia/Jakarta")
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(max-width: 1023px)").matches
+      ? getLocalDateKeyInZone(new Date().toISOString(), "Asia/Jakarta")
+      : getMondayIsoDateInZone(new Date(), "Asia/Jakarta")
   );
   const [calendarData, setCalendarData] = useState<CalendarResponse | null>(null);
   const [calendarLoading, setCalendarLoading] = useState(false);
@@ -76,24 +91,45 @@ export function App() {
   const [draftStatusFilter, setDraftStatusFilter] = useState<TaskDraftStatus | "all">("all");
   const [selectedDraftId, setSelectedDraftId] = useState<string | null>(null);
   const [captureConfirmation, setCaptureConfirmation] = useState<CaptureConfirmation | null>(null);
+  const [preparingCapturePlan, setPreparingCapturePlan] = useState(false);
+  const [capturePlanError, setCapturePlanError] = useState<ApiError | string | null>(null);
   const [tasks, setTasks] = useState<Task[]>([]);
+  const [allTasks, setAllTasks] = useState<Task[]>([]);
   const [tasksCursor, setTasksCursor] = useState<string | null>(null);
   const [tasksHasMore, setTasksHasMore] = useState(false);
   const [tasksLoading, setTasksLoading] = useState(false);
   const [loadingMoreTasks, setLoadingMoreTasks] = useState(false);
-  const [taskAreaFilter, setTaskAreaFilter] = useState<string>("all");
+  const [taskTagFilter, setTaskTagFilter] = useState<string>("all");
   const [taskStatusFilter, setTaskStatusFilter] = useState<TaskStatus | "all">("all");
 
   // Navigation & Modals
   const [activeSection, setActiveSection] = useState<NavSection>("today");
+  const [settingsTab, setSettingsTab] = useState<SettingsTab>("routine");
+  const activeSectionRef = useRef<NavSection>(activeSection);
+  activeSectionRef.current = activeSection;
+  const isCaptureBackgroundSuccessRef = useRef(false);
+  const captureResetRef = useRef<(() => void) | null>(null);
+  const assistantResetRef = useRef<(() => void) | null>(null);
+  const assistantLoadedOnceRef = useRef(false);
+  const [backgroundCaptureNotice, setBackgroundCaptureNotice] = useState<
+    Exclude<CaptureCompletionOutcome, { kind: "draft_created" }> | null
+  >(null);
   const [composerOpen, setComposerOpen] = useState(false);
   const [composerInitialDeadline, setComposerInitialDeadline] = useState("");
   const [planPreviewTask, setPlanPreviewTask] = useState<Task | null>(null);
+  const [planPreviewInitialSteps, setPlanPreviewInitialSteps] = useState<
+    Array<{
+      title: string;
+      estimated_minutes: number;
+      order: number;
+      energy_requirement: Energy;
+    }> | null
+  >(null);
 
   const [onboardingProgress, setOnboardingProgress] = useState<OnboardingProgressState>({
     step: 0,
     routineSkipped: false,
-    areaSkipped: false
+    mobileSkipped: false
   });
   const [restartingOnboarding, setRestartingOnboarding] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
@@ -105,10 +141,30 @@ export function App() {
     [calendarAnchorDate, calendarView, activeTimezone]
   );
 
+  const mergedAvailableTags = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const item of tags) {
+      counts.set(item.tag, item.count);
+    }
+    for (const task of allTasks) {
+      for (const tag of task.tags) {
+        if (!counts.has(tag)) counts.set(tag, 1);
+      }
+    }
+    for (const draft of drafts) {
+      for (const tag of draft.tags) {
+        if (!counts.has(tag)) counts.set(tag, 1);
+      }
+    }
+    return Array.from(counts.entries())
+      .map(([tag, count]) => ({ tag, count }))
+      .sort((a, b) => a.tag.localeCompare(b.tag));
+  }, [tags, allTasks, drafts]);
+
   const resetClientState = useCallback(() => {
     setAuthenticated(false);
     setAccount(null);
-    setAreas([]);
+    setTags([]);
     setAvailability(null);
     setCommitments([]);
     setActiveRevision(null);
@@ -121,16 +177,25 @@ export function App() {
     setSelectedDraftId(null);
     setCaptureConfirmation(null);
     setTasks([]);
+    setAllTasks([]);
     setTasksCursor(null);
     setTasksHasMore(false);
-    setTaskAreaFilter("all");
+    setTaskTagFilter("all");
     setTaskStatusFilter("all");
     setGlobalError(null);
     setGlobalSuccess(null);
+    isCaptureBackgroundSuccessRef.current = false;
+    setBackgroundCaptureNotice(null);
+    captureResetRef.current?.();
+    assistantResetRef.current?.();
+    assistantLoadedOnceRef.current = false;
+    activeSectionRef.current = "today";
     setActiveSection("today");
+    setSettingsTab("routine");
     setComposerOpen(false);
     setPlanPreviewTask(null);
-    setOnboardingProgress({ step: 0, routineSkipped: false, areaSkipped: false });
+    setPlanPreviewInitialSteps(null);
+    setOnboardingProgress({ step: 0, routineSkipped: false, mobileSkipped: false });
   }, []);
 
   useEffect(() => {
@@ -198,13 +263,13 @@ export function App() {
   );
 
   const loadTasks = useCallback(
-    async (overrides?: { areaId?: string; status?: TaskStatus | "all" }) => {
-      const activeArea = overrides?.areaId ?? taskAreaFilter;
+    async (overrides?: { tag?: string; status?: TaskStatus | "all" }) => {
+      const activeTag = overrides?.tag ?? taskTagFilter;
       const activeStatus = overrides?.status ?? taskStatusFilter;
       setTasksLoading(true);
       try {
         const page = await api.listTasks({
-          area_id: activeArea === "all" ? undefined : activeArea,
+          tag: activeTag === "all" ? undefined : activeTag,
           status: activeStatus === "all" ? undefined : activeStatus,
           limit: 50
         });
@@ -218,7 +283,7 @@ export function App() {
         setTasksLoading(false);
       }
     },
-    [taskAreaFilter, taskStatusFilter]
+    [taskTagFilter, taskStatusFilter]
   );
 
   const refreshThreeCanvases = useCallback(
@@ -231,34 +296,39 @@ export function App() {
       const range = buildCalendarRange(calendarAnchorDate, calendarView, tz);
       setSyncing(true);
       try {
-        const [todayRes, calendarRes, tasksPage, draftsPage, revisionsPage] = await Promise.all([
-          api.getToday(tz),
-          api.getCalendar({
-            start_at: range.startAtUtc,
-            end_at: range.endAtUtc,
-            timezone: tz,
-            view: calendarView
-          }),
-          api.listTasks({
-            area_id: taskAreaFilter === "all" ? undefined : taskAreaFilter,
-            status: taskStatusFilter === "all" ? undefined : taskStatusFilter,
-            limit: 50
-          }),
-          api.listTaskDrafts({
-            status: effectiveDraftStatus === "all" ? undefined : effectiveDraftStatus,
-            limit: 50
-          }),
-          api.listPlanRevisions({ status: "active", limit: 1 })
-        ]);
+        const [todayRes, calendarRes, tasksPage, allTasksPage, draftsPage, revisionsPage, tagsRes] =
+          await Promise.all([
+            api.getToday(tz),
+            api.getCalendar({
+              start_at: range.startAtUtc,
+              end_at: range.endAtUtc,
+              timezone: tz,
+              view: calendarView
+            }),
+            api.listTasks({
+              tag: taskTagFilter === "all" ? undefined : taskTagFilter,
+              status: taskStatusFilter === "all" ? undefined : taskStatusFilter,
+              limit: 50
+            }),
+            api.listTasks({ limit: 100 }),
+            api.listTaskDrafts({
+              status: effectiveDraftStatus === "all" ? undefined : effectiveDraftStatus,
+              limit: 50
+            }),
+            api.listPlanRevisions({ status: "active", limit: 1 }),
+            api.listTags()
+          ]);
         setTodayData(todayRes);
         setTodayError(null);
         setCalendarData(calendarRes);
         setCalendarError(null);
         setTasks(tasksPage.items);
+        setAllTasks(allTasksPage.items);
         setTasksCursor(tasksPage.next_cursor);
         setTasksHasMore(tasksPage.has_more);
         setDrafts(draftsPage.items);
         setActiveRevision(revisionsPage.items[0] ?? null);
+        setTags(tagsRes.items);
       } catch (err) {
         if (err instanceof ApiError && err.status === 401) return;
         setGlobalError(
@@ -272,7 +342,7 @@ export function App() {
       activeTimezone,
       calendarAnchorDate,
       calendarView,
-      taskAreaFilter,
+      taskTagFilter,
       taskStatusFilter,
       draftStatusFilter
     ]
@@ -288,25 +358,29 @@ export function App() {
       setGlobalError(null);
 
       try {
-        const [bootstrap, areasPage, commitmentsPage, draftsPage, tasksPage, revisionsPage] =
+        const [bootstrap, tagsRes, commitmentsPage, draftsPage, tasksPage, allTasksPage, revisionsPage] =
           await Promise.all([
             api.getBootstrap(),
-            api.listAreas({ limit: 100 }),
+            api.listTags(),
             api.listCommitments({ limit: 100 }),
             api.listTaskDrafts({
               status: draftStatusFilter === "all" ? undefined : draftStatusFilter,
               limit: 50
             }),
             api.listTasks({
-              area_id: taskAreaFilter === "all" ? undefined : taskAreaFilter,
+              tag: taskTagFilter === "all" ? undefined : taskTagFilter,
               status: taskStatusFilter === "all" ? undefined : taskStatusFilter,
               limit: 50
             }),
+            api.listTasks({ limit: 100 }),
             api.listPlanRevisions({ status: "active", limit: 1 })
           ]);
 
         const resolvedTz = bootstrap.availability?.timezone ?? bootstrap.account.timezone;
-        const initialAnchor = getMondayIsoDateInZone(new Date(), resolvedTz);
+        const initialAnchor =
+          calendarView === "week"
+            ? getMondayIsoDateInZone(new Date(), resolvedTz)
+            : getLocalDateKeyInZone(new Date().toISOString(), resolvedTz);
         const range = buildCalendarRange(
           isInitial ? initialAnchor : calendarAnchorDate,
           calendarView,
@@ -327,13 +401,14 @@ export function App() {
           setCalendarAnchorDate(initialAnchor);
         }
         setAccount(bootstrap.account);
-        setAreas(areasPage.items.length > 0 ? areasPage.items : bootstrap.areas);
+        setTags(tagsRes.items);
         setAvailability(bootstrap.availability);
         setCommitments(
           commitmentsPage.items.length > 0 ? commitmentsPage.items : bootstrap.commitments
         );
         setDrafts(draftsPage.items);
         setTasks(tasksPage.items);
+        setAllTasks(allTasksPage.items);
         setTasksCursor(tasksPage.next_cursor);
         setTasksHasMore(tasksPage.has_more);
         setActiveRevision(revisionsPage.items[0] ?? null);
@@ -351,7 +426,7 @@ export function App() {
         setSyncing(false);
       }
     },
-    [draftStatusFilter, taskAreaFilter, taskStatusFilter, calendarAnchorDate, calendarView]
+    [draftStatusFilter, taskTagFilter, taskStatusFilter, calendarAnchorDate, calendarView]
   );
 
   // Restore the HttpOnly-cookie session after a reload instead of forcing the PIN again.
@@ -411,7 +486,7 @@ export function App() {
     try {
       const updated = await api.restartOnboarding(account.version);
       setAccount(updated);
-      setOnboardingProgress({ step: 0, routineSkipped: false, areaSkipped: false });
+      setOnboardingProgress({ step: 0, routineSkipped: false, mobileSkipped: false });
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) return;
       setGlobalError(
@@ -421,19 +496,6 @@ export function App() {
       setRestartingOnboarding(false);
     }
   }, [account]);
-
-  const handleRefreshAreas = useCallback(async () => {
-    setSyncing(true);
-    try {
-      const page = await api.listAreas({ limit: 100 });
-      setAreas(page.items);
-    } catch (err) {
-      if (err instanceof ApiError && err.status === 401) return;
-      setGlobalError(err instanceof ApiError ? err : "Gagal menyegarkan daftar Area.");
-    } finally {
-      setSyncing(false);
-    }
-  }, []);
 
   const handleRefreshCommitments = useCallback(async () => {
     setSyncing(true);
@@ -454,7 +516,7 @@ export function App() {
     setLoadingMoreTasks(true);
     try {
       const page = await api.listTasks({
-        area_id: taskAreaFilter === "all" ? undefined : taskAreaFilter,
+        tag: taskTagFilter === "all" ? undefined : taskTagFilter,
         status: taskStatusFilter === "all" ? undefined : taskStatusFilter,
         limit: 50,
         cursor: tasksCursor
@@ -471,12 +533,14 @@ export function App() {
     } finally {
       setLoadingMoreTasks(false);
     }
-  }, [tasksHasMore, tasksCursor, taskAreaFilter, taskStatusFilter]);
+  }, [tasksHasMore, tasksCursor, taskTagFilter, taskStatusFilter]);
 
   const handleCaptureDraftCreated = useCallback(
     async (response: CaptureResponse) => {
       if (!response.draft) return;
       const createdDraft = response.draft;
+      isCaptureBackgroundSuccessRef.current = false;
+      setGlobalSuccess(null);
       setDraftStatusFilter("all");
       setDrafts((prev) => {
         const filtered = prev.filter((d) => d.id !== createdDraft.id);
@@ -488,20 +552,140 @@ export function App() {
         assumptions: response.assumptions,
         providerStatus: response.provider_status,
         providerErrorCode: response.provider_error?.code ?? null,
-        providerErrorMessage: response.provider_error?.message ?? null
+        providerErrorMessage: response.provider_error?.message ?? null,
+        proposal: response.proposal ?? null,
+        explanation: response.explanation ?? null
       });
-      setActiveSection("tasks");
+      setCapturePlanError(null);
       await refreshThreeCanvases(undefined, { draftStatus: "all" });
     },
     [refreshThreeCanvases]
   );
 
-  const handleNavigate = useCallback((nextSection: NavSection) => {
-    if (nextSection !== "tasks") {
-      setCaptureConfirmation(null);
+  const handleCaptureSettled = useCallback((outcome: CaptureCompletionOutcome) => {
+    if (activeSectionRef.current === "today") return;
+    if (outcome.kind === "draft_created") {
+      if (outcome.response.draft) {
+        isCaptureBackgroundSuccessRef.current = true;
+        setGlobalSuccess(
+          `Draft “${outcome.response.draft.title}” siap ditinjau di Hari Ini.`
+        );
+      }
+      return;
     }
-    setActiveSection(nextSection);
+    setBackgroundCaptureNotice(outcome);
   }, []);
+
+  const captureController = useCaptureController({
+    timezone: activeTimezone,
+    onDraftCreated: handleCaptureDraftCreated,
+    onSettled: handleCaptureSettled
+  });
+  captureResetRef.current = captureController.reset;
+
+  const assistantController = useAssistantController({
+    timezone: activeTimezone,
+    onProposalApproved: async () => {
+      await loadAllData(false);
+      isCaptureBackgroundSuccessRef.current = false;
+      setGlobalSuccess("Perubahan disetujui dan diterapkan.");
+    }
+  });
+  assistantResetRef.current = assistantController.reset;
+
+  useEffect(() => {
+    if (!authenticated || !account?.onboarding_completed || bootstrapping) return;
+    if (!assistantLoadedOnceRef.current) {
+      assistantLoadedOnceRef.current = true;
+      void assistantController.loadSessions();
+    }
+  }, [
+    authenticated,
+    account?.onboarding_completed,
+    bootstrapping,
+    activeSection,
+    assistantController.loadSessions
+  ]);
+
+  useEffect(() => {
+    if (captureController.submitting) {
+      setBackgroundCaptureNotice(null);
+      if (isCaptureBackgroundSuccessRef.current) {
+        isCaptureBackgroundSuccessRef.current = false;
+        setGlobalSuccess(null);
+      }
+    }
+  }, [captureController.submitting]);
+
+  const handleNavigate = useCallback((nextSection: NavSection) => {
+    activeSectionRef.current = nextSection;
+    setActiveSection(nextSection);
+    if (nextSection === "today") {
+      setBackgroundCaptureNotice(null);
+      if (isCaptureBackgroundSuccessRef.current) {
+        isCaptureBackgroundSuccessRef.current = false;
+        setGlobalSuccess(null);
+      }
+    }
+  }, []);
+
+  const handleOpenSettings = useCallback(
+    (tab: SettingsTab = "routine") => {
+      setSettingsTab(tab);
+      handleNavigate("settings");
+    },
+    [handleNavigate]
+  );
+
+  const handleAskAssistant = useCallback(
+    (prompt: string) => {
+      handleNavigate("assistant");
+      void assistantController.sendMessage(prompt);
+    },
+    [handleNavigate, assistantController.sendMessage]
+  );
+
+  const handleOpenCaptureDraft = useCallback(() => {
+    activeSectionRef.current = "tasks";
+    setActiveSection("tasks");
+  }, []);
+
+  const handlePrepareCapturePlan = useCallback(async () => {
+    if (!captureConfirmation || preparingCapturePlan) return;
+    setPreparingCapturePlan(true);
+    setCapturePlanError(null);
+    const capturedSteps = captureConfirmation.proposal?.steps.map((step) => ({
+      title: step.title,
+      estimated_minutes: step.estimated_minutes,
+      order: step.order,
+      energy_requirement: step.energy_requirement
+    })) ?? null;
+    try {
+      const task = await api.stageTaskDraft(
+        captureConfirmation.draft.id,
+        captureConfirmation.draft.version
+      );
+      setTasks((prev) => {
+        const filtered = prev.filter((item) => item.id !== task.id);
+        return [task, ...filtered];
+      });
+      setAllTasks((prev) => {
+        const filtered = prev.filter((item) => item.id !== task.id);
+        return [task, ...filtered];
+      });
+      setCaptureConfirmation(null);
+      await refreshThreeCanvases();
+      setPlanPreviewInitialSteps(capturedSteps);
+      setPlanPreviewTask(task);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) return;
+      setCapturePlanError(
+        err instanceof ApiError ? err : "Gagal menyiapkan rencana. Muat ulang draft lalu coba lagi."
+      );
+    } finally {
+      setPreparingCapturePlan(false);
+    }
+  }, [captureConfirmation, preparingCapturePlan, refreshThreeCanvases]);
 
   const handleOpenComposer = useCallback((initialDeadline = "") => {
     setComposerInitialDeadline(initialDeadline);
@@ -511,6 +695,7 @@ export function App() {
   const handlePlanApplied = useCallback(
     async (result: ApplyPlanResponse) => {
       setActiveRevision(result.revision);
+      isCaptureBackgroundSuccessRef.current = false;
       setGlobalSuccess(
         `Rencana Rev #${result.revision.revision_number} disetujui dan diterapkan (${result.revision.sessions.length} sesi).`
       );
@@ -565,7 +750,7 @@ export function App() {
         <div className="mx-auto max-w-2xl space-y-4">
           <h1 className="text-xl font-bold text-ink">Menyiapkan ruang kerja MalamIn...</h1>
           <p className="text-sm text-muted">
-            Memuat akun lokal, Area, rutinitas, jadwal aktif, dan daftar kegiatan dari server.
+            Memuat akun lokal, rutinitas, jadwal aktif, dan daftar kegiatan dari server.
           </p>
           <LoadingSkeleton rows={4} />
         </div>
@@ -578,15 +763,13 @@ export function App() {
     return (
       <OnboardingWizard
         account={account}
-        areas={areas}
         availability={availability}
         progress={onboardingProgress}
         onProgressChange={setOnboardingProgress}
-        onAreaCreated={(area) => setAreas((prev) => [...prev, area])}
         onAvailabilitySaved={(saved) => setAvailability(saved)}
         onCompleted={(updatedAccount) => {
           setAccount(updatedAccount);
-          setActiveSection("today");
+          handleNavigate("today");
           void loadAllData(false);
         }}
         onLogout={() => void handleLogout()}
@@ -594,10 +777,7 @@ export function App() {
     );
   }
 
-  const activeAreas = areas.filter((a) => a.status === "active");
-  const defaultArea = activeAreas.find((a) => a.is_default) ?? activeAreas[0] ?? null;
-
-  // 4. Main Three-View App Shell
+  // 4. Main App Shell (5 tabs: Hari Ini, Kalender, Tugas, Asisten, Pengaturan)
   return (
     <>
       <AppShell
@@ -606,7 +786,6 @@ export function App() {
         onQuickCreateActivity={() => handleOpenComposer("")}
         account={account}
         activeTimezone={activeTimezone}
-        defaultArea={defaultArea}
         syncing={syncing}
         onRefresh={() => void loadAllData(false)}
         onRestartOnboarding={() => void handleRestartOnboarding()}
@@ -620,20 +799,138 @@ export function App() {
             onRetry={() => void loadAllData(false)}
             onDismiss={() => setGlobalError(null)}
           />
-          <SuccessBanner message={globalSuccess} onDismiss={() => setGlobalSuccess(null)} />
+          {!(activeSection === "today" && captureConfirmation) && (
+            <SuccessBanner
+              message={globalSuccess}
+              onDismiss={() => {
+                isCaptureBackgroundSuccessRef.current = false;
+                setGlobalSuccess(null);
+              }}
+            />
+          )}
+
+          {captureController.submitting && activeSection !== "today" && (
+            <div
+              role="status"
+              aria-live="polite"
+              data-testid="background-capture-indicator"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/30 bg-primary-soft/40 px-4 py-2.5 text-xs text-ink"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="relative flex h-2.5 w-2.5 shrink-0" aria-hidden="true">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-60 motion-reduce:animate-none" />
+                  <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-primary" />
+                </span>
+                <span className="font-semibold break-words">
+                  MalamIn sedang menyusun draft…
+                  {captureController.activity?.label ? ` · ${captureController.activity.label}` : ""}
+                </span>
+                <ThreeDotsWave className="shrink-0" />
+              </div>
+              <Button variant="secondary" size="sm" onClick={() => handleNavigate("today")}>
+                Lihat
+              </Button>
+            </div>
+          )}
+
+          {assistantController.sending && activeSection !== "assistant" && (
+            <div
+              role="status"
+              aria-live="polite"
+              data-testid="background-assistant-indicator"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/30 bg-primary-soft/40 px-4 py-2.5 text-xs text-ink"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="relative flex h-2.5 w-2.5 shrink-0" aria-hidden="true">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-60 motion-reduce:animate-none" />
+                  <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-primary" />
+                </span>
+                <span className="font-semibold break-words">
+                  Asisten sedang menyiapkan saran…
+                  {assistantController.activity?.label
+                    ? ` · ${assistantController.activity.label}`
+                    : ""}
+                </span>
+                <ThreeDotsWave className="shrink-0" />
+              </div>
+              <Button variant="secondary" size="sm" onClick={() => handleNavigate("assistant")}>
+                Lihat
+              </Button>
+            </div>
+          )}
+
+          {backgroundCaptureNotice && activeSection !== "today" && (
+            <div
+              role={backgroundCaptureNotice.kind === "error" ? "alert" : "status"}
+              aria-live="polite"
+              data-testid="background-capture-notice"
+              className={
+                backgroundCaptureNotice.kind === "error"
+                  ? "flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger bg-danger-soft px-4 py-3 text-ink-danger"
+                  : "flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning bg-warning-soft px-4 py-3 text-ink-amber"
+              }
+            >
+              <div className="flex items-start gap-2.5 min-w-0">
+                <AlertIcon
+                  size={18}
+                  className={`mt-0.5 shrink-0 ${
+                    backgroundCaptureNotice.kind === "error" ? "text-danger" : "text-ink-amber"
+                  }`}
+                />
+                <p className="text-sm font-medium leading-5 text-ink break-words">
+                  {backgroundCaptureNotice.kind === "error"
+                    ? backgroundCaptureNotice.error instanceof ApiError
+                      ? backgroundCaptureNotice.error.message
+                      : backgroundCaptureNotice.error
+                    : backgroundCaptureNotice.kind === "needs_clarification"
+                      ? "Tangkapan kegiatan butuh klarifikasi singkat di Hari Ini."
+                      : "Permintaan berada di luar cakupan MalamIn. Lihat detail di Hari Ini."}
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <Button variant="secondary" size="sm" onClick={() => handleNavigate("today")}>
+                  Buka
+                </Button>
+                <button
+                  type="button"
+                  onClick={() => setBackgroundCaptureNotice(null)}
+                  aria-label="Tutup pemberitahuan tangkapan"
+                  className={`rounded-lg p-1 cursor-pointer hover:bg-surface/60 ${
+                    backgroundCaptureNotice.kind === "error" ? "text-ink-danger" : "text-ink-amber"
+                  }`}
+                >
+                  <CloseIcon size={16} />
+                </button>
+              </div>
+            </div>
+          )}
 
           {activeSection === "today" && (
             <TodayScreen
               today={todayData}
               loading={todayLoading}
               error={todayError}
-              areas={areas}
-              tasks={tasks}
+              tasks={allTasks}
+              hasAvailability={availability !== null}
               onRetry={() => void loadToday(activeTimezone)}
               onNavigate={handleNavigate}
               onQuickCreateActivity={() => handleOpenComposer("")}
-              onCaptureDraftCreated={(res) => void handleCaptureDraftCreated(res)}
-              onOpenPlanPreview={(task) => setPlanPreviewTask(task)}
+              captureController={captureController}
+              onOpenPlanPreview={(task) => {
+                setPlanPreviewInitialSteps(null);
+                setPlanPreviewTask(task);
+              }}
+              captureConfirmation={captureConfirmation}
+              onDismissCaptureConfirmation={() => {
+                setCaptureConfirmation(null);
+                setCapturePlanError(null);
+              }}
+              onOpenCaptureDraft={handleOpenCaptureDraft}
+              onPrepareCapturePlan={() => void handlePrepareCapturePlan()}
+              onOpenSettings={() => handleOpenSettings("ai")}
+              onOpenRoutineSettings={() => handleOpenSettings("routine")}
+              preparingCapturePlan={preparingCapturePlan}
+              capturePlanError={capturePlanError}
             />
           )}
 
@@ -645,8 +942,7 @@ export function App() {
               timezone={activeTimezone}
               loading={calendarLoading}
               error={calendarError}
-              areas={areas}
-              tasks={tasks}
+              tasks={allTasks}
               onViewChange={handleCalendarViewChange}
               onShiftRange={(delta) =>
                 setCalendarAnchorDate((prev) => shiftIsoDate(prev, delta))
@@ -654,23 +950,28 @@ export function App() {
               onJumpToday={handleCalendarJumpToday}
               onRetry={() => void loadCalendar(calendarRange, calendarView, activeTimezone)}
               onCreateAtSlot={(slot) => handleOpenComposer(slot)}
-              onOpenPlanPreview={(task) => setPlanPreviewTask(task)}
+              onOpenPlanPreview={(task) => {
+                setPlanPreviewInitialSteps(null);
+                setPlanPreviewTask(task);
+              }}
+              onAskAssistant={handleAskAssistant}
+              onOpenRoutineSettings={() => handleOpenSettings("routine")}
             />
           )}
 
           {activeSection === "tasks" && (
             <TasksScreen
               timezone={activeTimezone}
-              areas={areas}
+              availableTags={mergedAvailableTags}
               tasks={tasks}
               tasksLoading={tasksLoading}
               tasksHasMore={tasksHasMore}
               loadingMoreTasks={loadingMoreTasks}
-              taskAreaFilter={taskAreaFilter}
+              taskTagFilter={taskTagFilter}
               taskStatusFilter={taskStatusFilter}
-              onTaskAreaFilterChange={(nextArea) => {
-                setTaskAreaFilter(nextArea);
-                void loadTasks({ areaId: nextArea });
+              onTaskTagFilterChange={(nextTag) => {
+                setTaskTagFilter(nextTag);
+                void loadTasks({ tag: nextTag });
               }}
               onTaskStatusFilterChange={(nextStatus) => {
                 setTaskStatusFilter(nextStatus);
@@ -687,37 +988,23 @@ export function App() {
               }}
               selectedDraftId={selectedDraftId}
               onSelectDraft={setSelectedDraftId}
-              captureConfirmation={captureConfirmation}
-              onDismissCaptureConfirmation={() => setCaptureConfirmation(null)}
               onDraftMutated={() => refreshThreeCanvases()}
               onTaskStaged={async () => {
                 await refreshThreeCanvases();
               }}
               activeRevision={activeRevision}
               onOpenComposer={() => handleOpenComposer("")}
-              onOpenPlanPreview={(task) => setPlanPreviewTask(task)}
-            />
-          )}
-
-          {activeSection === "areas" && (
-            <AreasScreen
-              areas={areas}
-              loading={syncing && areas.length === 0}
-              onAreasChanged={handleRefreshAreas}
-            />
-          )}
-
-          {activeSection === "routine" && (
-            <RoutineCommitmentsScreen
-              accountTimezone={account.timezone}
-              availability={availability}
-              commitments={commitments}
-              loading={syncing && commitments.length === 0}
-              onAvailabilitySaved={(saved) => {
-                setAvailability(saved);
-                void refreshThreeCanvases(saved.timezone);
+              onOpenPlanPreview={(task) => {
+                setPlanPreviewInitialSteps(null);
+                setPlanPreviewTask(task);
               }}
-              onCommitmentsChanged={handleRefreshCommitments}
+            />
+          )}
+
+          {activeSection === "assistant" && (
+            <AssistantScreen
+              controller={assistantController}
+              onOpenAiSettings={() => handleOpenSettings("ai")}
             />
           )}
 
@@ -726,7 +1013,15 @@ export function App() {
               account={account}
               availability={availability}
               commitments={commitments}
+              commitmentsLoading={syncing && commitments.length === 0}
               activeRevision={activeRevision}
+              activeTab={settingsTab}
+              onTabChange={setSettingsTab}
+              onAvailabilitySaved={(saved) => {
+                setAvailability(saved);
+                void refreshThreeCanvases(saved.timezone);
+              }}
+              onCommitmentsChanged={handleRefreshCommitments}
               onRestartOnboarding={() => void handleRestartOnboarding()}
               restartingOnboarding={restartingOnboarding}
               onLogout={() => void handleLogout()}
@@ -739,14 +1034,16 @@ export function App() {
       <DraftComposerModal
         open={composerOpen}
         timezone={activeTimezone}
-        areas={areas}
+        availableTags={mergedAvailableTags}
         initialDeadlineLocal={composerInitialDeadline}
         onClose={() => setComposerOpen(false)}
         onDraftCreated={async (draft) => {
+          isCaptureBackgroundSuccessRef.current = false;
           setGlobalSuccess(`Draft "${draft.title}" tersimpan sebagai draft.`);
           await refreshThreeCanvases();
         }}
         onTaskStaged={async (task) => {
+          isCaptureBackgroundSuccessRef.current = false;
           setGlobalSuccess(
             `Kegiatan "${task.title}" tersimpan (status: Belum Dijadwalkan) dan tampil di Hari Ini, Kalender, dan Tugas.`
           );
@@ -757,10 +1054,15 @@ export function App() {
       <PlanPreviewModal
         open={planPreviewTask !== null}
         task={planPreviewTask}
+        initialProposalSteps={planPreviewInitialSteps}
         timezone={activeTimezone}
         currentContextVersion={todayData?.context_version ?? 1}
-        onClose={() => setPlanPreviewTask(null)}
+        onClose={() => {
+          setPlanPreviewTask(null);
+          setPlanPreviewInitialSteps(null);
+        }}
         onPlanApplied={handlePlanApplied}
+        onAskAssistantReschedule={handleAskAssistant}
       />
     </>
   );

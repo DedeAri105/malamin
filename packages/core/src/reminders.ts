@@ -128,6 +128,9 @@ export function deriveRemindersFromRevision(input: {
     }
 
     const scheduledAt = shiftOutOfQuietHours(toIsoUtc(candidate), input.quietHours);
+    if (DateTime.fromISO(scheduledAt, { setZone: true }).toMillis() > sessionStart.toMillis()) {
+      continue;
+    }
 
     reminders.push({
       revision_id: input.revision.id,

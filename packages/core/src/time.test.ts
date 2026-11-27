@@ -131,6 +131,7 @@ describe("time resolver: Indonesian expressions", () => {
     expect(result.start_at).toBeNull();
     expect(result.end_at).toBeNull();
     expect(result.assumptions[0]).toContain("tidak dianggap bebas");
+    expect(result.assumptions[0]).not.toMatch(/\b(start_at|end_at|availability)\b/);
   });
 
   it("caps a night duration at the sleep boundary", () => {

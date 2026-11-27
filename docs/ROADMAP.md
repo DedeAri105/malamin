@@ -1,7 +1,7 @@
 # MalamIn — Roadmap
 
 - **Status:** urutan delivery terkini
-- **Tanggal:** 25 November 2026
+- **Tanggal:** 26 November 2026
 - **Target:** local competition showcase
 - **Stack runtime:** Bun 1.4.x + Fastify + `bun:sqlite`
 - **Catatan estimasi:** estimasi lama bersifat Web-only dan tidak berlaku setelah Flutter + client-server masuk scope. Baseline waktu baru ditetapkan setelah desain seluruh layar dan spike teknis.
@@ -26,6 +26,8 @@
 | M2 — Deterministic planning | Preparation scheduling, planner, preview, approval, audit, reminder |
 | M3 — Three-view Web | Hari Ini, Kalender, Tugas konsisten |
 | M4 — AI capture & backward planning | NL draft, clarification, decomposition proposal, BYOK |
+| M4.5 Phase A — UX simplification & Area → Tag | First-run ringkas, audit polish, default Kalender mobile, `tags: string[]` & `GET /v1/tags` (selesai — 212 Vitest + 14/14 Playwright) |
+| M4.5 Phase B — Asisten konsultasi & approval settings | Navigasi 5 bagian dengan panel `'Asisten'` persisten lokal + diff approval cards untuk pengaturan + opsi klarifikasi capture (aktif sebelum M5) |
 | M5 — Daily lifecycle | Focus, outcome, replan, reminder UX |
 | M6 — Mobile Flutter | Server connection, Hari Ini, capture, agenda, focus/outcome |
 | M7 — Showcase hardening | Demo mahasiswa, memory, export, security, fallback |
@@ -139,7 +141,7 @@ Pekerjaan lanjutan pada tahap ini hanya sinkronisasi dokumentasi dan kontrak wor
 
 ## 7. Fase 4 — AI capture dan backward planning
 
-**Status:** selesai dan diverifikasi lokal — 163 test, `typecheck`/`build` lulus, 10/10 Playwright. Deterministik fallback jalan tanpa provider; Pi + BYOK diverifikasi di Bun 1.4.4 (`pi-ai@1.6.1`, `pi-agent-core@1.6.1`). Live provider/OAuth belum diuji dengan akun nyata.
+**Status:** selesai dan diverifikasi lokal — baseline terkini 193 test, `typecheck`/`build` lulus, 12/12 Playwright. Deterministik fallback jalan tanpa provider; Pi + BYOK diverifikasi di Bun 1.4.4 (`pi-ai@1.6.1`, `pi-agent-core@1.6.1`). Live provider/OAuth belum diuji dengan akun nyata.
 
 ### Pekerjaan
 
@@ -163,6 +165,42 @@ Pekerjaan lanjutan pada tahap ini hanya sinkronisasi dokumentasi dan kontrak wor
 ### Cut line
 
 - Multi-provider lanjutan dan memory advanced dapat ditunda.
+
+## 7A. Fase 4.5 Phase A — UX Simplification + Area → Tag (Selesai)
+
+**Status:** selesai dan diverifikasi lokal — 212 Vitest lulus, `typecheck`/`build` lulus, dan 14/14 Playwright desktop + mobile lulus.
+
+### Pekerjaan
+
+- Penyederhanaan navigasi Web menjadi 4 bagian utama (`Hari Ini`, `Kalender`, `Tugas`, `Pengaturan` dengan tab `Rutinitas & Komitmen` dan `AI`).
+- Penyederhanaan first-run wizard (`Welcome + bahasa + timezone -> akun lokal -> rutinitas/availability (skippable) -> koneksi mobile opsional -> selesai`), tanpa langkah Area/sumber per-Area.
+- Migrasi Area → Tag: hapus `/v1/areas`, `area_id`, dan `MISSING_AREA` dari UI & API publik; tambah `tags: string[]` (lowercase, maks. 8/task, deduped) pada `Task`/`TaskDraft`, `GET /v1/tags` untuk jumlah tag aktif, serta filter `tag` pada `GET /v1/tasks`. Tabel `areas`/`area_id` tetap internal legacy untuk mengonversi nama Area non-default menjadi tag.
+- Default Kalender mobile (`< lg` / `< 1024px`) ke agenda harian + strip 7-hari (desktop tetap grid mingguan penuh) dan audit polish UI.
+
+### Exit criteria
+
+- Navigasi 4 bagian dan tab `Pengaturan` bekerja konsisten tanpa regresi alur.
+- First-run ringkas dapat diselesaikan atau dilewati tanpa langkah Area.
+- Migrasi DB mengonversi nama Area non-default lama ke `tags`, `GET /v1/tags` mengembalikan jumlah akurat, dan API publik bebas `area_id`/`MISSING_AREA`.
+- `typecheck`, test unit/kontrak/E2E Playwright desktop + mobile lulus.
+
+## 7B. Fase 4.5 Phase B — Asisten Konsultasi & Pengaturan Berbasis Approval (Aktif)
+
+**Status:** fase aktif sebelum M5 (diputuskan 26 November 2026).
+
+### Pekerjaan
+
+- Perluasan navigasi utama menjadi 5 bagian (`Hari Ini`, `Kalender`, `Tugas`, `Asisten`, `Pengaturan`).
+- Panel/halaman khusus `'Asisten'` dengan sesi konsultasi persisten di SQLite lokal (dapat dihapus dengan konfirmasi dan diekspor ke JSON tanpa secret).
+- Tool agentic sempit (`propose_*`) untuk pengaturan (rutinitas, komitmen, tugas, preferensi) yang menghasilkan **kartu persetujuan diff (*diff approval cards*)**.
+- Eksekusi perubahan pengaturan secara deterministik dan teraudit hanya setelah user mengklik *Setujui Perubahan* (tetap mematuhi allowlist tool dan aturan approval MalamIn).
+- Peningkatan capture: opsi klarifikasi klik-pilih (`options`) di atas input kustom dan resolusi idiom tanggal Indonesia `"besok <hari>"` / `"<hari> besok"`.
+
+### Exit criteria
+
+- Sesi konsultasi Asisten tersimpan di SQLite lokal serta dapat dihapus/diekspor tanpa secret leakage.
+- Tidak ada mutasi pengaturan atau jadwal sebelum user menyetujui diff approval card.
+- Out-of-scope intent tetap nol tool call dan mode deterministik tetap bekerja tanpa provider.
 
 ## 8. Fase 5 — Daily lifecycle
 
@@ -284,7 +322,7 @@ Jangan mengerjakan ketiganya sekaligus.
 
 Wajib:
 
-- Account/Area dasar.
+- Account/Tag dasar.
 - Natural capture/draft.
 - Hari Ini/Kalender/Tugas.
 - Backward planning.
@@ -344,20 +382,20 @@ Sebelum kontrak stabil:
 | Integrasi live lama | Potong live integration, pertahankan import/manual |
 | Scope universal melebar | Task types/presets, bukan workflow khusus |
 | Tiga kanvas inkonsisten | Satu API/domain, E2E consistency test |
-| Pi belum kompatibel dengan Bun | Smoke test versi paket lebih dulu; manual/deterministic mode tetap berjalan |
+| Upgrade Pi/Bun atau dependency AI | Smoke test ulang versi terkunci; manual/deterministic mode tetap berjalan |
 
 ## 17. Keputusan sebelum implementasi
 
 Daftar kanonis keputusan terbuka ada di [AGENTS.md](../AGENTS.md) §28. Yang masih memblokir atau memengaruhi vertical slice pertama:
 
-1. Auth/session/pairing final dan secure storage Mobile.
-2. OpenAPI generation tooling.
-3. Credential store/provider default.
+1. Detail pairing/session Mobile final dan secure storage Flutter.
+2. OpenAPI generation tooling Dart/Mobile; TypeScript Web sudah dipakai.
+3. Provider AI yang akan diuji live; credential store DPAPI dan katalog/default model sudah diputuskan.
 4. Packaging juri.
 5. Numeric agent limits, memory limits, dan retention.
 6. Integrasi live pertama dan target LMS.
 7. Plan/approval expiry default dan format Activity Guide.
 8. Reminder channel/aggressiveness.
-9. Smoke test Fastify, Pi, MCP stdio, dan OpenAPI codegen pada Bun.
+9. Smoke test MCP stdio pada Bun; Fastify, Pi, SQLite, dan OpenAPI codegen sudah terverifikasi.
 
 Keputusan berikut sudah dikunci dan tidak perlu dibuka lagi: satu approval terpadu, Kalender Minggu penuh di Web, diff preview ringkas di Mobile, quick capture draft langsung, Android-first, dan mobile online-first tanpa write queue.

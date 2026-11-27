@@ -56,21 +56,19 @@ describe("account and session lifecycle", () => {
 
     expect(bootstrap.statusCode).toBe(200);
     const state = bootstrap.json();
-    expect(state.areas).toHaveLength(1);
-    expect(state.areas[0]).toMatchObject({
-      display_name: "Pribadi",
-      type: "personal",
-      is_default: true,
-      status: "active",
-      version: 1
-    });
-    expect(state.areas[0].planning_defaults).toEqual({
-      default_session_minutes: 50,
-      break_minutes: 10
-    });
+    expect(state).not.toHaveProperty("areas");
     expect(state.availability).toBeNull();
     expect(state.commitments).toEqual([]);
     expect(state.active_session.device_name).toBe("Web Browser");
+
+    const internalArea = app.db
+      .query("SELECT display_name, is_default, status FROM areas WHERE account_id = ?")
+      .get(body.account.id) as { display_name: string; is_default: number; status: string } | null;
+    expect(internalArea).toEqual({
+      display_name: "Pribadi",
+      is_default: 1,
+      status: "active"
+    });
   });
 
   it("refuses a second local account", async () => {

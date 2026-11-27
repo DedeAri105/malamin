@@ -4,8 +4,6 @@ import {
   authRequired,
   constraintViolation,
   createId,
-  DEFAULT_AREA_NAME,
-  DEFAULT_PLANNING_DEFAULTS,
   isValidIanaZone,
   loginSchema,
   registerSchema,
@@ -28,7 +26,7 @@ import {
   revokeSession,
   toAccount
 } from "../repositories/accounts";
-import { insertArea } from "../repositories/areas";
+import { insertDefaultArea } from "../repositories/areas";
 
 export function registerAuthRoutes(
   app: FastifyInstance,
@@ -68,13 +66,9 @@ export function registerAuthRoutes(
         };
         insertUser(db, user);
 
-        insertArea(db, {
+        insertDefaultArea(db, {
           id: createId("area"),
           accountId: user.id,
-          type: "personal",
-          displayName: DEFAULT_AREA_NAME,
-          planningDefaults: DEFAULT_PLANNING_DEFAULTS,
-          isDefault: true,
           createdAt
         });
 

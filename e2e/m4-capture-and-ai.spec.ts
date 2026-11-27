@@ -72,7 +72,7 @@ test.describe("M4 NL Capture on Hari Ini & AI BYOK Settings", () => {
     const textarea = composerSection.getByLabel("Tangkap kegiatan dengan bahasa alami");
     await expect(textarea).toBeVisible();
     await expect(
-      composerSection.getByText("Mode deterministik — belum ada provider AI terhubung")
+      composerSection.getByText("Mode lokal — belum ada provider AI yang dipilih")
     ).toBeVisible();
     await expect(
       composerSection.getByRole("button", { name: "Hubungkan di Pengaturan" })
@@ -133,34 +133,51 @@ test.describe("M4 NL Capture on Hari Ini & AI BYOK Settings", () => {
 
     await clarifyRegion.getByRole("button", { name: "Kirim Jawaban & Buat Draft" }).click();
 
-    // Lands on Tugas with newly created draft selected & confirmation banner
-    await expect(page.getByRole("heading", { level: 1, name: "Tugas" })).toBeVisible();
+    // Stays on Hari Ini with an actionable confirmation, then opens the selected draft in Tugas
+    await expect(page.getByRole("heading", { level: 1, name: "Hari Ini" })).toBeVisible();
     const confirmRegion = page.getByRole("status", {
       name: "Konfirmasi draft hasil tangkapan"
     });
     await expect(confirmRegion).toBeVisible();
-    await expect(confirmRegion.getByText(/Mode deterministik lokal/)).toBeVisible();
+    await expect(confirmRegion.getByText(/parser lokal MalamIn/)).toBeVisible();
+    await confirmRegion.getByRole("button", { name: "Buka Draft" }).click();
+
+    await expect(page.getByRole("heading", { level: 1, name: "Tugas" })).toBeVisible();
 
     const selectedDraftItem = page.locator("li[aria-current='true']").first();
     await expect(selectedDraftItem).toBeVisible();
     await expect(selectedDraftItem.getByText("Terpilih")).toBeVisible();
+    await expect(
+      page.getByRole("combobox", { name: "Filter status draft" }).locator("option[value='ready']")
+    ).toHaveText("Draft Siap");
+    await expect(
+      page.getByRole("status", { name: "Konfirmasi draft hasil tangkapan" })
+    ).toHaveCount(0);
 
-    // 3. Direct draft_created without clarification (sentence 1) from Hari Ini -> Tugas
+    // 3. Direct draft_created without clarification stays on Hari Ini with confirmation
     await navigateTo(page, "Hari Ini", isMobile);
     await textarea.fill("Presentasi Etika Profesi minggu depan jam 10 pagi, butuh 45 menit");
     await composerSection.getByRole("button", { name: "Buat Draft" }).click();
 
-    await expect(page.getByRole("heading", { level: 1, name: "Tugas" })).toBeVisible();
-    const s1DraftItem = page.locator("li[aria-current='true']").first();
-    await expect(s1DraftItem).toBeVisible();
-    await expect(s1DraftItem.getByText("Presentasi Etika Profesi", { exact: true })).toBeVisible();
-    await expect(s1DraftItem.getByText(/45m/)).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Hari Ini" })).toBeVisible();
+    const directConfirm = page.getByRole("status", {
+      name: "Konfirmasi draft hasil tangkapan"
+    });
+    await expect(directConfirm.getByText(/Belum dijadwalkan/)).toBeVisible();
+    await directConfirm.getByRole("button", { name: "Siapkan Rencana" }).click();
+    await expect(page.getByRole("heading", { name: "Susun Langkah & Jendela Rencana" })).toBeVisible();
+    await page.getByRole("button", { name: "Tutup panel pratinjau rencana" }).click();
+    await navigateTo(page, "Tugas", isMobile);
+    const stagedTask = page.getByText("Presentasi Etika Profesi", { exact: true }).first();
+    await expect(stagedTask).toBeVisible();
+    await expect(page.getByText(/45m/).first()).toBeVisible();
 
-    // 4. AI BYOK settings on Pengaturan (unsaved -> save key -> delete key)
+    // 4. AI BYOK settings on Pengaturan -> tab AI (unsaved -> save key -> delete key)
     await navigateTo(page, "Pengaturan", isMobile);
+    await page.getByRole("tab", { name: "AI", exact: true }).click();
     const aiSection = page.getByRole("region", { name: "Pengaturan AI dan BYOK" });
     await expect(aiSection).toBeVisible();
-    await expect(aiSection.getByText("Mode deterministik lokal aktif")).toBeVisible();
+    await expect(aiSection.getByText("Mode lokal aktif")).toBeVisible();
 
     await page.screenshot({
       path: join(SCREENSHOT_DIR, `ai-settings-unsaved-${suffix}.png`),
@@ -172,7 +189,7 @@ test.describe("M4 NL Capture on Hari Ini & AI BYOK Settings", () => {
     await keyInput.fill(dummySecret);
     await aiSection.getByRole("button", { name: "Simpan Kunci" }).click();
 
-    await expect(aiSection.getByText("BYOK Terkonfigurasi")).toBeVisible();
+    await expect(aiSection.getByText("Terkonfigurasi · belum diuji")).toBeVisible();
     await expect(keyInput).toHaveValue("");
     await expect(page.getByText(dummySecret)).toHaveCount(0);
     expect(page.url()).not.toContain(dummySecret);
@@ -191,19 +208,23 @@ test.describe("M4 NL Capture on Hari Ini & AI BYOK Settings", () => {
       fullPage: true
     });
 
-    // Verify Hari Ini composer shows configured Provider · Model indicator
+    // Verify Hari Ini composer shows configured AI selection without claiming a live connection
     await navigateTo(page, "Hari Ini", isMobile);
-    await expect(composerSection.getByText(/Provider:\s+.+\s+·\s+.+/)).toBeVisible();
+    await expect(composerSection.getByText(/AI dipilih:\s+.+\s+·\s+.+/)).toBeVisible();
     await expect(page.getByText(dummySecret)).toHaveCount(0);
 
-    // Return to Pengaturan and delete key
+    // Return to Pengaturan -> tab AI and delete key
     await navigateTo(page, "Pengaturan", isMobile);
+    const aiTab = page.getByRole("tab", { name: "AI", exact: true });
+    if ((await aiTab.getAttribute("aria-selected")) !== "true") {
+      await aiTab.click();
+    }
     await aiSection.getByRole("button", { name: "Hapus Kunci" }).first().click();
     const confirmDialog = page.getByRole("dialog", { name: "Hapus kunci API ini?" });
     await expect(confirmDialog).toBeVisible();
     await confirmDialog.getByRole("button", { name: "Ya, Hapus Kunci" }).click();
 
-    await expect(aiSection.getByText("Mode deterministik lokal aktif")).toBeVisible();
+    await expect(aiSection.getByText("Mode lokal aktif")).toBeVisible();
   });
 
   test("keeps the local session across a page reload", async ({ page }, testInfo) => {
@@ -216,5 +237,62 @@ test.describe("M4 NL Capture on Hari Ini & AI BYOK Settings", () => {
       timeout: 10000
     });
     await expect(page.getByRole("button", { name: "Masuk", exact: true })).toHaveCount(0);
+  });
+
+  test("keeps in-flight capture alive when navigating away from Hari Ini and shows completion on return", async ({
+    page
+  }, testInfo) => {
+    const isMobile = testInfo.project.name === "mobile";
+    await signInOrRegister(page, isMobile);
+
+    let releaseCapture!: () => void;
+    const captureGate = new Promise<void>((resolve) => {
+      releaseCapture = resolve;
+    });
+
+    await page.route("**/v1/captures*", async (route) => {
+      if (route.request().method() !== "POST") {
+        await route.continue();
+        return;
+      }
+      const realResponse = await route.fetch();
+      await captureGate;
+      await route.fulfill({ response: realResponse });
+    });
+
+    const composerSection = page.getByRole("region", {
+      name: "Tangkap kegiatan dengan bahasa alami"
+    });
+    const textarea = composerSection.getByLabel("Tangkap kegiatan dengan bahasa alami");
+    const taskTitle = `Review Materi ${testInfo.project.name} ${Date.now().toString(36)}`;
+    await textarea.fill(`${taskTitle} minggu depan jam 9 pagi, butuh 45 menit`);
+    await composerSection.getByRole("button", { name: "Buat Draft" }).click();
+
+    // Navigate away while the capture request is still pending
+    await navigateTo(page, "Tugas", isMobile);
+
+    const indicator = page.getByTestId("background-capture-indicator");
+    await expect(indicator).toBeVisible();
+    await expect(indicator).toContainText("MalamIn sedang menyusun draft…");
+    await expect(indicator.getByRole("button", { name: "Lihat" })).toBeVisible();
+
+    // Let the server response finish while still on Tugas
+    releaseCapture();
+
+    await expect(indicator).toBeHidden();
+    const backgroundBanner = page
+      .getByRole("status")
+      .filter({ hasText: new RegExp(`Draft “${taskTitle}” siap ditinjau di Hari Ini\\.`) });
+    await expect(backgroundBanner).toBeVisible();
+
+    // Return to Hari Ini: background banner clears and CaptureConfirmationCard is visible
+    await navigateTo(page, "Hari Ini", isMobile);
+    await expect(backgroundBanner).toHaveCount(0);
+
+    const confirmRegion = page.getByRole("status", {
+      name: "Konfirmasi draft hasil tangkapan"
+    });
+    await expect(confirmRegion).toBeVisible();
+    await expect(confirmRegion).toContainText(taskTitle);
   });
 });

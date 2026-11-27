@@ -1,14 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import type { Account, Area } from "@malamin/core";
+import type { Account } from "@malamin/core";
 import { formatTimeInZone, getTodayHeaderDate } from "../utils/time";
 import {
+  AssistantIcon,
   BrandMarkIcon,
-  CalendarClockIcon,
   CalendarGridIcon,
   CheckCircleIcon,
   CloseIcon,
   DraftsIcon,
-  FolderIcon,
   LogOutIcon,
   MenuIcon,
   PlusIcon,
@@ -18,7 +17,7 @@ import {
 } from "./Icons";
 import { Button, StatusPill, trapFocusKeyDown } from "./ui";
 
-export type NavSection = "today" | "calendar" | "tasks" | "areas" | "routine" | "settings";
+export type NavSection = "today" | "calendar" | "tasks" | "assistant" | "settings";
 
 interface NavItem {
   id: NavSection;
@@ -31,24 +30,15 @@ const NAV_ITEMS: NavItem[] = [
   { id: "today", label: "Hari Ini", shortLabel: "Hari Ini", icon: <SunIcon size={18} /> },
   { id: "calendar", label: "Kalender", shortLabel: "Kalender", icon: <CalendarGridIcon size={18} /> },
   { id: "tasks", label: "Tugas", shortLabel: "Tugas", icon: <DraftsIcon size={18} /> },
-  { id: "areas", label: "Area", shortLabel: "Area", icon: <FolderIcon size={18} /> },
-  {
-    id: "routine",
-    label: "Rutinitas & Komitmen",
-    shortLabel: "Rutin",
-    icon: <CalendarClockIcon size={18} />
-  },
+  { id: "assistant", label: "Asisten", shortLabel: "Asisten", icon: <AssistantIcon size={18} /> },
   { id: "settings", label: "Pengaturan", shortLabel: "Atur", icon: <SlidersIcon size={18} /> }
 ];
-
-const MOBILE_BOTTOM_NAV_IDS: NavSection[] = ["today", "calendar", "tasks", "areas", "settings"];
 
 const PAGE_TITLES: Record<NavSection, string> = {
   today: "Hari Ini",
   calendar: "Kalender",
   tasks: "Tugas",
-  areas: "Area",
-  routine: "Rutinitas & Komitmen",
+  assistant: "Asisten",
   settings: "Pengaturan"
 };
 
@@ -58,7 +48,6 @@ export interface AppShellProps {
   onQuickCreateActivity: () => void;
   account: Account;
   activeTimezone: string;
-  defaultArea: Area | null;
   syncing: boolean;
   onRefresh: () => void;
   onRestartOnboarding: () => void;
@@ -74,7 +63,6 @@ export function AppShell({
   onQuickCreateActivity,
   account,
   activeTimezone,
-  defaultArea,
   syncing,
   onRefresh,
   onRestartOnboarding,
@@ -175,9 +163,6 @@ export function AppShell({
       <div className="space-y-3 border-t border-border pt-4">
         <div className="rounded-xl border border-border bg-surface p-3">
           <p className="truncate text-sm font-semibold text-ink">{account.display_name}</p>
-          <p className="mt-0.5 truncate text-xs text-muted">
-            Area default: {defaultArea?.display_name ?? "Belum ada"}
-          </p>
           <p className="mt-1 font-mono text-[11px] text-muted truncate">{activeTimezone}</p>
         </div>
 
@@ -208,10 +193,6 @@ export function AppShell({
         </div>
       </div>
     </div>
-  );
-
-  const mobileNavItems = MOBILE_BOTTOM_NAV_IDS.map(
-    (id) => NAV_ITEMS.find((item) => item.id === id)!
   );
 
   return (
@@ -255,7 +236,7 @@ export function AppShell({
 
       {/* Main area */}
       <div className="flex min-h-screen flex-col lg:pl-[232px]">
-        <header className="sticky top-0 z-20 border-b border-border bg-canvas/95 px-4 py-3 sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-20 border-b border-border bg-canvas px-4 py-3 sm:px-6 lg:px-8">
           <div className="mx-auto flex max-w-6xl items-start justify-between gap-2.5 sm:items-center sm:gap-3">
             <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center">
               <button
@@ -314,7 +295,7 @@ export function AppShell({
         className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-sand px-1 py-1.5 lg:hidden"
       >
         <div className="mx-auto grid max-w-lg grid-cols-5 gap-0.5">
-          {mobileNavItems.map((item) => {
+          {NAV_ITEMS.map((item) => {
             const isActive = item.id === activeSection;
             return (
               <button

@@ -279,40 +279,32 @@ describe("Task write endpoints", () => {
     expect(priority.statusCode).toBe(200);
     expect(getPlanningContextVersion(app.db, accountId)).toBe(baseline + 2);
 
-    const area = await app.inject({
-      method: "POST",
-      url: "/v1/areas",
-      headers: { ...bearer(token), "idempotency-key": idempotencyKey("area") },
-      payload: { type: "work", display_name: "Kerja" }
-    });
-    expect(area.statusCode).toBe(201);
-
-    const moved = await app.inject({
+    const tagged = await app.inject({
       method: "PATCH",
       url: `/v1/tasks/${task.id}`,
       headers: {
         ...bearer(token),
-        "idempotency-key": idempotencyKey("task-area"),
+        "idempotency-key": idempotencyKey("task-tags"),
         "if-match": '"v5"'
       },
-      payload: { area_id: area.json().id }
+      payload: { tags: ["Kuliah", "SPK", "kuliah"] }
     });
-    expect(moved.statusCode).toBe(200);
-    expect(moved.json().area_id).toBe(area.json().id);
-    expect(getPlanningContextVersion(app.db, accountId)).toBe(baseline + 3);
+    expect(tagged.statusCode).toBe(200);
+    expect(tagged.json().tags).toEqual(["kuliah", "spk"]);
+    expect(getPlanningContextVersion(app.db, accountId)).toBe(baseline + 2);
 
-    const invalidArea = await app.inject({
+    const invalidTag = await app.inject({
       method: "PATCH",
       url: `/v1/tasks/${task.id}`,
       headers: {
         ...bearer(token),
-        "idempotency-key": idempotencyKey("task-invalid-area"),
+        "idempotency-key": idempotencyKey("task-invalid-tag"),
         "if-match": '"v6"'
       },
-      payload: { area_id: "area_tidak_ada" }
+      payload: { tags: ["-tidak-valid"] }
     });
-    expect(invalidArea.statusCode).toBe(422);
-    expect(invalidArea.json().code).toBe("VALIDATION_FAILED");
+    expect(invalidTag.statusCode).toBe(422);
+    expect(invalidTag.json().code).toBe("VALIDATION_FAILED");
   });
 
   it("archives a Task, cancels its reminders, and bumps context_version", async () => {

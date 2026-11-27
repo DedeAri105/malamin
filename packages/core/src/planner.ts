@@ -5,6 +5,7 @@ import type {
   PlanConflict,
   PlanDiff,
   PlanDiffEntry,
+  PlanDistributionMode,
   PlanDraftInputStep,
   PlanSession,
   PlannerPolicy,
@@ -30,6 +31,7 @@ export type PlannerInput = {
   preparation_steps: readonly PlanDraftInputStep[];
   window: PlanningWindow;
   current_energy: Energy;
+  distribution?: PlanDistributionMode;
   commitments: readonly ResolverCommitment[];
   availability: ResolverAvailability | null;
   expected_context_version: number;
@@ -37,6 +39,7 @@ export type PlannerInput = {
   now: string;
   draft_ttl_minutes: number;
   previous_sessions?: readonly PlanSession[];
+  preserved_sessions?: readonly PlanSession[];
 };
 
 export type PlannerOutput = {
@@ -90,6 +93,30 @@ function parseIsoUtcMs(value: string, field: string): number {
 function parseClock(value: string): { hour: number; minute: number } {
   const [hour, minute] = value.split(":");
   return { hour: Number(hour), minute: Number(minute) };
+}
+
+function getLocalDayKey(ms: number, timezone: string): string {
+  return DateTime.fromMillis(ms, { zone: timezone }).toISODate() as string;
+}
+
+function splitSlotsAtLocalMidnight(slots: IntervalMs[], timezone: string): IntervalMs[] {
+  const out: IntervalMs[] = [];
+  for (const slot of slots) {
+    let cursor = slot.startMs;
+    while (cursor < slot.endMs) {
+      const nextMidnight = DateTime.fromMillis(cursor, { zone: timezone })
+        .plus({ days: 1 })
+        .startOf("day")
+        .toUTC()
+        .toMillis();
+      const pieceEnd = Math.min(slot.endMs, nextMidnight);
+      if (pieceEnd > cursor) {
+        out.push({ startMs: cursor, endMs: pieceEnd });
+      }
+      cursor = pieceEnd;
+    }
+  }
+  return out;
 }
 
 function mergeIntervals(intervals: IntervalMs[]): IntervalMs[] {
@@ -331,6 +358,13 @@ export function computeDeterministicPlan(input: PlannerInput): PlannerOutput {
       commitmentIntervals.push({ startMs: cStart.toUTC().toMillis(), endMs: cEnd.toUTC().toMillis() });
     }
   }
+  for (const session of input.preserved_sessions ?? []) {
+    const startMs = parseIsoUtcMs(session.start_at, "preserved_session.start_at");
+    const endMs = parseIsoUtcMs(session.end_at, "preserved_session.end_at");
+    if (endMs > startMs) {
+      commitmentIntervals.push({ startMs, endMs });
+    }
+  }
 
   const freeSlots = subtractIntervals(baseSlots, commitmentIntervals).filter(
     (slot) => Math.floor((slot.endMs - slot.startMs) / 60_000) >= policy.min_session_minutes
@@ -525,14 +559,208 @@ export function computeDeterministicPlan(input: PlannerInput): PlannerOutput {
     return idA < idB ? -1 : idA > idB ? 1 : 0;
   });
 
-  // Allocate sessions greedily into earliest feasible free slots with break_minutes between sessions
+  // Allocate sessions deterministically into feasible free slots with break_minutes between sessions
   const breakMs = policy.break_minutes * 60_000;
-  const remainingSlots = freeSlots.map((slot) => ({ ...slot }));
+  const distribution: PlanDistributionMode = input.distribution ?? "same_day";
+  const hasConfiguredAvailability = Boolean(
+    input.availability && input.availability.weekly_windows.length > 0
+  );
+  const splitFreeSlots =
+    distribution === "same_day"
+      ? freeSlots
+      : splitSlotsAtLocalMidnight(freeSlots, input.window.timezone);
+  const remainingSlots = splitFreeSlots.map((slot) => ({ ...slot }));
+  const availableDayKeys = Array.from(
+    new Set(remainingSlots.map((slot) => getLocalDayKey(slot.startMs, input.window.timezone)))
+  ).sort();
+
+  const tightDeadlineTaskIds = new Set<string>();
+  const taskTotalMinutesMap = new Map<string, number>();
+  const taskWorkItemsMap = new Map<string, WorkItem[]>();
+  for (const item of workItems) {
+    taskTotalMinutesMap.set(
+      item.task.id,
+      (taskTotalMinutesMap.get(item.task.id) ?? 0) + item.durationMinutes
+    );
+    const list = taskWorkItemsMap.get(item.task.id) ?? [];
+    list.push(item);
+    taskWorkItemsMap.set(item.task.id, list);
+    if (
+      item.deadlineMs !== null &&
+      !item.isOverdue &&
+      item.deadlineMs - effectiveStartMs <= 24 * 60 * 60 * 1000
+    ) {
+      tightDeadlineTaskIds.add(item.task.id);
+    }
+  }
+
+  if (tightDeadlineTaskIds.size > 0) {
+    reasons.push(
+      "Tenggat waktu dekat (kurang dari 24 jam): langkah diprioritaskan langsung pada hari yang sama agar selesai sebelum tenggat."
+    );
+  }
+
+  // Decide per-item target day key when multi-day distribution applies
+  const targetDayByItem = new Map<WorkItem, string>();
+  const spreadCandidateDaysByItem = new Map<WorkItem, string[]>();
+  let anyTaskSpread = false;
+  let anyAutoKeptSameDay = false;
+
+  for (const [taskId, items] of taskWorkItemsMap.entries()) {
+    if (items.length < 2 || availableDayKeys.length < 2) continue;
+    const isTight = tightDeadlineTaskIds.has(taskId);
+    const firstItem = items[0]!;
+    if (firstItem.isOverdue) continue;
+
+    const totalMinutes = taskTotalMinutesMap.get(taskId) ?? 0;
+    const shouldSpread =
+      distribution === "spread_days"
+        ? true
+        : distribution === "auto"
+          ? !isTight && totalMinutes > 60
+          : false;
+
+    if (!shouldSpread) {
+      if (distribution === "auto" && !isTight) {
+        anyAutoKeptSameDay = true;
+      }
+      continue;
+    }
+
+    const deadlineDayKey =
+      firstItem.deadlineMs !== null
+        ? getLocalDayKey(firstItem.deadlineMs, input.window.timezone)
+        : null;
+    const validDays = availableDayKeys.filter((dayKey) => {
+      if (deadlineDayKey && dayKey > deadlineDayKey) return false;
+      return remainingSlots.some((slot) => {
+        if (getLocalDayKey(slot.startMs, input.window.timezone) !== dayKey) return false;
+        const effectiveEnd =
+          firstItem.deadlineMs !== null ? Math.min(slot.endMs, firstItem.deadlineMs) : slot.endMs;
+        return Math.floor((effectiveEnd - slot.startMs) / 60_000) >= policy.min_session_minutes;
+      });
+    });
+
+    if (validDays.length >= 2) {
+      anyTaskSpread = true;
+      for (let idx = 0; idx < items.length; idx += 1) {
+        const targetDay =
+          validDays[Math.min(validDays.length - 1, Math.floor((idx * validDays.length) / items.length))]!;
+        targetDayByItem.set(items[idx]!, targetDay);
+        spreadCandidateDaysByItem.set(items[idx]!, validDays);
+      }
+    }
+  }
+
+  if (anyTaskSpread) {
+    reasons.push(
+      "Langkah persiapan dibagi ke beberapa hari berbeda agar dapat dicicil bertahap sebelum tenggat."
+    );
+  } else if (anyAutoKeptSameDay && distribution === "auto") {
+    reasons.push(
+      "Langkah dijadwalkan berurutan pada hari yang sama karena durasi ringkas atau rentang hari terbatas."
+    );
+  }
+
   const sessions: PlanSession[] = [];
   let lastSessionEndMs: number | null = null;
   let sessionCounter = 0;
 
   const unscheduledItems: WorkItem[] = [];
+
+  const getCandidateStartInSlot = (
+    slot: IntervalMs,
+    durationMs: number,
+    effectiveSlotEnd: number,
+    isSpreadJump: boolean
+  ): number | null => {
+    let minStart =
+      lastSessionEndMs !== null ? Math.max(slot.startMs, lastSessionEndMs + breakMs) : slot.startMs;
+
+    // When availability is unset and spreading jumped to a synthetic midnight-split day starting at 00:00,
+    // prefer 09:00 local time if it fits comfortably within that day's slot.
+    if (isSpreadJump && !hasConfiguredAvailability) {
+      const slotLocal = DateTime.fromMillis(slot.startMs, { zone: input.window.timezone });
+      if (slotLocal.hour === 0 && slotLocal.minute === 0) {
+        const preferredStart = slotLocal
+          .set({ hour: 9, minute: 0, second: 0, millisecond: 0 })
+          .toUTC()
+          .toMillis();
+        if (preferredStart > minStart && preferredStart + durationMs <= effectiveSlotEnd) {
+          minStart = preferredStart;
+        }
+      }
+    }
+
+    return minStart + durationMs <= effectiveSlotEnd ? minStart : null;
+  };
+
+  const findSlotForChunk = (
+    item: WorkItem,
+    durationMs: number,
+    targetDayKey: string | undefined,
+    chunkIndex: number
+  ): { slotIdx: number; sessionStartMs: number; matchedSpreadDay: boolean } | null => {
+    const enforceDeadline = item.deadlineMs !== null && !item.isOverdue;
+    const deadlineLimit = enforceDeadline ? item.deadlineMs! : Number.POSITIVE_INFINITY;
+
+    const searchPass = (
+      dayPredicate: (dayKey: string) => boolean,
+      respectDeadline: boolean,
+      spreadHint: boolean
+    ): { slotIdx: number; sessionStartMs: number; matchedSpreadDay: boolean } | null => {
+      for (let slotIdx = 0; slotIdx < remainingSlots.length; slotIdx += 1) {
+        const slot = remainingSlots[slotIdx]!;
+        const slotDay = getLocalDayKey(slot.startMs, input.window.timezone);
+        if (!dayPredicate(slotDay)) continue;
+        const limitEnd = respectDeadline ? Math.min(slot.endMs, deadlineLimit) : slot.endMs;
+        const candidateStart = getCandidateStartInSlot(
+          slot,
+          durationMs,
+          limitEnd,
+          spreadHint
+        );
+        if (candidateStart !== null) {
+          return {
+            slotIdx,
+            sessionStartMs: candidateStart,
+            matchedSpreadDay: Boolean(targetDayKey && slotDay === targetDayKey)
+          };
+        }
+      }
+      return null;
+    };
+
+    if (targetDayKey && chunkIndex === 0) {
+      const exactDayBeforeDeadline = searchPass(
+        (dayKey) => dayKey === targetDayKey,
+        enforceDeadline,
+        true
+      );
+      if (exactDayBeforeDeadline) return exactDayBeforeDeadline;
+
+      const laterValidDays = searchPass(
+        (dayKey) => dayKey > targetDayKey,
+        enforceDeadline,
+        true
+      );
+      if (laterValidDays) return laterValidDays;
+    } else if (targetDayKey && chunkIndex > 0) {
+      const sameOrLaterBeforeDeadline = searchPass(
+        (dayKey) => dayKey >= targetDayKey,
+        enforceDeadline,
+        false
+      );
+      if (sameOrLaterBeforeDeadline) return sameOrLaterBeforeDeadline;
+    }
+
+    if (enforceDeadline) {
+      const anyBeforeDeadline = searchPass(() => true, true, false);
+      if (anyBeforeDeadline) return anyBeforeDeadline;
+    }
+
+    return searchPass(() => true, false, false);
+  };
 
   for (const item of workItems) {
     const chunks = splitIntoChunks(
@@ -541,63 +769,61 @@ export function computeDeterministicPlan(input: PlannerInput): PlannerOutput {
       effectiveMaxSession
     );
     const chunkCount = chunks.length;
+    const targetDayKey = targetDayByItem.get(item);
 
     let itemFailed = false;
     for (let chunkIdx = 0; chunkIdx < chunkCount; chunkIdx++) {
       const durationMin = chunks[chunkIdx]!;
       const durationMs = durationMin * 60_000;
 
-      let placed = false;
-      for (let slotIdx = 0; slotIdx < remainingSlots.length; slotIdx++) {
-        const slot = remainingSlots[slotIdx]!;
-        const minStart: number =
-          lastSessionEndMs !== null ? Math.max(slot.startMs, lastSessionEndMs + breakMs) : slot.startMs;
-
-        if (minStart + durationMs <= slot.endMs) {
-          const sessionStartMs: number = minStart;
-          const sessionEndMs: number = sessionStartMs + durationMs;
-          sessionCounter += 1;
-
-          const reasonParts: string[] = [];
-          if (item.isOverdue) {
-            reasonParts.push("diprioritaskan karena melewati deadline");
-          } else if (item.deadlineMs !== null) {
-            reasonParts.push("dijadwalkan mendekati urutan deadline terdekat");
-          } else {
-            reasonParts.push(`diprioritaskan berdasarkan prioritas ${item.task.priority}`);
-          }
-          if (chunkCount > 1) {
-            reasonParts.push(`dipecah menjadi bagian ${chunkIdx + 1} dari ${chunkCount} sesuai batas sesi`);
-          }
-          if (isLowEnergy) {
-            reasonParts.push("disesuaikan untuk energi rendah");
-          }
-
-          sessions.push({
-            id: `ses_${sessionCounter}_${item.task.id}${item.step ? `_${item.step.id}` : ""}_${chunkIdx + 1}`,
-            task_id: item.task.id,
-            preparation_step_id: item.step?.id ?? null,
-            title: chunkCount > 1 ? `${item.title} (${chunkIdx + 1}/${chunkCount})` : item.title,
-            start_at: toIsoUtc(sessionStartMs),
-            end_at: toIsoUtc(sessionEndMs),
-            duration_minutes: durationMin,
-            chunk_index: chunkIdx + 1,
-            chunk_count: chunkCount,
-            energy_requirement: item.energyRequirement,
-            reason: reasonParts.join("; ")
-          });
-
-          lastSessionEndMs = sessionEndMs;
-          slot.startMs = sessionEndMs;
-          placed = true;
-          break;
-        }
-      }
-
-      if (!placed) {
+      const match = findSlotForChunk(item, durationMs, targetDayKey, chunkIdx);
+      if (!match) {
         itemFailed = true;
         break;
       }
+
+      const slot = remainingSlots[match.slotIdx]!;
+      const sessionStartMs = match.sessionStartMs;
+      const sessionEndMs = sessionStartMs + durationMs;
+      sessionCounter += 1;
+
+      const reasonParts: string[] = [];
+      if (item.isOverdue) {
+        reasonParts.push("diprioritaskan karena melewati deadline");
+      } else if (tightDeadlineTaskIds.has(item.task.id)) {
+        reasonParts.push("tenggat dekat (<24 jam), diprioritaskan selesai lebih awal");
+      } else if (item.deadlineMs !== null) {
+        reasonParts.push("dijadwalkan mendekati urutan deadline terdekat");
+      } else {
+        reasonParts.push(`diprioritaskan berdasarkan prioritas ${item.task.priority}`);
+      }
+      if (match.matchedSpreadDay) {
+        reasonParts.push("dicicil terpisah pada hari yang berbeda sebelum tenggat");
+      }
+      if (chunkCount > 1) {
+        reasonParts.push(`dipecah menjadi bagian ${chunkIdx + 1} dari ${chunkCount} sesuai batas sesi`);
+      }
+      if (isLowEnergy) {
+        reasonParts.push("disesuaikan untuk energi rendah");
+      }
+
+      sessions.push({
+        id: `ses_${sessionCounter}_${item.task.id}${item.step ? `_${item.step.id}` : ""}_${chunkIdx + 1}`,
+        task_id: item.task.id,
+        preparation_step_id: item.step?.id ?? null,
+        title: chunkCount > 1 ? `${item.title} (${chunkIdx + 1}/${chunkCount})` : item.title,
+        start_at: toIsoUtc(sessionStartMs),
+        end_at: toIsoUtc(sessionEndMs),
+        duration_minutes: durationMin,
+        chunk_index: chunkIdx + 1,
+        chunk_count: chunkCount,
+        energy_requirement: item.energyRequirement,
+        reason: reasonParts.join("; ")
+      });
+
+      lastSessionEndMs = sessionEndMs;
+      // Preserve any remaining time after sessionEndMs; earlier skipped slots stay unusable chronologically
+      slot.startMs = sessionEndMs;
     }
 
     if (itemFailed) {

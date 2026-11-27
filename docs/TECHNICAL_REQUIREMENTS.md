@@ -1,7 +1,7 @@
 # MalamIn — Technical Requirements
 
 - **Status:** kontrak teknis terkini
-- **Tanggal:** 25 November 2026
+- **Tanggal:** 26 November 2026
 - **Runtime:** Web React/PWA + Mobile Flutter + local Fastify backend on Bun 1.4.x + SQLite via `bun:sqlite`
 - **Prinsip:** server/domain core memiliki otoritas; client adalah representasi dan input
 - **Kontrak domain/API/workflow:** [CORE_CONTRACTS.md](CORE_CONTRACTS.md)
@@ -126,8 +126,8 @@ Hari Ini / Kalender / Tugas
 - `User/Account`.
 - `DeviceSession`.
 - `Profile`.
-- `Area`.
-- `AreaSource`.
+- `Tag` (`tags: string[]` pada `Task` dan `TaskDraft`, lowercase, maks. 8/task, terdeduplikasi).
+- `Area` & `AreaSource` (legacy internal DB saja untuk migrasi nama Area non-default menjadi `tags`; tidak diekspos ke UI atau API publik).
 - `WeeklyAvailability`.
 - `Commitment`.
 - `Task`.
@@ -156,22 +156,21 @@ Hari Ini / Kalender / Tugas
 - Export human-readable JSON tanpa secret.
 - Retention transcript/session/audit masih terbuka.
 
-## 6. Area dan Task
+## 6. Tag dan Task
 
-### Area
+### Tag
 
-- `type`: academic, work, project, personal, health, social, custom.
-- `displayName`.
-- `planningDefaults`.
-- `sourceIds`.
-- Status aktif/arsip.
+- Atribut `tags: string[]` pada `Task` dan `TaskDraft`, dinormalisasi lowercase, maksimal 8 tag per item, terdeduplikasi.
+- `GET /v1/tags` mengembalikan daftar tag aktif beserta jumlahnya.
+- Tabel `areas` / `area_id` di SQLite tetap dipertahankan secara ketat sebagai penyimpanan legacy internal agar migrasi mengonversi nama Area non-default lama menjadi `tags`.
+- First-run onboarding disederhanakan tanpa langkah setup Area atau sumber per-Area; integrasi/sumber diatur di `Pengaturan`.
 
 ### TaskDraft
 
 Field:
 
 - title.
-- areaId.
+- tags (`string[]`, opsional, maks. 8 lowercase terdeduplikasi).
 - deadline.
 - estimate.
 - progress.
@@ -446,6 +445,12 @@ Kontrak penting:
 - `apply_plan` → draft ID + hash + approval token + expected context version.
 - `schedule_reminder` → menolak sumber non-approved.
 
+### Arsitektur Asisten & Pengaturan Berbasis Approval (M4.5 Phase B — aktif sebelum M5)
+
+- Panel/halaman khusus `'Asisten'` menyediakan sesi konsultasi persisten di SQLite lokal (`AssistantSession`, `AssistantMessage`, `AssistantProposal`) yang dapat dihapus dengan konfirmasi dan diekspor sebagai JSON bebas secret oleh user (lihat kontrak REST pada [CORE_CONTRACTS.md](CORE_CONTRACTS.md) §3.6).
+- Agent pada `'Asisten'` dibekali tool pengaturan yang sempit (`propose_*` untuk rutinitas, komitmen, tugas, preferensi); tool tidak pernah memutasi state langsung, melainkan mengembalikan proposal perubahan ter-hash sebagai **diff approval card**.
+- Perubahan diterapkan secara deterministik dan dicatat ke audit log hanya setelah user secara eksplisit menekan *Setujui Perubahan* (mengikuti validasi `proposal_hash`, `expected_context_version`, dan redaction; intent out-of-scope tetap memanggil nol tool).
+
 ## 14. Memori dan Activity Guide
 
 ### Memori
@@ -491,8 +496,10 @@ Aturan implementasi BYOK M4:
 - Katalog provider dan model berasal dari `@earendil-works/pi-ai@1.6.1` (`GET /v1/ai/providers`, `GET /v1/ai/models?provider=<id>`).
 - Pilihan aktif `{ provider, model }` divalidasi terhadap katalog dan disimpan di SQLite (`ai_selections`) tanpa key.
 - Credential disimpan di server-side `DpapiCredentialStore` (satu file `.cred.json` per provider id): payload dienkripsi dengan AES-256-GCM dan data key 32-byte dibungkus per-user menggunakan Windows DPAPI (`CryptProtectData` / `CryptUnprotectData` melalui `bun:ffi` ke `crypt32.dll` dengan `CRYPTPROTECT_UI_FORBIDDEN`). Menghapus credential (`DELETE /v1/ai/credentials/{provider}`) menghapus file beserta ciphertext dan wrapped key-nya.
-- UI dan endpoint `GET /v1/ai/status` hanya menerima status konfigurasi, tidak pernah menerima secret.
-- Bila belum ada provider terkonfigurasi atau provider gagal/timeout, `POST /v1/captures` jatuh kembali ke ekstraksi deterministik lokal (`provider_status: "not_configured"` atau `"unavailable"`) tanpa kehilangan draf.
+- UI dan endpoint `GET /v1/ai/status` hanya menerima status konfigurasi, tidak pernah menerima secret. Status ini bukan bukti koneksi live.
+- `POST /v1/ai/test-connection` memvalidasi provider/model/credential lalu melakukan permintaan minimal ke provider. Response hanya berisi status aman (`connected` atau klasifikasi kegagalan), pesan actionable, dan `checked_at`; output model dan secret tidak dikembalikan.
+- Semua panggilan `streamSimple`/`completeSimple` memakai identitas client MalamIn dan `sessionId`. Satu agent run mempertahankan ID yang sama pada setiap turn; OpenCode Go mengubahnya menjadi header `x-opencode-session`. Provider lain dapat mengabaikan opsi tersebut.
+- Bila belum ada provider terkonfigurasi, capture memakai parser lokal (`provider_status: "not_configured"`). Bila provider gagal sebelum draft AI valid terbentuk, capture memakai parser lokal (`provider_status: "unavailable"`). Bila draft AI valid sudah terbentuk lalu timeout/error, draft dipertahankan dengan `provider_status: "partial"` dan peringatan yang jujur.
 
 Dilarang:
 
@@ -681,7 +688,7 @@ Matriks skenario, evidence level, dan gate per fase dijelaskan di [VERIFICATION_
 13. Reminder snooze/quiet hours.
 14. Out-of-scope zero tools.
 15. Provider mati.
-16. Source/Area delete.
+16. Source delete atau penghapusan tag.
 17. Memory delete.
 18. Malicious LMS import.
 19. Mobile offline/server data safe.
@@ -707,13 +714,12 @@ Live provider/OAuth/Calendar/Notion/LMS dilaporkan terpisah.
 1. Detail pairing/session Mobile final; auth/session Web M1 sudah diputuskan.
 2. OpenAPI client generation Dart/Mobile; TypeScript Web M1 sudah diputuskan.
 3. Flutter state management dan secure storage; cache read-only opsional pasca-MVP.
-4. Credential store.
-5. Provider/model default.
-6. Numeric agent limits.
-7. Memory limits/retention.
-8. Reminder channel.
-9. Plan/approval expiry.
-10. Activity Guide format.
-11. Integrasi pertama/target LMS/packaging juri.
-12. MCP write exposure.
-13. Dukungan iOS dan Dark Mode pasca-MVP.
+4. Provider AI yang akan diuji live; credential store DPAPI dan katalog/default model sudah diputuskan.
+5. Numeric agent limits.
+6. Memory limits/retention.
+7. Reminder channel.
+8. Plan/approval expiry.
+9. Activity Guide format.
+10. Integrasi pertama/target LMS/packaging juri.
+11. MCP write exposure.
+12. Dukungan iOS dan Dark Mode pasca-MVP.

@@ -2,6 +2,7 @@ import type {
   ApprovalStatus,
   PlanDraftStatus,
   PlanRevisionStatus,
+  PlannerPolicy,
   PlanningDefaults,
   PreparationStepStatus,
   ReminderStatus,
@@ -14,6 +15,13 @@ export const DEFAULT_AREA_NAME = "Pribadi";
 export const DEFAULT_PLANNING_DEFAULTS: PlanningDefaults = {
   default_session_minutes: 50,
   break_minutes: 10
+};
+
+export const DEFAULT_PLANNER_POLICY: PlannerPolicy = {
+  min_session_minutes: 25,
+  max_session_minutes: 50,
+  break_minutes: 10,
+  min_lead_time_minutes: 5
 };
 
 export const TASK_DRAFT_TRANSITIONS: Record<TaskDraftStatus, readonly TaskDraftStatus[]> = {
@@ -54,11 +62,9 @@ export type DraftReadiness = {
 };
 
 export function deriveDraftReadiness(input: {
-  area_id: string | null;
   estimate_minutes: number | null;
 }): DraftReadiness {
   const missing: string[] = [];
-  if (!input.area_id) missing.push("area_id");
   if (input.estimate_minutes === null) missing.push("estimate_minutes");
 
   return {

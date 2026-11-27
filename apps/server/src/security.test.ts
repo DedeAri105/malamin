@@ -37,13 +37,6 @@ describe("audit redaction", () => {
     const { app } = await setup();
     const { token } = await registerAccount(app, { display_name: "Aman" });
 
-    await app.inject({
-      method: "POST",
-      url: "/v1/areas",
-      headers: { ...bearer(token), "idempotency-key": idempotencyKey("area") },
-      payload: { type: "personal", display_name: "Pribadi" }
-    });
-
     const draft = await app.inject({
       method: "POST",
       url: "/v1/task-drafts",

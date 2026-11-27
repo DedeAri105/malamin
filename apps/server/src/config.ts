@@ -1,4 +1,4 @@
-import type { PlannerPolicy } from "@malamin/core";
+import { DEFAULT_PLANNER_POLICY, type PlannerPolicy } from "@malamin/core";
 
 /**
  * Open product decision #14 (AGENTS.md §28 / TECHNICAL_REQUIREMENTS.md §22):
@@ -8,12 +8,7 @@ import type { PlannerPolicy } from "@malamin/core";
  */
 export const PLAN_DRAFT_TTL_MINUTES = 15;
 
-export const DEFAULT_PLANNER_POLICY: PlannerPolicy = {
-  min_session_minutes: 25,
-  max_session_minutes: 50,
-  break_minutes: 10,
-  min_lead_time_minutes: 5
-};
+export { DEFAULT_PLANNER_POLICY };
 
 export const DEFAULT_REMINDER_LEAD_MINUTES = 15;
 
@@ -45,9 +40,9 @@ export type AgentLimits = {
 };
 
 export const DEFAULT_AGENT_LIMITS: AgentLimits = {
-  maxSteps: 4,
-  maxToolCalls: 6,
-  timeoutMs: 20_000,
+  maxSteps: 6,
+  maxToolCalls: 8,
+  timeoutMs: 90_000,
   maxOutputTokens: 1_024,
   maxCostUsd: 0.05,
   maxClarificationQuestions: 3,
@@ -63,5 +58,6 @@ export const DEFAULT_AGENT_LIMITS: AgentLimits = {
 export const AI_RATE_LIMITS = {
   credentialWrite: { max: 20, windowMs: 15 * 60 * 1000 },
   selectionWrite: { max: 30, windowMs: 15 * 60 * 1000 },
-  capture: { max: 30, windowMs: 15 * 60 * 1000 }
+  capture: { max: 30, windowMs: 15 * 60 * 1000 },
+  assistantMessage: { max: 40, windowMs: 15 * 60 * 1000 }
 } as const;

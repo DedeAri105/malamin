@@ -1,7 +1,7 @@
 # MalamIn — Dokumentasi Produk
 
-- **Status:** M1–M4 verified locally; M5 daily lifecycle next
-- **Tanggal:** 25 November 2026
+- **Status:** M1–M4 dan M4.5 Phase A verified locally; M4.5 Phase B active, M5 daily lifecycle later
+- **Tanggal:** 26 November 2026
 - **Positioning:** adaptive activity planner universal dengan mahasiswa sebagai use case showcase
 - **Platform:** Web React/PWA + Mobile Flutter, terhubung ke backend/API bersama
 - **Runtime backend/tooling JS-TS:** Bun 1.4.x dengan SQLite via `bun:sqlite`
@@ -46,6 +46,17 @@
 
 Agent desain UI juga wajib membaca `docs/UI_AGENT_GUIDE.md`.
 
+## Decision Log — 26 November 2026 (M4.5 Phase A & Phase B)
+
+1. **A1 — Area/Ruang → Tag:** `Area` dihapus dari UI dan API publik. `Task` dan `TaskDraft` mendukung `tags: string[]` bebas (huruf kecil, maksimal 8 per task, terdeduplikasi), `GET /v1/tags` menampilkan daftar tag aktif beserta jumlahnya, filter tugas memakai `tag` alih-alih `area_id`, dan kode klarifikasi `MISSING_AREA` dihapus. Tabel DB `areas` / `area_id` tetap dipertahankan secara ketat sebagai penyimpanan legacy internal sehingga migrasi mengonversi nama Area non-default pada baris lama menjadi `tags`.
+2. **A2 — First-run Wizard Ringkas:** Urutan disederhanakan menjadi `Welcome + bahasa + timezone -> akun lokal -> rutinitas/availability (skippable) -> koneksi mobile opsional -> selesai`. Langkah setup Area dan sumber per-Area dihapus dari wizard; integrasi/sumber diatur kemudian di `Pengaturan`.
+3. **A3 — Navigasi Utama (4 Bagian di Phase A → 5 Bagian di Phase B):** Navigasi utama disederhanakan pada Phase A menjadi `Hari Ini`, `Kalender`, `Tugas`, `Pengaturan` (`Rutinitas & Komitmen` dan `AI` menjadi tab di dalam `Pengaturan`), lalu pada Phase B ditambah bagian `Asisten` sehingga menjadi **5 bagian** (`Hari Ini`, `Kalender`, `Tugas`, `Asisten`, `Pengaturan`).
+4. **A4 — Default Kalender Mobile:** Viewport mobile (`< lg` / `< 1024px`) secara default menampilkan agenda harian + strip 7-hari pada `Kalender`, sementara desktop mempertahankan grid mingguan penuh.
+5. **Phase A & Phase B Sequencing:**
+   - **M4.5 Phase A (selesai & terverifikasi lokal):** Simplifikasi UX, first-run ringkas, audit polish, serta migrasi Area → Tag (212 Vitest, `typecheck`/`build`, dan 14/14 Playwright desktop + mobile lulus).
+   - **M4.5 Phase B (aktif sebelum M5):** Panel/halaman khusus `'Asisten'` dengan sesi konsultasi persisten di SQLite lokal (dapat dihapus/diekspor), tool pengaturan sempit (`propose_*`) yang menghasilkan **kartu persetujuan diff (*diff approval cards*)** dan diterapkan secara deterministik + teraudit hanya setelah user mengklik *Setujui Perubahan*, serta opsi klarifikasi klik-pilih (`options`) dan resolusi idiom tanggal `"besok <hari>"` / `"<hari> besok"`.
+   - **Supersesi aturan lama:** Aturan sebelumnya ("bukan jendela chat") **kini digantikan (*superseded*)** oleh panel konsultasi `'Asisten'` pada Phase B, sementara `Hari Ini` tetap mempertahankan kotak capture yang tenang—tetap dibatasi oleh planner deterministik MalamIn, allowlist tool sempit, dan aturan approval eksplisit (bukan chatbot umum dan tidak mengeksekusi pekerjaan user).
+
 ## Keputusan yang sudah dikunci
 
 1. MalamIn adalah **adaptive activity planner universal**, bukan chatbot, reminder sederhana, atau to-do list biasa.
@@ -70,7 +81,7 @@ Agent desain UI juga wajib membaca `docs/UI_AGENT_GUIDE.md`.
 MalamIn boleh:
 
 - menangkap kegiatan dengan bahasa alami;
-- mengelola task, deadline, area, dan komitmen;
+- mengelola task, deadline, tag, dan komitmen;
 - menyusun rencana persiapan dan jadwal;
 - menjelaskan prioritas dan konflik;
 - mengingatkan tindakan yang sudah disetujui;
@@ -93,7 +104,7 @@ MalamIn tidak boleh:
 |---|---|---|
 | User/Account | `User` | Akun lokal tunggal untuk MVP agar web dan mobile dapat terhubung |
 | Task/Kegiatan | `Task` | Satuan kerja; dapat akademik, pekerjaan, pribadi, kesehatan, atau sosial |
-| Area/Ruang | `Area` | Koleksi task bertipe dengan beberapa sumber opsional |
+| Tag/Label | `Tag` | Label bebas huruf kecil pada `Task`/`TaskDraft` (maks. 8/task, terdeduplikasi; menggantikan `Area` di UI/API publik) |
 | Deadline/Target | `Deadline` | Batas waktu target, bukan janji bahwa AI akan mengerjakan task |
 | Preparation Step | `PreparationStep` | Langkah persiapan hasil decomposition yang masih editable |
 | Focus Session/Sesi Fokus | `FocusSession` | Sesi user mengerjakan task, bukan sesi AI mengerjakan task |
@@ -102,15 +113,15 @@ MalamIn tidak boleh:
 | Plan Revision | `PlanRevision` | Versi rencana aktif yang memiliki histori |
 | Reminder | `Reminder` | Notifikasi turunan dari rencana/approval |
 
-Istilah lama `StudySpace`, `StudySession`, dan `StudySkill` hanya boleh muncul sebagai migration alias atau konteks historis.
+Istilah lama `StudySpace`, `StudySession`, `StudySkill`, serta `Area`/`Ruang` di permukaan publik hanya boleh muncul sebagai migration alias internal atau konteks historis.
 
 ## Tiga kanvas utama
 
-Ketiganya membaca dan mengubah domain yang sama:
+Ketiganya membaca dan mengubah domain yang sama (dalam navigasi Web 5 bagian bersama `Asisten` serta `Pengaturan` yang menampung tab `Rutinitas & Komitmen` dan `AI`):
 
 - **Hari Ini:** ringkasan prioritas, sesi berikutnya, progres, dan gangguan.
-- **Kalender:** agenda harian/mingguan dari rencana dan komitmen.
-- **Tugas:** backlog, status, deadline, area, dan langkah persiapan.
+- **Kalender:** agenda harian/mingguan dari rencana dan komitmen (mobile `< 1024px` default ke agenda harian + strip 7-hari; desktop grid mingguan penuh).
+- **Tugas:** backlog, status, deadline, tag, dan langkah persiapan.
 
 Membuat task di satu kanvas harus tercermin di kanvas lain setelah data tersimpan. UI tidak boleh menyimpan salinan jadwal yang berbeda antar-client.
 
@@ -152,14 +163,12 @@ Mobile Flutter ────┘                      │
 
 Saat ini:
 
-- M1 backend dan Web sudah diimplementasikan serta diverifikasi lokal.
-- Git initialized; Bun workspace, shared Zod contracts, Fastify API, SQLite migrations, OpenAPI generation, dan Vite PWA tersedia.
-- Verifikasi M1: 96 test lulus, `typecheck`/`build` lulus, OpenAPI client generation berhasil, smoke API 24/24 lulus, dan browser proof desktop/mobile tersedia.
-- M2 deterministik sudah merged: planner, preparation step, plan draft/hash/expiry, approval terpadu, apply atomik + audit, revisi, dan derivasi reminder. Verifikasi: 117 test lulus, `typecheck`/`build` lulus, 10 endpoint baru di OpenAPI.
-- M3 tiga kanvas sudah merged: `GET /v1/today`, `GET /v1/calendar`, layar Hari Ini/Kalender/Tugas, Plan Preview + approval, dan Playwright E2E. Verifikasi: 124 test lulus, `typecheck`/`build` lulus, 6/6 E2E (desktop + mobile), 8 screenshot di `apps/web/screenshots/m3/`.
+- M1 backend dan Web sudah diimplementasikan serta diverifikasi lokal; Git workspace, Bun, shared Zod contracts, Fastify API, SQLite migrations, OpenAPI generation, dan Vite PWA tersedia.
+- M2 planner deterministik + approval + reminder, M3 tiga kanvas + task write, M4 capture/agent/BYOK, dan M4.5 Phase A (UX simplification, first-run ringkas, migrasi Area → Tag) sudah delivered.
+- Baseline verifikasi terkini (pasca-M4.5 Phase A): 212 Vitest lulus, `typecheck`/`build` lulus, dan 14/14 Playwright desktop + mobile lulus.
+- Pi terverifikasi di Bun 1.4.4 dengan `pi-ai@1.6.1` + `pi-agent-core@1.6.1`; provider live dengan akun nyata belum diuji.
 - Desain FigCraft selesai: 64 frame (34 Web + 18 Mobile + 12 State Matrix), native `.figcraft`, screenshot review, `DESIGN.md`, dan `design.json` tersedia.
-- M4 sudah merged: `POST /v1/captures` (intent router deterministik sebelum tool, klarifikasi multi-giliran, fallback tanpa provider), agent Pi dengan allowlist sempit + redaction + audit, BYOK `CredentialStore` DPAPI, `/v1/ai/*`, composer bahasa alami di Hari Ini + navigasi otomatis ke Tugas, dan endpoint tulis Task. Verifikasi: 163 test lulus, `typecheck`/`build` lulus, 10/10 Playwright E2E (desktop + 390px), 18 screenshot di `apps/web/screenshots/m3|m4/`. Pi terverifikasi di Bun 1.4.4 dengan `pi-ai@1.6.1` + `pi-agent-core@1.6.1`.
-- Mobile serta M5 (sesi fokus, outcome, replan UI, reminder UX) belum dimulai.
+- Fase aktif sekarang: **M4.5 Phase B** (panel `'Asisten'` konsultasi persisten lokal + diff approval cards pengaturan + opsi klarifikasi capture) sebelum M5 (sesi fokus, outcome, replan UI, reminder UX) dan Mobile (M6).
 
 ## Keputusan terbuka
 
@@ -173,8 +182,7 @@ Saat ini:
 ### Teknis
 
 - Detail pairing/session Mobile final; auth/session Web M1 sudah diputuskan.
-- Kompatibilitas versi `pi-ai` dan `pi-agent-core` yang dipin pada Bun.
-- Credential store dan provider/model BYOK default.
+- Provider AI yang akan diuji live; katalog model dinamis, default kosong, dan credential store DPAPI sudah diputuskan.
 - OpenAPI generation tooling Dart/Mobile; TypeScript Web M1 sudah memakai `openapi-typescript`.
 - State management, secure storage, dan cache read-only opsional Flutter.
 - Limit numeric agent run, memory limits, dan retention data.

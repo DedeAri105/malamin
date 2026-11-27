@@ -1,12 +1,15 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import type {
   ApplyPlanResponse,
   Energy,
+  PlanDistributionMode,
   PlanDraft,
   PlanDraftInputStep,
   PreparationStep,
   Task
 } from "@malamin/core";
+
+const PLANNER_MIN_SESSION_MINUTES = 25;
 import { api, ApiError } from "../api/client";
 import {
   AlertIcon,
@@ -32,7 +35,11 @@ import { ENERGY_LABELS } from "../utils/labels";
 import {
   formatDateTimeInZone,
   formatTimeInZone,
+  getLocalDateKeyInZone,
+  getLocalHourMinuteInZone,
+  isValidTimezone,
   localDateTimeToUtcIso,
+  shiftIsoDate,
   utcIsoToLocalDateTimeInput
 } from "../utils/time";
 
@@ -45,13 +52,22 @@ const CONFLICT_LABELS: Record<string, string> = {
 };
 
 
+export interface PlanPreviewInitialStep {
+  title: string;
+  estimated_minutes: number;
+  order: number;
+  energy_requirement: Energy;
+}
+
 export interface PlanPreviewModalProps {
   open: boolean;
   task: Task | null;
+  initialProposalSteps?: PlanPreviewInitialStep[] | null;
   timezone: string;
   currentContextVersion: number;
   onClose: () => void;
   onPlanApplied: (result: ApplyPlanResponse) => Promise<void> | void;
+  onAskAssistantReschedule?: (prompt: string) => void;
 }
 
 interface EditableStep {
@@ -65,18 +81,133 @@ interface EditableStep {
   persisted?: boolean;
 }
 
-function defaultWindowInputs(timezone: string): { startLocal: string; endLocal: string } {
-  const now = new Date();
-  const start = new Date(now.getTime() + 15 * 60 * 1000);
-  // Round up to next 5 minutes
+function computeRoundedStart(baseMs: number): Date {
+  const start = new Date(baseMs);
   start.setSeconds(0, 0);
   const rem = start.getMinutes() % 5;
   if (rem !== 0) start.setMinutes(start.getMinutes() + (5 - rem));
-  const end = new Date(start.getTime() + 4 * 60 * 60 * 1000);
+  return start;
+}
+
+function computeSmartStartDate(timezone: string, taskDeadline?: string | null): Date {
+  const nowMs = Date.now();
+  const baseStart = computeRoundedStart(nowMs + 15 * 60 * 1000);
+  if (!taskDeadline) return baseStart;
+  const deadlineMs = Date.parse(taskDeadline);
+  if (!Number.isFinite(deadlineMs) || deadlineMs <= nowMs) return baseStart;
+
+  // Tight deadline (<= 24 hours): start right away after minimal lead time on the same day.
+  if (deadlineMs - nowMs <= 24 * 60 * 60 * 1000) {
+    return baseStart;
+  }
+
+  const { hour } = getLocalHourMinuteInZone(baseStart.toISOString(), timezone);
+  const todayKey = getLocalDateKeyInZone(baseStart.toISOString(), timezone);
+  const deadlineKey = getLocalDateKeyInZone(taskDeadline, timezone);
+  if (hour >= 21 && deadlineKey !== todayKey && deadlineMs - nowMs >= 12 * 60 * 60 * 1000) {
+    const tomorrowKey = shiftIsoDate(todayKey, 1);
+    const tomorrowMorningUtc = localDateTimeToUtcIso(`${tomorrowKey}T09:00`, timezone);
+    if (tomorrowMorningUtc) {
+      const morningMs = Date.parse(tomorrowMorningUtc);
+      if (Number.isFinite(morningMs) && morningMs < deadlineMs) {
+        return new Date(morningMs);
+      }
+    }
+  }
+  return baseStart;
+}
+
+function defaultWindowInputs(
+  timezone: string,
+  taskDeadline?: string | null,
+  stepCount = 1
+): { startLocal: string; endLocal: string } {
+  const start = computeSmartStartDate(timezone, taskDeadline);
+  const startMs = start.getTime();
+  const maxDefaultMultiDayEnd = startMs + 7 * 24 * 60 * 60 * 1000;
+  let endMs = startMs + 4 * 60 * 60 * 1000;
+
+  if (taskDeadline) {
+    const deadlineMs = Date.parse(taskDeadline);
+    if (Number.isFinite(deadlineMs) && deadlineMs > startMs) {
+      const isTight = deadlineMs - Date.now() <= 24 * 60 * 60 * 1000;
+      if (isTight) {
+        endMs = deadlineMs;
+      } else if (stepCount >= 2 || deadlineMs - startMs > 24 * 60 * 60 * 1000) {
+        endMs = Math.min(deadlineMs, maxDefaultMultiDayEnd);
+      } else if (deadlineMs > startMs + 25 * 60 * 1000) {
+        endMs = Math.min(endMs, deadlineMs);
+      } else {
+        endMs = deadlineMs;
+      }
+    }
+  }
   return {
     startLocal: utcIsoToLocalDateTimeInput(start.toISOString(), timezone),
-    endLocal: utcIsoToLocalDateTimeInput(end.toISOString(), timezone)
+    endLocal: utcIsoToLocalDateTimeInput(new Date(endMs).toISOString(), timezone)
   };
+}
+
+function formatShortDateInZone(isoUtc: string, timezone: string): string {
+  const date = new Date(isoUtc);
+  if (Number.isNaN(date.getTime())) return isoUtc;
+  const safeTz = isValidTimezone(timezone) ? timezone : "UTC";
+  try {
+    return new Intl.DateTimeFormat("id-ID", {
+      timeZone: safeTz,
+      weekday: "short",
+      day: "numeric",
+      month: "short"
+    }).format(date);
+  } catch {
+    return isoUtc;
+  }
+}
+
+function formatWindowSummary24h(
+  startLocal: string,
+  endLocal: string,
+  timezone: string
+): string | null {
+  const startUtc = localDateTimeToUtcIso(startLocal, timezone);
+  const endUtc = localDateTimeToUtcIso(endLocal, timezone);
+  if (!startUtc || !endUtc) return null;
+  if (Date.parse(endUtc) <= Date.parse(startUtc)) return null;
+
+  const startDate = formatShortDateInZone(startUtc, timezone);
+  const endDate = formatShortDateInZone(endUtc, timezone);
+  const startTime = formatTimeInZone(startUtc, timezone);
+  const endTime = formatTimeInZone(endUtc, timezone);
+
+  if (getLocalDateKeyInZone(startUtc, timezone) === getLocalDateKeyInZone(endUtc, timezone)) {
+    return `${startDate} · ${startTime}–${endTime}`;
+  }
+  return `${startDate} ${startTime} – ${endDate} ${endTime}`;
+}
+
+function AutoGrowTextarea({
+  value,
+  className = "",
+  ...props
+}: ComponentProps<"textarea">) {
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.max(el.scrollHeight, 38)}px`;
+  }, [value]);
+
+  return (
+    <textarea
+      ref={textareaRef}
+      rows={1}
+      value={value}
+      className={`${className} resize-none overflow-hidden leading-5`}
+      {...props}
+    />
+  );
 }
 
 function getActionablePlanError(err: ApiError): string {
@@ -97,10 +228,12 @@ function getActionablePlanError(err: ApiError): string {
 export function PlanPreviewModal({
   open,
   task,
+  initialProposalSteps = null,
   timezone,
   currentContextVersion,
   onClose,
-  onPlanApplied
+  onPlanApplied,
+  onAskAssistantReschedule
 }: PlanPreviewModalProps) {
   const [stage, setStage] = useState<"prepare" | "preview">("prepare");
   const [steps, setSteps] = useState<EditableStep[]>([]);
@@ -109,6 +242,7 @@ export function PlanPreviewModal({
   const [windowStartLocal, setWindowStartLocal] = useState("");
   const [windowEndLocal, setWindowEndLocal] = useState("");
   const [currentEnergy, setCurrentEnergy] = useState<Energy>("medium");
+  const [distribution, setDistribution] = useState<PlanDistributionMode>("auto");
 
   const [computingDraft, setComputingDraft] = useState(false);
   const [planDraft, setPlanDraft] = useState<PlanDraft | null>(null);
@@ -124,25 +258,12 @@ export function PlanPreviewModal({
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
 
-  // Initialize when opened for a task
-  useEffect(() => {
-    if (!open || !task) return;
-    setStage("prepare");
-    setPlanDraft(null);
-    setError(null);
-    setConfirmRejectOpen(false);
-
-    const defaults = defaultWindowInputs(timezone);
-    setWindowStartLocal(defaults.startLocal);
-    setWindowEndLocal(defaults.endLocal);
-    setCurrentEnergy(task.energy_requirement);
-
-    let cancelled = false;
+  const loadTemplateProposalSteps = (targetTask: Task, isCancelled?: () => boolean) => {
     setLoadingProposal(true);
-    api
-      .createPreparationProposal({ task_id: task.id, source: "template" })
+    return api
+      .createPreparationProposal({ task_id: targetTask.id, source: "template" })
       .then((proposal) => {
-        if (cancelled) return;
+        if (isCancelled?.()) return;
         setSteps(
           proposal.steps.map((s: PreparationStep) => ({
             id: s.id,
@@ -157,27 +278,63 @@ export function PlanPreviewModal({
         );
       })
       .catch((err) => {
-        if (cancelled) return;
+        if (isCancelled?.()) return;
         setError(err instanceof ApiError ? err : "Gagal menyusun usulan langkah persiapan.");
         setSteps([
           {
             id: `step_local_${Date.now()}`,
-            task_id: task.id,
-            title: `Kerjakan ${task.title}`,
-            estimated_minutes: task.estimate_minutes ?? 45,
+            task_id: targetTask.id,
+            title: `Kerjakan ${targetTask.title}`,
+            estimated_minutes: targetTask.estimate_minutes ?? 45,
             order: 1,
-            energy_requirement: task.energy_requirement
+            energy_requirement: targetTask.energy_requirement
           }
         ]);
       })
       .finally(() => {
-        if (!cancelled) setLoadingProposal(false);
+        if (!isCancelled?.()) setLoadingProposal(false);
       });
+  };
+
+  // Initialize when opened for a task
+  useEffect(() => {
+    if (!open || !task) return;
+    setStage("prepare");
+    setPlanDraft(null);
+    setError(null);
+    setConfirmRejectOpen(false);
+
+    const initialStepCount = initialProposalSteps?.length ?? (task.deadline ? 3 : 1);
+    const defaults = defaultWindowInputs(timezone, task.deadline, initialStepCount);
+    setWindowStartLocal(defaults.startLocal);
+    setWindowEndLocal(defaults.endLocal);
+    setCurrentEnergy(task.energy_requirement);
+    setDistribution("auto");
+
+    if (initialProposalSteps && initialProposalSteps.length > 0) {
+      const seedStamp = Date.now();
+      setSteps(
+        initialProposalSteps.map((step, index) => ({
+          id: `step_capture_${seedStamp}_${index + 1}`,
+          task_id: task.id,
+          title: step.title,
+          estimated_minutes: step.estimated_minutes,
+          order: step.order || index + 1,
+          energy_requirement: step.energy_requirement,
+          persisted: false
+        }))
+      );
+      setLoadingProposal(false);
+      return;
+    }
+
+    let cancelled = false;
+    void loadTemplateProposalSteps(task, () => cancelled);
 
     return () => {
       cancelled = true;
     };
-  }, [open, task, timezone]);
+  }, [open, task, timezone, initialProposalSteps]);
 
   // Tick every 5s while preview is open to detect expiry honestly
   useEffect(() => {
@@ -300,7 +457,8 @@ export function PlanPreviewModal({
           end_at: endUtc.replace(/\.\d{3}Z$/, "Z"),
           timezone
         },
-        current_energy: currentEnergy
+        current_energy: currentEnergy,
+        distribution
       });
       setPlanDraft(draft);
       setStage("preview");
@@ -401,10 +559,12 @@ export function PlanPreviewModal({
     }
   };
 
+  const windowSummary24h = formatWindowSummary24h(windowStartLocal, windowEndLocal, timezone);
+
   return (
     <>
       <div
-        className="fixed inset-0 z-50 flex items-center justify-center bg-ink/35 p-4 overflow-y-auto"
+        className="fixed inset-0 z-50 flex items-center justify-center bg-ink/35 p-0 sm:p-4"
         role="presentation"
         onClick={(e) => {
           if (e.target === e.currentTarget && !approving && !rejecting) onClose();
@@ -415,10 +575,10 @@ export function PlanPreviewModal({
           role="dialog"
           aria-modal="true"
           aria-labelledby="plan-preview-title"
-          className="overlay-lift my-auto w-full max-w-3xl rounded-2xl border border-border bg-surface p-5 sm:p-6 max-h-[90vh] overflow-y-auto"
+          className="overlay-lift flex flex-col w-full h-full sm:h-auto sm:max-h-[90vh] sm:max-w-3xl rounded-none sm:rounded-2xl border-0 sm:border sm:border-border bg-surface overflow-hidden"
         >
-          {/* Header */}
-          <div className="flex items-start justify-between gap-3 border-b border-border pb-4">
+          {/* Fixed Header */}
+          <div className="shrink-0 flex items-start justify-between gap-3 border-b border-border px-5 py-4 sm:px-6">
             <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 id="plan-preview-title" className="text-lg font-semibold text-ink">
@@ -443,11 +603,21 @@ export function PlanPreviewModal({
                 )}
               </div>
               <p className="text-sm font-medium text-ink break-words">{task.title}</p>
-              {task.deadline && (
-                <div className="pt-0.5">
-                  <StatusPill tone="coral" icon={<FlagIcon size={12} />}>
-                    Target: {formatDateTimeInZone(task.deadline, timezone)}
-                  </StatusPill>
+              {(task.deadline || task.tags.length > 0) && (
+                <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                  {task.deadline && (
+                    <StatusPill tone="coral" icon={<FlagIcon size={12} />}>
+                      Target: {formatDateTimeInZone(task.deadline, timezone)}
+                    </StatusPill>
+                  )}
+                  {task.tags.map((tag) => (
+                    <span
+                      key={tag}
+                      className="rounded-full bg-sand px-2.5 py-0.5 text-[11px] font-medium text-ink"
+                    >
+                      #{tag}
+                    </span>
+                  ))}
                 </div>
               )}
             </div>
@@ -464,194 +634,361 @@ export function PlanPreviewModal({
             </button>
           </div>
 
-          <div className="mt-4">
+          {/* Scrollable Body */}
+          <div className="flex-1 overflow-y-auto px-5 py-4 sm:px-6 space-y-5">
             <ErrorBanner
               error={error}
               onRetry={stage === "preview" ? () => void handleComputePreview() : undefined}
               retryLabel="Hitung Ulang Pratinjau"
               onDismiss={() => setError(null)}
             />
-          </div>
 
-          {stage === "prepare" ? (
-            <div className="mt-4 space-y-5">
-              {/* Step 1: Preparation Steps */}
-              <section className="space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <h3 className="text-sm font-semibold text-ink">Langkah Persiapan (Draft)</h3>
-                    <p className="text-xs text-muted">
-                      Ubah judul, estimasi durasi, atau kebutuhan energi sebelum planner menghitung
-                      jadwal. Belum masuk ke rencana aktif.
-                    </p>
+            {stage === "prepare" ? (
+              <div className="space-y-5">
+                {/* Step 1: Preparation Steps */}
+                <section className="space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h3 className="text-sm font-semibold text-ink">Langkah Persiapan (Draft)</h3>
+                      <p className="text-xs text-muted">
+                        Ubah judul, estimasi durasi, atau kebutuhan energi sebelum planner menghitung
+                        jadwal. Belum masuk ke rencana aktif.
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {initialProposalSteps && initialProposalSteps.length > 0 && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          disabled={loadingProposal}
+                          onClick={() => void loadTemplateProposalSteps(task)}
+                        >
+                          Gunakan template standar
+                        </Button>
+                      )}
+                      <Button variant="secondary" size="sm" onClick={handleAddStep}>
+                        <PlusIcon size={14} />
+                        <span>Tambah Langkah</span>
+                      </Button>
+                    </div>
                   </div>
-                  <Button variant="secondary" size="sm" onClick={handleAddStep}>
-                    <PlusIcon size={14} />
-                    <span>Tambah Langkah</span>
-                  </Button>
-                </div>
 
-                {loadingProposal ? (
-                  <div className="rounded-xl bg-sand p-4 text-xs text-muted">
-                    Menyusun usulan langkah persiapan...
-                  </div>
-                ) : (
-                  <div className="space-y-2.5">
-                    {steps.map((step, index) => (
-                      <div
-                        key={step.id}
-                        className="draft-dashed rounded-xl bg-canvas p-3 space-y-2.5"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="tabular-time text-xs font-semibold text-primary">
-                            Langkah {index + 1}
-                          </span>
-                          {steps.length > 1 && (
-                            <button
-                              type="button"
-                              onClick={() => handleRemoveStep(index)}
-                              aria-label={`Hapus langkah ${index + 1}`}
-                              className="rounded-lg p-1 text-muted hover:bg-danger-soft hover:text-danger cursor-pointer"
-                            >
-                              <TrashIcon size={14} />
-                            </button>
-                          )}
-                        </div>
-                        <div className="grid gap-2.5 sm:grid-cols-[1fr_110px_150px]">
-                          <div>
-                            <label
-                              htmlFor={`step-title-${index}`}
-                              className="sr-only"
-                            >
-                              Judul langkah {index + 1}
-                            </label>
-                            <input
-                              id={`step-title-${index}`}
-                              type="text"
-                              value={step.title}
-                              onChange={(e) => handleStepChange(index, { title: e.target.value })}
-                              className={INPUT_CLASSES}
-                              placeholder="Judul langkah persiapan"
-                            />
-                          </div>
-                          <div>
-                            <label
-                              htmlFor={`step-min-${index}`}
-                              className="sr-only"
-                            >
-                              Estimasi menit langkah {index + 1}
-                            </label>
-                            <input
-                              id={`step-min-${index}`}
-                              type="number"
-                              min={5}
-                              max={1440}
-                              value={step.estimated_minutes}
-                              onChange={(e) =>
-                                handleStepChange(index, {
-                                  estimated_minutes: Number(e.target.value) || 0
-                                })
-                              }
-                              className={`${INPUT_CLASSES} tabular-time`}
-                            />
-                          </div>
-                          <div>
-                            <label
-                              htmlFor={`step-energy-${index}`}
-                              className="sr-only"
-                            >
-                              Energi langkah {index + 1}
-                            </label>
-                            <select
-                              id={`step-energy-${index}`}
-                              value={step.energy_requirement}
-                              onChange={(e) =>
-                                handleStepChange(index, {
-                                  energy_requirement: e.target.value as Energy
-                                })
-                              }
-                              className={INPUT_CLASSES}
-                            >
-                              {(Object.keys(ENERGY_LABELS) as Energy[]).map((en) => (
-                                <option key={en} value={en}>
-                                  {ENERGY_LABELS[en]}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </section>
-
-              {/* Step 2: Explicit Window + Energy */}
-              <section className="rounded-xl bg-sand p-4 space-y-3">
-                <h3 className="text-sm font-semibold text-ink">
-                  Jendela Waktu Perencanaan ({timezone})
-                </h3>
-                <div className="grid gap-3 sm:grid-cols-3">
-                  <div>
-                    <label htmlFor="plan-window-start" className={LABEL_CLASSES}>
-                      Mulai
-                    </label>
-                    <input
-                      id="plan-window-start"
-                      type="datetime-local"
-                      value={windowStartLocal}
-                      onChange={(e) => setWindowStartLocal(e.target.value)}
-                      className={`${INPUT_CLASSES} tabular-time`}
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="plan-window-end" className={LABEL_CLASSES}>
-                      Selesai
-                    </label>
-                    <input
-                      id="plan-window-end"
-                      type="datetime-local"
-                      value={windowEndLocal}
-                      onChange={(e) => setWindowEndLocal(e.target.value)}
-                      className={`${INPUT_CLASSES} tabular-time`}
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="plan-energy" className={LABEL_CLASSES}>
-                      Energi saat ini
-                    </label>
-                    <select
-                      id="plan-energy"
-                      value={currentEnergy}
-                      onChange={(e) => setCurrentEnergy(e.target.value as Energy)}
-                      className={INPUT_CLASSES}
+                  {loadingProposal ? (
+                    <div
+                      role="status"
+                      aria-live="polite"
+                      className="flex items-center gap-2.5 rounded-xl bg-sand p-4 text-xs text-muted"
                     >
-                      {(Object.keys(ENERGY_LABELS) as Energy[]).map((en) => (
-                        <option key={en} value={en}>
-                          {ENERGY_LABELS[en]}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-              </section>
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 20 20"
+                        className="h-4 w-4 shrink-0 animate-spin text-primary motion-reduce:animate-none"
+                      >
+                        <circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" strokeWidth="2" opacity="0.25" />
+                        <path d="M10 3a7 7 0 0 1 7 7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                      </svg>
+                      Menyusun usulan langkah persiapan...
+                    </div>
+                  ) : (
+                    <div className="space-y-2.5">
+                      {steps.map((step, index) => {
+                        const isBelowMinSession =
+                          step.estimated_minutes > 0 &&
+                          step.estimated_minutes < PLANNER_MIN_SESSION_MINUTES;
+                        return (
+                          <div
+                            key={step.id}
+                            className="draft-dashed rounded-xl bg-canvas p-3 space-y-2.5"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="tabular-time text-xs font-semibold text-primary">
+                                Langkah {index + 1}
+                              </span>
+                              {steps.length > 1 && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemoveStep(index)}
+                                  aria-label={`Hapus langkah ${index + 1}`}
+                                  className="rounded-lg p-1 text-muted hover:bg-danger-soft hover:text-danger cursor-pointer"
+                                >
+                                  <TrashIcon size={14} />
+                                </button>
+                              )}
+                            </div>
+                            <div className="grid gap-2.5 sm:grid-cols-[1fr_132px_150px]">
+                              <div>
+                                <label
+                                  htmlFor={`step-title-${index}`}
+                                  className="block text-[11px] font-semibold text-muted mb-1"
+                                >
+                                  Judul langkah
+                                </label>
+                                <AutoGrowTextarea
+                                  id={`step-title-${index}`}
+                                  value={step.title}
+                                  onChange={(e) => handleStepChange(index, { title: e.target.value })}
+                                  className={INPUT_CLASSES}
+                                  placeholder="Judul langkah persiapan"
+                                  aria-label={`Judul langkah ${index + 1}`}
+                                />
+                              </div>
+                              <div>
+                                <label
+                                  htmlFor={`step-min-${index}`}
+                                  className="block text-[11px] font-semibold text-muted mb-1"
+                                >
+                                  Durasi
+                                </label>
+                                <div className="flex items-center gap-1.5">
+                                  <input
+                                    id={`step-min-${index}`}
+                                    type="number"
+                                    min={5}
+                                    max={1440}
+                                    value={step.estimated_minutes}
+                                    onChange={(e) =>
+                                      handleStepChange(index, {
+                                        estimated_minutes: Number(e.target.value) || 0
+                                      })
+                                    }
+                                    aria-label={`Estimasi menit langkah ${index + 1}`}
+                                    className={`${INPUT_CLASSES} tabular-time`}
+                                  />
+                                  <span className="shrink-0 text-xs font-medium text-muted">mnt</span>
+                                </div>
+                              </div>
+                              <div>
+                                <label
+                                  htmlFor={`step-energy-${index}`}
+                                  className="block text-[11px] font-semibold text-muted mb-1"
+                                >
+                                  Energi
+                                </label>
+                                <select
+                                  id={`step-energy-${index}`}
+                                  value={step.energy_requirement}
+                                  onChange={(e) =>
+                                    handleStepChange(index, {
+                                      energy_requirement: e.target.value as Energy
+                                    })
+                                  }
+                                  aria-label={`Energi langkah ${index + 1}`}
+                                  className={INPUT_CLASSES}
+                                >
+                                  {(Object.keys(ENERGY_LABELS) as Energy[]).map((en) => (
+                                    <option key={en} value={en}>
+                                      {ENERGY_LABELS[en]}
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
+                            </div>
+                            {isBelowMinSession && (
+                              <p className="rounded-lg bg-warning-soft/80 px-2.5 py-1.5 text-[11px] leading-4 text-ink-amber">
+                                Di bawah durasi sesi minimum planner ({PLANNER_MIN_SESSION_MINUTES} menit) — sesi akan disesuaikan saat dihitung.
+                              </p>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </section>
 
-              <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-4">
-                <Button variant="secondary" onClick={onClose} disabled={computingDraft}>
-                  Batal
-                </Button>
-                <Button
-                  variant="primary"
-                  onClick={() => void handleComputePreview()}
-                  loading={computingDraft}
-                  disabled={loadingProposal}
-                >
-                  Hitung Pratinjau Rencana
-                </Button>
+                {/* Step 2: Explicit Window + Energy */}
+                <section className="rounded-xl bg-sand p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-sm font-semibold text-ink">
+                      Jendela Waktu Perencanaan ({timezone})
+                    </h3>
+                    <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Preset jendela waktu">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const start = computeRoundedStart(Date.now() + 15 * 60 * 1000);
+                          const startMs = start.getTime();
+                          let endMs = startMs + 2 * 60 * 60 * 1000;
+                          if (task.deadline) {
+                            const deadlineMs = Date.parse(task.deadline);
+                            if (Number.isFinite(deadlineMs) && deadlineMs > startMs + 25 * 60 * 1000) {
+                              endMs = Math.min(endMs, deadlineMs);
+                            }
+                          }
+                          setWindowStartLocal(utcIsoToLocalDateTimeInput(start.toISOString(), timezone));
+                          setWindowEndLocal(utcIsoToLocalDateTimeInput(new Date(endMs).toISOString(), timezone));
+                        }}
+                        className="rounded-full border border-border bg-surface px-2.5 py-0.5 text-[11px] font-medium text-ink hover:border-primary/60 cursor-pointer"
+                      >
+                        Sekarang (+2 jam)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const todayKey = getLocalDateKeyInZone(new Date().toISOString(), timezone);
+                          const tomorrowKey = shiftIsoDate(todayKey, 1);
+                          setWindowStartLocal(`${tomorrowKey}T09:00`);
+                          setWindowEndLocal(`${tomorrowKey}T12:00`);
+                        }}
+                        className="rounded-full border border-border bg-surface px-2.5 py-0.5 text-[11px] font-medium text-ink hover:border-primary/60 cursor-pointer"
+                      >
+                        Besok pagi (09.00–12.00)
+                      </button>
+                      {task.deadline && Number.isFinite(Date.parse(task.deadline)) && Date.parse(task.deadline) > Date.now() + 5 * 60 * 1000 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (!task.deadline) return;
+                            const deadlineMs = Date.parse(task.deadline);
+                            let start = computeSmartStartDate(timezone, task.deadline);
+                            if (start.getTime() >= deadlineMs) {
+                              start = computeRoundedStart(Date.now() + 5 * 60 * 1000);
+                            }
+                            setWindowStartLocal(utcIsoToLocalDateTimeInput(start.toISOString(), timezone));
+                            setWindowEndLocal(utcIsoToLocalDateTimeInput(task.deadline, timezone));
+                          }}
+                          className="rounded-full border border-border bg-surface px-2.5 py-0.5 text-[11px] font-medium text-ink hover:border-primary/60 cursor-pointer"
+                        >
+                          Sampai tenggat
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    <div>
+                      <label htmlFor="plan-window-start" className={LABEL_CLASSES}>
+                        Mulai
+                      </label>
+                      <input
+                        id="plan-window-start"
+                        type="datetime-local"
+                        value={windowStartLocal}
+                        onChange={(e) => setWindowStartLocal(e.target.value)}
+                        className={`${INPUT_CLASSES} tabular-time`}
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="plan-window-end" className={LABEL_CLASSES}>
+                        Selesai
+                      </label>
+                      <input
+                        id="plan-window-end"
+                        type="datetime-local"
+                        value={windowEndLocal}
+                        onChange={(e) => setWindowEndLocal(e.target.value)}
+                        className={`${INPUT_CLASSES} tabular-time`}
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="plan-energy" className={LABEL_CLASSES}>
+                        Energi saat ini
+                      </label>
+                      <select
+                        id="plan-energy"
+                        value={currentEnergy}
+                        onChange={(e) => setCurrentEnergy(e.target.value as Energy)}
+                        className={INPUT_CLASSES}
+                      >
+                        {(Object.keys(ENERGY_LABELS) as Energy[]).map((en) => (
+                          <option key={en} value={en}>
+                            {ENERGY_LABELS[en]}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                  {windowSummary24h && (
+                    <p
+                      data-testid="plan-window-summary-24h"
+                      className="tabular-time text-xs text-muted"
+                    >
+                      Ringkasan 24 jam:{" "}
+                      <span className="font-medium text-ink">{windowSummary24h}</span>
+                    </p>
+                  )}
+
+                  <div className="border-t border-border/70 pt-3 space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-ink">Pola Penjadwalan</span>
+                      <span className="text-[11px] text-muted">
+                        Atur apakah langkah dikerjakan sekaligus atau dicicil lintas hari
+                      </span>
+                    </div>
+                    <div
+                      role="group"
+                      aria-label="Pola penjadwalan"
+                      className="grid gap-2 sm:grid-cols-3"
+                    >
+                      {(
+                        [
+                          {
+                            value: "auto" as const,
+                            title: "Otomatis",
+                            desc: "Cicil bila santai, padatkan bila mepet"
+                          },
+                          {
+                            value: "same_day" as const,
+                            title: "Kerjakan Langsung",
+                            desc: "Jadwalkan berurutan di satu hari"
+                          },
+                          {
+                            value: "spread_days" as const,
+                            title: "Cicil per Hari",
+                            desc: "Bagi langkah ke beberapa hari"
+                          }
+                        ] as const
+                      ).map((opt) => {
+                        const active = distribution === opt.value;
+                        return (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => {
+                              setDistribution(opt.value);
+                              if (opt.value === "spread_days" && task.deadline) {
+                                const deadlineMs = Date.parse(task.deadline);
+                                const startUtc = localDateTimeToUtcIso(windowStartLocal, timezone);
+                                const endUtc = localDateTimeToUtcIso(windowEndLocal, timezone);
+                                const nowMs = Date.now();
+                                if (
+                                  startUtc &&
+                                  endUtc &&
+                                  Number.isFinite(deadlineMs) &&
+                                  deadlineMs - nowMs > 24 * 60 * 60 * 1000 &&
+                                  Date.parse(endUtc) - Date.parse(startUtc) < 24 * 60 * 60 * 1000
+                                ) {
+                                  const cappedEnd = Math.min(
+                                    deadlineMs,
+                                    Date.parse(startUtc) + 7 * 24 * 60 * 60 * 1000
+                                  );
+                                  if (cappedEnd > Date.parse(startUtc)) {
+                                    setWindowEndLocal(
+                                      utcIsoToLocalDateTimeInput(
+                                        new Date(cappedEnd).toISOString(),
+                                        timezone
+                                      )
+                                    );
+                                  }
+                                }
+                              }
+                            }}
+                            className={`rounded-lg border px-3 py-2 text-left transition-colors cursor-pointer ${
+                              active
+                                ? "border-primary bg-primary-soft/65 text-ink"
+                                : "border-border bg-surface text-ink hover:border-primary/60"
+                            }`}
+                          >
+                            <p className="text-xs font-semibold">{opt.title}</p>
+                            <p className="mt-0.5 text-[11px] text-muted leading-4">{opt.desc}</p>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </section>
               </div>
-            </div>
-          ) : planDraft ? (
-            <div className="mt-4 space-y-5">
+            ) : planDraft ? (
+              <div className="space-y-5">
               {/* Staleness / Expiry alert */}
               {(isExpired || isContextStale) && (
                 <div
@@ -726,6 +1063,23 @@ export function PlanPreviewModal({
                           </li>
                         ))}
                       </ul>
+                    </div>
+                  )}
+                  {onAskAssistantReschedule && (
+                    <div className="pt-1">
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => {
+                          const prompt = `Jadwalkan ulang kegiatan "${task.title}" karena waktu pada rentang yang dipilih penuh/bentrok (${planDraft.conflicts[0]?.message ?? "kapasitas penuh"}). Tolong carikan slot pengganti atau cicil langkahnya sebelum tenggat.`;
+                          onClose();
+                          onAskAssistantReschedule(prompt);
+                        }}
+                      >
+                        <RefreshIcon size={14} />
+                        <span>Minta Asisten Bantu Reschedule</span>
+                      </Button>
                     </div>
                   )}
                 </section>
@@ -850,38 +1204,55 @@ export function PlanPreviewModal({
                   berlaku s.d. {formatTimeInZone(planDraft.expires_at, timezone)}
                 </span>
               </div>
+              </div>
+            ) : null}
+          </div>
 
-              {/* Three aligned actions: Ubah, Tolak, Setujui Rencana */}
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
+          {/* Sticky Footer */}
+          {stage === "prepare" ? (
+            <div className="shrink-0 flex flex-wrap items-center justify-end gap-2 border-t border-border bg-surface px-5 py-3.5 sm:px-6">
+              <Button variant="secondary" onClick={onClose} disabled={computingDraft}>
+                Batal
+              </Button>
+              <Button
+                variant="primary"
+                onClick={() => void handleComputePreview()}
+                loading={computingDraft}
+                disabled={loadingProposal}
+              >
+                {computingDraft ? "Menghitung..." : "Hitung Pratinjau Rencana"}
+              </Button>
+            </div>
+          ) : planDraft ? (
+            <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 border-t border-border bg-surface px-5 py-3.5 sm:px-6">
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setError(null);
+                  setStage("prepare");
+                }}
+                disabled={approving || rejecting}
+              >
+                Ubah
+              </Button>
+
+              <div className="flex flex-wrap gap-2">
                 <Button
-                  variant="secondary"
-                  onClick={() => {
-                    setError(null);
-                    setStage("prepare");
-                  }}
-                  disabled={approving || rejecting}
+                  variant="danger-outline"
+                  onClick={() => setConfirmRejectOpen(true)}
+                  disabled={approving || rejecting || planDraft.status === "rejected"}
                 >
-                  Ubah
+                  Tolak
                 </Button>
-
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    variant="danger-outline"
-                    onClick={() => setConfirmRejectOpen(true)}
-                    disabled={approving || rejecting || planDraft.status === "rejected"}
-                  >
-                    Tolak
-                  </Button>
-                  <Button
-                    variant="primary"
-                    onClick={() => void handleApproveAndApply()}
-                    loading={approving}
-                    disabled={!canApprove || rejecting}
-                  >
-                    <CheckCircleIcon size={15} />
-                    <span>Setujui Rencana</span>
-                  </Button>
-                </div>
+                <Button
+                  variant="primary"
+                  onClick={() => void handleApproveAndApply()}
+                  loading={approving}
+                  disabled={!canApprove || rejecting}
+                >
+                  <CheckCircleIcon size={15} />
+                  <span>Setujui Rencana</span>
+                </Button>
               </div>
             </div>
           ) : null}

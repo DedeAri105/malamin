@@ -2,33 +2,18 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 
 import type {
   AiStatusResponse,
   CaptureClarificationQuestion,
-  CaptureProviderStatus,
-  CaptureResponse
+  CaptureProviderStatus
 } from "@malamin/core";
-import { api, ApiError } from "../api/client";
+import { api } from "../api/client";
+import type { CaptureController } from "../hooks/useCaptureController";
+import { AgentWorkingIndicator } from "./AgentWorkingIndicator";
 import { AlertIcon, CloseIcon, DraftsIcon, PlusIcon } from "./Icons";
 import { Button, ErrorBanner, INPUT_CLASSES, StatusPill } from "./ui";
 
 export interface CaptureComposerProps {
-  timezone: string;
-  onDraftCreated: (response: CaptureResponse) => void;
+  controller: CaptureController;
   onQuickCreateActivity: () => void;
   onOpenSettings: () => void;
-}
-
-interface ClarificationState {
-  clarificationId: string;
-  originalText: string;
-  questions: CaptureClarificationQuestion[];
-  providerStatus: CaptureProviderStatus;
-  providerErrorCode: string | null;
-  providerErrorMessage: string | null;
-  assumptions: string[];
-}
-
-interface OutOfScopeState {
-  explanation: string;
-  nearestAction: string | null;
 }
 
 const MAX_TEXTAREA_HEIGHT_PX = 240;
@@ -52,10 +37,23 @@ function providerErrorNotice(
   if (code === "timeout") {
     return "Provider AI tidak merespons tepat waktu. Hasil di bawah memakai parser lokal.";
   }
-  if (message) {
-    return "Provider AI gagal memproses permintaan ini. Hasil di bawah dibuat oleh parser lokal; detail teknis tersimpan di audit.";
+  if (message?.trim()) {
+    return message.trim();
   }
   return null;
+}
+
+function clarificationQuickChips(question: CaptureClarificationQuestion): string[] {
+  if (question.field === "estimate_minutes") {
+    return ["30 menit", "45 menit", "60 menit", "90 menit", "2 jam"];
+  }
+  if (question.field === "deadline" || question.field === "time_window") {
+    return ["Malam ini", "Besok pagi", "Besok sore"];
+  }
+  if (/\benergi|energy\b/i.test(question.question)) {
+    return ["Rendah", "Sedang", "Tinggi"];
+  }
+  return [];
 }
 
 function providerStatusNotice(
@@ -64,32 +62,42 @@ function providerStatusNotice(
   errorMessage: string | null
 ): string | null {
   if (status === "not_configured") {
-    return "Mode deterministik lokal: diproses oleh parser bawaan (tanpa AI).";
+    return "Draft dibuat oleh parser lokal MalamIn tanpa AI.";
+  }
+  if (status === "partial") {
+    return "AI sudah menyusun draft, tetapi langkah akhir belum selesai. Draft tetap bisa diperiksa.";
   }
   if (status === "unavailable") {
     return providerErrorNotice(errorCode, errorMessage) ??
-      "Provider AI sedang tidak tersedia; diproses oleh parser deterministik lokal.";
+      "AI tidak dapat dipakai saat ini; draft dibuat oleh parser lokal MalamIn.";
   }
   return null;
 }
 
 export function CaptureComposer({
-  timezone,
-  onDraftCreated,
+  controller,
   onQuickCreateActivity,
   onOpenSettings
 }: CaptureComposerProps) {
-  const [text, setText] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<ApiError | string | null>(null);
-  const [clarification, setClarification] = useState<ClarificationState | null>(null);
-  const [answers, setAnswers] = useState<Record<string, string>>({});
-  const [outOfScope, setOutOfScope] = useState<OutOfScopeState | null>(null);
+  const {
+    text,
+    setText,
+    submitting,
+    activity,
+    error,
+    clearError,
+    clarification,
+    answers,
+    setAnswer,
+    outOfScope,
+    clearOutOfScope,
+    submitCapture,
+    reset
+  } = controller;
   const [aiStatus, setAiStatus] = useState<AiStatusResponse | null>(null);
   const [aiStatusFailed, setAiStatusFailed] = useState(false);
 
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
-  const submittingRef = useRef(false);
   const firstClarifyInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -130,90 +138,7 @@ export function CaptureComposer({
   }, [clarification?.clarificationId]);
 
   const trimmedText = text.trim();
-  const canSubmit = !submitting && trimmedText.length > 0;
-
-  const submitCapture = async () => {
-    if (!trimmedText || submittingRef.current) return;
-
-    submittingRef.current = true;
-    setSubmitting(true);
-    setError(null);
-    setOutOfScope(null);
-
-    try {
-      const activeAnswers: Record<string, string> = {};
-      if (clarification) {
-        for (const q of clarification.questions) {
-          const val = (answers[q.id] ?? "").trim();
-          if (val.length > 0) {
-            activeAnswers[q.id] = val;
-          }
-        }
-      }
-
-      const response = await api.createCapture({
-        text: clarification ? clarification.originalText : trimmedText,
-        timezone,
-        source: "web",
-        ...(clarification
-          ? {
-              clarification_id: clarification.clarificationId,
-              answers: activeAnswers
-            }
-          : {})
-      });
-
-      if (response.disposition === "draft_created" && response.draft) {
-        setText("");
-        setClarification(null);
-        setAnswers({});
-        setOutOfScope(null);
-        onDraftCreated(response);
-        return;
-      }
-
-      if (response.disposition === "needs_clarification" && response.clarification_id) {
-        const limitedQuestions = response.questions.slice(0, 3);
-        setClarification({
-          clarificationId: response.clarification_id,
-          originalText: clarification ? clarification.originalText : trimmedText,
-          questions: limitedQuestions,
-          providerStatus: response.provider_status,
-          providerErrorCode: response.provider_error?.code ?? null,
-          providerErrorMessage: response.provider_error?.message ?? null,
-          assumptions: response.assumptions
-        });
-        setAnswers((prev) => {
-          const next: Record<string, string> = {};
-          for (const q of limitedQuestions) {
-            next[q.id] = prev[q.id] ?? "";
-          }
-          return next;
-        });
-        return;
-      }
-
-      if (response.disposition === "out_of_scope") {
-        setClarification(null);
-        setAnswers({});
-        setOutOfScope({
-          explanation:
-            response.explanation ??
-            "Permintaan ini berada di luar batas MalamIn sebagai perencana aktivitas.",
-          nearestAction: response.nearest_action
-        });
-      }
-    } catch (err) {
-      setError(
-        err instanceof ApiError
-          ? err
-          : "Gagal memproses tangkapan kegiatan. Periksa koneksi server lokal lalu coba lagi."
-      );
-    } finally {
-      submittingRef.current = false;
-      setSubmitting(false);
-    }
-  };
+  const canSubmit = !submitting && (Boolean(clarification) || trimmedText.length > 0);
 
   const handleFormSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -226,16 +151,14 @@ export function CaptureComposer({
       event.currentTarget.blur();
       return;
     }
-    if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
+    if (!clarification && (event.metaKey || event.ctrlKey) && event.key === "Enter") {
       event.preventDefault();
       void submitCapture();
     }
   };
 
   const handleResetClarification = () => {
-    setClarification(null);
-    setAnswers({});
-    setError(null);
+    reset({ keepText: true });
     textareaRef.current?.focus();
   };
 
@@ -275,14 +198,23 @@ export function CaptureComposer({
           className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-sand px-3 py-1.5 text-xs text-muted"
         >
           {aiStatusFailed ? (
-            <span>Mode deterministik</span>
+            <span>Mode lokal</span>
           ) : activeSelection ? (
-            <span className="font-medium text-ink">
-              Provider: {activeSelection.provider} · {activeSelection.model}
-            </span>
+            <>
+              <span className="font-medium text-ink">
+                AI dipilih: {activeSelection.provider} · {activeSelection.model}
+              </span>
+              <button
+                type="button"
+                onClick={onOpenSettings}
+                className="font-semibold text-primary hover:underline cursor-pointer"
+              >
+                Pengaturan AI
+              </button>
+            </>
           ) : configuredProviderIds.size > 0 ? (
             <>
-              <span>Key tersimpan, model belum dipilih — AI belum aktif</span>
+              <span>Kunci tersimpan, model belum dipilih — koneksi belum diuji</span>
               <button
                 type="button"
                 onClick={onOpenSettings}
@@ -293,7 +225,7 @@ export function CaptureComposer({
             </>
           ) : (
             <>
-              <span>Mode deterministik — belum ada provider AI terhubung</span>
+              <span>Mode lokal — belum ada provider AI yang dipilih</span>
               <button
                 type="button"
                 onClick={onOpenSettings}
@@ -310,52 +242,63 @@ export function CaptureComposer({
           id="nl-capture-input"
           rows={2}
           value={text}
+          readOnly={Boolean(clarification)}
           onChange={(e) => {
+            if (clarification) return;
             setText(e.target.value);
-            if (clarification) {
-              setClarification(null);
-              setAnswers({});
-            }
-            if (outOfScope) {
-              setOutOfScope(null);
-            }
           }}
           onKeyDown={handleTextareaKeyDown}
           disabled={submitting}
           maxLength={4000}
           placeholder="Contoh: Presentasi etika minggu depan jam 10, baru punya judul dan malam ini bisa fokus 45 menit"
-          className="w-full min-h-[68px] max-h-[240px] resize-none overflow-y-auto rounded-lg border border-border bg-canvas px-3.5 py-2.5 text-sm leading-5 text-ink placeholder:text-muted/80 focus:border-primary focus:bg-surface disabled:opacity-60"
+          className={`w-full min-h-[68px] max-h-[240px] resize-none overflow-y-auto rounded-lg border border-border px-3.5 py-2.5 text-sm leading-5 placeholder:text-muted/80 focus:border-primary disabled:opacity-60 ${
+            clarification ? "bg-sand/70 text-muted cursor-default" : "bg-canvas text-ink focus:bg-surface"
+          }`}
         />
 
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-xs text-muted">
-            Tekan <span className="font-mono text-[11px]">Ctrl/Cmd+Enter</span> untuk kirim ·{" "}
-            <span className="font-mono text-[11px]">Esc</span> untuk lepas fokus
-          </p>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="submit"
-              variant="primary"
-              disabled={!canSubmit}
-              loading={submitting}
-              className="min-w-[120px]"
-            >
-              <span>
-                {submitting
-                  ? "Menyusun..."
-                  : clarification
-                    ? "Lanjutkan Draft"
-                    : "Buat Draft"}
-              </span>
-            </Button>
+        <div className="flex min-h-10 flex-wrap items-center justify-between gap-2">
+          <div className="min-w-0 flex-1">
+            {submitting ? (
+              <AgentWorkingIndicator
+                variant="inline"
+                activity={activity}
+                fallbackPhrases={[
+                  "Membaca kegiatan yang kamu tulis...",
+                  "Menyelesaikan waktu & menyusun draft...",
+                  "Menyiapkan usulan langkah persiapan..."
+                ]}
+              />
+            ) : clarification ? (
+              <p className="text-xs text-muted">
+                Jawab klarifikasi di bawah atau batalkan untuk mengubah teks.
+              </p>
+            ) : (
+              <p className="text-xs text-muted">
+                Tekan <span className="font-mono text-[11px]">Ctrl/Cmd+Enter</span> untuk kirim ·{" "}
+                <span className="font-mono text-[11px]">Esc</span> untuk lepas fokus
+              </p>
+            )}
           </div>
+          {!clarification && (
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <Button
+                type="submit"
+                variant="primary"
+                disabled={!canSubmit}
+                loading={submitting}
+                className="min-w-[120px]"
+              >
+                <span>{submitting ? "Menyusun..." : "Buat Draft"}</span>
+              </Button>
+            </div>
+          )}
         </div>
       </form>
 
       <ErrorBanner
         error={error}
         onRetry={() => void submitCapture()}
-        onDismiss={() => setError(null)}
+        onDismiss={clearError}
         retryLabel="Coba Kirim Lagi"
       />
 
@@ -365,64 +308,82 @@ export function CaptureComposer({
           aria-label="Pertanyaan klarifikasi"
           className="rounded-xl bg-sand p-4 space-y-3"
         >
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div className="space-y-1">
-              <p className="text-sm font-semibold text-ink">
-                Perlu klarifikasi singkat ({clarification.questions.length} pertanyaan)
-              </p>
-              {clarificationNotice && (
-                <p className="text-xs text-muted">{clarificationNotice}</p>
-              )}
-            </div>
-            <button
-              type="button"
-              onClick={handleResetClarification}
-              disabled={submitting}
-              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-muted hover:bg-surface hover:text-ink cursor-pointer"
-            >
-              <CloseIcon size={14} />
-              <span>Batal</span>
-            </button>
+          <div className="space-y-1">
+            <p className="text-sm font-semibold text-ink">
+              Perlu klarifikasi singkat ({clarification.questions.length} pertanyaan)
+            </p>
+            {clarificationNotice && (
+              <p className="text-xs text-muted">{clarificationNotice}</p>
+            )}
           </div>
 
-          <div className="space-y-2.5">
-            {clarification.questions.map((q, index) => (
-              <div key={q.id} className="space-y-1">
-                <label
-                  htmlFor={`clarify-${q.id}`}
-                  className="block text-xs font-semibold text-ink"
-                >
-                  {q.question}
-                </label>
-                <input
-                  ref={index === 0 ? firstClarifyInputRef : undefined}
-                  id={`clarify-${q.id}`}
-                  type="text"
-                  value={answers[q.id] ?? ""}
-                  onChange={(e) =>
-                    setAnswers((prev) => ({
-                      ...prev,
-                      [q.id]: e.target.value
-                    }))
-                  }
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      void submitCapture();
+          <div className="space-y-3">
+            {clarification.questions.map((q, index) => {
+              const choices =
+                q.options && q.options.length > 0 ? q.options : clarificationQuickChips(q);
+              return (
+                <div key={q.id} className="space-y-2">
+                  <label
+                    htmlFor={`clarify-${q.id}`}
+                    className="block text-xs font-semibold text-ink"
+                  >
+                    {q.question}
+                  </label>
+                  {choices.length > 0 && (
+                    <div
+                      className="flex flex-wrap gap-2"
+                      role="group"
+                      aria-label={`Pilihan untuk ${q.question}`}
+                    >
+                      {choices.map((choice) => {
+                        const selected =
+                          (answers[q.id] ?? "").trim().toLowerCase() === choice.toLowerCase();
+                        return (
+                          <button
+                            key={choice}
+                            type="button"
+                            disabled={submitting}
+                            aria-pressed={selected}
+                            onClick={() => setAnswer(q.id, choice)}
+                            className={`rounded-lg border px-3 py-1.5 text-xs transition-colors cursor-pointer disabled:opacity-50 ${
+                              selected
+                                ? "border-primary bg-primary-soft text-ink-teal font-semibold"
+                                : "border-border bg-surface text-ink hover:border-primary/60"
+                            }`}
+                          >
+                            {choice}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                  <input
+                    ref={index === 0 ? firstClarifyInputRef : undefined}
+                    id={`clarify-${q.id}`}
+                    type="text"
+                    value={answers[q.id] ?? ""}
+                    onChange={(e) => setAnswer(q.id, e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        void submitCapture();
+                      }
+                    }}
+                    disabled={submitting}
+                    placeholder={
+                      choices.length > 0
+                        ? "Atau tulis jawaban lain..."
+                        : q.field === "deadline"
+                          ? "Contoh: besok jam 17:00 atau 2026-11-28 17:00"
+                          : q.field === "estimate_minutes"
+                            ? "Contoh: 60 menit"
+                            : "Tulis jawaban singkat..."
                     }
-                  }}
-                  disabled={submitting}
-                  placeholder={
-                    q.field === "deadline"
-                      ? "Contoh: besok jam 17:00 atau 2026-11-28 17:00"
-                      : q.field === "estimate_minutes"
-                        ? "Contoh: 60 menit"
-                        : "Tulis jawaban singkat..."
-                  }
-                  className={INPUT_CLASSES}
-                />
-              </div>
-            ))}
+                    className={INPUT_CLASSES}
+                  />
+                </div>
+              );
+            })}
           </div>
 
           <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
@@ -433,7 +394,7 @@ export function CaptureComposer({
               onClick={handleResetClarification}
               disabled={submitting}
             >
-              Mulai Ulang
+              Batal &amp; ubah teks
             </Button>
             <Button
               type="button"
@@ -472,7 +433,7 @@ export function CaptureComposer({
             </div>
             <button
               type="button"
-              onClick={() => setOutOfScope(null)}
+              onClick={clearOutOfScope}
               aria-label="Tutup penjelasan"
               className="rounded-lg p-1 text-ink-amber hover:bg-surface/60 cursor-pointer shrink-0"
             >

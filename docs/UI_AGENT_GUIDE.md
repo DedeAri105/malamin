@@ -1,7 +1,7 @@
 # MalamIn — UI Agent Guide
 
 - **Status:** panduan wajib untuk agent yang akan membuat desain UI
-- **Tanggal:** 25 November 2026
+- **Tanggal:** 26 November 2026
 - **Target:** prototype seluruh Web dan Mobile Flutter di FigCraft
 - **Visual direction:** tenang dan hangat
 - **Batasan:** jangan membuat source code, package, dependency, database, atau scaffold
@@ -65,7 +65,7 @@ Platform:
 |---|---|---|
 | Akun | `User` | Akun lokal tunggal |
 | Kegiatan/Task | `Task` | Satuan pekerjaan universal |
-| Area/Ruang | `Area` | Koleksi task |
+| Tag/Label | `Tag` | Label bebas huruf kecil pada `Task`/`TaskDraft` (maks. 8/task; menggantikan `Area` di UI & API publik) |
 | Target/Deadline | `Deadline` | Batas waktu |
 | Langkah persiapan | `PreparationStep` | Usulan langkah sebelum deadline |
 | Sesi fokus | `FocusSession` | User mengerjakan task |
@@ -74,17 +74,7 @@ Platform:
 | Rencana aktif | `PlanRevision` | Rencana yang sudah disetujui |
 | Pengingat | `Reminder` | Turunan dari rencana/approval |
 
-Area types:
-
-- Akademik.
-- Pekerjaan.
-- Proyek.
-- Pribadi.
-- Kesehatan.
-- Sosial/Komunitas.
-- Custom.
-
-Jangan menggunakan `StudySpace`, `StudySession`, atau `StudySkill` sebagai istilah UI utama.
+Jangan menggunakan `StudySpace`, `StudySession`, `StudySkill`, atau `Area`/`Ruang` sebagai istilah UI utama.
 
 ## 5. Visual direction yang sudah dikunci
 
@@ -181,11 +171,11 @@ Satu batch yang gagal dapat membatalkan seluruh batch. Gunakan batch terpisah un
 
 ### Desktop Web
 
-- Sidebar ringkas.
+- Sidebar ringkas dengan 5 bagian navigasi utama: `Hari Ini`, `Kalender`, `Tugas`, `Asisten`, dan `Pengaturan` (`Rutinitas & Komitmen` serta `AI` menjadi tab di dalam `Pengaturan`).
 - Konten utama lapang.
 - Composer selalu mudah dijangkau.
-- Kalender memakai lebar penuh.
-- Preview dapat memakai panel/drawer.
+- Kalender memakai lebar penuh (grid mingguan penuh di desktop; viewport `< 1024px` default ke agenda harian + strip 7-hari).
+- Preview dapat memakai panel/drawer dengan sticky footer aksi pada modal panjang.
 - Task detail tidak menghilangkan konteks tiga kanvas.
 
 ### Mobile Flutter
@@ -209,19 +199,17 @@ Satu batch yang gagal dapat membatalkan seluruh batch. Gunakan batch terpisah un
 
 ### First-run
 
-1. Welcome + timezone.
+1. Welcome + bahasa + timezone.
 2. Akun lokal.
-3. Area selection.
-4. Sources/import preview.
-5. Routine/availability/quiet hours.
-6. Mobile connection.
-7. Ready/summary.
+3. Routine/availability/quiet hours (skippable).
+4. Mobile connection (opsional).
+5. Ready/summary.
 
 ### Main
 
 1. Dashboard Hari Ini.
 2. Kalender Hari.
-3. Kalender Minggu.
+3. Kalender Minggu (default desktop; mobile `< 1024px` default Agenda Harian + strip 7-hari).
 4. Daftar Tugas.
 5. Task Detail.
 6. Natural-language Composer.
@@ -236,19 +224,19 @@ Satu batch yang gagal dapat membatalkan seluruh batch. Gunakan batch terpisah un
 15. Replan.
 16. Reminder Center.
 17. Revision History.
+18. Panel Asisten (M4.5 Phase B: konsultasi persisten + diff approval card `Menunggu Persetujuan` → `Setujui Perubahan` / `Tolak`, export JSON bebas secret, konfirmasi hapus sesi).
 
 ### Settings
 
 1. Profile/Account.
-2. Area management.
-3. Routine/quiet hours.
+2. Routine/quiet hours & Commitments.
+3. AI/BYOK.
 4. Devices/Mobile.
 5. Sources/Integrations.
-6. AI/BYOK.
-7. Memory.
-8. Activity Guides.
-9. Data/Audit.
-10. Restart onboarding.
+6. Memory.
+7. Activity Guides.
+8. Data/Audit.
+9. Restart onboarding.
 
 ## 10. Inventaris frame Mobile wajib
 
@@ -296,7 +284,7 @@ Jangan hanya mendesain happy path.
 
 ### Natural capture
 
-- Composer → draft → clarification → preparation proposal (bila deadline) → preview → approval.
+- Composer → draft → clarification (chip opsi klik-pilih di atas input kustom fallback) → preparation proposal (bila deadline) → preview → approval.
 
 ### Backward planning
 
@@ -332,7 +320,7 @@ Tampilkan bahwa AI mengusulkan langkah, bukan mengerjakan tugas.
 - Button primary/secondary/danger.
 - Input/composer.
 - Task row/card.
-- Area chip.
+- Tag chip.
 - Calendar event block.
 - Commitment block.
 - Deadline marker.
@@ -444,7 +432,7 @@ Jangan memutuskan sendiri:
 
 - Reminder channel/aggressiveness.
 - Auth/pairing final.
-- Credential store dan provider/model BYOK default.
+- Provider AI yang akan diuji live; credential store DPAPI dan katalog/default model sudah diputuskan.
 - Numeric agent limits, memory limits, dan retention.
 - Plan/approval expiry default.
 - Activity Guide format final.

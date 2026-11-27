@@ -1,7 +1,9 @@
-import type { Area, CaptureResponse, Task, TodayResponse } from "@malamin/core";
+import type { Task, TodayResponse } from "@malamin/core";
 import type { ApiError } from "../api/client";
+import type { CaptureController } from "../hooks/useCaptureController";
 import type { NavSection } from "../components/AppShell";
 import { CaptureComposer } from "../components/CaptureComposer";
+import { CaptureConfirmationCard, type CaptureConfirmation } from "../components/CaptureConfirmationCard";
 import {
   CalendarClockIcon,
   CalendarGridIcon,
@@ -9,11 +11,10 @@ import {
   ClockIcon,
   FlagIcon,
   LayersIcon,
-  PlusIcon
+  SlidersIcon
 } from "../components/Icons";
 import {
   Button,
-  EmptyState,
   ErrorBanner,
   LoadingSkeleton,
   StatusPill
@@ -25,13 +26,21 @@ export interface TodayScreenProps {
   today: TodayResponse | null;
   loading: boolean;
   error: ApiError | string | null;
-  areas: Area[];
   tasks: Task[];
+  hasAvailability?: boolean;
   onRetry: () => void;
   onNavigate: (section: NavSection) => void;
   onQuickCreateActivity: () => void;
-  onCaptureDraftCreated: (response: CaptureResponse) => void;
+  captureController: CaptureController;
   onOpenPlanPreview: (task: Task) => void;
+  captureConfirmation?: CaptureConfirmation | null;
+  onDismissCaptureConfirmation?: () => void;
+  onOpenCaptureDraft?: () => void;
+  onPrepareCapturePlan?: () => void;
+  onOpenSettings?: () => void;
+  onOpenRoutineSettings?: () => void;
+  preparingCapturePlan?: boolean;
+  capturePlanError?: ApiError | string | null;
 }
 
 type TimelineItem =
@@ -42,6 +51,7 @@ type TimelineItem =
       endAt: string;
       title: string;
       subtitle: string;
+      tags: string[];
       durationMinutes: number;
       isOngoing: boolean;
       taskId: string;
@@ -58,17 +68,22 @@ export function TodayScreen({
   today,
   loading,
   error,
-  areas,
   tasks,
+  hasAvailability,
   onRetry,
   onNavigate,
   onQuickCreateActivity,
-  onCaptureDraftCreated,
-  onOpenPlanPreview
+  captureController,
+  onOpenPlanPreview,
+  captureConfirmation = null,
+  onDismissCaptureConfirmation,
+  onOpenCaptureDraft,
+  onPrepareCapturePlan,
+  onOpenSettings,
+  onOpenRoutineSettings,
+  preparingCapturePlan = false,
+  capturePlanError = null
 }: TodayScreenProps) {
-  const getAreaName = (areaId: string) =>
-    areas.find((a) => a.id === areaId)?.display_name ?? "Area";
-
   if (loading && !today) {
     return (
       <div className="space-y-4">
@@ -84,6 +99,12 @@ export function TodayScreen({
   const timezone = today?.timezone ?? "Asia/Jakarta";
   const nextSession = today?.next_session ?? null;
   const activeRevision = today?.active_revision ?? null;
+  const activeTasks = tasks.filter(
+    (task) => task.status !== "completed" && task.status !== "archived"
+  );
+  const routineConfigured = hasAvailability ?? Boolean(today?.quiet_hours);
+  const openSettingsAi = onOpenSettings ?? (() => onNavigate("settings"));
+  const openSettingsRoutine = onOpenRoutineSettings ?? (() => onNavigate("settings"));
 
   const timelineItems: TimelineItem[] = [
     ...(today?.sessions ?? []).map((s) => ({
@@ -93,6 +114,7 @@ export function TodayScreen({
       endAt: s.end_at,
       title: s.task_title,
       subtitle: s.title,
+      tags: s.tags ?? [],
       durationMinutes: s.duration_minutes,
       isOngoing: s.is_ongoing,
       taskId: s.task_id
@@ -122,11 +144,23 @@ export function TodayScreen({
         {/* Main Column: NL Capture Composer + Priority / Next Session Hero + Alur Waktu Hari Ini */}
         <div className="space-y-6 min-w-0">
           <CaptureComposer
-            timezone={timezone}
-            onDraftCreated={onCaptureDraftCreated}
+            controller={captureController}
             onQuickCreateActivity={onQuickCreateActivity}
-            onOpenSettings={() => onNavigate("settings")}
+            onOpenSettings={openSettingsAi}
           />
+
+          {captureConfirmation && (
+            <CaptureConfirmationCard
+              confirmation={captureConfirmation}
+              timezone={timezone}
+              onDismiss={onDismissCaptureConfirmation}
+              onOpenDraft={onOpenCaptureDraft}
+              onPreparePlan={onPrepareCapturePlan}
+              onOpenSettings={openSettingsAi}
+              preparingPlan={preparingCapturePlan}
+              prepareError={capturePlanError}
+            />
+          )}
 
           {/* Hero: Sesi Berikutnya */}
           <section
@@ -149,13 +183,18 @@ export function TodayScreen({
             {nextSession ? (
               <div className="space-y-3">
                 <div className="space-y-1.5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-semibold text-ink-teal">
-                      {getAreaName(nextSession.area_id)}
-                    </span>
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <StatusPill tone={nextSession.is_ongoing ? "sage" : "primary"}>
                       {nextSession.is_ongoing ? "Berlangsung" : "Terjadwal"}
                     </StatusPill>
+                    {nextSession.tags.map((tag) => (
+                      <span
+                        key={tag}
+                        className="rounded-full border border-primary/35 bg-primary-soft px-2.5 py-0.5 text-xs font-semibold text-ink-teal"
+                      >
+                        #{tag}
+                      </span>
+                    ))}
                   </div>
                   <h3 className="text-xl font-semibold leading-snug text-ink break-words">
                     {nextSession.task_title}
@@ -200,24 +239,42 @@ export function TodayScreen({
                   </Button>
                 </div>
               </div>
-            ) : (
-              <EmptyState
-                embedded
-                icon={<LayersIcon size={20} />}
-                title="Belum ada rencana hari ini"
-                description="Belum ada rencana hari ini. Tulis kegiatan atau target yang ingin kamu siapkan, lalu susun pratinjau rencana untuk disetujui."
-                action={
-                  <div className="flex flex-wrap justify-center gap-2">
-                    <Button variant="primary" size="sm" onClick={onQuickCreateActivity}>
-                      <PlusIcon size={15} />
-                      <span>Tambah Kegiatan</span>
-                    </Button>
-                    <Button variant="secondary" size="sm" onClick={() => onNavigate("tasks")}>
-                      <span>Buka Tugas</span>
+            ) : activeRevision === null && activeTasks.length === 0 ? (
+              <div className="rounded-xl bg-sand p-4 space-y-3">
+                <h3 className="text-sm font-semibold text-ink">Mulai di sini</h3>
+                <ol className="list-decimal space-y-1.5 pl-4 text-xs leading-5 text-ink">
+                  <li>Tulis kegiatan di kotak atas</li>
+                  <li>Tinjau draft &amp; usulan langkah</li>
+                  <li>Setujui rencana → muncul di Kalender</li>
+                </ol>
+                {!routineConfigured && (
+                  <div className="pt-1">
+                    <Button variant="secondary" size="sm" onClick={openSettingsRoutine}>
+                      <SlidersIcon size={14} />
+                      <span>Pengaturan › Rutinitas</span>
                     </Button>
                   </div>
-                }
-              />
+                )}
+              </div>
+            ) : activeRevision === null ? (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-sand p-4">
+                <p className="text-xs leading-5 text-ink">
+                  Belum ada jadwal aktif hari ini — pilih kegiatan di Tugas atau tangkap kegiatan
+                  baru di atas.
+                </p>
+                <Button variant="secondary" size="sm" onClick={() => onNavigate("tasks")}>
+                  Lihat Tugas
+                </Button>
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-sand p-4">
+                <p className="text-xs leading-5 text-muted">
+                  Tidak ada sesi tersisa untuk hari ini. Lihat rencana penuh di Kalender.
+                </p>
+                <Button variant="secondary" size="sm" onClick={() => onNavigate("calendar")}>
+                  Buka Kalender
+                </Button>
+              </div>
             )}
           </section>
 
@@ -229,14 +286,14 @@ export function TodayScreen({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-base font-semibold text-ink">Alur waktu hari ini</h2>
               <Button variant="ghost" size="sm" onClick={() => onNavigate("calendar")}>
-                Buka Kalender Minggu
+                Buka Kalender
               </Button>
             </div>
 
             {timelineItems.length === 0 ? (
-              <div className="rounded-xl bg-sand p-4 text-sm text-muted">
+              <p className="text-xs leading-5 text-muted">
                 Belum ada komitmen tetap maupun sesi terencana untuk hari ini.
-              </div>
+              </p>
             ) : (
               <ol className="space-y-2.5">
                 {timelineItems.map((item) =>
@@ -258,6 +315,18 @@ export function TodayScreen({
                         {item.title}
                       </p>
                       <p className="text-xs text-ink-teal break-words">{item.subtitle}</p>
+                      {item.tags.length > 0 && (
+                        <div className="mt-1.5 flex flex-wrap gap-1.5">
+                          {item.tags.map((tag) => (
+                            <span
+                              key={tag}
+                              className="rounded-full border border-primary/30 bg-surface px-2 py-0.5 text-[11px] font-semibold text-ink-teal"
+                            >
+                              #{tag}
+                            </span>
+                          ))}
+                        </div>
+                      )}
                     </li>
                   ) : (
                     <li
@@ -372,9 +441,16 @@ export function TodayScreen({
                           {TASK_STATUS_LABELS[item.status]}
                         </StatusPill>
                       </div>
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-                        <span>{getAreaName(item.area_id)}</span>
-                        <span>· Prioritas {PRIORITY_LABELS[item.priority]}</span>
+                      <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted">
+                        {item.tags.map((tag) => (
+                          <span
+                            key={tag}
+                            className="rounded-full border border-primary/30 bg-primary-soft px-2 py-0.5 text-[11px] font-semibold text-ink-teal"
+                          >
+                            #{tag}
+                          </span>
+                        ))}
+                        <span>Prioritas {PRIORITY_LABELS[item.priority]}</span>
                       </div>
                       {item.deadline && (
                         <p className="tabular-time inline-flex items-center gap-1 text-xs text-ink-coral">
@@ -405,7 +481,7 @@ export function TodayScreen({
           <section className="rounded-xl border border-border bg-surface p-5 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-base font-semibold text-ink">Komitmen Terdekat</h2>
-              <Button variant="ghost" size="sm" onClick={() => onNavigate("routine")}>
+              <Button variant="ghost" size="sm" onClick={openSettingsRoutine}>
                 Kelola
               </Button>
             </div>
@@ -417,7 +493,7 @@ export function TodayScreen({
                   Tambahkan jadwal tetap seperti kuliah, rapat, atau janji agar planner tidak
                   menabraknya.
                 </p>
-                <Button variant="secondary" size="sm" onClick={() => onNavigate("routine")}>
+                <Button variant="secondary" size="sm" onClick={openSettingsRoutine}>
                   Tambah Komitmen
                 </Button>
               </div>

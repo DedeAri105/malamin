@@ -26,17 +26,18 @@ import { requireIfMatch, resourceEtag } from "../http/etag";
 import { executeIdempotent } from "../http/idempotency";
 import { toPage } from "../http/pagination";
 import { sendOutcome } from "../http/respond";
+import { getOrCreateDefaultAreaId } from "../repositories/areas";
 import {
   getTaskByOriginDraft,
   getTaskDraft,
   insertTask,
   insertTaskDraft,
   listTaskDrafts,
+  parseStringArray,
   toTask,
   toTaskDraft,
   updateTaskDraftRow
 } from "../repositories/drafts";
-import { getArea, getDefaultActiveArea } from "../repositories/areas";
 import { bumpPlanningContextVersion } from "../repositories/planning";
 import { getCommitment } from "../repositories/routine";
 
@@ -45,14 +46,6 @@ export function registerTaskDraftRoutes(
   deps: { db: Database; requireAuth: preHandlerHookHandler }
 ): void {
   const { db, requireAuth } = deps;
-
-  function assertArea(accountId: string, areaId: string | null): void {
-    if (areaId === null) return;
-    const area = getArea(db, accountId, areaId);
-    if (!area || area.status !== "active") {
-      throw validationFailed("Area tidak ditemukan atau sudah diarsipkan.", { field: "area_id" });
-    }
-  }
 
   function assertCommitment(accountId: string, commitmentId: string | null): void {
     if (commitmentId === null) return;
@@ -91,11 +84,10 @@ export function registerTaskDraftRoutes(
       request,
       { method: "POST", path: "/v1/task-drafts", payload: input, required: true },
       () => {
-        assertArea(auth.accountId, input.area_id ?? null);
         assertCommitment(auth.accountId, input.commitment_id ?? null);
 
+        const defaultAreaId = getOrCreateDefaultAreaId(db, auth.accountId);
         const readiness = deriveDraftReadiness({
-          area_id: input.area_id ?? null,
           estimate_minutes: input.estimate_minutes ?? null
         });
         const createdAt = nowIso();
@@ -103,7 +95,8 @@ export function registerTaskDraftRoutes(
           id: createId("tdr"),
           account_id: auth.accountId,
           title: input.title,
-          area_id: input.area_id ?? null,
+          area_id: defaultAreaId,
+          tags: input.tags ?? [],
           deadline: input.deadline ?? null,
           estimate_minutes: input.estimate_minutes ?? null,
           progress: input.progress ?? 0,
@@ -177,17 +170,15 @@ export function registerTaskDraftRoutes(
           assertTaskDraftTransition(row.status as TaskDraftStatus, input.status);
         }
 
-        assertArea(auth.accountId, input.area_id === undefined ? row.area_id : input.area_id);
         assertCommitment(
           auth.accountId,
           input.commitment_id === undefined ? row.commitment_id : input.commitment_id
         );
 
-        const areaId = input.area_id === undefined ? row.area_id : input.area_id;
+        const defaultAreaId = row.area_id ?? getOrCreateDefaultAreaId(db, auth.accountId);
         const estimate =
           input.estimate_minutes === undefined ? row.estimate_minutes : input.estimate_minutes;
         const readiness = deriveDraftReadiness({
-          area_id: areaId,
           estimate_minutes: estimate
         });
         const status = (input.status ??
@@ -199,7 +190,8 @@ export function registerTaskDraftRoutes(
           id: row.id,
           account_id: row.account_id,
           title: input.title ?? row.title,
-          area_id: areaId,
+          area_id: defaultAreaId,
+          tags: input.tags === undefined ? parseStringArray(row.tags) : input.tags,
           deadline: input.deadline === undefined ? row.deadline : input.deadline,
           estimate_minutes: estimate,
           progress: input.progress ?? row.progress,
@@ -259,19 +251,15 @@ export function registerTaskDraftRoutes(
           throw constraintViolation("TaskDraft ini sudah pernah di-stage.", { draft_id: row.id });
         }
 
-        const area = row.area_id
-          ? getArea(db, auth.accountId, row.area_id)
-          : getDefaultActiveArea(db, auth.accountId);
-        if (!area || area.status !== "active") {
-          throw validationFailed("Area aktif tidak tersedia untuk stage.", { field: "area_id" });
-        }
-
+        const defaultAreaId = getOrCreateDefaultAreaId(db, auth.accountId);
+        const tags = parseStringArray(row.tags);
         const createdAt = nowIso();
         const task = insertTask(db, {
           id: createId("tsk"),
           account_id: auth.accountId,
           origin_draft_id: row.id,
-          area_id: area.id,
+          area_id: defaultAreaId,
+          tags,
           commitment_id: row.commitment_id,
           title: row.title,
           deadline: row.deadline,
@@ -290,7 +278,7 @@ export function registerTaskDraftRoutes(
         const current = toTaskDraft(row);
         updateTaskDraftRow(db, {
           ...current,
-          area_id: row.area_id ?? area.id,
+          area_id: defaultAreaId,
           status: "staged",
           staged_task_id: task.id,
           version: row.version + 1,

@@ -12,7 +12,7 @@ import { installErrorHandling } from "./http/errors";
 import { createRateLimiter, enforceLocalRequest } from "./http/security-controls";
 import { buildOpenApiDocument } from "./openapi";
 import { registerAiRoutes } from "./routes/ai";
-import { registerAreaRoutes } from "./routes/areas";
+import { registerAssistantRoutes } from "./routes/assistant";
 import { registerAuthRoutes } from "./routes/auth";
 import { registerAvailabilityRoutes } from "./routes/availability";
 import { registerBootstrapRoutes } from "./routes/bootstrap";
@@ -83,7 +83,6 @@ export async function createApp(options: AppOptions = {}) {
   registerAuthRoutes(app, { db, requireAuth, rateLimit });
   registerBootstrapRoutes(app, { db, requireAuth });
   registerOnboardingRoutes(app, { db, requireAuth });
-  registerAreaRoutes(app, { db, requireAuth });
   registerTaskDraftRoutes(app, { db, requireAuth });
   registerTaskRoutes(app, { db, requireAuth });
   registerAvailabilityRoutes(app, { db, requireAuth });
@@ -95,6 +94,7 @@ export async function createApp(options: AppOptions = {}) {
   registerViewRoutes(app, { db, requireAuth, clock });
   registerAiRoutes(app, { db, requireAuth, rateLimit, ai });
   registerCaptureRoutes(app, { db, requireAuth, rateLimit, ai, limits, clock });
+  registerAssistantRoutes(app, { db, requireAuth, rateLimit, ai, limits, clock });
 
   installErrorHandling(app);
 

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { Database } from "bun:sqlite";
 import type { FastifyInstance } from "fastify";
 import {
   bearer,
@@ -116,6 +117,108 @@ async function seedPlanningScenario(app: FastifyInstance, token: string) {
   const proposal = propRes.json();
 
   return { task, proposal };
+}
+
+async function seedTaskWithProposal(
+  app: FastifyInstance,
+  token: string,
+  prefix: string,
+  title: string,
+  steps: Array<{ title: string; estimated_minutes: number; order: number }>
+) {
+  const draftRes = await app.inject({
+    method: "POST",
+    url: "/v1/task-drafts",
+    headers: { ...bearer(token), "idempotency-key": idempotencyKey(`${prefix}-draft`) },
+    payload: {
+      title,
+      deadline: "2026-11-27T10:00:00Z",
+      estimate_minutes: steps.reduce((total, step) => total + step.estimated_minutes, 0),
+      priority: "medium",
+      energy_requirement: "medium"
+    }
+  });
+  expect(draftRes.statusCode).toBe(201);
+  const taskDraft = draftRes.json();
+
+  const stageRes = await app.inject({
+    method: "POST",
+    url: `/v1/task-drafts/${taskDraft.id}/stage`,
+    headers: {
+      ...bearer(token),
+      "idempotency-key": idempotencyKey(`${prefix}-stage`),
+      "if-match": draftRes.headers.etag as string
+    }
+  });
+  expect(stageRes.statusCode).toBe(201);
+  const task = stageRes.json();
+
+  const proposalRes = await app.inject({
+    method: "POST",
+    url: "/v1/preparation-proposals",
+    headers: { ...bearer(token), "idempotency-key": idempotencyKey(`${prefix}-proposal`) },
+    payload: { task_id: task.id, source: "template", steps }
+  });
+  expect(proposalRes.statusCode).toBe(201);
+  return { task, proposal: proposalRes.json() };
+}
+
+async function createPlanDraftForTask(
+  app: FastifyInstance,
+  token: string,
+  taskId: string,
+  key = idempotencyKey("pln")
+) {
+  const response = await app.inject({
+    method: "POST",
+    url: "/v1/plans/drafts",
+    headers: { ...bearer(token), "idempotency-key": key },
+    payload: {
+      task_ids: [taskId],
+      window: {
+        start_at: "2026-11-26T03:00:00Z",
+        end_at: "2026-11-26T08:00:00Z",
+        timezone: "Asia/Jakarta"
+      },
+      current_energy: "medium"
+    }
+  });
+  expect(response.statusCode).toBe(201);
+  return response.json();
+}
+
+async function approveAndApply(
+  app: FastifyInstance,
+  token: string,
+  draft: { id: string; plan_hash: string; expected_context_version: number },
+  prefix: string
+) {
+  const approveRes = await app.inject({
+    method: "POST",
+    url: `/v1/plans/drafts/${draft.id}/decision`,
+    headers: { ...bearer(token), "idempotency-key": idempotencyKey(`${prefix}-approve`) },
+    payload: {
+      decision: "approve",
+      plan_hash: draft.plan_hash,
+      expected_context_version: draft.expected_context_version
+    }
+  });
+  expect(approveRes.statusCode).toBe(200);
+  const { approval } = approveRes.json();
+
+  const applyRes = await app.inject({
+    method: "POST",
+    url: `/v1/plans/drafts/${draft.id}/apply`,
+    headers: { ...bearer(token), "idempotency-key": idempotencyKey(`${prefix}-apply`) },
+    payload: {
+      draft_id: draft.id,
+      plan_hash: draft.plan_hash,
+      expected_context_version: draft.expected_context_version,
+      approval_token: approval.approval_token
+    }
+  });
+  expect(applyRes.statusCode).toBe(201);
+  return applyRes.json();
 }
 
 describe("M2 deterministic planning, approval, revision, and reminder API", () => {
@@ -803,5 +906,112 @@ describe("M2 deterministic planning, approval, revision, and reminder API", () =
     expect(scheduledRems.every((r: { revision_id: string }) => r.revision_id === apply2Res.json().revision.id)).toBe(
       true
     );
+  });
+});
+
+describe("M2 planning regression coverage", () => {
+  it("preserves unrelated active sessions when a second single-task plan is approved", async () => {
+    const fixedNow = new Date("2026-11-26T02:00:00Z");
+    context = await createTestApp({ clock: () => fixedNow });
+    const { app } = context;
+    const { token } = await registerAccount(app);
+    const { task: taskA } = await seedPlanningScenario(app, token);
+
+    const draftA = await createPlanDraftForTask(app, token, taskA.id);
+    await approveAndApply(app, token, draftA, "plan-a");
+
+    const { task: taskB } = await seedTaskWithProposal(app, token, "task-b", "Menulis laporan praktikum", [
+      { title: "Menyusun hasil pengamatan", estimated_minutes: 30, order: 1 },
+      { title: "Merevisi kesimpulan", estimated_minutes: 30, order: 2 }
+    ]);
+
+    const draftB = await createPlanDraftForTask(app, token, taskB.id);
+    expect(draftB.task_ids).toEqual(expect.arrayContaining([taskA.id, taskB.id]));
+    expect(new Set(draftB.sessions.map((session: { task_id: string }) => session.task_id))).toEqual(
+      new Set([taskA.id, taskB.id])
+    );
+
+    const appliedB = await approveAndApply(app, token, draftB, "plan-b");
+    expect(appliedB.revision.revision_number).toBe(2);
+    expect(appliedB.revision.task_ids).toEqual(expect.arrayContaining([taskA.id, taskB.id]));
+    expect(new Set(appliedB.revision.sessions.map((session: { task_id: string }) => session.task_id))).toEqual(
+      new Set([taskA.id, taskB.id])
+    );
+
+    const scheduledReminders = (
+      await app.inject({
+        method: "GET",
+        url: "/v1/reminders?status=scheduled",
+        headers: bearer(token)
+      })
+    ).json().items;
+    expect(new Set(scheduledReminders.map((reminder: { task_id: string }) => reminder.task_id))).toEqual(
+      new Set([taskA.id, taskB.id])
+    );
+
+    const taskARes = await app.inject({
+      method: "GET",
+      url: `/v1/tasks/${taskA.id}`,
+      headers: bearer(token)
+    });
+    expect(taskARes.statusCode).toBe(200);
+    expect(taskARes.json().status).toBe("scheduled");
+  });
+
+  it("loads preparation steps only from the latest proposal when steps are omitted", async () => {
+    const fixedNow = new Date("2026-11-26T02:00:00Z");
+    context = await createTestApp({ clock: () => fixedNow });
+    const { app } = context;
+    const { token } = await registerAccount(app);
+    const { task } = await seedPlanningScenario(app, token);
+
+    const latestProposalRes = await app.inject({
+      method: "POST",
+      url: "/v1/preparation-proposals",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("latest-proposal") },
+      payload: {
+        task_id: task.id,
+        source: "template",
+        steps: [{ title: "Gunakan kerangka terbaru", estimated_minutes: 45, order: 1 }]
+      }
+    });
+    expect(latestProposalRes.statusCode).toBe(201);
+
+    const draft = await createPlanDraftForTask(app, token, task.id);
+    expect(draft.preparation_steps).toHaveLength(1);
+    expect(draft.preparation_steps[0].title).toBe("Gunakan kerangka terbaru");
+  });
+
+  it("does not persist plaintext approval tokens in idempotency responses", async () => {
+    const fixedNow = new Date("2026-11-26T02:00:00Z");
+    context = await createTestApp({ clock: () => fixedNow });
+    const { app } = context;
+    const { token } = await registerAccount(app);
+    const { task } = await seedPlanningScenario(app, token);
+    const draft = await createPlanDraftForTask(app, token, task.id);
+    const decisionKey = idempotencyKey("approval-token-check");
+
+    const approveRes = await app.inject({
+      method: "POST",
+      url: `/v1/plans/drafts/${draft.id}/decision`,
+      headers: { ...bearer(token), "idempotency-key": decisionKey },
+      payload: {
+        decision: "approve",
+        plan_hash: draft.plan_hash,
+        expected_context_version: draft.expected_context_version
+      }
+    });
+    expect(approveRes.statusCode).toBe(200);
+    expect(typeof approveRes.json().approval.approval_token).toBe("string");
+
+    const db = new Database(context.databasePath);
+    try {
+      const cached = db
+        .query("SELECT response_body FROM idempotency_keys WHERE path = ? AND key = ?")
+        .get(`/v1/plans/drafts/${draft.id}/decision`, decisionKey);
+      expect(cached).toBeNull();
+    } finally {
+      db.close();
+    }
   });
 });

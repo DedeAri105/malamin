@@ -5,10 +5,10 @@ import {
   constraintViolation,
   DEFAULT_PAGE_LIMIT,
   notFound,
+  tagsListResponseSchema,
   taskListQuerySchema,
   taskSchema,
   updateTaskSchema,
-  validationFailed,
   type Priority
 } from "@malamin/core";
 import { nowIso } from "../db";
@@ -18,8 +18,16 @@ import { requireIfMatch, resourceEtag } from "../http/etag";
 import { executeIdempotent } from "../http/idempotency";
 import { toPage } from "../http/pagination";
 import { sendOutcome } from "../http/respond";
-import { getArea } from "../repositories/areas";
-import { getTask, listTasks, toTask, updateTask, type TaskRow } from "../repositories/drafts";
+import { getOrCreateDefaultAreaId } from "../repositories/areas";
+import {
+  getTask,
+  listTags,
+  listTasks,
+  parseStringArray,
+  toTask,
+  updateTask,
+  type TaskRow
+} from "../repositories/drafts";
 import {
   bumpPlanningContextVersion,
   cancelActiveRemindersForTask
@@ -27,10 +35,9 @@ import {
 
 function planningFieldsChanged(
   row: TaskRow,
-  input: { area_id?: string; deadline?: string | null; estimate_minutes?: number | null; priority?: Priority }
+  input: { deadline?: string | null; estimate_minutes?: number | null; priority?: Priority }
 ): boolean {
   return (
-    (input.area_id !== undefined && input.area_id !== row.area_id) ||
     (input.deadline !== undefined && input.deadline !== row.deadline) ||
     (input.estimate_minutes !== undefined && input.estimate_minutes !== row.estimate_minutes) ||
     (input.priority !== undefined && input.priority !== row.priority)
@@ -43,12 +50,11 @@ export function registerTaskRoutes(
 ): void {
   const { db, requireAuth } = deps;
 
-  function assertArea(accountId: string, areaId: string): void {
-    const area = getArea(db, accountId, areaId);
-    if (!area || area.status !== "active") {
-      throw validationFailed("Area tidak ditemukan atau sudah diarsipkan.", { field: "area_id" });
-    }
-  }
+  app.get("/v1/tags", { preHandler: requireAuth }, async (request) => {
+    const auth = authOf(request);
+    const items = listTags(db, auth.accountId, 50);
+    return tagsListResponseSchema.parse({ items });
+  });
 
   app.get("/v1/tasks", { preHandler: requireAuth }, async (request) => {
     const auth = authOf(request);
@@ -56,7 +62,7 @@ export function registerTaskRoutes(
     const limit = clampPageLimit(query.limit ?? DEFAULT_PAGE_LIMIT);
     const rows = listTasks(db, auth.accountId, {
       status: query.status,
-      areaId: query.area_id,
+      tag: query.tag,
       deadlineFrom: query.deadline_from,
       deadlineTo: query.deadline_to,
       limit,
@@ -101,14 +107,14 @@ export function registerTaskRoutes(
           });
         }
 
-        const areaId = input.area_id ?? row.area_id;
-        assertArea(auth.accountId, areaId);
+        const defaultAreaId = row.area_id || getOrCreateDefaultAreaId(db, auth.accountId);
 
         const updated = updateTask(db, {
           id: row.id,
           account_id: row.account_id,
           origin_draft_id: row.origin_draft_id,
-          area_id: areaId,
+          area_id: defaultAreaId,
+          tags: input.tags === undefined ? parseStringArray(row.tags) : input.tags,
           commitment_id: row.commitment_id,
           title: input.title ?? row.title,
           deadline: input.deadline === undefined ? row.deadline : input.deadline,
@@ -170,6 +176,7 @@ export function registerTaskRoutes(
           account_id: row.account_id,
           origin_draft_id: row.origin_draft_id,
           area_id: row.area_id,
+          tags: parseStringArray(row.tags),
           commitment_id: row.commitment_id,
           title: row.title,
           deadline: row.deadline,
@@ -234,6 +241,7 @@ export function registerTaskRoutes(
           account_id: row.account_id,
           origin_draft_id: row.origin_draft_id,
           area_id: row.area_id,
+          tags: parseStringArray(row.tags),
           commitment_id: row.commitment_id,
           title: row.title,
           deadline: row.deadline,

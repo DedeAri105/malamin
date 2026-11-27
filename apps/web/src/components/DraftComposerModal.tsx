@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import type { Area, Energy, Priority, Task, TaskDraft } from "@malamin/core";
+import type { Energy, Priority, Task, TaskDraft } from "@malamin/core";
 import { api, ApiError } from "../api/client";
 import { CloseIcon } from "./Icons";
+import { TagInput, type TagSuggestion } from "./TagInput";
 import {
   Button,
   ErrorBanner,
@@ -16,7 +17,7 @@ import { localDateTimeToUtcIso } from "../utils/time";
 export interface DraftComposerModalProps {
   open: boolean;
   timezone: string;
-  areas: Area[];
+  availableTags?: TagSuggestion[];
   initialDeadlineLocal?: string;
   onClose: () => void;
   onDraftCreated: (draft: TaskDraft) => Promise<void> | void;
@@ -26,17 +27,14 @@ export interface DraftComposerModalProps {
 export function DraftComposerModal({
   open,
   timezone,
-  areas,
+  availableTags = [],
   initialDeadlineLocal = "",
   onClose,
   onDraftCreated,
   onTaskStaged
 }: DraftComposerModalProps) {
-  const activeAreas = areas.filter((a) => a.status === "active");
-  const defaultArea = activeAreas.find((a) => a.is_default) ?? activeAreas[0] ?? null;
-
   const [title, setTitle] = useState("");
-  const [areaId, setAreaId] = useState(defaultArea?.id ?? "");
+  const [tags, setTags] = useState<string[]>([]);
   const [deadlineLocal, setDeadlineLocal] = useState(initialDeadlineLocal);
   const [estimateMinutes, setEstimateMinutes] = useState("60");
   const [priority, setPriority] = useState<Priority>("medium");
@@ -52,9 +50,8 @@ export function DraftComposerModal({
   useEffect(() => {
     if (!open) return;
     setDeadlineLocal(initialDeadlineLocal);
-    setAreaId((prev) => prev || defaultArea?.id || "");
     setError(null);
-  }, [open, initialDeadlineLocal, defaultArea?.id]);
+  }, [open, initialDeadlineLocal]);
 
   useEffect(() => {
     if (!open) return;
@@ -107,7 +104,7 @@ export function DraftComposerModal({
     try {
       const draft = await api.createTaskDraft({
         title: trimmedTitle,
-        area_id: areaId || null,
+        tags,
         deadline: deadlineUtc,
         estimate_minutes: estimateNum,
         progress: 0,
@@ -125,6 +122,7 @@ export function DraftComposerModal({
       }
 
       setTitle("");
+      setTags([]);
       setDeadlineLocal("");
       setEstimateMinutes("60");
       setNotes("");
@@ -199,26 +197,16 @@ export function DraftComposerModal({
             />
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <label htmlFor="composer-area" className={LABEL_CLASSES}>
-                Area
-              </label>
-              <select
-                id="composer-area"
-                value={areaId}
-                onChange={(e) => setAreaId(e.target.value)}
-                className={INPUT_CLASSES}
-              >
-                <option value="">Default ({defaultArea?.display_name ?? "Pribadi"})</option>
-                {activeAreas.map((area) => (
-                  <option key={area.id} value={area.id}>
-                    {area.display_name}
-                  </option>
-                ))}
-              </select>
-            </div>
+          <TagInput
+            id="composer-tags"
+            label="Tag (opsional)"
+            tags={tags}
+            onChange={setTags}
+            availableTags={availableTags}
+            disabled={submittingMode !== null}
+          />
 
+          <div className="grid gap-3 sm:grid-cols-3">
             <div>
               <label htmlFor="composer-estimate" className={LABEL_CLASSES}>
                 Estimasi durasi (menit)
@@ -233,25 +221,6 @@ export function DraftComposerModal({
                 placeholder="60"
                 className={`${INPUT_CLASSES} tabular-time`}
               />
-            </div>
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-3">
-            <div className="sm:col-span-3">
-              <label htmlFor="composer-deadline" className={LABEL_CLASSES}>
-                Target / Deadline (opsional, {timezone})
-              </label>
-              <input
-                id="composer-deadline"
-                type="datetime-local"
-                value={deadlineLocal}
-                onChange={(e) => setDeadlineLocal(e.target.value)}
-                className={`${INPUT_CLASSES} tabular-time`}
-              />
-              <p className="mt-1 text-[11px] text-muted">
-                Kosongkan jika belum ada target waktu — kegiatan tanpa waktu akan muncul di bagian
-                Belum Terjadwal, bukan sebagai komitmen tetap.
-              </p>
             </div>
 
             <div>
@@ -272,7 +241,7 @@ export function DraftComposerModal({
               </select>
             </div>
 
-            <div className="sm:col-span-2">
+            <div>
               <label htmlFor="composer-energy" className={LABEL_CLASSES}>
                 Kebutuhan energi
               </label>
@@ -289,6 +258,23 @@ export function DraftComposerModal({
                 ))}
               </select>
             </div>
+          </div>
+
+          <div>
+            <label htmlFor="composer-deadline" className={LABEL_CLASSES}>
+              Target / Deadline (opsional, {timezone})
+            </label>
+            <input
+              id="composer-deadline"
+              type="datetime-local"
+              value={deadlineLocal}
+              onChange={(e) => setDeadlineLocal(e.target.value)}
+              className={`${INPUT_CLASSES} tabular-time`}
+            />
+            <p className="mt-1 text-[11px] text-muted">
+              Kosongkan jika belum ada target waktu — kegiatan tanpa waktu akan muncul di bagian
+              Belum Terjadwal, bukan sebagai komitmen tetap.
+            </p>
           </div>
 
           <div>

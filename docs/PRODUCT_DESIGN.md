@@ -1,7 +1,7 @@
 # MalamIn — Product Design
 
 - **Status:** arahan desain terkini
-- **Tanggal:** 25 November 2026
+- **Tanggal:** 26 November 2026
 - **Arah visual:** tenang dan hangat
 - **Platform:** Web responsif/PWA + Mobile Flutter
 - **Backend:** Bun 1.4.x + Fastify + `bun:sqlite`
@@ -26,21 +26,23 @@ Prinsip utama:
 ### Desktop/Web
 
 ```text
-Sidebar
+Sidebar (5 bagian utama)
 ├── Hari Ini
 ├── Kalender
 ├── Tugas
-├── Area
-├── Rutinitas & Komitmen
+├── Asisten
 └── Pengaturan
-    ├── Akun & rutinitas
+    ├── Akun & profil
+    ├── Rutinitas & komitmen
+    ├── AI/BYOK
     ├── Mobile & devices
     ├── Integrasi
-    ├── AI/BYOK
     ├── Memori
     ├── Activity Guides
     └── Data & audit
 ```
+
+Catatan M4.5 Phase B: halaman `'Asisten'` menyediakan konsultasi AI persisten lokal dan usulan perubahan pengaturan berbasis kartu persetujuan diff (*diff approval cards*: `Menunggu Persetujuan` → `Setujui Perubahan` / `Tolak`).
 
 Composer harus selalu mudah dijangkau melalui shortcut/tombol global.
 
@@ -49,9 +51,10 @@ Composer harus selalu mudah dijangkau melalui shortcut/tombol global.
 Tab utama:
 
 - Hari Ini.
-- Kalender/Agenda.
+- Kalender (default Agenda Harian + strip 7-hari pada viewport `< 1024px`).
 - Tugas.
-- Pengaturan minimal.
+- Asisten.
+- Pengaturan.
 
 Quick capture berada sebagai aksi mengambang atau tombol utama, bukan form panjang.
 
@@ -142,9 +145,9 @@ Composer: tambah kegiatan
 
 ### Copy
 
-Empty:
+Empty (onboarding/empty-state):
 
-> Belum ada rencana hari ini. Tulis kegiatan atau target yang ingin kamu siapkan.
+> Belum ada rencana hari ini. Tulis kegiatan atau target yang ingin kamu siapkan, atau lengkapi rutinitas di Pengaturan bila diperlukan.
 
 Conflict:
 
@@ -164,17 +167,16 @@ Memberi gambaran waktu tanpa menjadi tempat utama menyimpan backlog.
 
 ### Desktop
 
-- View Hari dan Minggu.
+- View Hari dan Minggu (grid mingguan penuh).
 - Timeline dengan commitment, sesi fokus, deadline, dan event.
-- Sidebar mini calendar dan filter Area.
+- Sidebar mini calendar dan filter Tag.
 - Klik slot membuka composer dengan tanggal/window terisi.
 - Klik item membuka detail tanpa kehilangan posisi kalender.
 
-### Mobile
+### Mobile (`< lg` / `< 1024px`)
 
-- Agenda harian sebagai default.
-- Minggu direncanakan sebagai ringkasan, bukan grid kecil yang sulit dipakai.
-- Swipe antar hari.
+- Agenda harian + strip 7-hari sebagai default (grid mingguan tetap tersedia di desktop).
+- Swipe/pilih antar hari melalui strip 7-hari.
 - Tap item membuka detail.
 - Quick capture memakai tanggal terpilih.
 
@@ -198,9 +200,9 @@ Mengelola backlog dan progres.
 
 ### Komposisi
 
-- Filter Area, status, deadline, tanggal.
+- Filter Tag, status, deadline, tanggal.
 - Grup opsional: Hari Ini, Mendatang, Tanpa Waktu, Selesai.
-- Baris/card menampilkan judul, Area, target, status, preparation progress.
+- Baris/card menampilkan judul, Tag chips, target, status, preparation progress.
 - Detail drawer untuk task dan preparation steps.
 
 ### State
@@ -217,24 +219,25 @@ Mengelola backlog dan progres.
 
 - Quick complete hanya untuk task sederhana; jika mengubah plan, tampilkan konfirmasi/preview.
 - Edit deadline memicu backward-planning review.
-- Pindahkan Area mempertahankan histori.
+- Edit Tag mempertahankan histori tanpa memecah rencana aktif.
 - Hapus meminta konfirmasi dan menjelaskan dampak pada rencana.
 
 ## 7. Natural-language composer
 
 ### Penempatan & copy
 
-- Ditempatkan di kanvas utama **Hari Ini** sebagai textarea tenang (bukan jendela chat).
+- Ditempatkan di kanvas utama **Hari Ini** sebagai textarea tenang (bukan jendela chat untuk composer inline ini). *Catatan M4.5 Phase B:* aturan umum "bukan jendela chat" kini digantikan (*superseded*) oleh halaman/panel khusus `'Asisten'` untuk konsultasi persisten lokal + diff approval cards pengaturan.
 - Label: `Tangkap kegiatan dengan bahasa alami`.
 - Tombol kirim: `Buat Draft` (mendukung `Cmd/Ctrl+Enter` untuk kirim dan `Esc` untuk lepas fokus tanpa lonjakan tata letak).
 - Tombol terstruktur `Tambah Kegiatan` tetap dipertahankan sebagai jalur terpisah agar kedua cara membuat draft tidak membingungkan.
-- Jika `provider_status` adalah `not_configured` atau `unavailable`, tampilkan baris status jujur bahwa ekstraksi dilakukan oleh parser deterministik lokal (tanpa mengklaim AI yang memproses).
+- Jika `provider_status` adalah `not_configured` atau `unavailable`, tampilkan dengan bahasa sederhana bahwa draft dibuat oleh parser lokal MalamIn. Jika `partial`, jelaskan bahwa AI sudah menyusun draft tetapi langkah akhir belum selesai; jangan menyebutnya fallback parser lokal.
 
 ### Prinsip
 
 - Satu textarea utama yang membesar mengikuti teks panjang tanpa menggeser halaman.
 - Contoh yang mudah dipahami.
-- Setelah `draft_created`, arahkan ke `Tugas` dengan draft baru terpilih dan tampilkan konfirmasi inline (target/durasi terbaca, asumsi, serta status provider).
+- Setelah `draft_created`, user tetap di **Hari Ini** dan melihat konfirmasi inline bahwa draft sudah tersimpan tetapi **belum dijadwalkan**. Konfirmasi menampilkan target/durasi terbaca, `assumptions`, status provider yang jujur, serta aksi `Buka Draft` dan `Siapkan Rencana`.
+- Submitting menampilkan status hidup, spinner pada tombol, dan aktivitas tingkat tinggi yang benar-benar dikirim server melalui SSE (membaca input, menyelesaikan waktu, menyusun draft/langkah). Sebelum event pertama, gunakan copy generik `Sedang memproses di server lokal…`.
 - Jangan memaksa user memahami schema.
 
 ### Contoh
@@ -248,14 +251,15 @@ Mengelola backlog dan progres.
 - submitting (tanpa lonjakan tata letak);
 - needs_clarification (maksimal 3 pertanyaan blocking inline di bawah kotak; kirim ulang menggabungkan jawaban ke sesi klarifikasi yang sama);
 - out_of_scope (penjelasan berbatas + aksi terdekat yang didukung, tanpa navigasi dan tanpa membuat draft);
-- draft_created (navigasi ke `Tugas` dengan draft terpilih);
+- draft_created (tetap di `Hari Ini`; konfirmasi draft belum dijadwalkan dengan aksi `Buka Draft` / `Siapkan Rencana`);
 - error dengan tombol coba lagi;
-- manual / deterministic mode.
+- manual / local parser mode.
 
 ### Feedback
 
-- Gunakan status teks, bukan spinner tanpa konteks.
-- Batalkan proses harus tersedia.
+- Gunakan status teks dan spinner yang punya konteks, bukan animasi tanpa keterangan.
+- Tampilkan hanya aktivitas tingkat tinggi. Raw thinking, token stream, prompt, dan argumen tool tidak pernah ditampilkan.
+- Pesan error utama selalu actionable dan bebas kode teknis; kode serta request ID hanya muncul di detail dukungan.
 - Provider unavailable menawarkan form/manual mode.
 
 ## 8. Task Draft Editor
@@ -263,7 +267,7 @@ Mengelola backlog dan progres.
 Field utama:
 
 - judul;
-- Area;
+- tag (`tags: string[]`, huruf kecil, maks. 8);
 - deadline;
 - estimasi;
 - prioritas;
@@ -283,7 +287,7 @@ Aturan visual:
 
 - Maksimal tiga pertanyaan blocking.
 - Satu pertanyaan per card.
-- Pilihan cepat dan “isi sendiri”.
+- Chip opsi klik-pilih (`options`) dirender di atas input teks kustom (*custom fallback input*) agar user dapat memilih cepat atau mengetik jawaban sendiri.
 - Jangan menanyakan data yang sudah diketahui.
 - User dapat melewati dan menyimpan draft incomplete.
 
@@ -356,7 +360,7 @@ Perubahan tanggal/timezone memerlukan konfirmasi.
 - `Tolak`.
 - `Setujui`.
 
-Preview harus terasa seperti keputusan, bukan sukses final. Jangan gunakan tombol “Simpan” yang ambigu.
+Modal/drawer panjang (`PlanPreview`, editor draft, dan form pengaturan) memakai **sticky footer** agar tombol aksi utama tetap terjangkau tanpa scroll ulang ke dasar. Preview harus terasa seperti keputusan, bukan sukses final. Jangan gunakan tombol “Simpan” yang ambigu.
 
 ## 13. Active Plan dan Focus Session
 
@@ -426,13 +430,17 @@ Prinsip:
 
 ## 17. Secondary flows
 
-### Area
+### Tag (pengganti Area)
 
-- Tambah/edit/arsipkan/hapus.
-- Default planning sederhana.
-- Sumber dan last sync.
+- Tambah/hapus tag bebas huruf kecil pada `Task` atau `TaskDraft` (maks. 8 tag per item, terdeduplikasi).
+- Filter daftar tugas berdasarkan tag aktif (`GET /v1/tags`).
 
-### Profile/routine
+### Panel Asisten Konsultasi (M4.5 Phase B)
+
+- Panel/halaman khusus `'Asisten'` dengan daftar sesi lokal SQLite yang dapat diekspor ke JSON bebas secret atau dihapus setelah dialog konfirmasi destruktif.
+- Tool pengaturan sempit (`propose_*` untuk rutinitas, komitmen, tugas, preferensi) menghasilkan **kartu persetujuan diff (*diff approval cards*)** berstatus `Menunggu Persetujuan` dengan aksi `Setujui Perubahan` dan `Tolak`; tidak ada mutasi pengaturan sebelum user menyetujui.
+
+### Profile/routine (tab `Rutinitas & Komitmen` di Pengaturan)
 
 - Nama/avatar.
 - Timezone.
@@ -450,10 +458,12 @@ Prinsip:
 
 ### AI/BYOK
 
-- Status per provider (`Terkonfigurasi` / `Belum Terkonfigurasi`) dan pilihan provider/model aktif.
+- Provider ditampilkan dalam daftar ringkas yang dapat dicari, dengan label ramah dan ID teknis sebagai teks sekunder. Detail provider terpilih mencakup status kunci, form write-only, pilihan model, dan uji koneksi.
+- Status provider membedakan `Belum dikonfigurasi`, `Terkonfigurasi · belum diuji`, `testing`, serta hasil `connected`/`rate_limited`/`auth`/`model_access_disabled`/`model_unavailable`/`timeout`/`provider_error` dari `POST /v1/ai/test-connection`.
+- Tombol `Test Connection` mengirim permintaan provider minimal; hasil menampilkan waktu pemeriksaan tanpa output model atau secret.
 - Input API key bersifat write-only (`type="password"`), langsung dikosongkan setelah tersimpan, dan tidak pernah dirender ulang, disimpan di `localStorage`, atau ditaruh di URL.
 - Tombol hapus kunci dengan dialog konfirmasi.
-- Status eksplisit `Mode deterministik lokal aktif` saat belum ada kunci terkonfigurasi: tangkap kegiatan di Hari Ini tetap berjalan penuh menggunakan parser bawaan tanpa API key.
+- Status eksplisit `Mode lokal aktif` saat belum ada kunci terkonfigurasi: tangkap kegiatan di Hari Ini tetap berjalan penuh menggunakan parser lokal tanpa API key.
 
 ### Memory
 
@@ -557,7 +567,7 @@ Jangan hanya mendesain happy path.
 
 - Reminder channel.
 - Auth/pairing flow final.
-- Credential store dan provider/model BYOK default.
+- Provider AI yang akan diuji live; credential store DPAPI dan katalog/default model sudah diputuskan.
 - Plan/approval expiry default.
 - Activity Guide format final.
 - Dukungan iOS dan Dark Mode pasca-MVP.

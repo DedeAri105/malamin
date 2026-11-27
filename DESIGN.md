@@ -106,7 +106,7 @@ components:
     rounded: "{rounded.sm}"
     padding: "8px 14px"
     height: "38px"
-  chip-area-active:
+  chip-tag-active:
     backgroundColor: "{colors.teal-mist}"
     textColor: "{colors.deep-teal}"
     typography: "{typography.label}"
@@ -208,7 +208,7 @@ Palet MalamIn menggunakan kanvas kertas hangat yang meredam silau, dipasangkan d
 
 ### Primary
 - **Deep Teal** (`#244B5A`): Warna jangkar utama untuk tombol aksi primer, indikator fokus sesi berjalan, garis blok jadwal aktif, dan tautan navigasi terpilih.
-- **Teal Mist** (`#E6EEF1`): Latar lembut untuk blok jadwal aktif pada kalender, chip Area terpilih, badge `Rencana Aktif`, dan pil indikator aktif pada `NavigationBar` Android.
+- **Teal Mist** (`#E6EEF1`): Latar lembut untuk blok jadwal aktif pada kalender, chip Tag terpilih, badge `Rencana Aktif`, dan pil indikator aktif pada `NavigationBar` Android.
 - **Ink Teal** (`#1C3A46`): Tinta bernada teal gelap untuk teks di atas `Teal Mist` serta status hover tombol primer.
 
 ### Secondary
@@ -250,11 +250,11 @@ Palet MalamIn menggunakan kanvas kertas hangat yang meredam silau, dipasangkan d
 **Character:** Keterbacaan humanis yang netral dan hangat untuk jadwal sore maupun daftar langkah kerja, dipadukan dengan `Cascadia Mono` untuk identitas teknis yang jujur saat verifikasi revisi dan jaringan lokal.
 
 ### Hierarchy
-- **Display** (Web `Open Sans` Bold `24px` / `32px`; Android `Roboto` Regular `24sp` / `30sp`): Judul kanvas utama (`Hari Ini`, `Kalender`, `Tugas`) dan angka timer statis sesi fokus (`48px` Bold `tnum`).
+- **Display** (Web `Open Sans` Bold `24px` / `32px`; Android `Roboto` Regular `24sp` / `30sp`): Judul bagian utama (`Hari Ini`, `Kalender`, `Tugas`, `Asisten`, `Pengaturan`) dan angka timer statis sesi fokus (`48px` Bold `tnum`).
 - **Headline** (Web `Open Sans` SemiBold `20px` / `26px`; Android `Roboto` Medium `18sp` / `24sp`): Nama kegiatan prioritas pada kartu hero `Sesi Berikutnya` dan judul panel `Pratinjau Rencana`.
 - **Title** (Web `Open Sans` SemiBold `16px` / `22px`; Android `Roboto` Medium `16sp` / `22sp`): Judul kartu tugas, langkah persiapan aktif, dan dialog konfirmasi destruktif.
 - **Body** (Web `Open Sans` Regular `14px` / `20px`; Android `Roboto` Regular `14sp` / `20sp`): Deskripsi langkah, input natural-language composer, alasan planner, dan teks instruksi pemulihan (`65–75ch` batas panjang baris maksimum).
-- **Label** (Web `Open Sans` SemiBold `12px–13px` / `16px–18px`; Android `Roboto` Medium `12sp` / `16sp`, `NavigationBar` `11sp` / `14sp`): Chip Area, penanda target deadline, jam timeline, serta label tombol aksi.
+- **Label** (Web `Open Sans` SemiBold `12px–13px` / `16px–18px`; Android `Roboto` Medium `12sp` / `16sp`, `NavigationBar` `11sp` / `14sp`): Chip Tag, penanda target deadline, jam timeline, serta label tombol aksi.
 - **Mono** (`Cascadia Mono` Regular `11px–12px` / `15px–16px`): Metadata deterministik seperti `planHash`, `contextVersion`, `requestId`, kode error (`PROVIDER_UNAVAILABLE`), dan endpoint server lokal (`http://192.168.x.x:3040`).
 
 ### Named Rules
@@ -266,8 +266,8 @@ Palet MalamIn menggunakan kanvas kertas hangat yang meredam silau, dipasangkan d
 
 Sistem tata letak dibangun di atas grid dasar `8px` (`8px` dasar, `16px` padding kartu, `24px` ritme antar-bagian) untuk menjaga kepadatan **Operate** tetap lega pada desktop dan nyaman satu tangan pada ponsel Android.
 
-- **Web (`1440×900`):** Terbagi menjadi **Sidebar tetap `232px`** berlatar `#F3EEE5` (berborder kanan `1px #E7E1D8`, padding `20px 16px`, berisi logo, CTA `Tambah Kegiatan`, daftar 6 menu utama, dan kartu status `Ruang Aktif` di bagian bawah) serta **Main Content** berlatar `#FAF8F3` dengan padding `24px 32px`. Di atas tersedia `Top Bar` (judul halaman + tanggal/timezone + status sinkronisasi), diikuti dua kolom (`Main Column` fleksibel untuk Hero Sesi Berikutnya, Timeline + Quiet Hours, dan NL Composer; serta `Right Rail` tetap `360px` dengan jarak `20px` untuk Perlu Perhatian & Komitmen Terdekat).
-- **Android Material 3 (`412×915`):** Menggunakan struktur vertikal satu tangan: `Status Bar` (`32dp` `#FAF8F3`), `Top App Bar` (`56dp` `#FAF8F3` + divider `1px #E7E1D8`), area `Body` dengan margin horizontal `20dp` (`16dp` pada layar daftar padat) dan satu kartu per baris sesi, `NavigationBar` Material 3 (`80dp` `#F3EEE5` dengan 4 tujuan utama: `Hari Ini`, `Kalender`, `Tugas`, `Fokus`), `FAB` `56×56dp` (`16dp` radius) di pojok kanan bawah di atas bar navigasi, serta `Gesture Bar` inset `24dp` di dasar layar (atau pada layar modal/fokus tanpa `NavigationBar`).
+- **Web (`1440×900`):** Terbagi menjadi **Sidebar tetap `232px`** berlatar `#F3EEE5` (berborder kanan `1px #E7E1D8`, padding `20px 16px`, berisi logo, CTA `Tambah Kegiatan`, dan daftar 5 menu utama: `Hari Ini`, `Kalender`, `Tugas`, `Asisten`, `Pengaturan`) serta **Main Content** berlatar `#FAF8F3` dengan padding `24px 32px`. Di atas tersedia `Top Bar` (judul halaman + tanggal/timezone + status sinkronisasi), diikuti dua kolom (`Main Column` fleksibel untuk Hero Sesi Berikutnya, Timeline + Quiet Hours, dan NL Composer; serta `Right Rail` tetap `360px` dengan jarak `20px` untuk Perlu Perhatian & Komitmen Terdekat).
+- **Android Material 3 (`412×915`):** Menggunakan struktur vertikal satu tangan: `Status Bar` (`32dp` `#FAF8F3`), `Top App Bar` (`56dp` `#FAF8F3` + divider `1px #E7E1D8`), area `Body` dengan margin horizontal `20dp` (`16dp` pada layar daftar padat) dan satu kartu per baris sesi, `NavigationBar` Material 3 (`80dp` `#F3EEE5`, hingga 5 tujuan navigasi: `Hari Ini`, `Kalender`, `Tugas`, `Asisten`, `Pengaturan`), `FAB` `56×56dp` (`16dp` radius) di pojok kanan bawah di atas bar navigasi, serta `Gesture Bar` inset `24dp` di dasar layar (atau pada layar modal/fokus tanpa `NavigationBar`).
 - **Touch Targets & Aksesibilitas:** Seluruh tombol, tab, chip interaktif, dan item daftar di Android wajib memiliki target sentuh minimum `48×48dp` dengan jarak antar-target memadai; di Web seluruh aksi dapat dijangkau penuh melalui navigasi keyboard dengan ring fokus yang jelas.
 
 ## Elevation & Depth
@@ -289,7 +289,7 @@ Bahasa bentuk MalamIn memadukan sudut ramah yang konsisten dengan aturan garis t
 - **Radius `12px` (`rounded.md`):** Kartu konten utama (`TaskCard`, `Hero Sesi Berikutnya`, kartu `FocusTimer`, kartu `ConflictCard`, kartu `EmptyState` & `ErrorState`).
 - **Radius `16px` (`rounded.lg`):** Panel overlay, drawer, modal konfirmasi (`PlanPreviewPanel`, `ModalConfirm`), serta `FAB 56×56` Android.
 - **Radius `24px` (`rounded.sheet`):** Bingkai perangkat/viewport Android (`412×915`) dan `BottomSheet` Material 3.
-- **Radius `999px` (`rounded.pill`):** Seluruh chip Area, `DeadlineMarker`, badge status (`Menunggu Persetujuan`, `Rencana Aktif`, `Berjalan`), pill indikator aktif `NavigationBar`, dan track progres.
+- **Radius `999px` (`rounded.pill`):** Seluruh chip Tag, `DeadlineMarker`, badge status (`Menunggu Persetujuan`, `Rencana Aktif`, `Berjalan`), pill indikator aktif `NavigationBar`, dan track progres.
 
 ### Named Rules
 **The Solid-vs-Dashed Authority Rule.** Garis solid `1px` menandakan data resmi atau jadwal yang sudah disetujui manusia (`#244B5A` untuk sesi aktif, `#E7E1D8` untuk komitmen/kartu diam). Garis putus-putus `1.5px dashed` dengan pola `[6, 4]` menandakan **Draft** atau **Usulan AI** yang belum disetujui (`DraftGhost`, item diff pratinjau).
@@ -306,7 +306,7 @@ Komponen dibangun ringkas dengan padding terprediksi dan status interaktif yang 
 
 ### Chips
 - **Style:** Pil penuh (`999px` radius), tinggi `30px`, padding `6px 12px`, border `1px`.
-- **Variants:** `AreaChip` aktif memakai latar `#E6EEF1`, border `#244B5A`, dot indikator `8px`, dan teks `#244B5A` (non-aktif memakai `#F3EEE5` dan border `#E7E1D8`); `DeadlineMarker` memakai `#FBEAE5`, border `#E07A5F`, ikon bendera `14px`, dan teks `#7A3524`; `ApprovalBadge` memakai `#FDF4E3`, border `#C58B2A`, dan teks `#6E4A10`; `SyncBanner` memakai `#ECF1E6`, border `#A3B18A`, dan teks `#36492B`.
+- **Variants:** `TagChip` aktif memakai latar `#E6EEF1`, border `#244B5A`, dot indikator `8px`, dan teks `#244B5A` (non-aktif memakai `#F3EEE5` dan border `#E7E1D8`); `DeadlineMarker` memakai `#FBEAE5`, border `#E07A5F`, ikon bendera `14px`, dan teks `#7A3524`; `ApprovalBadge` memakai `#FDF4E3`, border `#C58B2A`, dan teks `#6E4A10`; `SyncBanner` memakai `#ECF1E6`, border `#A3B18A`, dan teks `#36492B`.
 
 ### Cards / Containers
 - **Corner Style:** `12px` radius untuk kartu standar; `16px` untuk panel modal/overlay.
@@ -316,16 +316,16 @@ Komponen dibangun ringkas dengan padding terprediksi dan status interaktif yang 
 
 ### Inputs / Fields & NL Composer
 - **Style:** Field input berlatar `#FAF8F3` atau `#FFFFFF` dengan stroke `1px solid #E7E1D8` dan radius `8px` (`12px` untuk kontainer `NL Composer` `680px`).
-- **Behavior:** `NL Composer` memisahkan area teks bebas berbahasa alami di bagian atas (`66px` tinggi minimum) dengan bar konteks di bagian bawah (kiri: chip Area + chip Target deadline hasil ekstraksi editable; kanan: tombol primer `Buat Draft & Langkah`).
+- **Behavior:** `NL Composer` memisahkan area teks bebas berbahasa alami di bagian atas (`66px` tinggi minimum) dengan bar konteks di bagian bawah (kiri: chip Tag + chip Target deadline hasil ekstraksi editable; kanan: tombol primer `Buat Draft & Langkah`).
 - **Focus / Error:** Fokus mempertegas border ke `#244B5A` (`2px` ring); error memakai border `#B84A39` disertai kode error `Cascadia Mono` dan langkah pemulihan nyata.
 
 ### Navigation
-- **Web Sidebar (`232px`):** Latar `#F3EEE5`, border kanan `1px #E7E1D8`, tombol CTA primer penuh di puncak, 6 tautan kanvas (`Hari Ini`, `Kalender`, `Tugas`, `Area`, `Pengingat`, `Pengaturan`) dengan item aktif berlatar `#FFFFFF` + border `1px #E7E1D8`, serta ringkasan `Ruang Aktif` di footer.
-- **Android M3 Navigation:** `Top App Bar` (`56dp`, `#FAF8F3`), `NavigationBar` (`80dp`, `#F3EEE5`, ikon `16–20dp` + label Roboto `11sp` Medium, tab aktif memakai pil indikator `#E6EEF1` `54×28dp`), dan `FAB` `56×56dp` (`#244B5A`, radius `16dp`) untuk quick capture satu tangan.
+- **Web Sidebar (`232px`):** Latar `#F3EEE5`, border kanan `1px #E7E1D8`, tombol CTA primer penuh di puncak, dan 5 tautan utama (`Hari Ini`, `Kalender`, `Tugas`, `Asisten`, `Pengaturan`) dengan item aktif berlatar `#FFFFFF` + border `1px #E7E1D8` (`Rutinitas & Komitmen` serta `AI` berada sebagai tab di dalam `Pengaturan`).
+- **Android M3 Navigation:** `Top App Bar` (`56dp`, `#FAF8F3`), `NavigationBar` (`80dp`, `#F3EEE5`, tujuan: `Hari Ini`, `Kalender`, `Tugas`, `Asisten`, `Pengaturan`, ikon `16–20dp` + label Roboto `11sp` Medium, tab aktif memakai pil indikator `#E6EEF1` `54×28dp`), dan `FAB` `56×56dp` (`#244B5A`, radius `16dp`) untuk quick capture satu tangan. Note: Kalender pada viewport mobile (`< 1024px`) default ke tampilan agenda harian + strip 7-hari.
 
 ### Signature Components
 - **`CalendarEvent DraftGhost vs Active`:** `Active` berlatar `#E6EEF1` dengan border solid `1px #244B5A` dan teks `#1C3A46` untuk sesi yang sudah disetujui; `DraftGhost` berlatar `#FFFFFF` dengan border putus-putus `1.5px dashed #244B5A` (`[6, 4]`) dan label eksplisit `Pratinjau Draft` / `Menunggu persetujuan`.
-- **`PlanPreviewPanel`:** Panel persetujuan terpadu (`420px` lebar Web / diff ringkas di Android) menampilkan judul `Pratinjau Rencana`, badge `Menunggu Persetujuan`, pil jendela waktu, daftar diff sesi bergaris putus, baki `Alasan & Asumsi Planner` (`#F3EEE5`), metadata `Cascadia Mono` (`planHash`, `contextVersion`), dan 3 aksi sejajar: `Ubah`, `Tolak`, dan `Setujui Rencana`.
+- **`PlanPreviewPanel` & `DiffApprovalCard`:** Panel persetujuan terpadu (`420px` lebar Web / diff ringkas di Android) menampilkan judul `Pratinjau Rencana`, badge `Menunggu Persetujuan`, pil jendela waktu, daftar diff sesi bergaris putus, baki `Alasan & Asumsi Planner` (`#F3EEE5`), metadata `Cascadia Mono` (`planHash`, `contextVersion`), dan 3 aksi sejajar: `Ubah`, `Tolak`, dan `Setujui Rencana`. Pada halaman `Asisten`, kartu proposal pengaturan (`DiffApprovalCard`) mengikuti aturan yang sama: badge `Menunggu Persetujuan` (`#FDF4E3`), ringkasan diff sebelum/sesudah bergaris putus `1.5px dashed`, serta aksi `Setujui Perubahan` dan `Tolak`, disertai chip opsi klarifikasi klik-pilih di atas input teks kustom pada `NL Composer`.
 - **`Quiet Hours Horizon`:** Bar pembatas horisontal penuh (`32px` tinggi, latar `#F3EEE5`, radius `8px`, teks `#525C66` `tnum`) di penutup timeline harian (`22.00 WIB · Jam Tenang dimulai — pengingat dijeda hingga 06.00 WIB`) sebagai jangkar batas malam yang aman.
 - **`FocusTimer Statis`:** Kartu sesi fokus tunggal menampilkan judul satu kegiatan & satu langkah kecil, status pil `Berjalan` (`#ECF1E6` / `#36492B`), angka hitung mundur statis `48px` Bold `tnum` (`#244B5A`) tanpa animasi berdenyut, track progres `8px` pill, serta kontrol `Jeda` dan `Selesai`.
 

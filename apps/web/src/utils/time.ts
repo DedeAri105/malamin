@@ -139,29 +139,35 @@ export function localDateTimeToUtcIso(localValue: string, timezone: string): str
   const hour = Number(hh);
   const minute = Number(mm);
   const safeTz = isValidTimezone(timezone) ? timezone : "UTC";
-
   const targetUtcMs = Date.UTC(year, month - 1, day, hour, minute, 0, 0);
-  let guess = targetUtcMs;
-
-  for (let i = 0; i < 3; i += 1) {
-    const parts = getZoneParts(new Date(guess), safeTz);
-    const representedMs = Date.UTC(
-      parts.year,
-      parts.month - 1,
-      parts.day,
-      parts.hour,
-      parts.minute,
-      parts.second,
-      0
-    );
-    const diff = targetUtcMs - representedMs;
-    if (diff === 0) break;
-    guess += diff;
+  const targetDate = new Date(targetUtcMs);
+  if (
+    targetDate.getUTCFullYear() !== year ||
+    targetDate.getUTCMonth() !== month - 1 ||
+    targetDate.getUTCDate() !== day ||
+    hour > 23 ||
+    minute > 59
+  ) {
+    return null;
   }
 
-  const resolved = new Date(guess);
-  if (Number.isNaN(resolved.getTime())) return null;
-  return resolved.toISOString();
+  const matches: number[] = [];
+  for (let offset = -900; offset <= 900; offset += 15) {
+    const candidateMs = targetUtcMs + offset * 60_000;
+    const parts = getZoneParts(new Date(candidateMs), safeTz);
+    if (
+      parts.year === year &&
+      parts.month === month &&
+      parts.day === day &&
+      parts.hour === hour &&
+      parts.minute === minute &&
+      parts.second === 0
+    ) {
+      matches.push(candidateMs);
+    }
+  }
+
+  return matches.length === 1 ? new Date(matches[0]!).toISOString() : null;
 }
 
 /**

@@ -326,6 +326,44 @@ describe("reminder derivation and quiet hours", () => {
     expect(shiftOutOfQuietHours("2026-11-26T05:00:00Z", quiet)).toBe("2026-11-26T05:00:00Z");
   });
 
+  it("skips a reminder when quiet hours would shift it past the session start", () => {
+    const reminders = deriveRemindersFromRevision({
+      revision: {
+        id: "rev_quiet",
+        status: "active",
+        sessions: [
+          {
+            id: "ses_quiet",
+            task_id: "tsk_quiet",
+            preparation_step_id: null,
+            title: "Sesi pagi",
+            start_at: "2026-11-25T23:30:00Z",
+            end_at: "2026-11-26T00:30:00Z",
+            duration_minutes: 60,
+            chunk_index: 1,
+            chunk_count: 1,
+            energy_requirement: "medium",
+            reason: "Sesi pagi terjadwal"
+          }
+        ],
+        window: {
+          start_at: "2026-11-25T23:30:00Z",
+          end_at: "2026-11-26T00:30:00Z",
+          timezone: "Asia/Jakarta"
+        }
+      },
+      quietHours: {
+        timezone: "Asia/Jakarta",
+        quiet_hours_start: "22:00",
+        quiet_hours_end: "07:00"
+      },
+      now: "2026-11-25T22:00:00Z",
+      leadMinutes: 15
+    });
+
+    expect(reminders).toEqual([]);
+  });
+
   it("derives actionable reminders from an active revision without leaking raw notes", () => {
     const plan = computeDeterministicPlan(baseInput());
     const reminders = deriveRemindersFromRevision({
@@ -361,5 +399,151 @@ describe("M2 domain transitions", () => {
 
     expect(() => assertReminderTransition("scheduled", "snoozed")).not.toThrow();
     expect(() => assertReminderTransition("dismissed", "scheduled")).toThrow();
+  });
+});
+
+describe("multi-day distribution and tight deadline scheduling", () => {
+  const multiDayWindow = {
+    start_at: "2026-11-27T02:00:00Z", // 09:00 WIB Jumat 27 Nov
+    end_at: "2026-11-30T10:00:00Z", // 17:00 WIB Senin 30 Nov
+    timezone: "Asia/Jakarta"
+  };
+  const multiSteps = [
+    {
+      id: "step_m1",
+      task_id: "tsk_alpha",
+      title: "Riset bahan",
+      estimated_minutes: 30,
+      order: 1,
+      energy_requirement: "low" as const
+    },
+    {
+      id: "step_m2",
+      task_id: "tsk_alpha",
+      title: "Susun slide",
+      estimated_minutes: 45,
+      order: 2,
+      energy_requirement: "high" as const
+    },
+    {
+      id: "step_m3",
+      task_id: "tsk_alpha",
+      title: "Latihan presentasi",
+      estimated_minutes: 30,
+      order: 3,
+      energy_requirement: "medium" as const
+    }
+  ];
+
+  it("spreads multi-step task across different days when distribution is spread_days", () => {
+    const plan = computeDeterministicPlan(
+      baseInput({
+        now: "2026-11-27T01:00:00Z",
+        tasks: [
+          {
+            id: "tsk_alpha",
+            title: "Presentasi SPK",
+            deadline: "2026-11-30T10:00:00Z",
+            estimate_minutes: 105,
+            progress: 0,
+            priority: "high",
+            energy_requirement: "medium"
+          }
+        ],
+        preparation_steps: multiSteps,
+        window: multiDayWindow,
+        distribution: "spread_days"
+      })
+    );
+
+    expect(plan.conflicts).toHaveLength(0);
+    expect(plan.sessions).toHaveLength(3);
+    const dayKeys = plan.sessions.map((s) =>
+      new Date(Date.parse(s.start_at) + 7 * 3600_000).toISOString().slice(0, 10)
+    );
+    expect(new Set(dayKeys).size).toBe(3);
+    expect(dayKeys[0]! < dayKeys[1]!).toBe(true);
+    expect(dayKeys[1]! < dayKeys[2]!).toBe(true);
+  });
+
+  it("keeps all steps on the same day when distribution is same_day", () => {
+    const plan = computeDeterministicPlan(
+      baseInput({
+        now: "2026-11-27T01:00:00Z",
+        tasks: [
+          {
+            id: "tsk_alpha",
+            title: "Presentasi SPK",
+            deadline: "2026-11-30T10:00:00Z",
+            estimate_minutes: 105,
+            progress: 0,
+            priority: "high",
+            energy_requirement: "medium"
+          }
+        ],
+        preparation_steps: multiSteps,
+        window: multiDayWindow,
+        distribution: "same_day"
+      })
+    );
+
+    expect(plan.conflicts).toHaveLength(0);
+    expect(plan.sessions).toHaveLength(3);
+    const dayKeys = plan.sessions.map((s) =>
+      new Date(Date.parse(s.start_at) + 7 * 3600_000).toISOString().slice(0, 10)
+    );
+    expect(new Set(dayKeys).size).toBe(1);
+  });
+
+  it("auto spreads when multi-day and >60m, but stays same-day when deadline is within 24 hours", () => {
+    const spreadAuto = computeDeterministicPlan(
+      baseInput({
+        now: "2026-11-27T01:00:00Z",
+        tasks: [
+          {
+            id: "tsk_alpha",
+            title: "Presentasi SPK",
+            deadline: "2026-11-30T10:00:00Z",
+            estimate_minutes: 105,
+            progress: 0,
+            priority: "high",
+            energy_requirement: "medium"
+          }
+        ],
+        preparation_steps: multiSteps,
+        window: multiDayWindow,
+        distribution: "auto"
+      })
+    );
+    const spreadDays = spreadAuto.sessions.map((s) =>
+      new Date(Date.parse(s.start_at) + 7 * 3600_000).toISOString().slice(0, 10)
+    );
+    expect(new Set(spreadDays).size).toBeGreaterThanOrEqual(2);
+
+    const tightAuto = computeDeterministicPlan(
+      baseInput({
+        now: "2026-11-27T01:00:00Z",
+        tasks: [
+          {
+            id: "tsk_alpha",
+            title: "Laporan Urgent",
+            deadline: "2026-11-27T17:00:00Z", // 16 hours away
+            estimate_minutes: 105,
+            progress: 0,
+            priority: "high",
+            energy_requirement: "medium"
+          }
+        ],
+        preparation_steps: multiSteps,
+        window: multiDayWindow,
+        distribution: "auto"
+      })
+    );
+    expect(tightAuto.conflicts).toHaveLength(0);
+    const tightDays = tightAuto.sessions.map((s) =>
+      new Date(Date.parse(s.start_at) + 7 * 3600_000).toISOString().slice(0, 10)
+    );
+    expect(new Set(tightDays).size).toBe(1);
+    expect(tightAuto.reasons.some((r) => r.includes("kurang dari 24 jam"))).toBe(true);
   });
 });

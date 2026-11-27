@@ -1,4 +1,6 @@
 import type {
+  AiConnectionTestRequest,
+  AiConnectionTestResponse,
   AiModelsResponse,
   AiProviderCredentialStatus,
   AiProvidersResponse,
@@ -6,10 +8,17 @@ import type {
   AiStatusResponse,
   ApplyPlanRequest,
   ApplyPlanResponse,
-  AreaType,
+  ApproveAssistantProposalRequest,
+  ApproveAssistantProposalResponse,
+  AssistantSessionDetail,
+  AssistantSessionExport,
+  AssistantSessionListResponse,
+  AssistantSessionSummary,
   CalendarResponse,
   CalendarView,
   CaptureResponse,
+  CaptureActivity,
+  CreateAssistantSessionRequest,
   CreateCaptureRequest,
   DeleteAiCredentialResponse,
   Energy,
@@ -17,6 +26,7 @@ import type {
   ErrorEnvelope,
   PlanDecisionRequest,
   PlanDecisionResponse,
+  PlanDistributionMode,
   PlanDraft,
   PlanDraftInputStep,
   PlannerPolicy,
@@ -27,11 +37,17 @@ import type {
   PreparationStepSource,
   Priority,
   PutAiCredentialRequest,
+  RejectAssistantProposalResponse,
+  SendAssistantMessageRequest,
+  SendAssistantMessageResponse,
+  TagSummary,
+  TagsListResponse,
   TaskDraftStatus,
   TaskStatus,
   TodayResponse
 } from "@malamin/core";
 import type { components } from "./generated/schema";
+import { friendlyErrorMessage } from "../utils/errors";
 
 function parseErrorEnvelope(value: unknown): ErrorEnvelope | null {
   if (!value || typeof value !== "object") return null;
@@ -59,7 +75,6 @@ function parseErrorEnvelope(value: unknown): ErrorEnvelope | null {
 
 type ApiSchemas = components["schemas"];
 type Account = ApiSchemas["Account"];
-type Area = ApiSchemas["Area"];
 type Availability = ApiSchemas["Availability"];
 type Bootstrap = ApiSchemas["Bootstrap"];
 type Commitment = ApiSchemas["Commitment"];
@@ -67,6 +82,9 @@ type SessionResponse = ApiSchemas["SessionResponse"];
 type Task = ApiSchemas["Task"];
 type TaskDraft = ApiSchemas["TaskDraft"];
 type TimeResolution = ApiSchemas["TimeResolution"];
+
+export type TagCountItem = TagSummary;
+export type { TagSummary, TagsListResponse };
 
 export const API_BASE_PATH = "/v1";
 
@@ -87,27 +105,9 @@ export interface LoginPayload {
   pin: string;
 }
 
-export interface CreateAreaPayload {
-  type: AreaType;
-  display_name: string;
-  planning_defaults?: {
-    default_session_minutes: number;
-    break_minutes: number;
-  };
-}
-
-export interface UpdateAreaPayload {
-  type?: AreaType;
-  display_name?: string;
-  planning_defaults?: {
-    default_session_minutes: number;
-    break_minutes: number;
-  };
-}
-
 export interface CreateTaskDraftPayload {
   title: string;
-  area_id?: string | null;
+  tags?: string[];
   deadline?: string | null;
   estimate_minutes?: number | null;
   progress?: number;
@@ -120,7 +120,7 @@ export interface CreateTaskDraftPayload {
 
 export interface UpdateTaskDraftPayload {
   title?: string;
-  area_id?: string | null;
+  tags?: string[];
   deadline?: string | null;
   estimate_minutes?: number | null;
   progress?: number;
@@ -133,7 +133,7 @@ export interface UpdateTaskDraftPayload {
 
 export interface UpdateTaskPayload {
   title?: string;
-  area_id?: string;
+  tags?: string[];
   deadline?: string | null;
   estimate_minutes?: number | null;
   priority?: Priority;
@@ -260,6 +260,102 @@ interface RequestOptions {
   cacheResponseEtag?: boolean;
   authenticated?: boolean;
   signal?: AbortSignal;
+  stream?: boolean;
+  onActivity?: (activity: CaptureActivity) => void;
+}
+
+type PendingMutation = {
+  key: string;
+  pending: number;
+  keep: boolean;
+};
+
+const pendingMutations = new Map<string, PendingMutation>();
+
+async function consumeSse<T>(
+  response: Response,
+  onActivity: ((activity: CaptureActivity) => void) | undefined,
+  requestId: string
+): Promise<T> {
+  if (!response.body) {
+    throw new ApiError({
+      status: 0,
+      code: "INTERNAL_ERROR",
+      message: "Server menghentikan aliran proses. Coba kirim ulang.",
+      retryable: true,
+      details: {},
+      requestId
+    });
+  }
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+
+  const handleEvent = (frame: string): { done: true; value: T } | { done: false } => {
+    const lines = frame.split(/\r?\n/);
+    const eventLine = lines.find((line) => line.startsWith("event:"));
+    const dataLine = lines.find((line) => line.startsWith("data:"));
+    const eventName = eventLine?.slice(6).trim();
+    const rawData = dataLine?.slice(5).trim() ?? "";
+    if (!rawData) return { done: false };
+
+    const data: unknown = JSON.parse(rawData);
+    if (eventName === "activity") {
+      onActivity?.(data as CaptureActivity);
+      return { done: false };
+    }
+    if (eventName === "final") {
+      return { done: true, value: data as T };
+    }
+    if (eventName === "error") {
+      const payload = data as {
+        code?: ErrorCode;
+        message?: string;
+        retryable?: boolean;
+        requestId?: string;
+      };
+      throw new ApiError({
+        status: 0,
+        code: payload.code ?? "INTERNAL_ERROR",
+        message: friendlyErrorMessage(payload.code ?? "INTERNAL_ERROR", payload.message),
+        retryable: payload.retryable ?? true,
+        details: {},
+        requestId: payload.requestId ?? requestId
+      });
+    }
+    return { done: false };
+  };
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      buffer += decoder.decode(value, { stream: !done });
+      if (done) buffer += decoder.decode();
+
+      let boundary = /\r?\n\r?\n/.exec(buffer);
+      while (boundary) {
+        const frame = buffer.slice(0, boundary.index);
+        buffer = buffer.slice(boundary.index + boundary[0].length);
+        const result = handleEvent(frame);
+        if (result.done) return result.value;
+        boundary = /\r?\n\r?\n/.exec(buffer);
+      }
+
+      if (done) break;
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  throw new ApiError({
+    status: 0,
+    code: "INTERNAL_ERROR",
+    message: "Aliran proses berakhir sebelum hasil dikirim. Coba kirim ulang.",
+    retryable: true,
+    details: {},
+    requestId
+  });
 }
 
 async function request<T>(options: RequestOptions): Promise<T> {
@@ -274,12 +370,14 @@ async function request<T>(options: RequestOptions): Promise<T> {
     cacheResponseEtag = true,
     authenticated = true,
     silentAuth = false,
-    signal
+    signal,
+    stream = false,
+    onActivity
   } = options;
 
   const requestId = generateId("req");
   const headers: Record<string, string> = {
-    Accept: "application/json",
+    Accept: stream ? "text/event-stream" : "application/json",
     "X-Request-Id": requestId
   };
 
@@ -291,8 +389,24 @@ async function request<T>(options: RequestOptions): Promise<T> {
     headers["Authorization"] = `Bearer ${memoryToken}`;
   }
 
-  if (method === "POST" || method === "PATCH" || method === "PUT" || idempotencyKey !== undefined) {
-    headers["Idempotency-Key"] = idempotencyKey ?? generateId("idem");
+  const isMutation = method === "POST" || method === "PATCH" || method === "PUT" || method === "DELETE";
+  const actionKey = isMutation ? `${method}\u0000${path}\u0000${JSON.stringify(body) ?? ""}` : null;
+  let pendingAction: PendingMutation | null = null;
+  let keepPendingKey = true;
+
+  if (isMutation || idempotencyKey !== undefined) {
+    if (idempotencyKey !== undefined) {
+      headers["Idempotency-Key"] = idempotencyKey;
+    } else {
+      pendingAction = pendingMutations.get(actionKey!) ?? {
+        key: generateId("idem"),
+        pending: 0,
+        keep: false
+      };
+      pendingAction.pending += 1;
+      pendingMutations.set(actionKey!, pendingAction);
+      headers["Idempotency-Key"] = pendingAction.key;
+    }
   }
 
   if (ifMatch) {
@@ -303,94 +417,121 @@ async function request<T>(options: RequestOptions): Promise<T> {
     headers["If-None-Match"] = ifNoneMatch;
   }
 
-  let response: Response;
   try {
-    response = await fetch(`${API_BASE_PATH}${path}`, {
-      method,
-      headers,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
-      signal
-    });
-  } catch (err) {
-    throw new ApiError({
-      status: 0,
-      code: "INTERNAL_ERROR",
-      message:
-        "Tidak dapat terhubung ke server lokal MalamIn. Pastikan server berjalan lalu coba lagi.",
-      retryable: true,
-      details: err instanceof Error ? { reason: err.name } : {},
-      requestId
-    });
-  }
-
-  const responseRequestId = response.headers.get("x-request-id") ?? requestId;
-
-  if (!response.ok) {
-    let parsedEnvelope: ErrorEnvelope | null = null;
+    let response: Response;
     try {
-      const json: unknown = await response.json();
-      parsedEnvelope = parseErrorEnvelope(json);
-    } catch {
-      // Fall through to synthesized structured error below.
+      response = await fetch(`${API_BASE_PATH}${path}`, {
+        method,
+        headers,
+        body: body !== undefined ? JSON.stringify(body) : undefined,
+        signal
+      });
+    } catch (err) {
+      throw new ApiError({
+        status: 0,
+        code: "INTERNAL_ERROR",
+        message:
+          "Tidak dapat terhubung ke server lokal MalamIn. Pastikan server berjalan lalu coba lagi.",
+        retryable: true,
+        details: err instanceof Error ? { reason: err.name } : {},
+        requestId
+      });
     }
 
-    const fallbackCode: ErrorCode =
-      response.status === 401
-        ? "SESSION_EXPIRED"
-        : response.status === 404
-          ? "NOT_FOUND"
-          : response.status === 412
-            ? "SYNC_CONFLICT"
-            : response.status === 422
-              ? "VALIDATION_FAILED"
-              : response.status === 429
-                ? "RATE_LIMITED"
-                : "INTERNAL_ERROR";
+    const responseRequestId = response.headers.get("x-request-id") ?? requestId;
 
-    const apiError = new ApiError({
-      status: response.status,
-      code: parsedEnvelope?.code ?? fallbackCode,
-      message:
-        parsedEnvelope?.message ??
-        `Permintaan gagal dengan status ${response.status}. Periksa input atau muat ulang halaman.`,
-      retryable: parsedEnvelope?.retryable ?? response.status >= 500,
-      details: parsedEnvelope?.details ?? {},
-      requestId: parsedEnvelope?.requestId ?? responseRequestId
-    });
+    if (!response.ok) {
+      let parsedEnvelope: ErrorEnvelope | null = null;
+      try {
+        const json: unknown = await response.json();
+        parsedEnvelope = parseErrorEnvelope(json);
+      } catch {
+        // Fall through to synthesized structured error below.
+      }
 
-    if (response.status === 412 && resourceKey) {
+      const fallbackCode: ErrorCode =
+        response.status === 401
+          ? "SESSION_EXPIRED"
+          : response.status === 404
+            ? "NOT_FOUND"
+            : response.status === 412
+              ? "SYNC_CONFLICT"
+              : response.status === 422
+                ? "VALIDATION_FAILED"
+                : response.status === 429
+                  ? "RATE_LIMITED"
+                  : "INTERNAL_ERROR";
+
+      const apiError = new ApiError({
+        status: response.status,
+        code: parsedEnvelope?.code ?? fallbackCode,
+        message: friendlyErrorMessage(
+          parsedEnvelope?.code ?? fallbackCode,
+          parsedEnvelope?.message
+        ),
+        retryable: parsedEnvelope?.retryable ?? response.status >= 500,
+        details: parsedEnvelope?.details ?? {},
+        requestId: parsedEnvelope?.requestId ?? responseRequestId
+      });
+      keepPendingKey = apiError.retryable;
+
+      if (response.status === 412 && resourceKey) {
+        etagCache.delete(resourceKey);
+      }
+
+      if (
+        authenticated &&
+        !silentAuth &&
+        response.status === 401 &&
+        (apiError.code === "SESSION_EXPIRED" || apiError.code === "AUTH_REQUIRED")
+      ) {
+        clearAuthToken();
+        sessionExpiredListener?.(apiError);
+      }
+
+      throw apiError;
+    }
+
+    if (stream) {
+      try {
+        const result = await consumeSse<T>(response, onActivity, responseRequestId);
+        keepPendingKey = false;
+        return result;
+      } catch (err) {
+        if (err instanceof ApiError) keepPendingKey = err.retryable;
+        throw err;
+      }
+    }
+
+    if (cacheResponseEtag) {
+      rememberEtag(resourceKey, response);
+    } else if (resourceKey) {
       etagCache.delete(resourceKey);
     }
 
-    if (
-      authenticated &&
-      !silentAuth &&
-      response.status === 401 &&
-      (apiError.code === "SESSION_EXPIRED" || apiError.code === "AUTH_REQUIRED")
-    ) {
-      clearAuthToken();
-      sessionExpiredListener?.(apiError);
+    if (response.status === 204) {
+      keepPendingKey = false;
+      return undefined as T;
     }
 
-    throw apiError;
-  }
+    const text = await response.text();
+    if (!text) {
+      keepPendingKey = false;
+      return undefined as T;
+    }
 
-  if (cacheResponseEtag) {
-    rememberEtag(resourceKey, response);
-  } else if (resourceKey) {
-    etagCache.delete(resourceKey);
+    const parsed = JSON.parse(text) as T;
+    keepPendingKey = false;
+    return parsed;
+  } finally {
+    if (pendingAction) {
+      pendingAction.pending -= 1;
+      if (keepPendingKey) pendingAction.keep = true;
+      if (pendingAction.pending === 0 && !pendingAction.keep) {
+        pendingMutations.delete(actionKey!);
+      }
+    }
   }
-
-  if (response.status === 204) {
-    return undefined as T;
-  }
-
-  const text = await response.text();
-  if (!text) {
-    return undefined as T;
-  }
-
-  return JSON.parse(text) as T;
 }
 
 function buildQuery(params: Record<string, string | number | undefined>): string {
@@ -486,50 +627,12 @@ export const api = {
     return "account" in res ? res.account : res;
   },
 
-  // Areas
-  async listAreas(params?: {
-    status?: "active" | "archived";
-    limit?: number;
-    cursor?: string;
-  }): Promise<CursorPage<Area>> {
-    const data = await request<CursorPage<Area> | Area[]>({
+  // Tags
+  async listTags(signal?: AbortSignal): Promise<TagsListResponse> {
+    return request<TagsListResponse>({
       method: "GET",
-      path: `/areas${buildQuery({
-        status: params?.status,
-        limit: params?.limit,
-        cursor: params?.cursor
-      })}`
-    });
-    return normalizeCursorPage(data);
-  },
-
-  async createArea(payload: CreateAreaPayload, idempotencyKey?: string): Promise<Area> {
-    return request<Area>({
-      method: "POST",
-      path: "/areas",
-      body: payload,
-      idempotencyKey
-    });
-  },
-
-  async updateArea(id: string, version: number, payload: UpdateAreaPayload): Promise<Area> {
-    return request<Area>({
-      method: "PATCH",
-      path: `/areas/${encodeURIComponent(id)}`,
-      body: payload,
-      ifMatch: formatIfMatch(`area:${id}`, version),
-      resourceKey: `area:${id}`
-    });
-  },
-
-  async archiveArea(id: string, version: number, idempotencyKey?: string): Promise<Area> {
-    return request<Area>({
-      method: "POST",
-      path: `/areas/${encodeURIComponent(id)}/archive`,
-      body: {},
-      ifMatch: formatIfMatch(`area:${id}`, version),
-      resourceKey: `area:${id}`,
-      idempotencyKey
+      path: "/tags",
+      signal
     });
   },
 
@@ -599,7 +702,7 @@ export const api = {
   },
 
   async listTasks(params?: {
-    area_id?: string;
+    tag?: string;
     status?: TaskStatus;
     deadline_from?: string;
     deadline_to?: string;
@@ -609,7 +712,7 @@ export const api = {
     const data = await request<CursorPage<Task> | Task[]>({
       method: "GET",
       path: `/tasks${buildQuery({
-        area_id: params?.area_id,
+        tag: params?.tag,
         status: params?.status,
         deadline_from: params?.deadline_from,
         deadline_to: params?.deadline_to,
@@ -842,6 +945,7 @@ export const api = {
       preparation_steps?: PlanDraftInputStep[];
       window: PlanningWindow;
       current_energy: Energy;
+      distribution?: PlanDistributionMode;
       expected_context_version?: number;
       policy?: Partial<PlannerPolicy>;
     },
@@ -908,13 +1012,16 @@ export const api = {
   // M4 Natural-Language Capture & AI BYOK Settings
   async createCapture(
     payload: CreateCaptureRequest,
-    idempotencyKey?: string
+    idempotencyKey?: string,
+    onActivity?: (activity: CaptureActivity) => void
   ): Promise<CaptureResponse> {
     return request<CaptureResponse>({
       method: "POST",
-      path: "/captures",
+      path: `/captures${onActivity ? "?stream=true" : ""}`,
       body: payload,
-      idempotencyKey
+      idempotencyKey,
+      stream: onActivity !== undefined,
+      onActivity
     });
   },
 
@@ -939,6 +1046,18 @@ export const api = {
       method: "GET",
       path: `/ai/models${buildQuery({ provider })}`,
       signal
+    });
+  },
+
+  async testAiConnection(
+    payload: AiConnectionTestRequest,
+    idempotencyKey?: string
+  ): Promise<AiConnectionTestResponse> {
+    return request<AiConnectionTestResponse>({
+      method: "POST",
+      path: "/ai/test-connection",
+      body: payload,
+      idempotencyKey
     });
   },
 
@@ -972,6 +1091,101 @@ export const api = {
       method: "DELETE",
       path: `/ai/credentials/${encodeURIComponent(provider)}`,
       idempotencyKey: idempotencyKey ?? generateId("idem")
+    });
+  },
+
+  // M4.5 Phase B: Persistent Assistant Consultation & Diff Approval Cards
+  async listAssistantSessions(signal?: AbortSignal): Promise<AssistantSessionListResponse> {
+    return request<AssistantSessionListResponse>({
+      method: "GET",
+      path: "/assistant/sessions",
+      signal
+    });
+  },
+
+  async createAssistantSession(
+    payload: CreateAssistantSessionRequest = {},
+    idempotencyKey?: string
+  ): Promise<AssistantSessionSummary> {
+    return request<AssistantSessionSummary>({
+      method: "POST",
+      path: "/assistant/sessions",
+      body: payload,
+      idempotencyKey
+    });
+  },
+
+  async getAssistantSession(
+    sessionId: string,
+    signal?: AbortSignal
+  ): Promise<AssistantSessionDetail> {
+    return request<AssistantSessionDetail>({
+      method: "GET",
+      path: `/assistant/sessions/${encodeURIComponent(sessionId)}`,
+      signal
+    });
+  },
+
+  async deleteAssistantSession(
+    sessionId: string,
+    idempotencyKey?: string
+  ): Promise<void> {
+    await request<void>({
+      method: "DELETE",
+      path: `/assistant/sessions/${encodeURIComponent(sessionId)}`,
+      idempotencyKey
+    });
+  },
+
+  async exportAssistantSession(
+    sessionId: string,
+    signal?: AbortSignal
+  ): Promise<AssistantSessionExport> {
+    return request<AssistantSessionExport>({
+      method: "GET",
+      path: `/assistant/sessions/${encodeURIComponent(sessionId)}/export`,
+      signal
+    });
+  },
+
+  async sendAssistantMessage(
+    sessionId: string,
+    payload: SendAssistantMessageRequest,
+    signal?: AbortSignal,
+    onActivity?: (activity: CaptureActivity) => void
+  ): Promise<SendAssistantMessageResponse> {
+    return request<SendAssistantMessageResponse>({
+      method: "POST",
+      path: `/assistant/sessions/${encodeURIComponent(sessionId)}/messages${onActivity ? "?stream=true" : ""}`,
+      body: payload,
+      signal,
+      stream: Boolean(onActivity),
+      onActivity
+    });
+  },
+
+  async approveAssistantProposal(
+    proposalId: string,
+    payload: ApproveAssistantProposalRequest,
+    idempotencyKey?: string
+  ): Promise<ApproveAssistantProposalResponse> {
+    return request<ApproveAssistantProposalResponse>({
+      method: "POST",
+      path: `/assistant/proposals/${encodeURIComponent(proposalId)}/approve`,
+      body: payload,
+      idempotencyKey
+    });
+  },
+
+  async rejectAssistantProposal(
+    proposalId: string,
+    idempotencyKey?: string
+  ): Promise<RejectAssistantProposalResponse> {
+    return request<RejectAssistantProposalResponse>({
+      method: "POST",
+      path: `/assistant/proposals/${encodeURIComponent(proposalId)}/reject`,
+      body: {},
+      idempotencyKey
     });
   }
 };

@@ -1,10 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
-import {
-  DEFAULT_PLANNING_DEFAULTS,
-  type Bootstrap
-} from "@malamin/core";
+import type { Bootstrap } from "@malamin/core";
 import { bearer, createTestApp, idempotencyKey, registerAccount, type TestApp } from "./test-support";
-import { insertArea } from "./repositories/areas";
+import { insertDefaultArea } from "./repositories/areas";
 import { insertCommitment } from "./repositories/routine";
 import { insertTask, insertTaskDraft, type TaskDraftValues } from "./repositories/drafts";
 
@@ -30,198 +27,197 @@ async function loadBootstrap(app: TestApp["app"], token: string): Promise<Bootst
   return response.json();
 }
 
-function defaultArea(state: Bootstrap): Bootstrap["areas"][number] {
-  const area = state.areas.find((candidate) => candidate.is_default);
-  if (!area) throw new Error("default area missing");
-  return area;
-}
-
-describe("Areas", () => {
-  it("creates, lists, updates, and archives an Area", async () => {
-    const { app } = await setup();
-    const { token } = await registerAccount(app);
-    const state = await loadBootstrap(app, token);
-
-    const created = await app.inject({
-      method: "POST",
-      url: "/v1/areas",
-      headers: { ...bearer(token), "idempotency-key": idempotencyKey("area") },
-      payload: { type: "work", display_name: "Kerja" }
-    });
-    expect(created.statusCode).toBe(201);
-    expect(created.json()).toMatchObject({
-      type: "work",
-      display_name: "Kerja",
-      status: "active",
-      is_default: false,
-      version: 1,
-      source_ids: [],
-      planning_defaults: DEFAULT_PLANNING_DEFAULTS
-    });
-    const areaId = created.json().id;
-
-    const listed = await app.inject({
-      method: "GET",
-      url: "/v1/areas",
-      headers: bearer(token)
-    });
-    expect(listed.statusCode).toBe(200);
-    expect(listed.json().items).toHaveLength(2);
-    for (const item of listed.json().items) {
-      expect(typeof item.planning_defaults).toBe("object");
-      expect(typeof item.is_default).toBe("boolean");
-      expect(Array.isArray(item.source_ids)).toBe(true);
-    }
-
-    const updated = await app.inject({
-      method: "PATCH",
-      url: `/v1/areas/${areaId}`,
-      headers: {
-        ...bearer(token),
-        "idempotency-key": idempotencyKey("area-update"),
-        "if-match": created.headers.etag
-      },
-      payload: { display_name: "Kerja Utama" }
-    });
-    expect(updated.statusCode).toBe(200);
-    expect(updated.json().display_name).toBe("Kerja Utama");
-    expect(updated.json().version).toBe(2);
-
-    const archived = await app.inject({
-      method: "POST",
-      url: `/v1/areas/${areaId}/archive`,
-      headers: {
-        ...bearer(token),
-        "idempotency-key": idempotencyKey("area-archive"),
-        "if-match": updated.headers.etag
-      },
-      payload: {}
-    });
-    expect(archived.statusCode).toBe(200);
-    expect(archived.json().status).toBe("archived");
-    expect(archived.json().is_default).toBe(false);
-
-    const activeOnly = await app.inject({
-      method: "GET",
-      url: "/v1/areas?status=active",
-      headers: bearer(token)
-    });
-    expect(activeOnly.json().items.map((item: { id: string }) => item.id)).not.toContain(areaId);
-
-    const archivedOnly = await app.inject({
-      method: "GET",
-      url: "/v1/areas?status=archived",
-      headers: bearer(token)
-    });
-    expect(archivedOnly.json().items.map((item: { id: string }) => item.id)).toContain(areaId);
-    expect(defaultArea(state).display_name).toBe("Pribadi");
-  });
-
-  it("keeps a default Area while it is the only active Area", async () => {
-    const { app } = await setup();
-    const { token } = await registerAccount(app);
-    const state = await loadBootstrap(app, token);
-    const onlyArea = defaultArea(state);
-
-    const blocked = await app.inject({
-      method: "POST",
-      url: `/v1/areas/${onlyArea.id}/archive`,
-      headers: {
-        ...bearer(token),
-        "idempotency-key": idempotencyKey("archive-only"),
-        "if-match": '"v1"'
-      },
-      payload: {}
-    });
-
-    expect(blocked.statusCode).toBe(409);
-    expect(blocked.json().code).toBe("CONSTRAINT_VIOLATION");
-  });
-
-  it("promotes another active Area when the default is archived", async () => {
-    const { app } = await setup();
-    const { token } = await registerAccount(app);
-    const state = await loadBootstrap(app, token);
-    const oldDefault = defaultArea(state);
-
-    const created = await app.inject({
-      method: "POST",
-      url: "/v1/areas",
-      headers: { ...bearer(token), "idempotency-key": idempotencyKey("area") },
-      payload: { type: "academic", display_name: "Kuliah" }
-    });
-    const newAreaId = created.json().id;
-
-    const archived = await app.inject({
-      method: "POST",
-      url: `/v1/areas/${oldDefault.id}/archive`,
-      headers: {
-        ...bearer(token),
-        "idempotency-key": idempotencyKey("archive-default"),
-        "if-match": '"v1"'
-      },
-      payload: {}
-    });
-    expect(archived.statusCode).toBe(200);
-
-    const after = await loadBootstrap(app, token);
-    const promoted = after.areas.find((area) => area.is_default);
-    expect(promoted?.id).toBe(newAreaId);
-    expect(promoted?.version).toBe(2);
-
-    const blocked = await app.inject({
-      method: "POST",
-      url: `/v1/areas/${newAreaId}/archive`,
-      headers: {
-        ...bearer(token),
-        "idempotency-key": idempotencyKey("archive-last"),
-        "if-match": '"v2"'
-      },
-      payload: {}
-    });
-    expect(blocked.statusCode).toBe(409);
-  });
-
-  it("returns 404 for another account's Area", async () => {
+describe("Tags", () => {
+  it("normalizes, dedupes, filters, and aggregates tags across active tasks and open drafts", async () => {
     const { app } = await setup();
     const { token, body } = await registerAccount(app);
-    const now = "2026-11-25T10:00:00Z";
 
+    // Invalid tag rejected with 422
+    const invalidTag = await app.inject({
+      method: "POST",
+      url: "/v1/task-drafts",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("bad-tag") },
+      payload: { title: "Salah tag", tags: ["-invalid"], estimate_minutes: 30 }
+    });
+    expect(invalidTag.statusCode).toBe(422);
+    expect(invalidTag.json().code).toBe("VALIDATION_FAILED");
+
+    // Create draft 1 with duplicate/mixed-case tags -> stage to task
+    const d1 = await app.inject({
+      method: "POST",
+      url: "/v1/task-drafts",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("d1") },
+      payload: {
+        title: "Presentasi SPK",
+        tags: [" Kuliah ", "SPK", "kuliah"],
+        estimate_minutes: 60
+      }
+    });
+    expect(d1.statusCode).toBe(201);
+    expect(d1.json().tags).toEqual(["kuliah", "spk"]);
+    expect(d1.json()).not.toHaveProperty("area_id");
+
+    const t1 = await app.inject({
+      method: "POST",
+      url: `/v1/task-drafts/${d1.json().id}/stage`,
+      headers: {
+        ...bearer(token),
+        "idempotency-key": idempotencyKey("stage-d1"),
+        "if-match": d1.headers.etag as string
+      },
+      payload: {}
+    });
+    expect(t1.statusCode).toBe(201);
+    expect(t1.json().tags).toEqual(["kuliah", "spk"]);
+    expect(t1.json()).not.toHaveProperty("area_id");
+
+    // Open draft 2 (not staged, not discarded) contributes to GET /v1/tags
+    const d2 = await app.inject({
+      method: "POST",
+      url: "/v1/task-drafts",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("d2") },
+      payload: { title: "Baca Jurnal", tags: ["kuliah", "riset"], estimate_minutes: 30 }
+    });
+    expect(d2.statusCode).toBe(201);
+
+    // Discarded draft 3 must NOT contribute to GET /v1/tags
+    const d3 = await app.inject({
+      method: "POST",
+      url: "/v1/task-drafts",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("d3") },
+      payload: { title: "Draf Dibuang", tags: ["dibuang"], estimate_minutes: 30 }
+    });
+    await app.inject({
+      method: "PATCH",
+      url: `/v1/task-drafts/${d3.json().id}`,
+      headers: {
+        ...bearer(token),
+        "idempotency-key": idempotencyKey("d3-discard"),
+        "if-match": d3.headers.etag as string
+      },
+      payload: { status: "discarded" }
+    });
+
+    // Archived task 2 must NOT contribute to GET /v1/tags
+    const d4 = await app.inject({
+      method: "POST",
+      url: "/v1/task-drafts",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("d4") },
+      payload: { title: "Tugas Arsip", tags: ["arsip"], estimate_minutes: 30 }
+    });
+    const t2 = await app.inject({
+      method: "POST",
+      url: `/v1/task-drafts/${d4.json().id}/stage`,
+      headers: {
+        ...bearer(token),
+        "idempotency-key": idempotencyKey("stage-d4"),
+        "if-match": d4.headers.etag as string
+      },
+      payload: {}
+    });
+    await app.inject({
+      method: "POST",
+      url: `/v1/tasks/${t2.json().id}/archive`,
+      headers: {
+        ...bearer(token),
+        "idempotency-key": idempotencyKey("archive-t2"),
+        "if-match": t2.headers.etag as string
+      },
+      payload: {}
+    });
+
+    // Another account's tags must NOT leak
+    const now = "2026-11-25T10:00:00Z";
     app.db
       .prepare(
         `INSERT INTO users (id, display_name, pin_hash, timezone, onboarding_completed, version, created_at, updated_at)
-         VALUES ('usr_other', 'Lain', 'hash', 'UTC', 0, 1, ?, ?)`
+         VALUES ('usr_other_tags', 'Lain', 'hash', 'UTC', 0, 1, ?, ?)`
       )
       .run(now, now);
-    insertArea(app.db, {
-      id: "area_other",
-      accountId: "usr_other",
-      type: "personal",
-      displayName: "Punya Orang Lain",
-      planningDefaults: DEFAULT_PLANNING_DEFAULTS,
-      isDefault: true,
-      createdAt: now
+    insertDefaultArea(app.db, { id: "area_other_tags", accountId: "usr_other_tags", createdAt: now });
+    insertTaskDraft(app.db, {
+      id: "tdr_other_tags",
+      account_id: "usr_other_tags",
+      title: "Milik Orang Lain",
+      area_id: "area_other_tags",
+      tags: ["rahasia"],
+      deadline: null,
+      estimate_minutes: 30,
+      progress: 0,
+      priority: "medium",
+      energy_requirement: "medium",
+      commitment_id: null,
+      notes: "",
+      missing_fields: [],
+      assumed_fields: [],
+      source: "manual",
+      status: "ready",
+      staged_task_id: null,
+      version: 1,
+      created_at: now,
+      updated_at: now
     });
 
-    const patched = await app.inject({
-      method: "PATCH",
-      url: "/v1/areas/area_other",
-      headers: {
-        ...bearer(token),
-        "idempotency-key": idempotencyKey("other-area"),
-        "if-match": '"v1"'
-      },
-      payload: { display_name: "Diambil" }
-    });
-    expect(patched.statusCode).toBe(404);
-
-    const listed = await app.inject({
+    // GET /v1/tags: sorted count desc then tag asc; staged draft t1 not double-counted
+    const tagsRes = await app.inject({
       method: "GET",
-      url: "/v1/areas",
+      url: "/v1/tags",
       headers: bearer(token)
     });
-    expect(listed.json().items.map((item: { id: string }) => item.id)).not.toContain("area_other");
-    expect(body.account.id).not.toBe("usr_other");
+    expect(tagsRes.statusCode).toBe(200);
+    expect(tagsRes.json()).toEqual({
+      items: [
+        { tag: "kuliah", count: 2 },
+        { tag: "riset", count: 1 },
+        { tag: "spk", count: 1 }
+      ]
+    });
+
+    // Filter tasks by ?tag=
+    const bySpk = await app.inject({
+      method: "GET",
+      url: "/v1/tasks?tag=SPK",
+      headers: bearer(token)
+    });
+    expect(bySpk.statusCode).toBe(200);
+    expect(bySpk.json().items.map((item: { id: string }) => item.id)).toEqual([t1.json().id]);
+
+    const byMissing = await app.inject({
+      method: "GET",
+      url: "/v1/tasks?tag=riset",
+      headers: bearer(token)
+    });
+    expect(byMissing.json().items).toEqual([]);
+
+    // Internal default area is still written in DB
+    const dbTask = app.db
+      .query("SELECT area_id FROM tasks WHERE account_id = ? AND id = ?")
+      .get(body.account.id, t1.json().id) as { area_id: string } | null;
+    expect(dbTask?.area_id).toMatch(/^area_/);
+  });
+
+  it("caps GET /v1/tags at 50 items", async () => {
+    const { app } = await setup();
+    const { token } = await registerAccount(app);
+
+    for (let batch = 0; batch < 8; batch += 1) {
+      const batchTags = Array.from({ length: 8 }, (_, idx) => `tag_${String(batch * 8 + idx).padStart(2, "0")}`);
+      const res = await app.inject({
+        method: "POST",
+        url: "/v1/task-drafts",
+        headers: { ...bearer(token), "idempotency-key": idempotencyKey(`cap-${batch}`) },
+        payload: { title: `Draft ${batch}`, tags: batchTags, estimate_minutes: 30 }
+      });
+      expect(res.statusCode).toBe(201);
+    }
+
+    const tagsRes = await app.inject({
+      method: "GET",
+      url: "/v1/tags",
+      headers: bearer(token)
+    });
+    expect(tagsRes.statusCode).toBe(200);
+    expect(tagsRes.json().items).toHaveLength(50);
   });
 });
 
@@ -229,8 +225,6 @@ describe("TaskDraft and Task", () => {
   it("derives readiness and allows editing an incomplete draft", async () => {
     const { app } = await setup();
     const { token } = await registerAccount(app);
-    const state = await loadBootstrap(app, token);
-    const area = defaultArea(state);
 
     const created = await app.inject({
       method: "POST",
@@ -241,7 +235,8 @@ describe("TaskDraft and Task", () => {
     expect(created.statusCode).toBe(201);
     expect(created.json()).toMatchObject({
       status: "incomplete",
-      missing_fields: ["area_id", "estimate_minutes"],
+      missing_fields: ["estimate_minutes"],
+      tags: [],
       progress: 0,
       priority: "medium",
       energy_requirement: "medium",
@@ -258,13 +253,13 @@ describe("TaskDraft and Task", () => {
         "idempotency-key": idempotencyKey("draft-ready"),
         "if-match": created.headers.etag
       },
-      payload: { area_id: area.id, estimate_minutes: 60 }
+      payload: { tags: ["kuliah"], estimate_minutes: 60 }
     });
     expect(ready.statusCode).toBe(200);
     expect(ready.json()).toMatchObject({
       status: "ready",
       missing_fields: [],
-      area_id: area.id,
+      tags: ["kuliah"],
       estimate_minutes: 60,
       version: 2
     });
@@ -295,7 +290,6 @@ describe("TaskDraft and Task", () => {
     const { app } = await setup();
     const { token } = await registerAccount(app);
     const state = await loadBootstrap(app, token);
-    const area = defaultArea(state);
 
     const commitment = await app.inject({
       method: "POST",
@@ -311,7 +305,7 @@ describe("TaskDraft and Task", () => {
 
     const draftPayload = {
       title: "Presentasi",
-      area_id: area.id,
+      tags: ["kuliah", "etika"],
       deadline: "2026-12-01T10:00:00Z",
       estimate_minutes: 90,
       progress: 25,
@@ -407,29 +401,28 @@ describe("TaskDraft and Task", () => {
     });
     expect(emptyStatus.json().items).toHaveLength(0);
 
-    const byArea = await app.inject({
+    const byTag = await app.inject({
       method: "GET",
-      url: `/v1/tasks?area_id=${encodeURIComponent(area.id)}`,
+      url: "/v1/tasks?tag=kuliah",
       headers: bearer(token)
     });
-    expect(byArea.json().items.map((item: { id: string }) => item.id)).toContain(
+    expect(byTag.json().items.map((item: { id: string }) => item.id)).toContain(
       staged.json().id
     );
   });
 
-  it("stages a draft without an Area into the active default Area", async () => {
+  it("stages a draft without tags and binds internal default Area in SQLite", async () => {
     const { app } = await setup();
-    const { token } = await registerAccount(app);
-    const state = await loadBootstrap(app, token);
-    const area = defaultArea(state);
+    const { token, body } = await registerAccount(app);
 
     const draft = await app.inject({
       method: "POST",
       url: "/v1/task-drafts",
-      headers: { ...bearer(token), "idempotency-key": idempotencyKey("area-less") },
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("tag-less") },
       payload: { title: "Tugas Kecil", estimate_minutes: 30 }
     });
-    expect(draft.json().status).toBe("incomplete");
+    expect(draft.json().status).toBe("ready");
+    expect(draft.json().tags).toEqual([]);
 
     const staged = await app.inject({
       method: "POST",
@@ -442,28 +435,31 @@ describe("TaskDraft and Task", () => {
       payload: {}
     });
     expect(staged.statusCode).toBe(201);
-    expect(staged.json().area_id).toBe(area.id);
+    expect(staged.json().tags).toEqual([]);
+    expect(staged.json()).not.toHaveProperty("area_id");
+
+    const dbRow = app.db
+      .query("SELECT area_id FROM tasks WHERE account_id = ? AND id = ?")
+      .get(body.account.id, staged.json().id) as { area_id: string } | null;
+    expect(dbRow?.area_id).toMatch(/^area_/);
 
     const reloaded = await app.inject({
       method: "GET",
       url: `/v1/task-drafts/${draft.json().id}`,
       headers: bearer(token)
     });
-    expect(reloaded.json().area_id).toBe(area.id);
     expect(reloaded.json().status).toBe("staged");
   });
 
   it("rejects invalid draft transitions and direct staging through PATCH", async () => {
     const { app } = await setup();
     const { token } = await registerAccount(app);
-    const state = await loadBootstrap(app, token);
-    const area = defaultArea(state);
 
     const draft = await app.inject({
       method: "POST",
       url: "/v1/task-drafts",
       headers: { ...bearer(token), "idempotency-key": idempotencyKey("transition") },
-      payload: { title: "Draf", area_id: area.id, estimate_minutes: 20 }
+      payload: { title: "Draf", estimate_minutes: 20 }
     });
     expect(draft.json().status).toBe("ready");
 
@@ -504,13 +500,9 @@ describe("TaskDraft and Task", () => {
          VALUES ('usr_other', 'Lain', 'hash', 'UTC', 0, 1, ?, ?)`
       )
       .run(now, now);
-    insertArea(app.db, {
+    insertDefaultArea(app.db, {
       id: "area_other",
       accountId: "usr_other",
-      type: "personal",
-      displayName: "Area Lain",
-      planningDefaults: DEFAULT_PLANNING_DEFAULTS,
-      isDefault: true,
       createdAt: now
     });
     const commitment = insertCommitment(app.db, {
@@ -527,6 +519,7 @@ describe("TaskDraft and Task", () => {
       account_id: "usr_other",
       title: "Draf Lain",
       area_id: "area_other",
+      tags: ["lain"],
       deadline: null,
       estimate_minutes: 30,
       progress: 0,
@@ -549,6 +542,7 @@ describe("TaskDraft and Task", () => {
       account_id: "usr_other",
       origin_draft_id: "tdr_other",
       area_id: "area_other",
+      tags: ["lain"],
       commitment_id: commitment.id,
       title: "Tugas Lain",
       deadline: null,

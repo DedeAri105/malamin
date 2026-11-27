@@ -7,7 +7,6 @@ import {
   getUserById,
   toAccount
 } from "../repositories/accounts";
-import { listAreas, toArea } from "../repositories/areas";
 import { getAvailability, listCommitments, toAvailability, toCommitment } from "../repositories/routine";
 
 export function registerBootstrapRoutes(
@@ -28,7 +27,6 @@ export function registerBootstrapRoutes(
 
     return bootstrapSchema.parse({
       account: toAccount(user),
-      areas: listAreas(db, auth.accountId, { status: "active", limit: 100 }).map(toArea),
       availability: availability ? toAvailability(availability) : null,
       commitments: listCommitments(db, auth.accountId, { status: "active", limit: 100 }).map(
         toCommitment

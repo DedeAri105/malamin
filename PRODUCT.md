@@ -93,7 +93,7 @@ Seluruh aplikasi beroperasi di atas satu sumber data dan versi rencana yang sama
 
 - Dokumen kontrak dan desain aktif di repositori: [README.md](docs/README.md), [PRD.md](docs/PRD.md), [APP_FLOW.md](docs/APP_FLOW.md), [PRODUCT_DESIGN.md](docs/PRODUCT_DESIGN.md), [TECHNICAL_REQUIREMENTS.md](docs/TECHNICAL_REQUIREMENTS.md), [CORE_CONTRACTS.md](docs/CORE_CONTRACTS.md), [TECH_STACK.md](docs/TECH_STACK.md), [ROADMAP.md](docs/ROADMAP.md), [RESEARCH.md](docs/RESEARCH.md), [OPERATIONS.md](docs/OPERATIONS.md), [VERIFICATION_PLAN.md](docs/VERIFICATION_PLAN.md), [SECURITY_THREAT_MODEL.md](docs/SECURITY_THREAT_MODEL.md), [UI_DESIGN_PLAN.md](docs/UI_DESIGN_PLAN.md), dan [DESIGN.md](DESIGN.md).
 - Skenario demo showcase 90 detik telah didefinisikan (contoh mahasiswa: *"Presentasi Etika Profesi minggu depan jam 10, baru setengah jadi"* yang dipecah ke sesi persiapan tanpa bentrok dengan jadwal kuliah).
-- **Status implementasi:** M1 backend dan Web sudah diverifikasi lokal (96 test, build, OpenAPI generation, smoke API, dan browser proof). Belum ada database produksi, aset logo final, atau data metrik penggunaan nyata. Seluruh isi layar desain memakai data contoh realistis (*synthetic demonstration data*) tanpa mengarang klaim komersial, testimoni, atau performa live.
+- **Status implementasi:** M1–M4 backend dan Web sudah diverifikasi lokal (193 test, typecheck/build, OpenAPI generation, dan 12/12 Playwright desktop + mobile). M5 menunggu review user; Mobile/Flutter tetap M6. Belum ada database produksi, aset logo final, atau data metrik penggunaan nyata. Seluruh isi layar desain memakai data contoh realistis (*synthetic demonstration data*) tanpa mengarang klaim komersial, testimoni, atau performa live.
 
 ## Product Principles
 

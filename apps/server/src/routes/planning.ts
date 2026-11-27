@@ -8,6 +8,7 @@ import {
   buildDefaultPreparationSteps,
   clampPageLimit,
   computeDeterministicPlan,
+  computePlanHash,
   constraintViolation,
   contextVersionConflict,
   createId,
@@ -352,7 +353,21 @@ export function registerPlanningRoutes(
           input.window.end_at
         );
         const activeRevision = getActivePlanRevision(db, auth.accountId);
-        const previousSessions = activeRevision ? toPlanRevision(activeRevision).sessions : [];
+        const previousRevision = activeRevision ? toPlanRevision(activeRevision) : null;
+        const previousSessions = previousRevision?.sessions ?? [];
+        const selectedTaskIds = new Set(tasks.map((task) => task.id));
+        const preservedTaskIds = (previousRevision?.task_ids ?? []).filter((taskId) => {
+          if (selectedTaskIds.has(taskId)) return false;
+          const task = getTask(db, auth.accountId, taskId);
+          return task !== null && task.status !== "archived" && task.status !== "completed";
+        });
+        const preservedTaskIdSet = new Set(preservedTaskIds);
+        const preservedSteps = (previousRevision?.preparation_steps ?? []).filter((step) =>
+          preservedTaskIdSet.has(step.task_id)
+        );
+        const preservedSessions = previousSessions.filter((session) =>
+          preservedTaskIdSet.has(session.task_id)
+        );
         const policy = resolvePolicy(input.policy);
         const now = nowUtc();
 
@@ -361,13 +376,73 @@ export function registerPlanningRoutes(
           preparation_steps: steps,
           window: input.window,
           current_energy: input.current_energy,
+          distribution: input.distribution,
           commitments,
           availability,
           expected_context_version: currentContextVersion,
           policy,
           now,
           draft_ttl_minutes: PLAN_DRAFT_TTL_MINUTES,
-          previous_sessions: previousSessions
+          previous_sessions: previousSessions,
+          preserved_sessions: preservedSessions
+        });
+
+        const finalTaskIds = [...tasks.map((task) => task.id), ...preservedTaskIds];
+        const finalSteps = [...steps, ...preservedSteps];
+        const finalSessions = [...plan.sessions, ...preservedSessions].sort(
+          (left, right) =>
+            Date.parse(left.start_at) - Date.parse(right.start_at) ||
+            Date.parse(left.end_at) - Date.parse(right.end_at) ||
+            left.task_id.localeCompare(right.task_id) ||
+            (left.preparation_step_id ?? "").localeCompare(right.preparation_step_id ?? "") ||
+            left.chunk_index - right.chunk_index
+        );
+        const finalWindow = preservedSessions.reduce(
+          (window, session) => ({
+            start_at:
+              Date.parse(session.start_at) < Date.parse(window.start_at)
+                ? session.start_at
+                : window.start_at,
+            end_at:
+              Date.parse(session.end_at) > Date.parse(window.end_at)
+                ? session.end_at
+                : window.end_at,
+            timezone: window.timezone
+          }),
+          { ...input.window }
+        );
+        const finalReasons =
+          preservedSessions.length > 0
+            ? [...plan.reasons, "Sesi task lain dari revisi aktif dipertahankan agar rencana lama tidak hilang."]
+            : plan.reasons;
+        const finalDiff = {
+          before: plan.diff.before,
+          after: [
+            ...plan.diff.after,
+            ...preservedSessions.map((session) => ({
+              task_id: session.task_id,
+              preparation_step_id: session.preparation_step_id,
+              title: session.title,
+              start_at: session.start_at,
+              end_at: session.end_at
+            }))
+          ].sort(
+            (left, right) =>
+              Date.parse(left.start_at) - Date.parse(right.start_at) ||
+              Date.parse(left.end_at) - Date.parse(right.end_at) ||
+              left.task_id.localeCompare(right.task_id) ||
+              (left.preparation_step_id ?? "").localeCompare(right.preparation_step_id ?? "") ||
+              (left.title < right.title ? -1 : left.title > right.title ? 1 : 0)
+          )
+        };
+        const finalPlanHash = computePlanHash({
+          task_ids: finalTaskIds,
+          preparation_steps: finalSteps,
+          sessions: finalSessions,
+          window: finalWindow,
+          current_energy: input.current_energy,
+          policy,
+          expected_context_version: currentContextVersion
         });
 
         const draftRow = insertPlanDraft(db, {
@@ -375,21 +450,21 @@ export function registerPlanningRoutes(
           account_id: auth.accountId,
           status: "awaiting_approval",
           version: 1,
-          plan_hash: plan.plan_hash,
+          plan_hash: finalPlanHash,
           expected_context_version: currentContextVersion,
-          window_start_at: input.window.start_at,
-          window_end_at: input.window.end_at,
-          window_timezone: input.window.timezone,
+          window_start_at: finalWindow.start_at,
+          window_end_at: finalWindow.end_at,
+          window_timezone: finalWindow.timezone,
           current_energy: input.current_energy,
           policy_json: JSON.stringify(policy),
-          task_ids_json: JSON.stringify(tasks.map((t) => t.id)),
-          preparation_steps_json: JSON.stringify(steps),
-          sessions_json: JSON.stringify(plan.sessions),
-          reasons_json: JSON.stringify(plan.reasons),
+          task_ids_json: JSON.stringify(finalTaskIds),
+          preparation_steps_json: JSON.stringify(finalSteps),
+          sessions_json: JSON.stringify(finalSessions),
+          reasons_json: JSON.stringify(finalReasons),
           assumptions_json: JSON.stringify(plan.assumptions),
           conflicts_json: JSON.stringify(plan.conflicts),
           alternatives_json: JSON.stringify(plan.alternatives),
-          diff_json: JSON.stringify(plan.diff),
+          diff_json: JSON.stringify(finalDiff),
           expires_at: plan.expires_at,
           created_at: now,
           updated_at: now
@@ -403,7 +478,7 @@ export function registerPlanningRoutes(
           details: {
             plan_hash: draftRow.plan_hash,
             context_version: currentContextVersion,
-            session_count: plan.sessions.length,
+            session_count: finalSessions.length,
             conflict_count: plan.conflicts.length
           }
         });
@@ -455,7 +530,8 @@ export function registerPlanningRoutes(
           method: "POST",
           path: `/v1/plans/drafts/${params.draftId}/decision`,
           payload: input,
-          required: true
+          required: true,
+          cacheResponse: input.decision !== "approve"
         },
         () => {
           const row = getPlanDraft(db, auth.accountId, params.draftId);
@@ -611,6 +687,7 @@ export function registerPlanningRoutes(
             preparation_steps: nextSteps,
             window: nextWindow,
             current_energy: nextEnergy,
+            distribution: input.changes?.distribution,
             commitments,
             availability,
             expected_context_version: currentContextVersion,
@@ -977,6 +1054,7 @@ export function registerPlanningRoutes(
           preparation_steps: steps,
           window: input.window,
           current_energy: input.current_energy,
+          distribution: input.distribution,
           commitments,
           availability,
           expected_context_version: currentContextVersion,

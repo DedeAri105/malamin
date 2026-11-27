@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { buildDefaultPreparationSteps, extractDeterministicCapture } from "./capture";
+import {
+  buildBlockingClarificationQuestions,
+  buildDefaultPreparationSteps,
+  extractDeterministicCapture
+} from "./capture";
+import { DEFAULT_PLANNER_POLICY } from "./domain";
 import { classifyIntent } from "./intent";
 
 describe("Deterministic intent router", () => {
@@ -64,12 +69,56 @@ describe("Deterministic capture extraction", () => {
     });
     expect(framed.title).toBe("Presentasi untuk matakuliah SPK");
 
+    const leadingDate = extractDeterministicCapture({
+      text: "besok saya ada presentasi mata kuliah SPK",
+      timezone: "Asia/Jakarta",
+      now: "2026-11-26T03:00:00Z"
+    });
+    expect(leadingDate.title).toBe("Presentasi mata kuliah SPK");
+
+    const trailingDate = extractDeterministicCapture({
+      text: "saya ada presentasi mata kuliah SPK besok",
+      timezone: "Asia/Jakarta",
+      now: "2026-11-26T03:00:00Z"
+    });
+    expect(trailingDate.title).toBe("Presentasi mata kuliah SPK");
+
     const meta = extractDeterministicCapture({
       text: "Aku ada tugas yang harus di kumpulkan nih. Tugas SPK suruh buat presentasi",
       timezone: "Asia/Jakarta",
       now: "2026-11-26T03:00:00Z"
     });
     expect(meta.title).toBe("Tugas SPK suruh buat presentasi");
+  });
+
+  it("strips dangling time-of-day words paired with relative dates while preserving standalone task words", () => {
+    const withRelative = extractDeterministicCapture({
+      text: "Review catatan rapat komunitas besok sore 30 menit",
+      timezone: "Asia/Jakarta",
+      now: "2026-11-26T03:00:00Z"
+    });
+    expect(withRelative.title).toBe("Review catatan rapat komunitas");
+
+    const withWeekday = extractDeterministicCapture({
+      text: "Latihan presentasi Kamis depan sore",
+      timezone: "Asia/Jakarta",
+      now: "2026-11-26T03:00:00Z"
+    });
+    expect(withWeekday.title).toBe("Latihan presentasi");
+
+    const withToday = extractDeterministicCapture({
+      text: "Kerjakan tugas pagi ini",
+      timezone: "Asia/Jakarta",
+      now: "2026-11-26T03:00:00Z"
+    });
+    expect(withToday.title).toBe("Kerjakan tugas");
+
+    const standalone = extractDeterministicCapture({
+      text: "Belajar malam 60 menit",
+      timezone: "Asia/Jakarta",
+      now: "2026-11-26T03:00:00Z"
+    });
+    expect(standalone.title).toBe("Belajar malam");
   });
 
   it("keeps first-person commentary out of the title and moves it to notes", () => {
@@ -103,5 +152,90 @@ describe("Deterministic capture extraction", () => {
     expect(steps).toHaveLength(3);
     expect(steps.map((s) => s.order)).toEqual([1, 2, 3]);
     expect(steps.reduce((acc, s) => acc + s.estimated_minutes, 0)).toBe(120);
+
+    for (const estimate of [null, 30, 45, 60, 90, 120]) {
+      const generated = buildDefaultPreparationSteps("Tugas", estimate);
+      for (const step of generated) {
+        expect(step.estimated_minutes).toBeGreaterThanOrEqual(
+          DEFAULT_PLANNER_POLICY.min_session_minutes
+        );
+      }
+    }
+  });
+
+  it("resolves Indonesian 'besok <weekday>' and '<weekday> besok' without dangling tokens or clarifications", () => {
+    // Thu 2026-11-26 10:00 WIB -> next Senin is Mon 2026-11-30 10:00 WIB (03:00Z)
+    const besokSenin = extractDeterministicCapture({
+      text: "Besok senin saya ada presentasi jam 10 pagi untuk matakuliah spk",
+      timezone: "Asia/Jakarta",
+      now: "2026-11-26T03:00:00Z"
+    });
+    expect(besokSenin.deadline).toBe("2026-11-30T03:00:00Z");
+    expect(besokSenin.title).toBe("Presentasi untuk matakuliah spk");
+    expect(besokSenin.title.toLowerCase()).not.toContain("besok");
+    expect(besokSenin.title.toLowerCase()).not.toContain("senin");
+    expect(besokSenin.assumptions[0]).toContain("2026-11-30 10:00");
+
+    const blocking = buildBlockingClarificationQuestions({
+      deadline: besokSenin.deadline,
+      estimate_minutes: besokSenin.estimate_minutes,
+      timeWindowNeedsClarification: false
+    });
+    expect(blocking).toEqual([]);
+
+    const seninBesok = extractDeterministicCapture({
+      text: "Senin besok saya ada presentasi jam 10 pagi untuk matakuliah spk",
+      timezone: "Asia/Jakarta",
+      now: "2026-11-26T03:00:00Z"
+    });
+    expect(seninBesok.deadline).toBe("2026-11-30T03:00:00Z");
+    expect(seninBesok.title).toBe("Presentasi untuk matakuliah spk");
+
+    const besokJumat = extractDeterministicCapture({
+      text: "Besok jumat kumpul laporan",
+      timezone: "Asia/Jakarta",
+      now: "2026-11-26T03:00:00Z"
+    });
+    expect(besokJumat.deadline).toBe("2026-11-27T10:00:00Z");
+    expect(besokJumat.title).toBe("Kumpul laporan");
+  });
+
+  it("maps weekday/month clarification questions to deadline and extracts or preserves options", () => {
+    const fromPlainChoice = buildBlockingClarificationQuestions({
+      deadline: null,
+      estimate_minutes: null,
+      timeWindowNeedsClarification: false,
+      aiQuestions: [
+        "Presentasi 'besok' Jumat 27 Nov atau 'senin' 30 Nov?",
+        "Desain presentasi ini untuk audiens siapa?"
+      ]
+    });
+    expect(fromPlainChoice).toHaveLength(2);
+    expect(fromPlainChoice[0]).toMatchObject({
+      field: "deadline",
+      code: "MISSING_DEADLINE",
+      options: ["'besok' Jumat 27 Nov", "'senin' 30 Nov"]
+    });
+    expect(fromPlainChoice[1]).toMatchObject({
+      field: "notes",
+      code: "CLARIFY_DETAILS"
+    });
+    expect(fromPlainChoice[1]!.options).toBeUndefined();
+
+    const fromExplicit = buildBlockingClarificationQuestions({
+      deadline: null,
+      estimate_minutes: null,
+      timeWindowNeedsClarification: false,
+      aiQuestions: [
+        {
+          question: "Pilih hari presentasi yang dimaksud",
+          options: [" Jumat 27 Nov ", "Senin 30 Nov", "Jumat 27 Nov", ""]
+        }
+      ]
+    });
+    expect(fromExplicit[0]).toMatchObject({
+      field: "notes",
+      options: ["Jumat 27 Nov", "Senin 30 Nov"]
+    });
   });
 });

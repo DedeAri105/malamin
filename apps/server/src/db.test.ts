@@ -1,7 +1,8 @@
 import { Database } from "bun:sqlite";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { AppError, notFound } from "@malamin/core";
 import { openDatabase, runMigrations, withTransaction } from "./db";
@@ -60,7 +61,10 @@ describe("SQLite setup", () => {
         "plan_drafts",
         "approvals",
         "plan_revisions",
-        "reminders"
+        "reminders",
+        "assistant_sessions",
+        "assistant_messages",
+        "assistant_proposals"
       ]) {
         expect(tables.has(table)).toBe(true);
       }
@@ -74,7 +78,7 @@ describe("SQLite setup", () => {
       const applied = db
         .query("SELECT COUNT(*) AS count FROM schema_migrations")
         .get() as { count: number };
-      expect(applied.count).toBe(3);
+      expect(applied.count).toBe(6);
     } finally {
       db.close(true);
     }
@@ -88,7 +92,105 @@ describe("SQLite setup", () => {
       const applied = db
         .query("SELECT COUNT(*) AS count FROM schema_migrations")
         .get() as { count: number };
-      expect(applied.count).toBe(3);
+      expect(applied.count).toBe(6);
+    } finally {
+      db.close(true);
+    }
+  });
+
+  it("cascades deletes from assistant_sessions to messages and proposals in 0005_assistant.sql", () => {
+    const db = openDatabase(join(tempDirectory(), "assistant_cascade.sqlite"));
+    try {
+      const now = "2026-11-26T10:00:00Z";
+      insertUser(db, "usr_asst");
+      db.prepare(
+        `INSERT INTO assistant_sessions (id, account_id, title, created_at, updated_at)
+         VALUES ('asx_1', 'usr_asst', 'Sesi Uji', ?, ?)`
+      ).run(now, now);
+      db.prepare(
+        `INSERT INTO assistant_messages (id, session_id, account_id, role, content, created_at)
+         VALUES ('ams_1', 'asx_1', 'usr_asst', 'assistant', 'Halo', ?)`
+      ).run(now);
+      db.prepare(
+        `INSERT INTO assistant_proposals
+          (id, session_id, message_id, account_id, action_type, title, summary, payload_json, diff_json, proposal_hash, expected_context_version, created_at)
+         VALUES ('apr_1', 'asx_1', 'ams_1', 'usr_asst', 'create_task_draft', 'T', 'S', '{}', '[]', 'sha256:abc', 1, ?)`
+      ).run(now);
+
+      db.prepare("DELETE FROM assistant_sessions WHERE id = 'asx_1'").run();
+
+      const msgCount = db
+        .query("SELECT COUNT(*) AS count FROM assistant_messages")
+        .get() as { count: number };
+      const propCount = db
+        .query("SELECT COUNT(*) AS count FROM assistant_proposals")
+        .get() as { count: number };
+      expect(msgCount.count).toBe(0);
+      expect(propCount.count).toBe(0);
+    } finally {
+      db.close(true);
+    }
+  });
+
+  it("backfills tags from non-default areas in 0004_tags.sql and keeps default-area rows empty", () => {
+    const migrationsSource = fileURLToPath(new URL("./db/migrations", import.meta.url));
+    const directory = tempDirectory();
+    for (const file of ["0001_initial.sql", "0002_planning.sql", "0003_ai.sql"]) {
+      copyFileSync(join(migrationsSource, file), join(directory, file));
+    }
+
+    const db = new Database(join(directory, "backfill.sqlite"), { create: true });
+    try {
+      db.exec("PRAGMA foreign_keys = ON");
+      runMigrations(db, directory);
+
+      const now = "2026-11-25T10:00:00Z";
+      insertUser(db, "usr_mig");
+      db.prepare(
+        `INSERT INTO areas (id, account_id, type, display_name, planning_defaults, is_default, created_at, updated_at)
+         VALUES ('area_def', 'usr_mig', 'personal', 'Pribadi', '{}', 1, ?, ?)`
+      ).run(now, now);
+      db.prepare(
+        `INSERT INTO areas (id, account_id, type, display_name, planning_defaults, is_default, created_at, updated_at)
+         VALUES ('area_kuliah', 'usr_mig', 'academic', '  Kuliah SPK  ', '{}', 0, ?, ?)`
+      ).run(now, now);
+
+      db.prepare(
+        `INSERT INTO task_drafts (id, account_id, title, area_id, created_at, updated_at)
+         VALUES ('tdr_def', 'usr_mig', 'Draft Default', 'area_def', ?, ?)`
+      ).run(now, now);
+      db.prepare(
+        `INSERT INTO task_drafts (id, account_id, title, area_id, created_at, updated_at)
+         VALUES ('tdr_kuliah', 'usr_mig', 'Draft Kuliah', 'area_kuliah', ?, ?)`
+      ).run(now, now);
+
+      db.prepare(
+        `INSERT INTO tasks (id, account_id, origin_draft_id, area_id, title, created_at, updated_at)
+         VALUES ('tsk_def', 'usr_mig', 'tdr_def', 'area_def', 'Task Default', ?, ?)`
+      ).run(now, now);
+      db.prepare(
+        `INSERT INTO tasks (id, account_id, origin_draft_id, area_id, title, created_at, updated_at)
+         VALUES ('tsk_kuliah', 'usr_mig', 'tdr_kuliah', 'area_kuliah', 'Task Kuliah', ?, ?)`
+      ).run(now, now);
+
+      copyFileSync(join(migrationsSource, "0004_tags.sql"), join(directory, "0004_tags.sql"));
+      runMigrations(db, directory);
+
+      const drafts = db
+        .query("SELECT id, tags FROM task_drafts ORDER BY id ASC")
+        .all() as Array<{ id: string; tags: string }>;
+      expect(drafts).toEqual([
+        { id: "tdr_def", tags: "[]" },
+        { id: "tdr_kuliah", tags: '["kuliah spk"]' }
+      ]);
+
+      const tasks = db
+        .query("SELECT id, tags FROM tasks ORDER BY id ASC")
+        .all() as Array<{ id: string; tags: string }>;
+      expect(tasks).toEqual([
+        { id: "tsk_def", tags: "[]" },
+        { id: "tsk_kuliah", tags: '["kuliah spk"]' }
+      ]);
     } finally {
       db.close(true);
     }

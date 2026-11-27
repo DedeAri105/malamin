@@ -126,6 +126,7 @@ Temuan:
 
 - Pi adalah toolkit agent minimal.
 - Pi bukan sandbox atau permission system.
+- Semua panggilan model wajib membawa identitas client MalamIn dan `sessionId`; wrapper OpenCode di pi-ai menambahkan `x-opencode-session` hanya ketika opsi tersebut diberikan.
 - Hook seperti `beforeToolCall` bukan pengganti otorisasi aplikasi.
 - Full `pi-coding-agent` membawa kemampuan coding yang tidak relevan untuk planner.
 
@@ -182,7 +183,7 @@ Keputusan:
 - Minimum context dikirim.
 - Provider tujuan ditampilkan.
 - Manual/deterministic mode tetap bekerja tanpa provider.
-- Final credential store/provider/model masih terbuka.
+- Credential store memakai file terenkripsi AES-256-GCM dengan master key dilindungi Windows DPAPI per-user; katalog model diambil dari pi-ai dan default provider kosong.
 
 ## 9. Calendar, Notion, browser, LMS
 
@@ -307,7 +308,7 @@ Keputusan:
 
 **Alasan:** Bun menyatukan runtime TypeScript, package manager, workspace, testing, bundling, dan SQLite bawaan. MCP SDK v2 mendukung Bun, Fastify telah menunjukkan kompatibilitas, dan `bun:sqlite` menghindari risiko native module `better-sqlite3`.
 
-**Konsekuensi:** backend dan tool JS/TS memakai Bun; SQLite memakai `bun:sqlite`; script wajib memaksa Bun; kompatibilitas Pi pada Bun tetap menjadi smoke test wajib, bukan alasan memakai dua scheduler atau dua backend.
+**Konsekuensi:** backend dan tool JS/TS memakai Bun; SQLite memakai `bun:sqlite`; script wajib memaksa Bun; kompatibilitas `pi-ai@1.6.1` dan `pi-agent-core@1.6.1` pada Bun 1.4.4 sudah diverifikasi dan harus diuji ulang setiap upgrade versi.
 
 ## 11. Alternatif yang ditolak
 
@@ -329,16 +330,16 @@ Keputusan:
 
 ## 12. Caveat dan riset lanjutan
 
-Sebelum implementasi:
+Riset dan implementasi lanjutan:
 
-1. Verifikasi versi/resmi paket Pi.
-2. Smoke test `pi-ai` dan `pi-agent-core` pada Bun dengan versi paket yang dipin.
-3. Smoke test Fastify, MCP stdio, dan `bun:sqlite` pada alur nyata Windows.
-4. Verifikasi OpenAPI generation tooling untuk TypeScript/Dart dijalankan dengan Bun.
+1. Verifikasi ulang versi resmi paket Pi dan dependency pada setiap upgrade.
+2. Ulangi smoke test `pi-ai` dan `pi-agent-core` pada Bun dengan versi yang dipin; versi 1.6.1 sudah diverifikasi pada Bun 1.4.4.
+3. Fastify dan `bun:sqlite` sudah berjalan pada alur Windows; smoke test MCP stdio dan jalur failure startup tetap diperlukan.
+4. OpenAPI TypeScript Web sudah memakai `openapi-typescript`; tooling Dart/Mobile masih terbuka.
 5. Pilih Flutter state/cache/secure storage setelah spike.
-6. Tentukan auth/session/pairing final; offline model produk sudah dikunci sebagai mobile online-first, dengan cache read-only opsional pasca-MVP tanpa write queue.
-7. Verifikasi credential store.
-8. Uji live Calendar/Notion/LMS sebelum mengklaim berhasil.
+6. Tentukan detail auth/session/pairing Mobile final; offline model produk sudah dikunci sebagai mobile online-first, dengan cache read-only opsional pasca-MVP tanpa write queue.
+7. Credential store DPAPI sudah diimplementasikan; uji rotasi dan platform tambahan tetap diperlukan.
+8. Uji live Calendar/Notion/LMS/provider AI sebelum mengklaim berhasil.
 9. Tetapkan numeric agent limits, memory limits, dan retention.
 10. Tentukan packaging aplikasi untuk juri.
 

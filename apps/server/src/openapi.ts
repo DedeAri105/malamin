@@ -4,6 +4,8 @@ import {
   accountSchema,
   aiModelInfoSchema,
   aiModelsResponseSchema,
+  aiConnectionTestRequestSchema,
+  aiConnectionTestResponseSchema,
   aiProviderCredentialStatusSchema,
   aiProvidersResponseSchema,
   aiSelectionSchema,
@@ -11,7 +13,15 @@ import {
   applyPlanRequestSchema,
   applyPlanResponseSchema,
   approvalSchema,
-  areaSchema,
+  approveAssistantProposalRequestSchema,
+  approveAssistantProposalResponseSchema,
+  assistantMessageSchema,
+  assistantProposalDiffItemSchema,
+  assistantProposalSchema,
+  assistantSessionDetailSchema,
+  assistantSessionExportSchema,
+  assistantSessionListResponseSchema,
+  assistantSessionSummarySchema,
   availabilitySchema,
   bootstrapSchema,
   calendarResponseSchema,
@@ -20,7 +30,7 @@ import {
   capturePreparationStepSchema,
   captureResponseSchema,
   commitmentSchema,
-  createAreaSchema,
+  createAssistantSessionRequestSchema,
   createCaptureRequestSchema,
   createCommitmentSchema,
   createPlanDraftSchema,
@@ -44,16 +54,20 @@ import {
   preparationStepSchema,
   putAiCredentialRequestSchema,
   registerSchema,
+  rejectAssistantProposalResponseSchema,
   reminderSchema,
   saveAvailabilitySchema,
+  sendAssistantMessageRequestSchema,
+  sendAssistantMessageResponseSchema,
   sessionResponseSchema,
   snoozeReminderSchema,
+  tagSummarySchema,
+  tagsListResponseSchema,
   taskDraftSchema,
   taskSchema,
   timeResolutionRequestSchema,
   timeResolutionSchema,
   todayResponseSchema,
-  updateAreaSchema,
   updateCommitmentSchema,
   updatePreparationStepSchema,
   updateTaskDraftSchema,
@@ -62,7 +76,6 @@ import {
 } from "@malamin/core";
 import {
   aiModelsQuerySchema,
-  areaListQuerySchema,
   calendarQuerySchema,
   commitmentListQuerySchema,
   planRevisionListQuerySchema,
@@ -135,9 +148,8 @@ export function buildOpenApiDocument() {
     LoginRequest: loginSchema,
     PairDeviceRequest: pairDeviceSchema,
     DeviceSession: deviceSessionSchema,
-    Area: areaSchema,
-    CreateAreaRequest: createAreaSchema,
-    UpdateAreaRequest: updateAreaSchema,
+    TagSummary: tagSummarySchema,
+    TagsListResponse: tagsListResponseSchema,
     TaskDraft: taskDraftSchema,
     CreateTaskDraftRequest: createTaskDraftSchema,
     UpdateTaskDraftRequest: updateTaskDraftSchema,
@@ -175,13 +187,28 @@ export function buildOpenApiDocument() {
     AiProvidersResponse: aiProvidersResponseSchema,
     AiModelInfo: aiModelInfoSchema,
     AiModelsResponse: aiModelsResponseSchema,
+    AiConnectionTestRequest: aiConnectionTestRequestSchema,
+    AiConnectionTestResponse: aiConnectionTestResponseSchema,
     PutAiCredentialRequest: putAiCredentialRequestSchema,
     DeleteAiCredentialResponse: deleteAiCredentialResponseSchema,
     CreateCaptureRequest: createCaptureRequestSchema,
     CaptureClarificationQuestion: captureClarificationQuestionSchema,
     CapturePreparationStep: capturePreparationStepSchema,
     CapturePreparationProposal: capturePreparationProposalSchema,
-    CaptureResponse: captureResponseSchema
+    CaptureResponse: captureResponseSchema,
+    AssistantProposalDiffItem: assistantProposalDiffItemSchema,
+    AssistantProposal: assistantProposalSchema,
+    AssistantMessage: assistantMessageSchema,
+    AssistantSessionSummary: assistantSessionSummarySchema,
+    AssistantSessionListResponse: assistantSessionListResponseSchema,
+    AssistantSessionDetail: assistantSessionDetailSchema,
+    CreateAssistantSessionRequest: createAssistantSessionRequestSchema,
+    SendAssistantMessageRequest: sendAssistantMessageRequestSchema,
+    SendAssistantMessageResponse: sendAssistantMessageResponseSchema,
+    ApproveAssistantProposalRequest: approveAssistantProposalRequestSchema,
+    ApproveAssistantProposalResponse: approveAssistantProposalResponseSchema,
+    RejectAssistantProposalResponse: rejectAssistantProposalResponseSchema,
+    AssistantSessionExport: assistantSessionExportSchema
   };
   for (const [name, schema] of Object.entries(schemas)) {
     registry.register(name, schema);
@@ -258,55 +285,12 @@ export function buildOpenApiDocument() {
 
   registry.registerPath({
     method: "get",
-    path: "/v1/areas",
-    tags: ["Areas"],
-    summary: "Daftar Area",
+    path: "/v1/tags",
+    tags: ["Tags"],
+    summary: "Daftar tag yang digunakan pada Task aktif dan TaskDraft terbuka",
     security: bearer,
-    request: { query: areaListQuerySchema },
     responses: {
-      200: { description: "Halaman Area", ...json(pagedSchema(areaSchema)) },
-      ...errorResponses
-    }
-  });
-
-  registry.registerPath({
-    method: "post",
-    path: "/v1/areas",
-    tags: ["Areas"],
-    summary: "Membuat Area",
-    security: bearer,
-    request: { body: { content: { "application/json": { schema: createAreaSchema } } } },
-    responses: {
-      201: { description: "Area dibuat", ...json(areaSchema) },
-      ...errorResponses
-    }
-  });
-
-  registry.registerPath({
-    method: "patch",
-    path: "/v1/areas/{id}",
-    tags: ["Areas"],
-    summary: "Memperbarui Area",
-    security: bearer,
-    request: {
-      params: params("id"),
-      body: { content: { "application/json": { schema: updateAreaSchema } } }
-    },
-    responses: {
-      200: { description: "Area diperbarui", ...json(areaSchema) },
-      ...errorResponses
-    }
-  });
-
-  registry.registerPath({
-    method: "post",
-    path: "/v1/areas/{id}/archive",
-    tags: ["Areas"],
-    summary: "Mengarsipkan Area",
-    security: bearer,
-    request: { params: params("id") },
-    responses: {
-      200: { description: "Area diarsipkan", ...json(areaSchema) },
+      200: { description: "Daftar tag terurut berdasarkan jumlah pemakaian", ...json(tagsListResponseSchema) },
       ...errorResponses
     }
   });
@@ -823,6 +807,21 @@ export function buildOpenApiDocument() {
   });
 
   registry.registerPath({
+    method: "post",
+    path: "/v1/ai/test-connection",
+    tags: ["AI"],
+    summary: "Menguji kredensial dan akses model dengan permintaan provider minimal",
+    security: bearer,
+    request: {
+      body: { content: { "application/json": { schema: aiConnectionTestRequestSchema } } }
+    },
+    responses: {
+      200: { description: "Hasil uji koneksi tanpa output provider atau secret", ...json(aiConnectionTestResponseSchema) },
+      ...errorResponses
+    }
+  });
+
+  registry.registerPath({
     method: "put",
     path: "/v1/ai/credentials/{provider}",
     tags: ["AI"],
@@ -881,19 +880,134 @@ export function buildOpenApiDocument() {
     }
   });
 
+  // --- M4.5 Phase B: Assistant Sessions & Diff Approval Cards ---
+
+  registry.registerPath({
+    method: "get",
+    path: "/v1/assistant/sessions",
+    tags: ["Assistant"],
+    summary: "Daftar sesi konsultasi asisten milik akun lokal",
+    security: bearer,
+    responses: {
+      200: { description: "Daftar sesi asisten", ...json(assistantSessionListResponseSchema) },
+      ...errorResponses
+    }
+  });
+
+  registry.registerPath({
+    method: "post",
+    path: "/v1/assistant/sessions",
+    tags: ["Assistant"],
+    summary: "Membuat sesi konsultasi asisten baru",
+    security: bearer,
+    request: {
+      body: { content: { "application/json": { schema: createAssistantSessionRequestSchema } } }
+    },
+    responses: {
+      201: { description: "Sesi asisten dibuat", ...json(assistantSessionSummarySchema) },
+      ...errorResponses
+    }
+  });
+
+  registry.registerPath({
+    method: "get",
+    path: "/v1/assistant/sessions/{sessionId}",
+    tags: ["Assistant"],
+    summary: "Memuat detail sesi asisten beserta riwayat pesan dan kartu usulan",
+    security: bearer,
+    request: { params: params("sessionId") },
+    responses: {
+      200: { description: "Detail sesi asisten", ...json(assistantSessionDetailSchema) },
+      ...errorResponses
+    }
+  });
+
+  registry.registerPath({
+    method: "delete",
+    path: "/v1/assistant/sessions/{sessionId}",
+    tags: ["Assistant"],
+    summary: "Menghapus sesi asisten beserta pesan dan usulannya",
+    security: bearer,
+    request: { params: params("sessionId") },
+    responses: {
+      204: { description: "Sesi asisten dihapus" },
+      ...errorResponses
+    }
+  });
+
+  registry.registerPath({
+    method: "get",
+    path: "/v1/assistant/sessions/{sessionId}/export",
+    tags: ["Assistant"],
+    summary: "Ekspor JSON aman sesi asisten tanpa secret",
+    security: bearer,
+    request: { params: params("sessionId") },
+    responses: {
+      200: { description: "Ekspor sesi asisten", ...json(assistantSessionExportSchema) },
+      ...errorResponses
+    }
+  });
+
+  registry.registerPath({
+    method: "post",
+    path: "/v1/assistant/sessions/{sessionId}/messages",
+    tags: ["Assistant"],
+    summary: "Mengirim pesan konsultasi ke asisten (mendukung SSE stream=true)",
+    security: bearer,
+    request: {
+      params: params("sessionId"),
+      body: { content: { "application/json": { schema: sendAssistantMessageRequestSchema } } }
+    },
+    responses: {
+      200: { description: "Balasan asisten beserta kartu usulan diff", ...json(sendAssistantMessageResponseSchema) },
+      ...errorResponses
+    }
+  });
+
+  registry.registerPath({
+    method: "post",
+    path: "/v1/assistant/proposals/{proposalId}/approve",
+    tags: ["Assistant"],
+    summary: "Menyetujui dan menerapkan kartu usulan asisten secara atomik",
+    security: bearer,
+    request: {
+      params: params("proposalId"),
+      body: { content: { "application/json": { schema: approveAssistantProposalRequestSchema } } }
+    },
+    responses: {
+      200: { description: "Usulan diterapkan", ...json(approveAssistantProposalResponseSchema) },
+      ...errorResponses
+    }
+  });
+
+  registry.registerPath({
+    method: "post",
+    path: "/v1/assistant/proposals/{proposalId}/reject",
+    tags: ["Assistant"],
+    summary: "Menolak kartu usulan asisten tanpa mengubah data",
+    security: bearer,
+    request: {
+      params: params("proposalId")
+    },
+    responses: {
+      200: { description: "Usulan ditolak", ...json(rejectAssistantProposalResponseSchema) },
+      ...errorResponses
+    }
+  });
+
   const document = new OpenApiGeneratorV31(registry.definitions).generateDocument({
     openapi: "3.1.0",
     info: {
       title: "MalamIn API",
       version: "1.0.0",
       description:
-        "Kontrak HTTP M1-M4 MalamIn: akun lokal, Area, TaskDraft, Task, rutinitas, resolusi waktu, device session, deterministic planning, approval, revision, reminder, Hari Ini/Kalender, BYOK AI settings, dan natural-language capture."
+        "Kontrak HTTP M1-M4.5 MalamIn: akun lokal, Tag, TaskDraft, Task, rutinitas, resolusi waktu, device session, deterministic planning, approval, revision, reminder, Hari Ini/Kalender, BYOK AI settings, natural-language capture, dan sesi asisten konsultasi."
     },
     servers: [{ url: "http://127.0.0.1:3040" }],
     tags: [
       { name: "Auth" },
       { name: "Onboarding" },
-      { name: "Areas" },
+      { name: "Tags" },
       { name: "Task Drafts" },
       { name: "Tasks" },
       { name: "Routine" },
@@ -903,7 +1017,8 @@ export function buildOpenApiDocument() {
       { name: "Reminders" },
       { name: "Views" },
       { name: "AI" },
-      { name: "Captures" }
+      { name: "Captures" },
+      { name: "Assistant" }
     ]
   });
 
@@ -965,7 +1080,8 @@ export function buildOpenApiDocument() {
 
       if (
         (["post", "patch", "put"].includes(method) && !tokenIssuingPaths[path]) ||
-        (method === "delete" && path === "/v1/ai/credentials/{provider}")
+        (method === "delete" &&
+          (path === "/v1/ai/credentials/{provider}" || path === "/v1/assistant/sessions/{sessionId}"))
       ) {
         addParameter(
           operation,

@@ -1,11 +1,11 @@
 import { z, ZodError } from "./zod";
 import {
-  areaStatusSchema,
   calendarViewSchema,
   commitmentStatusSchema,
   deviceSessionSchema,
   planRevisionStatusSchema,
   reminderStatusSchema,
+  tagSchema,
   taskDraftStatusSchema,
   taskStatusSchema,
   utcDateTimeSchema
@@ -18,17 +18,13 @@ export const pageQuerySchema = z.object({
   cursor: z.string().min(1).optional()
 });
 
-export const areaListQuerySchema = pageQuerySchema.extend({
-  status: areaStatusSchema.optional()
-});
-
 export const taskDraftListQuerySchema = pageQuerySchema.extend({
   status: taskDraftStatusSchema.optional()
 });
 
 export const taskListQuerySchema = pageQuerySchema.extend({
   status: taskStatusSchema.optional(),
-  area_id: z.string().min(1).max(128).optional(),
+  tag: tagSchema.optional(),
   deadline_from: z.string().datetime({ offset: false }).optional(),
   deadline_to: z.string().datetime({ offset: false }).optional()
 });

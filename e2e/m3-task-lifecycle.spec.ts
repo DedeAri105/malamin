@@ -94,8 +94,10 @@ test.describe("M3 Task lifecycle", () => {
     await navigateTo(page, "Kalender", isMobile);
     const unscheduledSection = page.getByRole("region", { name: "Kegiatan Belum Terjadwal" });
     await expect(unscheduledSection.getByText(updatedTitle)).toBeVisible();
-    const gridSection = page.getByRole("region", { name: /Grid Kalender/i });
-    await expect(gridSection.getByText(updatedTitle)).toHaveCount(0);
+    const scheduledSection = page.getByRole("region", {
+      name: isMobile ? "Agenda Harian Kalender" : /Grid Kalender/i
+    });
+    await expect(scheduledSection.getByText(updatedTitle)).toHaveCount(0);
 
     // Complete with explicit confirmation.
     await navigateTo(page, "Tugas", isMobile);

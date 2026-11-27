@@ -20,9 +20,7 @@ const REQUIRED_PATHS = [
   "/v1/bootstrap",
   "/v1/onboarding/complete",
   "/v1/onboarding/restart",
-  "/v1/areas",
-  "/v1/areas/{id}",
-  "/v1/areas/{id}/archive",
+  "/v1/tags",
   "/v1/task-drafts",
   "/v1/task-drafts/{id}",
   "/v1/task-drafts/{id}/stage",
@@ -53,9 +51,16 @@ const REQUIRED_PATHS = [
   "/v1/ai/status",
   "/v1/ai/providers",
   "/v1/ai/models",
+  "/v1/ai/test-connection",
   "/v1/ai/credentials/{provider}",
   "/v1/ai/selection",
-  "/v1/captures"
+  "/v1/captures",
+  "/v1/assistant/sessions",
+  "/v1/assistant/sessions/{sessionId}",
+  "/v1/assistant/sessions/{sessionId}/export",
+  "/v1/assistant/sessions/{sessionId}/messages",
+  "/v1/assistant/proposals/{proposalId}/approve",
+  "/v1/assistant/proposals/{proposalId}/reject"
 ];
 
 describe("OpenAPI document", () => {
@@ -83,7 +88,8 @@ describe("OpenAPI document", () => {
       "ErrorEnvelope",
       "Account",
       "SessionResponse",
-      "Area",
+      "TagSummary",
+      "TagsListResponse",
       "TaskDraft",
       "Task",
       "UpdateTaskRequest",
@@ -99,12 +105,24 @@ describe("OpenAPI document", () => {
       "PlanDraft",
       "Approval",
       "PlanRevision",
-      "Reminder"
+      "Reminder",
+      "AssistantSessionSummary",
+      "AssistantSessionDetail",
+      "AssistantMessage",
+      "AssistantProposal",
+      "SendAssistantMessageResponse",
+      "ApproveAssistantProposalResponse",
+      "RejectAssistantProposalResponse",
+      "AssistantSessionExport"
     ]) {
       expect(document.components.schemas[schema], `missing schema ${schema}`).toBeDefined();
     }
 
+    expect(document.paths["/v1/areas"]).toBeUndefined();
+    expect(document.components.schemas.Area).toBeUndefined();
+
     const serialized = JSON.stringify(document);
+    expect(serialized).not.toContain('"area_id"');
     expect(serialized).not.toContain("pin_hash");
     expect(serialized).not.toContain("token_hash");
     expect(serialized).not.toContain("Authorization");

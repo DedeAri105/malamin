@@ -106,9 +106,11 @@ test.describe("M3 Three-View Web & Plan Preview/Approval", () => {
     const unscheduledSection = page.getByRole("region", { name: "Kegiatan Belum Terjadwal" });
     await expect(unscheduledSection.getByText(unscheduledTitle)).toBeVisible();
 
-    // Must NOT appear inside the time grid as a commitment or active session
-    const gridSection = page.getByRole("region", { name: /Grid Kalender/i });
-    await expect(gridSection.getByText(unscheduledTitle)).toHaveCount(0);
+    // Must NOT appear inside the time grid / day agenda as a commitment or active session
+    const scheduledSection = page.getByRole("region", {
+      name: isMobile ? "Agenda Harian Kalender" : /Grid Kalender/i
+    });
+    await expect(scheduledSection.getByText(unscheduledTitle)).toHaveCount(0);
   });
 
   test("3. plan preview -> approve -> active revision visible across views (+ screenshots)", async ({
@@ -171,10 +173,33 @@ test.describe("M3 Three-View Web & Plan Preview/Approval", () => {
       fullPage: true
     });
 
-    // Verify active session is visible on Kalender
+    // Verify active session is visible on Kalender (mobile defaults to Agenda Harian)
     await navigateTo(page, "Kalender", isMobile);
-    const gridSection = page.getByRole("region", { name: /Grid Kalender/i });
-    await expect(gridSection.getByText(plannedTitle).first()).toBeVisible();
+    if (isMobile) {
+      const dayAgenda = page.getByRole("region", { name: "Agenda Harian Kalender" });
+      await expect(dayAgenda).toBeVisible();
+      const visibleToday = await dayAgenda
+        .getByText(plannedTitle)
+        .first()
+        .isVisible()
+        .catch(() => false);
+      if (!visibleToday) {
+        await page.getByRole("button", { name: "Hari berikutnya" }).click();
+      }
+      await expect(dayAgenda.getByText(plannedTitle).first()).toBeVisible();
+      await dayAgenda.getByRole("button", { name: new RegExp(plannedTitle) }).first().click();
+    } else {
+      const gridSection = page.getByRole("region", { name: /Grid Kalender/i });
+      await expect(gridSection.getByText(plannedTitle).first()).toBeVisible();
+      await gridSection.getByRole("button", { name: new RegExp(plannedTitle) }).first().click();
+    }
+
+    const detailDialog = page.getByRole("dialog", { name: "Detail item kalender" });
+    await expect(detailDialog).toBeVisible();
+    await expect(detailDialog.getByRole("heading", { name: plannedTitle })).toBeVisible();
+    await detailDialog.getByRole("button", { name: "Tutup detail item kalender" }).click();
+    await expect(detailDialog).toBeHidden();
+
     await page.screenshot({
       path: join(SCREENSHOT_DIR, `kalender-${suffix}.png`),
       fullPage: true

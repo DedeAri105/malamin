@@ -1,11 +1,10 @@
 import { useState, type FormEvent } from "react";
-import type { Account, Area, AreaType, Availability } from "@malamin/core";
+import type { Account, Availability } from "@malamin/core";
 import { api, ApiError } from "../api/client";
 import {
   BrandMarkIcon,
   CalendarClockIcon,
   CheckCircleIcon,
-  FolderIcon,
   PlusIcon,
   ShieldIcon,
   TrashIcon
@@ -15,61 +14,46 @@ import {
   ErrorBanner,
   INPUT_CLASSES,
   LABEL_CLASSES,
-  StatusPill,
   SuccessBanner
 } from "../components/ui";
-import { AREA_TYPE_OPTIONS, getAreaTypeLabel } from "../utils/labels";
 import { COMMON_TIMEZONES, DAY_LABELS } from "../utils/time";
 
+export type OnboardingStep = 0 | 1 | 2 | 3 | 4;
+
 export interface OnboardingProgressState {
-  step: 0 | 1 | 2;
+  step: OnboardingStep;
   routineSkipped: boolean;
-  areaSkipped: boolean;
+  mobileSkipped: boolean;
 }
 
 export interface OnboardingWizardProps {
   account: Account;
-  areas: Area[];
   availability: Availability | null;
   progress: OnboardingProgressState;
   onProgressChange: (next: OnboardingProgressState) => void;
-  onAreaCreated: (area: Area) => void;
   onAvailabilitySaved: (availability: Availability) => void;
   onCompleted: (updatedAccount: Account) => void;
   onLogout: () => void;
 }
 
-const AREA_PRESETS: ReadonlyArray<{ type: AreaType; display_name: string }> = [
-  { type: "academic", display_name: "Semester 5" },
-  { type: "work", display_name: "Pekerjaan" },
-  { type: "project", display_name: "Proyek Pribadi" },
-  { type: "health", display_name: "Kesehatan" },
-  { type: "social", display_name: "Komunitas" }
-];
-
-const STEPS = [
-  { index: 0 as const, label: "1. Akun & Waktu" },
-  { index: 1 as const, label: "2. Area Kegiatan" },
-  { index: 2 as const, label: "3. Rutinitas Opsional" }
+const STEPS: ReadonlyArray<{ index: OnboardingStep; label: string }> = [
+  { index: 0, label: "1. Mulai" },
+  { index: 1, label: "2. Akun Lokal" },
+  { index: 2, label: "3. Rutinitas" },
+  { index: 3, label: "4. Mobile" },
+  { index: 4, label: "5. Selesai" }
 ];
 
 export function OnboardingWizard({
   account,
-  areas,
   availability,
   progress,
   onProgressChange,
-  onAreaCreated,
   onAvailabilitySaved,
   onCompleted,
   onLogout
 }: OnboardingWizardProps) {
-  // Step 2: Area form state
-  const [areaName, setAreaName] = useState("");
-  const [areaType, setAreaType] = useState<AreaType>("academic");
-  const [creatingArea, setCreatingArea] = useState(false);
-
-  // Step 3: Routine form state
+  const [language] = useState<"id">("id");
   const [timezone, setTimezone] = useState(availability?.timezone ?? account.timezone);
   const [sleepStart, setSleepStart] = useState(availability?.sleep_start ?? "22:30");
   const [sleepEnd, setSleepEnd] = useState(availability?.sleep_end ?? "06:00");
@@ -89,44 +73,13 @@ export function OnboardingWizard({
   const [error, setError] = useState<ApiError | string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
 
-  const activeAreas = areas.filter((a) => a.status === "active");
-  const defaultArea = activeAreas.find((a) => a.is_default) ?? activeAreas[0] ?? null;
-
-  const setStep = (step: 0 | 1 | 2) => {
+  const setStep = (step: OnboardingStep) => {
     setError(null);
     setFeedback(null);
     onProgressChange({ ...progress, step });
   };
 
-  const handleCreateArea = async (event: FormEvent) => {
-    event.preventDefault();
-    setError(null);
-    setFeedback(null);
-
-    const trimmed = areaName.trim();
-    if (!trimmed) {
-      setError("Nama Area wajib diisi.");
-      return;
-    }
-
-    setCreatingArea(true);
-    try {
-      const created = await api.createArea({
-        type: areaType,
-        display_name: trimmed,
-        planning_defaults: { default_session_minutes: 45, break_minutes: 10 }
-      });
-      onAreaCreated(created);
-      setAreaName("");
-      setFeedback(`Area "${created.display_name}" berhasil ditambahkan.`);
-    } catch (err) {
-      setError(err instanceof ApiError ? err : "Gagal membuat Area. Coba lagi.");
-    } finally {
-      setCreatingArea(false);
-    }
-  };
-
-  const handleSaveRoutineAndComplete = async (event: FormEvent) => {
+  const handleSaveRoutineAndContinue = async (event: FormEvent) => {
     event.preventDefault();
     setError(null);
     setFeedback(null);
@@ -152,7 +105,8 @@ export function OnboardingWizard({
         availability?.version
       );
       onAvailabilitySaved(saved);
-      await finishOnboarding();
+      onProgressChange({ ...progress, routineSkipped: false, step: 3 });
+      setFeedback("Rutinitas dan jam tenang tersimpan.");
     } catch (err) {
       setError(err instanceof ApiError ? err : "Gagal menyimpan rutinitas.");
     } finally {
@@ -179,6 +133,9 @@ export function OnboardingWizard({
     ? COMMON_TIMEZONES
     : ([timezone, ...COMMON_TIMEZONES] as const);
 
+  const localOrigin =
+    typeof window !== "undefined" ? window.location.origin : "http://localhost:3040";
+
   return (
     <div className="min-h-screen bg-canvas px-4 py-8 text-ink">
       <div className="mx-auto max-w-2xl space-y-6">
@@ -200,7 +157,10 @@ export function OnboardingWizard({
         </header>
 
         {/* Stepper */}
-        <nav aria-label="Langkah pengaturan awal" className="grid grid-cols-3 gap-2">
+        <nav
+          aria-label="Langkah pengaturan awal"
+          className="grid grid-cols-2 gap-2 sm:grid-cols-5"
+        >
           {STEPS.map((item) => {
             const active = progress.step === item.index;
             const completed = progress.step > item.index;
@@ -227,14 +187,68 @@ export function OnboardingWizard({
         <ErrorBanner error={error} onDismiss={() => setError(null)} />
         <SuccessBanner message={feedback} onDismiss={() => setFeedback(null)} />
 
-        {/* Step 0: Account summary */}
+        {/* Step 0: Welcome + Bahasa + Timezone */}
         {progress.step === 0 && (
+          <section className="rounded-2xl border border-border bg-surface p-6 space-y-5">
+            <div>
+              <h2 className="text-lg font-semibold text-ink">Selamat Datang di MalamIn</h2>
+              <p className="mt-1 text-sm leading-5 text-muted">
+                MalamIn membantumu merencanakan kegiatan secara lokal dan tenang — tanpa mengambil
+                alih pekerjaanmu.
+              </p>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label htmlFor="onb-welcome-lang" className={LABEL_CLASSES}>
+                  Bahasa antarmuka
+                </label>
+                <select
+                  id="onb-welcome-lang"
+                  value={language}
+                  disabled
+                  className={INPUT_CLASSES}
+                >
+                  <option value="id">Bahasa Indonesia</option>
+                </select>
+              </div>
+              <div>
+                <label htmlFor="onb-welcome-tz" className={LABEL_CLASSES}>
+                  Zona waktu utama (IANA)
+                </label>
+                <select
+                  id="onb-welcome-tz"
+                  value={timezone}
+                  onChange={(e) => setTimezone(e.target.value)}
+                  className={INPUT_CLASSES}
+                >
+                  {timezoneOptions.map((tz) => (
+                    <option key={tz} value={tz}>
+                      {tz}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+              <Button variant="ghost" onClick={finishOnboarding} loading={completing}>
+                Lewati semua & masuk
+              </Button>
+              <Button variant="primary" onClick={() => setStep(1)}>
+                Lanjut ke Akun Lokal
+              </Button>
+            </div>
+          </section>
+        )}
+
+        {/* Step 1: Akun Lokal */}
+        {progress.step === 1 && (
           <section className="rounded-2xl border border-border bg-surface p-6 space-y-5">
             <div>
               <h2 className="text-lg font-semibold text-ink">Ringkasan Akun Lokal</h2>
               <p className="mt-1 text-sm leading-5 text-muted">
-                MalamIn membantu kamu menangkap kegiatan, mengatur Area, mencatat rutinitas, dan
-                memastikan jendela waktu secara deterministik — tanpa mengambil alih pekerjaanmu.
+                Akunmu tersimpan di server lokal tanpa login cloud wajib.
               </p>
             </div>
 
@@ -244,162 +258,43 @@ export function OnboardingWizard({
                 <span className="font-semibold text-ink">{account.display_name}</span>
               </div>
               <div className="border-t border-border pt-2.5 flex flex-wrap items-center justify-between gap-2">
-                <span className="text-muted">Zona waktu utama</span>
-                <span className="font-mono text-xs text-ink">{account.timezone}</span>
-              </div>
-              <div className="border-t border-border pt-2.5 flex flex-wrap items-center justify-between gap-2">
-                <span className="text-muted">Area default saat ini</span>
-                <span className="font-semibold text-ink">
-                  {defaultArea ? defaultArea.display_name : "Pribadi (dibuat otomatis)"}
-                </span>
+                <span className="text-muted">Zona waktu acuan</span>
+                <span className="font-mono text-xs text-ink">{timezone}</span>
               </div>
             </div>
 
             <div className="flex items-start gap-2.5 rounded-xl bg-sand p-3.5 text-xs leading-5 text-muted">
               <ShieldIcon size={16} className="mt-0.5 shrink-0 text-primary" />
               <p>
-                Seluruh data tersimpan di server lokal. Kamu bisa melewati langkah non-kritis dan
-                langsung mulai mencatat draft kegiatan.
+                Kegiatan dapat dikelompokkan bebas dengan Tag saat kamu mencatat draft atau tugas.
               </p>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-              <Button
-                variant="ghost"
-                onClick={finishOnboarding}
-                loading={completing}
-              >
-                Lewati semua & masuk
-              </Button>
-              <Button variant="primary" onClick={() => setStep(1)}>
-                Lanjut ke Area
-              </Button>
-            </div>
-          </section>
-        )}
-
-        {/* Step 1: Area setup */}
-        {progress.step === 1 && (
-          <section className="rounded-2xl border border-border bg-surface p-6 space-y-5">
-            <div>
-              <h2 className="text-lg font-semibold text-ink">Susun Area Kegiatan</h2>
-              <p className="mt-1 text-sm leading-5 text-muted">
-                Kelompokkan kegiatanmu ke dalam Area (akademik, pekerjaan, proyek, kesehatan, atau
-                pribadi). Area default tetap aktif jika kamu melewati langkah ini.
-              </p>
-            </div>
-
-            <div className="space-y-2">
-              <p className="text-xs font-semibold text-muted">Area aktif saat ini ({activeAreas.length})</p>
-              <div className="flex flex-wrap gap-2">
-                {activeAreas.map((area) => (
-                  <StatusPill
-                    key={area.id}
-                    tone={area.is_default ? "primary" : "neutral"}
-                    icon={<FolderIcon size={13} />}
-                  >
-                    {area.display_name} · {getAreaTypeLabel(area.type)}
-                    {area.is_default ? " (Default)" : ""}
-                  </StatusPill>
-                ))}
-              </div>
-            </div>
-
-            <div className="rounded-xl bg-sand p-4 space-y-3">
-              <p className="text-xs font-semibold text-ink">Pilihan cepat</p>
-              <div className="flex flex-wrap gap-2">
-                {AREA_PRESETS.map((preset) => (
-                  <button
-                    key={preset.display_name}
-                    type="button"
-                    onClick={() => {
-                      setAreaType(preset.type);
-                      setAreaName(preset.display_name);
-                    }}
-                    className="rounded-full border border-border bg-surface px-3 py-1 text-xs font-semibold text-ink hover:border-primary hover:text-primary cursor-pointer"
-                  >
-                    + {preset.display_name}
-                  </button>
-                ))}
-              </div>
-
-              <form onSubmit={handleCreateArea} className="grid gap-3 sm:grid-cols-2 pt-1">
-                <div>
-                  <label htmlFor="onb-area-name" className={LABEL_CLASSES}>
-                    Nama Area
-                  </label>
-                  <input
-                    id="onb-area-name"
-                    type="text"
-                    maxLength={80}
-                    value={areaName}
-                    onChange={(e) => setAreaName(e.target.value)}
-                    placeholder="Contoh: Semester 5"
-                    disabled={creatingArea}
-                    className={INPUT_CLASSES}
-                  />
-                </div>
-                <div>
-                  <label htmlFor="onb-area-type" className={LABEL_CLASSES}>
-                    Tipe Area
-                  </label>
-                  <select
-                    id="onb-area-type"
-                    value={areaType}
-                    onChange={(e) => setAreaType(e.target.value as AreaType)}
-                    disabled={creatingArea}
-                    className={INPUT_CLASSES}
-                  >
-                    {AREA_TYPE_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="sm:col-span-2">
-                  <Button type="submit" variant="secondary" loading={creatingArea}>
-                    <PlusIcon size={15} />
-                    <span>{creatingArea ? "Menyimpan Area..." : "Tambah Area"}</span>
-                  </Button>
-                </div>
-              </form>
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
               <Button variant="secondary" onClick={() => setStep(0)}>
                 Kembali
               </Button>
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  variant="ghost"
-                  onClick={() => {
-                    onProgressChange({ ...progress, areaSkipped: true, step: 2 });
-                  }}
-                >
-                  Lewati
-                </Button>
-                <Button variant="primary" onClick={() => setStep(2)}>
-                  Lanjut ke Rutinitas
-                </Button>
-              </div>
+              <Button variant="primary" onClick={() => setStep(2)}>
+                Lanjut ke Rutinitas
+              </Button>
             </div>
           </section>
         )}
 
-        {/* Step 2: Optional routine & availability */}
+        {/* Step 2: Optional Routine & Quiet Hours */}
         {progress.step === 2 && (
           <section className="rounded-2xl border border-border bg-surface p-6 space-y-5">
             <div>
-              <h2 className="text-lg font-semibold text-ink">Rutinitas & Ketersediaan (Opsional)</h2>
+              <h2 className="text-lg font-semibold text-ink">
+                Rutinitas & Jam Tenang (Opsional)
+              </h2>
               <p className="mt-1 text-sm leading-5 text-muted">
-                Bantu resolusi waktu memahami jam tidur dan jendela fokus mingguanmu. Jika dilewati,
-                MalamIn tidak menganggap kamu bebas komitmen — sistem akan meminta jendela waktu satu
-                kali saat dibutuhkan.
+                Jika dilewati, MalamIn tidak menganggap kamu bebas komitmen dan akan meminta jendela
+                waktu satu kali saat menyusun rencana.
               </p>
             </div>
 
-            <form onSubmit={handleSaveRoutineAndComplete} className="space-y-4">
+            <form onSubmit={handleSaveRoutineAndContinue} className="space-y-4">
               <div className="grid gap-3 sm:grid-cols-3">
                 <div>
                   <label htmlFor="onb-tz" className={LABEL_CLASSES}>
@@ -499,7 +394,8 @@ export function OnboardingWizard({
 
                 {windows.length === 0 ? (
                   <p className="text-xs text-muted">
-                    Belum ada slot mingguan. Kamu tetap bisa menyimpannya atau menambah slot kapan saja.
+                    Belum ada slot mingguan. Kamu tetap bisa menyimpannya atau menambah slot kapan
+                    saja.
                   </p>
                 ) : (
                   <div className="space-y-2">
@@ -576,26 +472,103 @@ export function OnboardingWizard({
                 <div className="flex flex-wrap gap-2">
                   <Button
                     variant="ghost"
-                    loading={completing && !savingRoutine}
-                    disabled={savingRoutine}
+                    disabled={savingRoutine || completing}
                     onClick={() => {
-                      onProgressChange({ ...progress, routineSkipped: true });
-                      void finishOnboarding();
+                      onProgressChange({ ...progress, routineSkipped: true, step: 3 });
                     }}
                   >
-                    Lewati & Selesaikan
+                    Lewati
                   </Button>
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    loading={savingRoutine || completing}
-                  >
-                    <CheckCircleIcon size={15} />
-                    <span>Simpan Rutinitas & Selesai</span>
+                  <Button type="submit" variant="primary" loading={savingRoutine}>
+                    Simpan Rutinitas & Lanjut
                   </Button>
                 </div>
               </div>
             </form>
+          </section>
+        )}
+
+        {/* Step 3: Optional Mobile Connection */}
+        {progress.step === 3 && (
+          <section className="rounded-2xl border border-border bg-surface p-6 space-y-5">
+            <div>
+              <h2 className="text-lg font-semibold text-ink">Koneksi Mobile (Opsional)</h2>
+              <p className="mt-1 text-sm leading-5 text-muted">
+                Aplikasi pendamping mobile akan terhubung memakai URL server lokal dan sesi
+                terautentikasi yang bisa diatur kapan saja di Pengaturan.
+              </p>
+            </div>
+
+            <div className="rounded-xl bg-sand p-4 space-y-1.5 text-xs">
+              <p className="font-semibold text-ink">Alamat server lokal saat ini</p>
+              <p className="font-mono text-muted break-all">{localOrigin}</p>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+              <Button variant="secondary" onClick={() => setStep(2)}>
+                Kembali
+              </Button>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    onProgressChange({ ...progress, mobileSkipped: true, step: 4 });
+                  }}
+                >
+                  Lewati
+                </Button>
+                <Button variant="primary" onClick={() => setStep(4)}>
+                  Lanjut
+                </Button>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* Step 4: Done */}
+        {progress.step === 4 && (
+          <section className="rounded-2xl border border-border bg-surface p-6 space-y-5">
+            <div>
+              <h2 className="text-lg font-semibold text-ink">Siap Memulai Hari Ini</h2>
+              <p className="mt-1 text-sm leading-5 text-muted">
+                Pengaturan awal selesai dan seluruh pilihan dapat kamu ubah kapan saja di
+                Pengaturan.
+              </p>
+            </div>
+
+            <ul className="rounded-xl bg-sand p-4 space-y-2 text-xs text-ink">
+              <li>
+                <span className="font-semibold">Akun lokal:</span> {account.display_name} siap
+                digunakan di perangkat ini.
+              </li>
+              <li>
+                <span className="font-semibold">Zona waktu:</span>{" "}
+                <span className="font-mono">{availability?.timezone ?? timezone}</span> aktif
+                sebagai acuan jadwal.
+              </li>
+              <li>
+                <span className="font-semibold">Rutinitas:</span>{" "}
+                {availability && !progress.routineSkipped
+                  ? "Jam tidur, jam tenang, dan jendela mingguan tersimpan."
+                  : "Dilewati — MalamIn akan menanyakan jendela waktu saat merencanakan."}
+              </li>
+              <li>
+                <span className="font-semibold">Koneksi mobile:</span>{" "}
+                {progress.mobileSkipped
+                  ? "Dapat dihubungkan nanti melalui Pengaturan."
+                  : "Siap diatur nanti melalui Pengaturan."}
+              </li>
+            </ul>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+              <Button variant="secondary" onClick={() => setStep(3)} disabled={completing}>
+                Kembali
+              </Button>
+              <Button variant="primary" onClick={finishOnboarding} loading={completing}>
+                <CheckCircleIcon size={15} />
+                <span>Masuk ke Hari Ini</span>
+              </Button>
+            </div>
           </section>
         )}
       </div>

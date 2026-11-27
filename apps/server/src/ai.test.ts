@@ -4,7 +4,7 @@ import {
   fauxToolCall
 } from "@earendil-works/pi-ai";
 import { builtinModels } from "@earendil-works/pi-ai/providers/all";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { classifyProviderError } from "./ai/capture-agent";
 import { DpapiCredentialStore } from "./ai/credential-store";
 import { listAuditEvents } from "./repositories/platform";
@@ -24,11 +24,12 @@ afterEach(async () => {
   context = null;
 });
 
-function createFauxRuntime(credentialsDir: string) {
+function createFauxRuntime(credentialsDir: string, tokensPerSecond = 100_000) {
   const credentials = new DpapiCredentialStore(credentialsDir);
   const faux = fauxProvider({
     provider: "faux-ai",
-    models: [{ id: "faux-chat-1", name: "Faux Chat 1", contextWindow: 32_000 }]
+    models: [{ id: "faux-chat-1", name: "Faux Chat 1", contextWindow: 32_000 }],
+    tokensPerSecond
   });
   const models = builtinModels({ credentials });
   models.setProvider(faux.provider);
@@ -138,6 +139,87 @@ describe("M4 AI Settings & BYOK", () => {
     });
     expect(statusAfter.json().providers).toEqual([]);
   });
+
+  it("tests a configured model connection without exposing provider output or secrets", async () => {
+    const tempBase = await createTestApp();
+    const { credentials, faux, models } = createFauxRuntime(tempBase.credentialsDir);
+    const completeSpy = vi.spyOn(models, "completeSimple");
+    await tempBase.close();
+
+    faux.setResponses([fauxAssistantMessage("OK")]);
+    context = await createTestApp({ credentials, models });
+    const { app } = context;
+    const { token } = await registerAccount(app);
+    const sentinelKey = "sk-faux-connection-secret-1234567890";
+
+    await app.inject({
+      method: "PUT",
+      url: "/v1/ai/credentials/faux-ai",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("conn-cred") },
+      payload: { api_key: sentinelKey }
+    });
+
+    const response = await app.inject({
+      method: "POST",
+      url: "/v1/ai/test-connection",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("conn-test") },
+      payload: { provider: "faux-ai", model: "faux-chat-1" }
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({
+      provider: "faux-ai",
+      model: "faux-chat-1",
+      status: "connected",
+      checked_at: expect.any(String)
+    });
+    expect(response.body).not.toContain(sentinelKey);
+    expect(response.body).not.toContain("OK");
+    expect(completeSpy).toHaveBeenCalledTimes(1);
+    expect(completeSpy.mock.calls[0]?.[2]?.sessionId).toMatch(/^ais_/);
+    expect(completeSpy.mock.calls[0]?.[2]?.identity).toMatchObject({
+      userAgent: { custom: "MalamIn/1.0" },
+      attribution: { name: "malamin" }
+    });
+  });
+
+  it("returns an honest provider failure status from the connection test", async () => {
+    const tempBase = await createTestApp();
+    const { credentials, faux, models } = createFauxRuntime(tempBase.credentialsDir);
+    await tempBase.close();
+
+    faux.setResponses([
+      fauxAssistantMessage("Upstream error", {
+        stopReason: "error",
+        errorMessage: "Provider 401 Unauthorized"
+      })
+    ]);
+    context = await createTestApp({ credentials, models });
+    const { app } = context;
+    const { token } = await registerAccount(app);
+
+    await app.inject({
+      method: "PUT",
+      url: "/v1/ai/credentials/faux-ai",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("fail-cred") },
+      payload: { api_key: "sk-faux-invalid-1234567890" }
+    });
+
+    const response = await app.inject({
+      method: "POST",
+      url: "/v1/ai/test-connection",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("fail-test") },
+      payload: { provider: "faux-ai", model: "faux-chat-1" }
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({
+      provider: "faux-ai",
+      model: "faux-chat-1",
+      status: "auth"
+    });
+    expect(response.body).not.toContain("401");
+  });
 });
 
 describe("M4 POST /v1/captures pipeline", () => {
@@ -227,6 +309,7 @@ describe("M4 POST /v1/captures pipeline", () => {
   it("runs faux provider with narrow tool allowlist, rejects unknown tools & malformed args, and builds server-side draft + proposal", async () => {
     const tempBase = await createTestApp();
     const { credentials, faux, models } = createFauxRuntime(tempBase.credentialsDir);
+    const streamSpy = vi.spyOn(models, "streamSimple");
     await tempBase.close();
 
     faux.setResponses([
@@ -251,6 +334,7 @@ describe("M4 POST /v1/captures pipeline", () => {
             "stage_task",
             {
               title: "Presentasi Sistem Terdistribusi",
+              tags: ["Kuliah", "Sistem Terdistribusi", "kuliah"],
               deadline: "2026-12-03T10:00:00Z",
               estimate_minutes: 120,
               priority: "high",
@@ -287,9 +371,7 @@ describe("M4 POST /v1/captures pipeline", () => {
           )
         ],
         { stopReason: "toolUse" }
-      ),
-      // Turn 3: final assistant summary
-      fauxAssistantMessage("Draf dan usulan langkah persiapan sudah disiapkan untuk ditinjau.")
+      )
     ]);
 
     context = await createTestApp({
@@ -328,6 +410,8 @@ describe("M4 POST /v1/captures pipeline", () => {
     expect(body.disposition).toBe("draft_created");
     expect(body.provider_status).toBe("used");
     expect(body.draft.title).toBe("Presentasi Sistem Terdistribusi");
+    expect(body.draft.tags).toEqual(["kuliah", "sistem terdistribusi"]);
+    expect(body.draft).not.toHaveProperty("area_id");
     expect(body.draft.estimate_minutes).toBe(120);
     expect(body.draft.priority).toBe("high");
     expect(body.proposal.source).toBe("ai_proposal");
@@ -339,6 +423,17 @@ describe("M4 POST /v1/captures pipeline", () => {
     ]);
     expect(body.tools_used).not.toContain("run_shell");
     expect(body.tools_used).not.toContain("apply_plan");
+
+    expect(streamSpy).toHaveBeenCalledTimes(2);
+    const sessionIds = streamSpy.mock.calls.map((call) => call[2]?.sessionId);
+    expect(sessionIds[0]).toMatch(/^ais_/);
+    expect(new Set(sessionIds).size).toBe(1);
+    for (const call of streamSpy.mock.calls) {
+      expect(call[2]?.identity).toMatchObject({
+        userAgent: { custom: "MalamIn/1.0" },
+        attribution: { name: "malamin" }
+      });
+    }
 
     // Verify audit recorded blocked tools (including apply_plan) and zero secret leakage
     const audits = listAuditEvents(app.db, 50);
@@ -355,6 +450,135 @@ describe("M4 POST /v1/captures pipeline", () => {
       headers: bearer(token)
     });
     expect(revisionsRes.json().items).toEqual([]);
+  });
+
+  it("nudges the model once when turn 1 finishes with plain text and succeeds when turn 2 calls stage_task", async () => {
+    const tempBase = await createTestApp();
+    const { credentials, faux, models } = createFauxRuntime(tempBase.credentialsDir);
+    await tempBase.close();
+
+    faux.setResponses([
+      fauxAssistantMessage("Baik, saya catat presentasi mata kuliah SPK untuk besok."),
+      fauxAssistantMessage(
+        [
+          fauxToolCall(
+            "stage_task",
+            {
+              title: "Presentasi mata kuliah SPK",
+              deadline: "2026-11-27T10:00:00Z",
+              estimate_minutes: 60,
+              priority: "high",
+              energy_requirement: "high"
+            },
+            { id: "tc_nudge_stage" }
+          ),
+          fauxToolCall(
+            "propose_preparation_plan",
+            {
+              steps: [
+                {
+                  title: "Susun poin utama presentasi SPK",
+                  estimated_minutes: 30,
+                  order: 1,
+                  energy_requirement: "medium"
+                },
+                {
+                  title: "Latihan penyampaian materi",
+                  estimated_minutes: 30,
+                  order: 2,
+                  energy_requirement: "medium"
+                }
+              ]
+            },
+            { id: "tc_nudge_prep" }
+          )
+        ],
+        { stopReason: "toolUse" }
+      ),
+      fauxAssistantMessage("Draft dan langkah persiapan berhasil disusun.")
+    ]);
+
+    context = await createTestApp({
+      credentials,
+      models,
+      clock: () => new Date("2026-11-26T03:00:00Z")
+    });
+    const { app } = context;
+    const { token } = await registerAccount(app);
+
+    await app.inject({
+      method: "PUT",
+      url: "/v1/ai/credentials/faux-ai",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("nudge-cred") },
+      payload: { api_key: "sk-faux-nudge-1234567890" }
+    });
+    await app.inject({
+      method: "PUT",
+      url: "/v1/ai/selection",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("nudge-sel") },
+      payload: { provider: "faux-ai", model: "faux-chat-1" }
+    });
+
+    const res = await app.inject({
+      method: "POST",
+      url: "/v1/captures",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("nudge-cap") },
+      payload: { text: "besok saya ada presentasi mata kuliah SPK", timezone: TEST_TIMEZONE }
+    });
+
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.disposition).toBe("draft_created");
+    expect(body.provider_status).toBe("used");
+    expect(body.draft.title).toBe("Presentasi mata kuliah SPK");
+    expect(body.proposal.source).toBe("ai_proposal");
+    expect(body.proposal.steps).toHaveLength(2);
+    expect(body.tools_used).toEqual(["stage_task", "propose_preparation_plan"]);
+  });
+
+  it("falls back honestly when the model finishes without producing a draft even after a nudge", async () => {
+    const tempBase = await createTestApp();
+    const { credentials, faux, models } = createFauxRuntime(tempBase.credentialsDir);
+    await tempBase.close();
+
+    faux.setResponses([
+      fauxAssistantMessage("Saya bisa membantu menyusun presentasi."),
+      fauxAssistantMessage("Masih menjawab tanpa memanggil tool.")
+    ]);
+    context = await createTestApp({ credentials, models });
+    const { app } = context;
+    const { token } = await registerAccount(app);
+
+    await app.inject({
+      method: "PUT",
+      url: "/v1/ai/credentials/faux-ai",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("no-draft-cred") },
+      payload: { api_key: "sk-faux-no-draft-1234567890" }
+    });
+    await app.inject({
+      method: "PUT",
+      url: "/v1/ai/selection",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("no-draft-sel") },
+      payload: { provider: "faux-ai", model: "faux-chat-1" }
+    });
+
+    const res = await app.inject({
+      method: "POST",
+      url: "/v1/captures",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("no-draft-cap") },
+      payload: { text: "Presentasi etika 45 menit", timezone: TEST_TIMEZONE }
+    });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({
+      disposition: "draft_created",
+      provider_status: "unavailable",
+      provider_error: {
+        code: "provider_error",
+        message: expect.stringContaining("tanpa menyusun draft terstruktur")
+      }
+    });
+    expect(res.json().draft.title).toContain("Presentasi etika");
   });
 
   it("falls back to deterministic extraction with provider_status=unavailable when provider errors", async () => {
@@ -402,6 +626,103 @@ describe("M4 POST /v1/captures pipeline", () => {
     expect(body.provider_status).toBe("unavailable");
     expect(body.draft.title).toContain("Review laporan");
     expect(body.draft.estimate_minutes).toBe(45);
+  });
+
+  it("streams real activity and keeps a valid AI draft when finalization times out", async () => {
+    const tempBase = await createTestApp();
+    const { credentials, faux, models } = createFauxRuntime(tempBase.credentialsDir);
+    await tempBase.close();
+
+    faux.setResponses([
+      fauxAssistantMessage(
+        [
+          fauxToolCall(
+            "stage_task",
+            {
+              title: "Presentasi Sistem Terdistribusi",
+              tags: ["Kuliah", "Sistem Terdistribusi", "kuliah"],
+              deadline: "2026-12-03T10:00:00Z",
+              estimate_minutes: 60,
+              priority: "high",
+              energy_requirement: "high"
+            },
+            { id: "tc_stage_partial" }
+          )
+        ],
+        { stopReason: "toolUse" }
+      ),
+      async () => {
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+        return fauxAssistantMessage([
+          fauxToolCall(
+            "propose_preparation_plan",
+            {
+              steps: [
+                {
+                  title: "Riset materi",
+                  estimated_minutes: 20,
+                  order: 1,
+                  energy_requirement: "medium"
+                }
+              ]
+            },
+            { id: "tc_prep_partial" }
+          )
+        ]);
+      }
+    ]);
+
+    context = await createTestApp({
+      credentials,
+      models,
+      agentLimits: { timeoutMs: 250 }
+    });
+    const { app } = context;
+    const { token } = await registerAccount(app);
+
+    await app.inject({
+      method: "PUT",
+      url: "/v1/ai/credentials/faux-ai",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("partial-cred") },
+      payload: { api_key: "sk-faux-partial-1234567890" }
+    });
+    await app.inject({
+      method: "PUT",
+      url: "/v1/ai/selection",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("partial-sel") },
+      payload: { provider: "faux-ai", model: "faux-chat-1" }
+    });
+
+    const res = await app.inject({
+      method: "POST",
+      url: "/v1/captures?stream=true",
+      headers: {
+        ...bearer(token),
+        "idempotency-key": idempotencyKey("partial-stream"),
+        accept: "text/event-stream"
+      },
+      payload: {
+        text: "Presentasi Sistem Terdistribusi butuh 60 menit",
+        timezone: TEST_TIMEZONE
+      }
+    });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.headers["content-type"]).toContain("text/event-stream");
+    expect(res.body).toContain("event: activity");
+    expect(res.body).toContain("Menyusun draft kegiatan");
+    expect(res.body).toContain("event: final");
+
+    const finalFrame = res.body.split("event: final").at(-1) ?? "";
+    const finalData = finalFrame.split("\n").find((line) => line.startsWith("data:"))?.slice(5).trim();
+    expect(finalData).toBeTruthy();
+    const body = JSON.parse(finalData!);
+    expect(body.provider_status).toBe("partial");
+    expect(body.provider_error.code).toBe("timeout");
+    expect(body.draft.title).toBe("Presentasi Sistem Terdistribusi");
+    expect(body.assumptions).not.toContain(
+      "Provider AI sedang tidak tersedia; draf dibuat memakai ekstraksi deterministik lokal."
+    );
   });
 
   it("returns 429 RATE_LIMITED (not a partial draft) when agent step/tool limits are exhausted", async () => {
@@ -735,22 +1056,23 @@ describe("M4 POST /v1/captures pipeline", () => {
 });
 
 describe("M4 Deterministic Capture Regressions (fixed now = 2026-11-26T10:33+07:00)", () => {
-  it("assigns the account default Area so the captured draft is usable immediately", async () => {
+  it("captures a draft without area_id and exposes normalized tags", async () => {
     context = await createTestApp();
     const { app } = context;
-    const { token } = await registerAccount(app, { display_name: "Area Test" });
+    const { token } = await registerAccount(app, { display_name: "Tag Test" });
 
     const res = await app.inject({
       method: "POST",
       url: "/v1/captures",
-      headers: { ...bearer(token), "idempotency-key": idempotencyKey("cap-default-area") },
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("cap-default-tags") },
       payload: { text: "Rapikan slide presentasi SPK besok jam 9 pagi", timezone: TEST_TIMEZONE }
     });
 
     expect(res.statusCode).toBe(200);
     const body = res.json();
     expect(body.disposition).toBe("draft_created");
-    expect(body.draft.area_id).not.toBeNull();
+    expect(body.draft.tags).toEqual([]);
+    expect(body.draft).not.toHaveProperty("area_id");
     expect(body.draft.missing_fields).not.toContain("area_id");
   });
 
@@ -845,7 +1167,7 @@ describe("M4 Deterministic Capture Regressions (fixed now = 2026-11-26T10:33+07:
     expect(capRes.statusCode).toBe(200);
     const capBody = capRes.json();
     expect(capBody.disposition).toBe("draft_created");
-    expect(capBody.draft.title).toBe("belajar");
+    expect(capBody.draft.title).toBe("Belajar");
     expect(capBody.draft.estimate_minutes).toBe(45);
   });
 
@@ -997,5 +1319,443 @@ describe("Provider error classification", () => {
     expect(classifyProviderError("404: model not found")).toBe("model_unavailable");
     expect(classifyProviderError("Provider AI melebihi batas waktu.")).toBe("timeout");
     expect(classifyProviderError("koneksi terputus")).toBe("provider_error");
+  });
+});
+
+describe("M4 Capture Agent harness normalization, tolerance, and early termination", () => {
+  it("normalizes offset datetimes, numeric strings, and uppercase/invalid enums in stage_task and propose_preparation_plan", async () => {
+    const tempBase = await createTestApp();
+    const { credentials, faux, models } = createFauxRuntime(tempBase.credentialsDir);
+    await tempBase.close();
+
+    faux.setResponses([
+      fauxAssistantMessage(
+        [
+          fauxToolCall(
+            "stage_task",
+            {
+              title: "Presentasi +07:00",
+              deadline: "2026-11-27T17:00:00+07:00",
+              estimate_minutes: "90",
+              priority: "HIGH",
+              energy_requirement: "EXTREME",
+              extra_ignored_field: "strip-me"
+            },
+            { id: "tc_norm_stage" }
+          ),
+          fauxToolCall(
+            "propose_preparation_plan",
+            {
+              steps: [
+                {
+                  title: "Siapkan slide",
+                  estimated_minutes: "45",
+                  order: "1",
+                  energy_requirement: "MEDIUM"
+                }
+              ]
+            },
+            { id: "tc_norm_prep" }
+          )
+        ],
+        { stopReason: "toolUse" }
+      )
+    ]);
+
+    context = await createTestApp({
+      credentials,
+      models,
+      clock: () => new Date("2026-11-26T03:00:00Z")
+    });
+    const { app } = context;
+    const { token } = await registerAccount(app);
+
+    await app.inject({
+      method: "PUT",
+      url: "/v1/ai/credentials/faux-ai",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("norm-cred") },
+      payload: { api_key: "sk-faux-norm-1234567890" }
+    });
+    await app.inject({
+      method: "PUT",
+      url: "/v1/ai/selection",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("norm-sel") },
+      payload: { provider: "faux-ai", model: "faux-chat-1" }
+    });
+
+    const res = await app.inject({
+      method: "POST",
+      url: "/v1/captures",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("norm-cap") },
+      payload: { text: "Presentasi besok jam 5 sore", timezone: TEST_TIMEZONE }
+    });
+
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.provider_status).toBe("used");
+    expect(body.draft.deadline).toBe("2026-11-27T10:00:00.000Z");
+    expect(body.draft.estimate_minutes).toBe(90);
+    expect(body.draft.priority).toBe("high");
+    expect(body.proposal.source).toBe("ai_proposal");
+    expect(body.proposal.steps[0].estimated_minutes).toBe(45);
+    expect(body.proposal.steps[0].order).toBe(1);
+    expect(faux.state.callCount).toBe(1);
+  });
+
+  it("accepts resolve_time_window with offset start_at/end_at and without now", async () => {
+    const tempBase = await createTestApp();
+    const { credentials, faux, models } = createFauxRuntime(tempBase.credentialsDir);
+    await tempBase.close();
+
+    faux.setResponses([
+      fauxAssistantMessage(
+        [
+          fauxToolCall(
+            "resolve_time_window",
+            {
+              start_at: "2026-11-27T19:00:00+07:00",
+              end_at: "2026-11-27T21:00:00+07:00",
+              timezone: TEST_TIMEZONE
+            },
+            { id: "tc_rtw_offset" }
+          ),
+          fauxToolCall(
+            "stage_task",
+            {
+              title: "Belajar malam",
+              estimate_minutes: 60
+            },
+            { id: "tc_rtw_stage" }
+          )
+        ],
+        { stopReason: "toolUse" }
+      )
+    ]);
+
+    context = await createTestApp({
+      credentials,
+      models,
+      clock: () => new Date("2026-11-26T03:00:00Z")
+    });
+    const { app } = context;
+    const { token } = await registerAccount(app);
+
+    await app.inject({
+      method: "PUT",
+      url: "/v1/ai/credentials/faux-ai",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("rtw-cred") },
+      payload: { api_key: "sk-faux-rtw-1234567890" }
+    });
+    await app.inject({
+      method: "PUT",
+      url: "/v1/ai/selection",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("rtw-sel") },
+      payload: { provider: "faux-ai", model: "faux-chat-1" }
+    });
+
+    const res = await app.inject({
+      method: "POST",
+      url: "/v1/captures",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("rtw-cap") },
+      payload: { text: "Belajar malam 60 menit", timezone: TEST_TIMEZONE }
+    });
+
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.provider_status).toBe("used");
+    expect(body.tools_used).toEqual(["resolve_time_window", "stage_task"]);
+    expect(faux.state.callCount).toBe(1);
+  });
+
+  it("reports field-level invalid_args reason and audit tag without echoing raw values", async () => {
+    const tempBase = await createTestApp();
+    const { credentials, faux, models } = createFauxRuntime(tempBase.credentialsDir);
+    const streamSpy = vi.spyOn(models, "streamSimple");
+    await tempBase.close();
+
+    faux.setResponses([
+      fauxAssistantMessage(
+        [
+          fauxToolCall(
+            "stage_task",
+            {
+              title: "Review laporan",
+              deadline: "besok"
+            },
+            { id: "tc_bad_deadline" }
+          )
+        ],
+        { stopReason: "toolUse" }
+      ),
+      fauxAssistantMessage(
+        [
+          fauxToolCall(
+            "stage_task",
+            {
+              title: "Review laporan",
+              deadline: "2026-11-27T10:00:00Z",
+              estimate_minutes: 45
+            },
+            { id: "tc_fixed_stage" }
+          ),
+          fauxToolCall(
+            "propose_preparation_plan",
+            {
+              steps: [{ title: "Baca laporan", estimated_minutes: 45, order: 1 }]
+            },
+            { id: "tc_fixed_prep" }
+          )
+        ],
+        { stopReason: "toolUse" }
+      )
+    ]);
+
+    context = await createTestApp({
+      credentials,
+      models,
+      clock: () => new Date("2026-11-26T03:00:00Z")
+    });
+    const { app } = context;
+    const { token } = await registerAccount(app);
+
+    await app.inject({
+      method: "PUT",
+      url: "/v1/ai/credentials/faux-ai",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("bad-arg-cred") },
+      payload: { api_key: "sk-faux-badarg-1234567890" }
+    });
+    await app.inject({
+      method: "PUT",
+      url: "/v1/ai/selection",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("bad-arg-sel") },
+      payload: { provider: "faux-ai", model: "faux-chat-1" }
+    });
+
+    const res = await app.inject({
+      method: "POST",
+      url: "/v1/captures",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("bad-arg-cap") },
+      payload: { text: "Review laporan besok 45 menit", timezone: TEST_TIMEZONE }
+    });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.json().provider_status).toBe("used");
+    expect(faux.state.callCount).toBe(2);
+
+    const secondCallMessages = streamSpy.mock.calls[1]?.[1]?.messages ?? [];
+    const toolResultMsg = secondCallMessages.find((m) => m.role === "toolResult");
+    const toolResultText =
+      toolResultMsg && Array.isArray(toolResultMsg.content)
+        ? toolResultMsg.content
+            .filter((c): c is { type: "text"; text: string } => c.type === "text")
+            .map((c) => c.text)
+            .join(" ")
+        : "";
+    expect(toolResultText).toContain("deadline");
+    expect(toolResultText).toContain("Perbaiki argumen lalu panggil ulang `stage_task`.");
+    expect(toolResultText).not.toContain("besok");
+
+    const audits = listAuditEvents(app.db, 50);
+    const captureAudit = audits.find((a) => a.action === "capture.create");
+    expect(captureAudit).toBeDefined();
+    expect(captureAudit!.details).toContain("stage_task:invalid_args:deadline");
+  });
+
+  it("ends immediately after 1 model turn when stage_task and propose_preparation_plan complete in turn 1", async () => {
+    const tempBase = await createTestApp();
+    const { credentials, faux, models } = createFauxRuntime(tempBase.credentialsDir);
+    const streamSpy = vi.spyOn(models, "streamSimple");
+    await tempBase.close();
+
+    faux.setResponses([
+      fauxAssistantMessage(
+        [
+          fauxToolCall(
+            "stage_task",
+            {
+              title: "Susun makalah arsitektur",
+              deadline: "2026-11-28T10:00:00Z",
+              estimate_minutes: 90,
+              priority: "high",
+              energy_requirement: "high"
+            },
+            { id: "tc_1turn_stage" }
+          ),
+          fauxToolCall(
+            "propose_preparation_plan",
+            {
+              steps: [
+                {
+                  title: "Buat kerangka makalah",
+                  estimated_minutes: 30,
+                  order: 1,
+                  energy_requirement: "medium"
+                },
+                {
+                  title: "Tulis draf inti",
+                  estimated_minutes: 60,
+                  order: 2,
+                  energy_requirement: "high"
+                }
+              ]
+            },
+            { id: "tc_1turn_prep" }
+          )
+        ],
+        { stopReason: "toolUse" }
+      ),
+      // Queued second turn must NOT be invoked because finishTurn ends after turn 1
+      fauxAssistantMessage("Ringkasan tambahan yang tidak perlu dipanggil.")
+    ]);
+
+    context = await createTestApp({
+      credentials,
+      models,
+      clock: () => new Date("2026-11-26T03:00:00Z")
+    });
+    const { app } = context;
+    const { token } = await registerAccount(app);
+
+    await app.inject({
+      method: "PUT",
+      url: "/v1/ai/credentials/faux-ai",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("1turn-cred") },
+      payload: { api_key: "sk-faux-1turn-1234567890" }
+    });
+    await app.inject({
+      method: "PUT",
+      url: "/v1/ai/selection",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("1turn-sel") },
+      payload: { provider: "faux-ai", model: "faux-chat-1" }
+    });
+
+    const res = await app.inject({
+      method: "POST",
+      url: "/v1/captures",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("1turn-cap") },
+      payload: { text: "Susun makalah arsitektur lusa 90 menit", timezone: TEST_TIMEZONE }
+    });
+
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.provider_status).toBe("used");
+    expect(body.provider_error).toBeNull();
+    expect(body.draft.title).toBe("Susun makalah arsitektur");
+    expect(body.proposal.source).toBe("ai_proposal");
+    expect(body.proposal.steps).toHaveLength(2);
+    expect(body.tools_used).toEqual(["stage_task", "propose_preparation_plan"]);
+    expect(faux.state.callCount).toBe(1);
+    expect(streamSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("generates AI preparation steps on Round 2 clarification follow-up when AI is configured", async () => {
+    const tempBase = await createTestApp();
+    const { credentials, faux, models } = createFauxRuntime(tempBase.credentialsDir);
+    await tempBase.close();
+    faux.setResponses([
+      // Round 1: stage_task asks deadline & estimate clarification without steps yet
+      fauxAssistantMessage(
+        [
+          fauxToolCall(
+            "stage_task",
+            {
+              title: "Belanja kebutuhan bulanan",
+              clarification_questions: [
+                {
+                  question: "Kapan target belanjanya?",
+                  options: ["Besok Selasa", "Akhir pekan"]
+                }
+              ]
+            },
+            { id: "tc_r1_stage" }
+          )
+        ],
+        { stopReason: "toolUse" }
+      ),
+      // Round 2: AI runs propose_preparation_plan with ordered steps
+      fauxAssistantMessage(
+        [
+          fauxToolCall(
+            "propose_preparation_plan",
+            {
+              steps: [
+                {
+                  title: "Cek stok di rumah terlebih dahulu",
+                  estimated_minutes: 25,
+                  order: 1,
+                  energy_requirement: "low"
+                },
+                {
+                  title: "Susun daftar belanja dan tentukan anggaran",
+                  estimated_minutes: 30,
+                  order: 2,
+                  energy_requirement: "medium"
+                }
+              ]
+            },
+            { id: "tc_r2_prep" }
+          )
+        ],
+        { stopReason: "toolUse" }
+      ),
+      fauxAssistantMessage("Langkah persiapan belanja disusun berurutan.")
+    ]);
+
+    context = await createTestApp({
+      credentials,
+      models,
+      clock: () => new Date("2026-11-26T03:00:00Z")
+    });
+    const { app } = context;
+    const { token } = await registerAccount(app);
+
+    await app.inject({
+      method: "PUT",
+      url: "/v1/ai/credentials/faux-ai",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("r2prep-cred") },
+      payload: { api_key: "sk-faux-r2prep-1234567890" }
+    });
+    await app.inject({
+      method: "PUT",
+      url: "/v1/ai/selection",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("r2prep-sel") },
+      payload: { provider: "faux-ai", model: "faux-chat-1" }
+    });
+
+    const originalText = "Mau belanja kebutuhan bulanan";
+    const r1 = await app.inject({
+      method: "POST",
+      url: "/v1/captures",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("r2prep-1") },
+      payload: { text: originalText, timezone: TEST_TIMEZONE }
+    });
+    expect(r1.statusCode).toBe(200);
+    const body1 = r1.json();
+    expect(body1.disposition).toBe("needs_clarification");
+    const deadlineQ = body1.questions.find((q: { field: string }) => q.field === "deadline");
+    const estimateQ = body1.questions.find((q: { field: string }) => q.field === "estimate_minutes");
+    const answers: Record<string, string> = {};
+    if (deadlineQ) answers[deadlineQ.id] = "besok selasa jam 10";
+    if (estimateQ) answers[estimateQ.id] = "60 menit";
+
+    const r2 = await app.inject({
+      method: "POST",
+      url: "/v1/captures",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("r2prep-2") },
+      payload: {
+        text: originalText,
+        timezone: TEST_TIMEZONE,
+        clarification_id: body1.clarification_id,
+        answers
+      }
+    });
+    expect(r2.statusCode).toBe(200);
+    const body2 = r2.json();
+    expect(body2.disposition).toBe("draft_created");
+    expect(body2.provider_error).toBeNull();
+    expect(body2.provider_status).toBe("used");
+    expect(body2.proposal).not.toBeNull();
+    expect(body2.proposal.source).toBe("ai_proposal");
+    expect(body2.proposal.steps[0].title).toContain("Cek stok di rumah");
   });
 });

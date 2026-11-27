@@ -354,7 +354,7 @@ export function resolveTimeWindow(
     if (!hasStart || !hasEnd) {
       return clarification(
         zone,
-        "Rentang eksplisit harus memuat start_at dan end_at sekaligus.",
+        "Rentang waktu harus memuat jam mulai dan selesai sekaligus.",
         { source: "explicit" }
       );
     }
@@ -380,7 +380,7 @@ export function resolveTimeWindow(
   }
 
   if (!hasExpression) {
-    return clarification(zone, "Tentukan expression, atau start_at dan end_at.");
+    return clarification(zone, "Sebutkan waktu yang diinginkan atau tentukan jam mulai dan selesai.");
   }
 
   const parsed = parseExpression(input.expression as string);
@@ -396,7 +396,7 @@ export function resolveTimeWindow(
     if (!availability) {
       return clarification(
         zone,
-        "Rutinitas tidur belum diketahui. Isi availability lebih dulu atau tentukan start_at dan end_at; waktu kosong tidak dianggap bebas."
+        "Rutinitas tidur belum diisi. Lengkapi di Pengaturan › Rutinitas atau tentukan jam mulai dan selesai; waktu kosong tidak dianggap bebas."
       );
     }
   }
@@ -422,17 +422,17 @@ export function resolveTimeWindow(
     if ("reason" in boundary) {
       const message =
         boundary.reason === "too_short"
-          ? "Sisa waktu malam ini terlalu pendek. Tentukan start_at dan end_at."
+          ? "Sisa waktu malam ini terlalu pendek. Tentukan jam mulai dan selesai."
           : boundary.reason === "too_long"
-            ? "Batas tidur terlalu jauh untuk dianggap satu sesi malam. Tentukan start_at dan end_at."
-            : "Batas tidur belum diketahui. Isi availability atau tentukan start_at dan end_at.";
+            ? "Batas tidur terlalu jauh untuk dianggap satu sesi malam. Tentukan jam mulai dan selesai."
+            : "Batas tidur belum diisi. Lengkapi di Pengaturan › Rutinitas atau tentukan jam mulai dan selesai.";
       return clarification(zone, message, { source: "routine" });
     }
 
     if (parsed.clock) {
       start = atLocal(nowLocal, `${String(parsed.clock.hour).padStart(2, "0")}:${String(parsed.clock.minute).padStart(2, "0")}`);
       if (start <= nowLocal) {
-        return clarification(zone, "Jam yang disebutkan sudah lewat untuk malam ini. Tentukan start_at dan end_at.", {
+        return clarification(zone, "Jam yang disebutkan sudah lewat untuk malam ini. Tentukan jam mulai dan selesai.", {
           source: "routine"
         });
       }
@@ -443,7 +443,7 @@ export function resolveTimeWindow(
 
     end = boundary.end;
     if (start >= end) {
-      return clarification(zone, "Tidak ada sisa waktu sebelum batas tidur. Tentukan start_at dan end_at.", {
+      return clarification(zone, "Tidak ada sisa waktu sebelum batas tidur. Tentukan jam mulai dan selesai.", {
         source: "routine"
       });
     }
@@ -467,7 +467,7 @@ export function resolveTimeWindow(
     if (!window) {
       return clarification(
         zone,
-        "Tidak ada window availability besok pagi. Perbarui availability atau tentukan start_at dan end_at.",
+        "Tidak ada jadwal waktu luang untuk besok pagi. Perbarui di Pengaturan › Rutinitas atau tentukan jam mulai dan selesai.",
         { source: "routine" }
       );
     }
@@ -478,14 +478,14 @@ export function resolveTimeWindow(
       assumptions.push(`Besok pagi dimulai pada akhir waktu tidur (${availabilityValue.sleep_end}).`);
     }
     if (window.adjusted) {
-      assumptions.push("Waktu mulai disesuaikan dengan window availability.");
+      assumptions.push("Waktu mulai disesuaikan dengan jadwal waktu luang di rutinitas.");
       requiresConfirmation = true;
     }
 
     const clamped = clampDuration(start, end, parsed.durationMinutes);
     end = clamped.end;
     if (clamped.capped) {
-      assumptions.push("Akhir waktu dipangkas ke window availability.");
+      assumptions.push("Akhir waktu dipangkas mengikuti batas waktu luang di rutinitas.");
       requiresConfirmation = true;
     }
     source = "routine";

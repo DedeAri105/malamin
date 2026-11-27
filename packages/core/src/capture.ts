@@ -5,6 +5,7 @@ import type {
   Energy,
   Priority
 } from "./contracts";
+import { DEFAULT_PLANNER_POLICY } from "./domain";
 import { createId } from "./ids";
 import { isValidIanaZone } from "./time";
 
@@ -25,10 +26,11 @@ export function buildDefaultPreparationSteps(
   taskTitle: string,
   estimateMinutes: number | null
 ): TemplatePreparationStep[] {
-  const total = Math.max(45, Math.min(1440, estimateMinutes ?? 90));
-  const part1 = Math.max(15, Math.round(total * 0.25));
-  const part2 = Math.max(25, Math.round(total * 0.5));
-  const part3 = Math.max(15, total - part1 - part2);
+  const minSession = DEFAULT_PLANNER_POLICY.min_session_minutes;
+  const total = Math.max(minSession * 3, Math.min(1440, estimateMinutes ?? 90));
+  const part1 = Math.max(minSession, Math.round(total * 0.25));
+  const part3 = Math.max(minSession, Math.round(total * 0.25));
+  const part2 = Math.max(minSession, total - part1 - part3);
   return [
     {
       title: `Kumpulkan bahan dan konteks untuk ${taskTitle}`,
@@ -67,15 +69,25 @@ export type DeterministicCaptureExtraction = {
   requires_confirmation: boolean;
 };
 
-const WEEKDAY_MAP: ReadonlyArray<readonly [RegExp, number, string]> = [
-  [/\b(senin|monday)\b/i, 1, "Senin"],
-  [/\b(selasa|tuesday)\b/i, 2, "Selasa"],
-  [/\b(rabu|wednesday)\b/i, 3, "Rabu"],
-  [/\b(kamis|thursday)\b/i, 4, "Kamis"],
-  [/\b(jumat|jum'at|friday)\b/i, 5, "Jumat"],
-  [/\b(sabtu|saturday)\b/i, 6, "Sabtu"],
-  [/\b(minggu|ahad|sunday)\b/i, 7, "Minggu"]
+const WEEKDAY_TOKENS: ReadonlyArray<readonly [string, number, string]> = [
+  ["senin|monday", 1, "Senin"],
+  ["selasa|tuesday", 2, "Selasa"],
+  ["rabu|wednesday", 3, "Rabu"],
+  ["kamis|thursday", 4, "Kamis"],
+  ["jumat|jum'at|friday", 5, "Jumat"],
+  ["sabtu|saturday", 6, "Sabtu"],
+  ["minggu|ahad|sunday", 7, "Minggu"]
 ];
+
+const WEEKDAY_MAP: ReadonlyArray<readonly [RegExp, number, string]> = WEEKDAY_TOKENS.map(
+  ([tokens, weekday, label]) => [new RegExp(`\\b(${tokens})\\b`, "i"), weekday, label] as const
+);
+
+const ALL_WEEKDAY_SOURCE = WEEKDAY_TOKENS.map(([tokens]) => tokens).join("|");
+const BESOK_WEEKDAY_RE = new RegExp(
+  `\\b(besok\\s+(?:hari\\s+)?(?:${ALL_WEEKDAY_SOURCE})|(?:hari\\s+)?(?:${ALL_WEEKDAY_SOURCE})\\s+besok)\\b`,
+  "i"
+);
 
 function parseExplicitClock(text: string): { hour: number; minute: number } | null {
   const isoLocalTime = /\b\d{4}-\d{2}-\d{2}[T\s](\d{1,2})[:.](\d{2})(?::\d{2})?(?!Z)\b/.exec(text);
@@ -260,6 +272,30 @@ export function extractDeadlineFromText(
     };
   }
 
+  const besokWeekdayMatch = BESOK_WEEKDAY_RE.exec(text);
+  if (besokWeekdayMatch) {
+    const matchedPhrase = besokWeekdayMatch[1] ?? besokWeekdayMatch[0];
+    for (const [pattern, weekday, label] of WEEKDAY_MAP) {
+      if (pattern.test(matchedPhrase)) {
+        let delta = (weekday - nowLocal.weekday + 7) % 7;
+        if (delta === 0) delta = 7;
+        const target = nowLocal
+          .plus({ days: delta })
+          .set({ hour: defaultHour, minute: defaultMinute, second: 0, millisecond: 0 });
+        const displayPhrase = /^\s*besok\b/i.test(matchedPhrase)
+          ? `besok ${label}`
+          : `${label} besok`;
+        return {
+          deadline: toUtcIso(target),
+          assumption: explicitClock
+            ? `Tenggat "${displayPhrase}" diselesaikan ke ${target.toFormat("yyyy-MM-dd HH:mm")} (${zone}).`
+            : `Jam tenggat tidak disebutkan untuk "${displayPhrase}"; sementara diasumsikan ${target.toFormat("yyyy-MM-dd HH:mm")} (${zone}) dan perlu dikonfirmasi.`,
+          inferredHour: explicitClock === null
+        };
+      }
+    }
+  }
+
   if (/\b(besok|tomorrow)\b/i.test(text)) {
     const target = nowLocal
       .plus({ days: 1 })
@@ -348,22 +384,6 @@ function cleanTitle(rawText: string): string {
     cleaned = sentences.slice(1).join(" ").trim();
   }
 
-  cleaned = cleaned
-    .replace(
-      /^(?:tolong\s+|bantu\s+|mau\s+|ingin\s+|tambah(kan)?\s+(?:tugas|kegiatan)\s+)/i,
-      ""
-    )
-    // "Saya ada presentasi ..." -> "presentasi ..."
-    .replace(
-      /^(?:aku|saya|gue|gw|kami)\s+(?:ada|punya|harus|mau|ingin|perlu|lagi|sedang)\s+/i,
-      ""
-    )
-    .replace(/\s+(?:nih|sih|ya|deh|dong|kok)\s*$/i, "")
-    .trim();
-  if (cleaned.length > 0) {
-    cleaned = cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
-  }
-
   // Strip duration clauses (e.g. ", butuh 45 menit", "selama 1,5 jam", "1 jam 30 menit", "90 menit")
   cleaned = cleaned.replace(
     /(?:[,;:-]\s*|\s+)?\b(?:(?:butuh|selama|kira-?kira|sekitar|kurang\s+lebih|estimasi|durasi)\s+(?:waktu\s+)?)?(?:\d{1,2}\s*(?:jam|hours?|hrs?|h)\s*(?:dan\s+)?\d{1,2}\s*(?:menit|mnt|minutes?|mins?|m)|\d{1,2}[.,]\d{1,2}\s*(?:jam|hours?|hrs?)|(?:\d{1,2}\s+)?setengah\s+jam|\d{1,2}\s*(?:jam|hours?|hrs?)|\d{1,3}\s*(?:menit|mnt|minutes?|mins?))\b/gi,
@@ -382,20 +402,51 @@ function cleanTitle(rawText: string): string {
     " "
   );
 
-  // Strip relative date/time phrases
+  // Normalize whitespace after stripping durations/ISO/clocks so paired relative-date + time-of-day phrases stay contiguous
+  cleaned = cleaned.replace(/\s+/g, " ").trim();
+
+  // Strip Indonesian "besok <weekday>" / "<weekday> besok" phrases before standalone "besok" or weekday stripping
   cleaned = cleaned.replace(
-    /\b(?:(?:untuk|pada|di|sebelum|sampai|hingga|deadline|tenggat|target)\s+)?(?:minggu\s+depan|pekan\s+depan|next\s+week|day\s+after\s+tomorrow|lusa|besok\s+pagi|pagi\s+besok|tomorrow\s+morning|besok|tomorrow|hari\s+ini|today|malam\s+ini|nanti\s+malam|tonight|\d{1,2}\s*(?:hari\s+lagi|days?\s+from\s+now|days?))\b/gi,
+    new RegExp(
+      `\\b(?:(?:untuk|pada|di|sebelum|sampai|hingga|deadline|tenggat|target)\\s+)?(?:besok\\s+(?:hari\\s+)?(?:${ALL_WEEKDAY_SOURCE})|(?:hari\\s+)?(?:${ALL_WEEKDAY_SOURCE})\\s+besok)(?:\\s+(?:pagi|siang|sore|malam|morning|afternoon|evening|night))?\\b`,
+      "gi"
+    ),
     " "
   );
 
-  // Strip weekday phrases (e.g. "hari jumat", "senin")
+  // Strip relative date/time phrases (including paired time-of-day words like "besok sore", "pagi ini")
   cleaned = cleaned.replace(
-    /\b(?:(?:untuk|pada|di|sebelum|sampai|hingga|deadline|tenggat|target)\s+)?(?:hari\s+)?(?:senin|selasa|rabu|kamis|jumat|jum'at|sabtu|minggu|ahad|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/gi,
+    /\b(?:(?:untuk|pada|di|sebelum|sampai|hingga|deadline|tenggat|target)\s+)?(?:(?:minggu\s+depan|pekan\s+depan|next\s+week|day\s+after\s+tomorrow|lusa|besok|tomorrow|hari\s+ini|today|\d{1,2}\s*(?:hari\s+lagi|days?\s+from\s+now|days?))(?:\s+(?:pagi|siang|sore|malam|morning|afternoon|evening|night))?|(?:pagi|siang|sore|malam)\s+(?:besok|lusa|ini|nanti)|nanti\s+(?:pagi|siang|sore|malam)|tomorrow\s+(?:morning|afternoon|evening|night)|tonight)\b/gi,
     " "
   );
 
-  // A weekday that lost its head ("Kamis depan" -> " depan") leaves a dangling tail
-  cleaned = cleaned.replace(/\s*\b(?:depan|besok|nanti)\b\s*$/i, "");
+  // Strip weekday phrases (e.g. "hari jumat", "senin", "Kamis depan sore")
+  cleaned = cleaned.replace(
+    /\b(?:(?:untuk|pada|di|sebelum|sampai|hingga|deadline|tenggat|target)\s+)?(?:hari\s+)?(?:senin|selasa|rabu|kamis|jumat|jum'at|sabtu|minggu|ahad|monday|tuesday|wednesday|thursday|friday|saturday|sunday)(?:\s+depan)?(?:\s+(?:pagi|siang|sore|malam|morning|afternoon|evening|night))?\b/gi,
+    " "
+  );
+
+  // A weekday/date that lost its head ("Kamis depan" / "besok sore") leaves a dangling tail
+  cleaned = cleaned.replace(/\s*\b(?:depan|besok|nanti)\b(?:\s+(?:pagi|siang|sore|malam))?\s*$/i, "");
+
+  // Normalize spacing/boundary punctuation before stripping conversational framing
+  cleaned = cleaned
+    .replace(/\s+/g, " ")
+    .replace(/^[\s,.;:!?–—-]+|[\s,.;:!?–—-]+$/g, "")
+    .trim();
+
+  // Strip request prefixes and first-person framing ("besok saya ada presentasi ..." -> "presentasi ...")
+  cleaned = cleaned
+    .replace(
+      /^(?:tolong\s+|bantu\s+|mau\s+|ingin\s+|tambah(kan)?\s+(?:tugas|kegiatan)\s+)/i,
+      ""
+    )
+    .replace(
+      /^(?:aku|saya|gue|gw|kami)\s+(?:ada|punya|harus|mau|ingin|perlu|lagi|sedang)\s+/i,
+      ""
+    )
+    .replace(/\s+(?:nih|sih|ya|deh|dong|kok)\s*$/i, "")
+    .trim();
 
   // Normalize punctuation and dangling connectors at boundaries
   cleaned = cleaned
@@ -406,6 +457,10 @@ function cleanTitle(rawText: string): string {
     .replace(/^(?:dan|dengan|untuk|pada)\s+/i, "")
     .replace(/^[\s,.;:!?–—-]+|[\s,.;:!?–—-]+$/g, "")
     .trim();
+
+  if (cleaned.length > 0) {
+    cleaned = cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+  }
 
   const capped = cleaned.slice(0, 200).trim();
   return capped.length > 0 ? capped : rawText.trim().slice(0, 200);
@@ -469,6 +524,95 @@ export function extractDeterministicCapture(input: {
   };
 }
 
+export type ClarificationQuestionInput = string | { question: string; options?: string[] };
+
+const DEADLINE_QUESTION_RE =
+  /(?:tenggat|deadline|kapan|tanggal|\b(?:senin|selasa|rabu|kamis|jumat|jum'at|sabtu|minggu|ahad|besok|lusa|jan|feb|mar|apr|mei|jun|jul|agu|sep|okt|nov|des|januari|februari|maret|april|juni|juli|agustus|september|oktober|november|desember)\b)/i;
+
+const CHOICE_DATE_OR_NUM_START_RE =
+  /^(?:besok|lusa|hari\s+ini|minggu\s+depan|pekan\s+depan|senin|selasa|rabu|kamis|jumat|jum'at|sabtu|minggu|ahad|\d+)\b/i;
+
+function sanitizeQuestionOptions(rawOptions?: readonly string[]): string[] | undefined {
+  if (!rawOptions || rawOptions.length === 0) return undefined;
+  const deduped: string[] = [];
+  const seen = new Set<string>();
+  for (const raw of rawOptions) {
+    if (typeof raw !== "string") continue;
+    const trimmed = raw.replace(/\s+/g, " ").trim();
+    if (trimmed.length < 1 || trimmed.length > 120) continue;
+    if (seen.has(trimmed)) continue;
+    seen.add(trimmed);
+    deduped.push(trimmed);
+    if (deduped.length >= 5) break;
+  }
+  return deduped.length >= 2 ? deduped : undefined;
+}
+
+function extractChoiceOptionsFromQuestion(question: string): string[] | undefined {
+  const withoutTrailing = question.replace(/[?.!]+$/g, "").replace(/\s+/g, " ").trim();
+  if (!/\s+(?:atau|or)\s+/i.test(withoutTrailing)) return undefined;
+  if (
+    /^(?:kapan|berapa|bagaimana|mengapa|kenapa|siapa|apa\s+saja)\b/i.test(withoutTrailing) &&
+    !withoutTrailing.includes(":")
+  ) {
+    return undefined;
+  }
+
+  let body = withoutTrailing;
+  const colonIdx = body.lastIndexOf(":");
+  if (colonIdx !== -1 && /\s+(?:atau|or)\s+/i.test(body.slice(colonIdx + 1))) {
+    body = body.slice(colonIdx + 1).trim();
+  }
+
+  body = body
+    .replace(
+      /^(?:(?:apakah\s+)?maksudnya|apakah|maksud\s+kamu|pilih(?:\s+salah\s+satu)?|mana\s+yang\s+benar|untuk)\s+/i,
+      ""
+    )
+    .trim();
+
+  const orParts = body.split(/\s+(?:atau|or)\s+/i);
+  if (orParts.length < 2) return undefined;
+
+  const candidates: string[] = [];
+  for (let i = 0; i < orParts.length - 1; i += 1) {
+    const part = orParts[i]!.trim();
+    if (part.includes(",")) {
+      for (const sub of part.split(",")) {
+        const cleaned = sub.trim();
+        if (cleaned) candidates.push(cleaned);
+      }
+    } else if (part) {
+      candidates.push(part);
+    }
+  }
+  const lastPart = orParts[orParts.length - 1]!.trim();
+  if (lastPart) candidates.push(lastPart);
+
+  if (candidates.length === 2) {
+    let left = candidates[0]!;
+    const right = candidates[1]!;
+
+    if (/^['"]/.test(right)) {
+      const quoteIdx = left.search(/['"]/);
+      if (quoteIdx > 0) {
+        left = left.slice(quoteIdx).trim();
+      }
+    } else if (CHOICE_DATE_OR_NUM_START_RE.test(right)) {
+      const match = new RegExp(
+        `\\b(?:besok|lusa|hari\\s+ini|minggu\\s+depan|pekan\\s+depan|${ALL_WEEKDAY_SOURCE}|\\d+)\\b`,
+        "i"
+      ).exec(left);
+      if (match && match.index > 0) {
+        left = left.slice(match.index).trim();
+      }
+    }
+    candidates[0] = left;
+  }
+
+  return sanitizeQuestionOptions(candidates);
+}
+
 /**
  * Builds structured blocking clarification questions (max 3 per turn).
  */
@@ -476,43 +620,53 @@ export function buildBlockingClarificationQuestions(input: {
   deadline: string | null;
   estimate_minutes: number | null;
   timeWindowNeedsClarification: boolean;
-  aiQuestions?: readonly string[];
+  aiQuestions?: readonly ClarificationQuestionInput[];
   maxQuestions?: number;
 }): CaptureClarificationQuestion[] {
   const cap = Math.max(1, Math.min(3, input.maxQuestions ?? 3));
   const questions: CaptureClarificationQuestion[] = [];
 
   if (input.aiQuestions && input.aiQuestions.length > 0) {
-    for (const q of input.aiQuestions) {
+    for (const rawItem of input.aiQuestions) {
       if (questions.length >= cap) break;
-      const lower = q.toLowerCase();
-      if (/tenggat|deadline|kapan|tanggal/.test(lower)) {
+      const questionText = (typeof rawItem === "string" ? rawItem : rawItem.question).trim();
+      if (!questionText) continue;
+      const explicitOptions =
+        typeof rawItem === "string" ? undefined : sanitizeQuestionOptions(rawItem.options);
+      const options = explicitOptions ?? extractChoiceOptionsFromQuestion(questionText);
+
+      const lower = questionText.toLowerCase();
+      if (DEADLINE_QUESTION_RE.test(lower)) {
         questions.push({
           id: createId("q"),
           code: "MISSING_DEADLINE",
-          question: q,
-          field: "deadline"
+          question: questionText,
+          field: "deadline",
+          ...(options ? { options } : {})
         });
       } else if (/menit|durasi|lama|estimasi/.test(lower)) {
         questions.push({
           id: createId("q"),
           code: "MISSING_ESTIMATE",
-          question: q,
-          field: "estimate_minutes"
+          question: questionText,
+          field: "estimate_minutes",
+          ...(options ? { options } : {})
         });
       } else if (/jam|jendela|window|waktu/.test(lower)) {
         questions.push({
           id: createId("q"),
           code: "AMBIGUOUS_TIME_WINDOW",
-          question: q,
-          field: "time_window"
+          question: questionText,
+          field: "time_window",
+          ...(options ? { options } : {})
         });
       } else {
         questions.push({
           id: createId("q"),
           code: "CLARIFY_DETAILS",
-          question: q,
-          field: "notes"
+          question: questionText,
+          field: "notes",
+          ...(options ? { options } : {})
         });
       }
     }

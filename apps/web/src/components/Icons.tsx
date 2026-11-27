@@ -142,6 +142,15 @@ export function FlagIcon(props: IconProps) {
   );
 }
 
+export function SearchIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-4-4" />
+    </BaseIcon>
+  );
+}
+
 export function RefreshIcon(props: IconProps) {
   return (
     <BaseIcon {...props}>
@@ -268,6 +277,16 @@ export function SlidersIcon(props: IconProps) {
       <path d="M2 14h4" />
       <path d="M10 8h4" />
       <path d="M18 16h4" />
+    </BaseIcon>
+  );
+}
+
+export function AssistantIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-2.9-.38-4.14-1.06L3 20.5l1.56-5.36A8.5 8.5 0 1 1 21 11.5z" />
+      <path d="M8.5 10.5h7" />
+      <path d="M8.5 14h4.5" />
     </BaseIcon>
   );
 }

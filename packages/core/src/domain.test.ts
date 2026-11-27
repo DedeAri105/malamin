@@ -62,14 +62,14 @@ describe("TaskDraft state machine", () => {
     }
   });
 
-  it("derives readiness from area and estimate", () => {
-    expect(deriveDraftReadiness({ area_id: "area_1", estimate_minutes: 30 })).toEqual({
+  it("derives readiness from estimate_minutes", () => {
+    expect(deriveDraftReadiness({ estimate_minutes: 30 })).toEqual({
       missing_fields: [],
       assumed_fields: [],
       status: "ready"
     });
-    expect(deriveDraftReadiness({ area_id: null, estimate_minutes: null })).toEqual({
-      missing_fields: ["area_id", "estimate_minutes"],
+    expect(deriveDraftReadiness({ estimate_minutes: null })).toEqual({
+      missing_fields: ["estimate_minutes"],
       assumed_fields: [],
       status: "incomplete"
     });
@@ -151,7 +151,7 @@ describe("shared contracts", () => {
       id: "tdr_1",
       account_id: "usr_1",
       title: "Makalah",
-      area_id: "area_1",
+      tags: ["kuliah"],
       deadline: TIMESTAMP,
       estimate_minutes: 90,
       progress: 20,
@@ -174,6 +174,7 @@ describe("shared contracts", () => {
       status: "draft"
     });
 
+    expect(task.tags).toEqual(["kuliah"]);
     expect(task.commitment_id).toBe("cmt_1");
     expect(task.notes).toBe("Catatan");
     expect(task.source).toBe("import");

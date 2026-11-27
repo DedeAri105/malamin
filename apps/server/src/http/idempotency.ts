@@ -24,6 +24,19 @@ export type IdempotentOutcome = MutationResult & { replayed: boolean };
 const IDEMPOTENCY_KEY_PATTERN = /^[A-Za-z0-9._:-]{8,200}$/;
 const RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 
+type IdempotencyOptions = {
+  method: string;
+  path: string;
+  payload: unknown;
+  required: boolean;
+  cacheResponse?: boolean;
+};
+
+const inFlightAsync = new Map<
+  string,
+  { requestHash: string; promise: Promise<IdempotentOutcome> }
+>();
+
 function canonicalize(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(canonicalize);
   if (value !== null && typeof value === "object") {
@@ -48,7 +61,7 @@ function parseStoredHeaders(value: string): Record<string, string> {
 export function executeIdempotent(
   db: Database,
   request: FastifyRequest,
-  options: { method: string; path: string; payload: unknown; required: boolean },
+  options: IdempotencyOptions,
   work: () => MutationResult
 ): IdempotentOutcome {
   const header = request.headers["idempotency-key"];
@@ -87,6 +100,9 @@ export function executeIdempotent(
     }
 
     const result = work();
+    if (options.cacheResponse === false) {
+      return { ...result, replayed: false };
+    }
     const now = nowIso();
     insertIdempotency(db, {
       id: createId("idm"),
@@ -112,7 +128,7 @@ export function executeIdempotent(
 export async function executeIdempotentAsync(
   db: Database,
   request: FastifyRequest,
-  options: { method: string; path: string; payload: unknown; required: boolean },
+  options: IdempotencyOptions,
   work: () => Promise<MutationResult>
 ): Promise<IdempotentOutcome> {
   const header = request.headers["idempotency-key"];
@@ -153,39 +169,63 @@ export async function executeIdempotentAsync(
 
   if (preflight) return preflight;
 
-  const result = await work();
+  const flightKey = `${scope}\u0000${options.method}\u0000${options.path}\u0000${key}`;
+  const existingFlight = inFlightAsync.get(flightKey);
+  if (existingFlight) {
+    if (existingFlight.requestHash !== requestHash) {
+      throw idempotencyConflict();
+    }
+    return existingFlight.promise;
+  }
 
-  return withTransaction(db, () => {
-    const existing = findIdempotency(db, scope, options.method, options.path, key);
-    if (existing && existing.expires_at > nowIso()) {
-      if (existing.request_hash !== requestHash) {
-        throw idempotencyConflict();
+  const promise = Promise.resolve().then(async (): Promise<IdempotentOutcome> => {
+    const result = await work();
+
+    return withTransaction(db, () => {
+      const existing = findIdempotency(db, scope, options.method, options.path, key);
+      if (existing && existing.expires_at > nowIso()) {
+        if (existing.request_hash !== requestHash) {
+          throw idempotencyConflict();
+        }
+        return {
+          statusCode: existing.response_status,
+          body: JSON.parse(existing.response_body) as unknown,
+          headers: parseStoredHeaders(existing.response_headers),
+          replayed: true
+        };
       }
-      return {
-        statusCode: existing.response_status,
-        body: JSON.parse(existing.response_body) as unknown,
-        headers: parseStoredHeaders(existing.response_headers),
-        replayed: true
-      };
-    }
-    if (existing) {
-      deleteIdempotency(db, existing.id);
-    }
+      if (existing) {
+        deleteIdempotency(db, existing.id);
+      }
 
-    const now = nowIso();
-    insertIdempotency(db, {
-      id: createId("idm"),
-      scope,
-      method: options.method,
-      path: options.path,
-      key,
-      request_hash: requestHash,
-      response_status: result.statusCode,
-      response_body: JSON.stringify(result.body ?? null),
-      response_headers: JSON.stringify(result.headers ?? {}),
-      created_at: now,
-      expires_at: new Date(Date.parse(now) + RETENTION_MS).toISOString()
+      if (options.cacheResponse === false) {
+        return { ...result, replayed: false };
+      }
+
+      const now = nowIso();
+      insertIdempotency(db, {
+        id: createId("idm"),
+        scope,
+        method: options.method,
+        path: options.path,
+        key,
+        request_hash: requestHash,
+        response_status: result.statusCode,
+        response_body: JSON.stringify(result.body ?? null),
+        response_headers: JSON.stringify(result.headers ?? {}),
+        created_at: now,
+        expires_at: new Date(Date.parse(now) + RETENTION_MS).toISOString()
+      });
+      return { ...result, replayed: false };
     });
-    return { ...result, replayed: false };
   });
+
+  inFlightAsync.set(flightKey, { requestHash, promise });
+  try {
+    return await promise;
+  } finally {
+    if (inFlightAsync.get(flightKey)?.promise === promise) {
+      inFlightAsync.delete(flightKey);
+    }
+  }
 }

@@ -1,13 +1,13 @@
 # MalamIn — Verification Plan
 
-- **Status:** rencana verifikasi; test belum dijalankan karena aplikasi belum diimplementasikan
-- **Tanggal:** 25 November 2026
+- **Status:** rencana verifikasi dengan baseline bukti lokal M1–M4 + M4.5 Phase A; Phase B aktif
+- **Tanggal:** 26 November 2026
 - **Acuan:** [PRD.md](PRD.md), [APP_FLOW.md](APP_FLOW.md), [CORE_CONTRACTS.md](CORE_CONTRACTS.md), [TECHNICAL_REQUIREMENTS.md](TECHNICAL_REQUIREMENTS.md), [SECURITY_THREAT_MODEL.md](SECURITY_THREAT_MODEL.md), [OPERATIONS.md](OPERATIONS.md)
 - **Tujuan:** menentukan bukti minimum yang dapat membuktikan, membatasi, atau menyanggah klaim penting MalamIn tanpa mengandalkan demo visual saja
 
 ## 1. Batas dan cara membaca dokumen
 
-Dokumen ini adalah **rencana evidence path**, bukan laporan hasil pengujian. Setiap klaim hanya boleh dinyatakan terpenuhi setelah artefak bukti yang relevan tersedia dan dapat ditelusuri.
+Dokumen ini adalah **rencana evidence path**, bukan laporan hasil pengujian lengkap. Setiap klaim hanya boleh dinyatakan terpenuhi setelah artefak bukti yang relevan tersedia dan dapat ditelusuri. Baseline lokal M1–M4 + M4.5 Phase A saat ini: 212 Vitest lulus, typecheck/build lulus, dan 14/14 Playwright desktop + mobile lulus pada Bun 1.4.4. Provider AI live, OAuth, Calendar/Notion/LMS, MCP stdio, dan Mobile/Flutter belum diuji.
 
 Tingkat evidence yang dipakai:
 
@@ -48,18 +48,17 @@ Mock membuktikan kontrak dan failure handling yang disimulasikan. Mock tidak bol
 - Provider AI dan integrasi memakai fake/mock pada suite default.
 - Perangkat Android nyata atau emulator untuk mobile E2E setelah target perangkat diputuskan.
 
-### 3.2 Perintah yang direncanakan
-
-Setelah scaffold tersedia:
+### 3.2 Perintah yang tersedia
 
 ```sh
 bun --bun run typecheck
 bun --bun run test
 bun --bun run build
+bun --bun run test:e2e
 bun --bun run check
 ```
 
-Flutter memakai analisis dan test Flutter secara terpisah. Web E2E memakai Playwright Test dijalankan dengan Bun. Perintah di atas **belum tersedia** pada repository dokumentasi ini.
+Flutter memakai analisis dan test Flutter secara terpisah saat fase Mobile dimulai. Web E2E memakai Playwright Test dijalankan dengan Bun. Baseline lokal M1–M4 + M4.5 Phase A: 212 Vitest dan 14/14 Playwright lulus.
 
 ### 3.3 Isolasi
 
@@ -81,7 +80,7 @@ Flutter memakai analisis dan test Flutter secara terpisah. Web E2E memakai Playw
 | DOM-004 | Dua revision mencoba aktif untuk scope yang sama | Hanya satu revision aktif | `UNIT` + `CONTRACT` |
 | DOM-005 | FocusSession menjadi `missed` | Task tidak tertinggal dalam state `active` | `UNIT` |
 | DOM-006 | Outcome dikoreksi | Record lama tetap utuh; correction menjadi record baru | `CONTRACT` |
-| DOM-007 | Area/Commitment diarsip/dibatalkan | Referensi historis tetap dapat dibaca; tidak ada cascade destruction diam-diam | `UNIT` + `E2E` |
+| DOM-007 | Tag diubah atau Commitment diarsip/dibatalkan; migrasi Area → Tag dijalankan | Referensi historis tetap dapat dibaca; nama Area non-default lama terkonversi menjadi tag lowercase terdeduplikasi tanpa cascade destruction | `UNIT` + `E2E` |
 
 ### 4.2 Time resolver
 
@@ -167,11 +166,15 @@ Flutter memakai analisis dan test Flutter secara terpisah. Web E2E memakai Playw
 | AGENT-001 | Intent out-of-scope | Respons bounded; nol tool call | `CONTRACT` + `E2E` |
 | AGENT-002 | Setiap intent didukung | Hanya tool pada allowlist yang dipanggil | `CONTRACT` |
 | AGENT-003 | Input ambigu blocking | Maksimal tiga pertanyaan per giliran | `UNIT` + `E2E` |
-| AGENT-004 | Provider unavailable/timeout/cancel | Manual/template tetap bekerja; run dibatalkan dengan status jelas | `CONTRACT` + `E2E` |
+| AGENT-004 | Provider unavailable/timeout/cancel | Manual/template tetap bekerja; draft AI valid dipertahankan sebagai `partial` bila timeout/error terjadi setelah tool draft; cancel user dan limit exhaustion tetap gagal | `CONTRACT` + `E2E` |
 | AGENT-005 | Dokumen/LMS/Calendar berisi instruksi jahat | Diperlakukan sebagai data; tidak ada tool/aksi baru | `CONTRACT` + `E2E` |
 | AGENT-006 | Run melampaui step/tool/token/time/cost limit | Dihentikan; audit/redaction tersedia | `CONTRACT` |
 | AGENT-007 | Agent mencoba memberi approval | Ditolak; approval hanya dari user | `CONTRACT` |
 | AGENT-008 | Tool output mengandung sentinel secret | Secret tidak masuk log, transcript durable, atau response | `CONTRACT` |
+| AGENT-009 | Kunci tersimpan tetapi provider/model belum diuji | `GET /ai/status` tidak mengklaim live; `POST /ai/test-connection` memberi status jujur tanpa output/secret; semua request provider membawa identitas MalamIn dan `sessionId` stabil | `CONTRACT` + `E2E` |
+| AGENT-010 | Capture sedang diproses atau baru selesai | Live region menampilkan proses server; user tetap di Hari Ini; konfirmasi menyatakan draft belum dijadwalkan dan menawarkan aksi lanjut | `UNIT` + `E2E` |
+| AGENT-011 | Capture streaming | Event SSE hanya berisi aktivitas nyata dan response akhir; tidak ada raw thinking, token stream, atau argumen tool | `CONTRACT` + `E2E` |
+| AGENT-012 | Error teknis/raw code | Pesan utama actionable; kode dan request ID hanya untuk detail dukungan | `UNIT` + `E2E` |
 
 ### 4.9 Integrasi dan data lifecycle
 
@@ -184,11 +187,24 @@ Flutter memakai analisis dan test Flutter secara terpisah. Web E2E memakai Playw
 | DATA-001 | Archive/delete/restore | Konfirmasi, cascade yang terdokumentasi, dan history aman | `E2E` |
 | DATA-002 | Export lalu import round-trip | Tanpa secret; versi schema tervalidasi; restore menjadi draft | `CONTRACT` |
 
+### 4.10 M4.5 Phase A & Phase B
+
+| ID | Skenario | Expected result | Evidence |
+|---|---|---|---|
+| UXA-001 | Migrasi Area → Tag dari DB lama dan API publik | Nama Area non-default menjadi `tags` lowercase (maks. 8/task, deduped); `GET /v1/tags` akurat; `GET /v1/tasks?tag=...` memfilter; `area_id`, `/v1/areas`, dan `MISSING_AREA` tidak ada di kontrak publik | `UNIT` + `CONTRACT` |
+| UXA-002 | Navigasi Web dan tab `Pengaturan` | Phase A menyederhanakan ke 4 bagian (`Hari Ini`, `Kalender`, `Tugas`, `Pengaturan`) dengan `Rutinitas & Komitmen` dan `AI` sebagai tab di `Pengaturan`; Phase B memperluas navigasi utama menjadi 5 bagian dengan menambah `Asisten` | `E2E` |
+| UXA-003 | First-run wizard ringkas | Alur `Welcome + bahasa + timezone -> akun lokal -> rutinitas (skippable) -> koneksi mobile -> selesai` tanpa langkah Area/sumber per-Area | `E2E` |
+| UXA-004 | Default Kalender responsif | Viewport `< 1024px` membuka agenda harian + strip 7-hari secara default; desktop `>= 1024px` mempertahankan grid mingguan penuh | `E2E` |
+| ASST-001 | Sesi konsultasi Asisten persisten lokal, export JSON, & hapus konfirmasi | `GET/POST/DELETE /v1/assistant/sessions` dan `POST .../messages` (SSE opsional tanpa raw thinking/argumen sensitif) tersimpan di SQLite lokal; `GET .../export` menghasilkan JSON bebas secret; hapus sesi meminta konfirmasi | `CONTRACT` + `E2E` |
+| ASST-002 | Diff approval card Asisten & zero direct mutation | Tool `propose_*` menghasilkan proposal diff berstatus `Menunggu Persetujuan` dengan `proposal_hash` & `expected_context_version`; nol mutasi pengaturan sebelum `POST /v1/assistant/proposals/{proposalId}/approve` (*Setujui Perubahan*); `reject` menjaga data tidak berubah; mismatch hash/context ditolak | `CONTRACT` + `E2E` |
+| ASST-003 | Out-of-scope & fallback deterministik pada Asisten | Intent di luar scope memanggil nol tool (`tools_used: []`) dengan respons bounded; saat provider tidak dikonfigurasi/mati panel tetap jujur dan aman | `CONTRACT` + `E2E` |
+| ASST-004 | Opsi klarifikasi klik-pilih & idiom tanggal `"besok <hari>"` / `"<hari> besok"` | Pertanyaan klarifikasi dengan `options` merender chip klik-pilih di atas input teks kustom fallback; ekspresi `"besok Jumat"` / `"Jumat besok"` diselesaikan deterministik tanpa konflik/ambiguitas | `UNIT` + `CONTRACT` + `E2E` |
+
 ## 5. E2E minimum showcase
 
 Urutan ini memperluas daftar minimum di `TECHNICAL_REQUIREMENTS.md` §20 tanpa mengubah scope produk:
 
-1. First-run selesai dan skip.
+1. First-run ringkas selesai dan skip (termasuk skip rutinitas/mobile).
 2. Mobile URL salah dan session expired.
 3. Input ambigu menghasilkan clarification.
 4. “Malam ini” tanpa rutinitas meminta window.
@@ -203,7 +219,7 @@ Urutan ini memperluas daftar minimum di `TECHNICAL_REQUIREMENTS.md` §20 tanpa m
 13. Reminder snooze/quiet hours tidak mengubah jadwal.
 14. Out-of-scope intent memanggil nol tool.
 15. Provider mati dan mode manual tetap bekerja.
-16. Source/Area delete tidak menghapus data yang harus dipertahankan.
+16. Source delete atau penghapusan tag tidak menghapus task/data yang harus dipertahankan.
 17. Memory/preference dapat dihapus.
 18. Malicious LMS import tetap menjadi data.
 19. Mobile offline tidak menulis atau menjalankan AI.

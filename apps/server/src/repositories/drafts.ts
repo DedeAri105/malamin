@@ -5,6 +5,7 @@ import {
   storageFailure,
   type Energy,
   type Priority,
+  type TagSummary,
   type Task,
   type TaskDraft,
   type TaskDraftStatus,
@@ -16,6 +17,7 @@ export type TaskDraftRow = {
   account_id: string;
   title: string;
   area_id: string | null;
+  tags: string;
   deadline: string | null;
   estimate_minutes: number | null;
   progress: number;
@@ -38,6 +40,7 @@ export type TaskRow = {
   account_id: string;
   origin_draft_id: string;
   area_id: string;
+  tags: string;
   commitment_id: string | null;
   title: string;
   deadline: string | null;
@@ -58,6 +61,7 @@ export type TaskDraftValues = {
   account_id: string;
   title: string;
   area_id: string | null;
+  tags: string[];
   deadline: string | null;
   estimate_minutes: number | null;
   progress: number;
@@ -80,6 +84,7 @@ export type TaskValues = {
   account_id: string;
   origin_draft_id: string;
   area_id: string;
+  tags: string[];
   commitment_id: string | null;
   title: string;
   deadline: string | null;
@@ -95,7 +100,7 @@ export type TaskValues = {
   updated_at: string;
 };
 
-function parseStringArray(value: string): string[] {
+export function parseStringArray(value: string): string[] {
   try {
     const parsed: unknown = JSON.parse(value);
     if (!Array.isArray(parsed)) return [];
@@ -110,7 +115,7 @@ export function toTaskDraft(row: TaskDraftRow): TaskDraft {
     id: row.id,
     account_id: row.account_id,
     title: row.title,
-    area_id: row.area_id,
+    tags: parseStringArray(row.tags),
     deadline: row.deadline,
     estimate_minutes: row.estimate_minutes,
     progress: row.progress,
@@ -133,7 +138,7 @@ export function toTask(row: TaskRow): Task {
     id: row.id,
     account_id: row.account_id,
     origin_draft_id: row.origin_draft_id,
-    area_id: row.area_id,
+    tags: parseStringArray(row.tags),
     title: row.title,
     deadline: row.deadline,
     estimate_minutes: row.estimate_minutes,
@@ -161,14 +166,15 @@ export function getTaskDraft(db: Database, accountId: string, draftId: string): 
 export function insertTaskDraft(db: Database, values: TaskDraftValues): TaskDraftRow {
   db.prepare(
     `INSERT INTO task_drafts
-      (id, account_id, title, area_id, deadline, estimate_minutes, progress, priority, energy_requirement,
+      (id, account_id, title, area_id, tags, deadline, estimate_minutes, progress, priority, energy_requirement,
        commitment_id, notes, missing_fields, assumed_fields, source, status, staged_task_id, version, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).run(
     values.id,
     values.account_id,
     values.title,
     values.area_id,
+    JSON.stringify(values.tags),
     values.deadline,
     values.estimate_minutes,
     values.progress,
@@ -194,13 +200,14 @@ export function insertTaskDraft(db: Database, values: TaskDraftValues): TaskDraf
 export function updateTaskDraftRow(db: Database, values: TaskDraftValues): TaskDraftRow {
   db.prepare(
     `UPDATE task_drafts
-     SET title = ?, area_id = ?, deadline = ?, estimate_minutes = ?, progress = ?, priority = ?,
+     SET title = ?, area_id = ?, tags = ?, deadline = ?, estimate_minutes = ?, progress = ?, priority = ?,
          energy_requirement = ?, commitment_id = ?, notes = ?, missing_fields = ?, assumed_fields = ?,
          source = ?, status = ?, staged_task_id = ?, version = ?, updated_at = ?
      WHERE account_id = ? AND id = ?`
   ).run(
     values.title,
     values.area_id,
+    JSON.stringify(values.tags),
     values.deadline,
     values.estimate_minutes,
     values.progress,
@@ -241,14 +248,15 @@ export function getTask(db: Database, accountId: string, taskId: string): TaskRo
 export function insertTask(db: Database, values: TaskValues): TaskRow {
   db.prepare(
     `INSERT INTO tasks
-      (id, account_id, origin_draft_id, area_id, commitment_id, title, deadline, estimate_minutes, progress,
+      (id, account_id, origin_draft_id, area_id, tags, commitment_id, title, deadline, estimate_minutes, progress,
        priority, energy_requirement, notes, source, status, version, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).run(
     values.id,
     values.account_id,
     values.origin_draft_id,
     values.area_id,
+    JSON.stringify(values.tags),
     values.commitment_id,
     values.title,
     values.deadline,
@@ -272,13 +280,14 @@ export function insertTask(db: Database, values: TaskValues): TaskRow {
 export function updateTask(db: Database, values: TaskValues): TaskRow {
   db.prepare(
     `UPDATE tasks
-     SET origin_draft_id = ?, area_id = ?, commitment_id = ?, title = ?, deadline = ?,
+     SET origin_draft_id = ?, area_id = ?, tags = ?, commitment_id = ?, title = ?, deadline = ?,
          estimate_minutes = ?, progress = ?, priority = ?, energy_requirement = ?, notes = ?,
          source = ?, status = ?, version = ?, updated_at = ?
      WHERE account_id = ? AND id = ?`
   ).run(
     values.origin_draft_id,
     values.area_id,
+    JSON.stringify(values.tags),
     values.commitment_id,
     values.title,
     values.deadline,
@@ -333,7 +342,7 @@ export function listTasks(
   accountId: string,
   options: {
     status?: TaskStatus;
-    areaId?: string;
+    tag?: string;
     deadlineFrom?: string;
     deadlineTo?: string;
     limit: number;
@@ -347,9 +356,9 @@ export function listTasks(
     where.push("status = ?");
     params.push(options.status);
   }
-  if (options.areaId) {
-    where.push("area_id = ?");
-    params.push(options.areaId);
+  if (options.tag) {
+    where.push("EXISTS (SELECT 1 FROM json_each(tasks.tags) WHERE value = ?)");
+    params.push(options.tag);
   }
   if (options.deadlineFrom) {
     where.push("deadline IS NOT NULL AND deadline >= ?");
@@ -377,4 +386,22 @@ export function listAllTasksForAccount(db: Database, accountId: string): TaskRow
   return db
     .query("SELECT * FROM tasks WHERE account_id = ? ORDER BY created_at DESC, id ASC")
     .all(accountId) as TaskRow[];
+}
+
+export function listTags(db: Database, accountId: string, limit = 50): TagSummary[] {
+  return db
+    .query(
+      `SELECT j.value AS tag, COUNT(*) AS count
+       FROM (
+         SELECT tags FROM tasks WHERE account_id = ? AND status != 'archived'
+         UNION ALL
+         SELECT tags FROM task_drafts WHERE account_id = ? AND status NOT IN ('staged', 'discarded')
+       ) src,
+       json_each(src.tags) AS j
+       WHERE typeof(j.value) = 'text' AND j.value <> ''
+       GROUP BY j.value
+       ORDER BY count DESC, tag ASC
+       LIMIT ?`
+    )
+    .all(accountId, accountId, limit) as TagSummary[];
 }

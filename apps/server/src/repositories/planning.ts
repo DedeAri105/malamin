@@ -193,9 +193,14 @@ export function listPreparationStepsForTasks(
   const placeholders = taskIds.map(() => "?").join(", ");
   return db
     .query(
-      `SELECT * FROM preparation_steps
-       WHERE account_id = ? AND task_id IN (${placeholders}) AND status NOT IN ('completed', 'skipped')
-       ORDER BY task_id ASC, step_order ASC, id ASC`
+      `SELECT s.* FROM preparation_steps s
+       WHERE s.account_id = ? AND s.task_id IN (${placeholders}) AND s.status NOT IN ('completed', 'skipped')
+         AND s.proposal_id = (
+           SELECT p.id FROM preparation_proposals p
+           WHERE p.account_id = s.account_id AND p.task_id = s.task_id
+           ORDER BY p.created_at DESC, p.rowid DESC LIMIT 1
+         )
+       ORDER BY s.task_id ASC, s.step_order ASC, s.id ASC`
     )
     .all(accountId, ...taskIds) as PreparationStepRow[];
 }

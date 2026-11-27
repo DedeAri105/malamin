@@ -51,21 +51,19 @@ Aturan:
 - Mobile tidak menyimpan salinan jadwal otoritatif.
 - Cloud sync publik tetap di luar scope; koneksi ke server lokal adalah client-server biasa.
 
-## 3. Struktur repository yang direncanakan
-
-Belum dibuat. Setelah implementasi diminta:
+## 3. Struktur repository
 
 ```text
 apps/
   web/          React + Vite + PWA
   server/       Fastify, persistence, credentials, agent adapters
-  mobile/       Flutter/Dart client
 packages/
   core/         Pure TypeScript domain contracts, time, planner, validation
-packages/
-  mcp/          Opsional, dipisah setelah kontrak stabil
+e2e/            Playwright desktop + mobile Web
 docs/
 ```
+
+`apps/mobile` (Flutter) dan `packages/mcp` belum dibuat; keduanya tetap di luar fase aktif.
 
 Aturan:
 
@@ -185,9 +183,8 @@ Domain core harus pure dan tidak memanggil LLM.
 - `bun:sqlite` menyediakan transaksi, prepared statement, dan WAL tanpa native addon.
 - Package manager, workspace, watch mode, test runner, dan bundler berada dalam satu toolchain.
 - MCP TypeScript SDK v2 secara resmi mendukung Bun.
-- `bun:sqlite` dan `child_process` stdio sudah diuji dasar di lingkungan Windows dengan Bun 1.4.4; Fastify didukung oleh dokumentasi Bun 1.4 tetapi belum di-smoke-test di repository ini.
-
-Kompatibilitas `pi-ai` dan `pi-agent-core` pada Bun masih wajib di-smoke-test dengan versi paket yang dipin sebelum agent diaktifkan. Kegagalan spike tidak boleh membuat planner deterministik ikut bergantung pada Node.
+- `bun:sqlite` dan `child_process` stdio sudah diuji dasar di lingkungan Windows dengan Bun 1.4.4; Fastify, server HTTP, dan test suite berjalan pada runtime tersebut.
+- Pi terverifikasi pada Bun 1.4.4 dengan `pi-ai@1.6.1` dan `pi-agent-core@1.6.1`. Kompatibilitas harus diuji ulang setiap upgrade versi; MCP stdio dan provider live tetap memerlukan bukti terpisah.
 
 ## 7. Persistence
 
@@ -271,17 +268,16 @@ Live provider, OAuth, Calendar, Notion, dan LMS dilaporkan terpisah dari test de
 
 ## 13. Repo quality gates
 
-Setelah scaffold tersedia:
+Quality gate yang tersedia:
 
 ```sh
 bun --bun run typecheck
 bun --bun run test
 bun --bun run build
+bun --bun run test:e2e
 ```
 
-`bun --bun run check` seharusnya menjalankan ketiganya. Flag `--bun` memaksa tool JavaScript/TypeScript memakai Bun, bukan Node melalui shebang. Flutter memerlukan analisis/test tersendiri.
-
-Saat ini perintah tersebut belum tersedia.
+`bun --bun run check` menjalankan `typecheck`, `test`, dan `build`. Flag `--bun` memaksa tool JavaScript/TypeScript memakai Bun, bukan Node melalui shebang. Flutter memerlukan analisis/test tersendiri saat fase Mobile dimulai. Baseline lokal terkini: 193 test dan 12/12 Playwright lulus.
 
 ## 14. Dependency policy
 
@@ -316,12 +312,11 @@ Saat ini perintah tersebut belum tersedia.
 1. OpenAPI client generation tooling Dart/Mobile; TypeScript Web M1 sudah diputuskan.
 2. Flutter state management.
 3. Mobile secure storage.
-4. Credential store backend.
-5. Provider/model BYOK default.
-6. Detail pairing/session Mobile final; auth/session Web M1 sudah diputuskan.
-7. Cache read-only opsional pasca-MVP.
-8. Packaging aplikasi untuk juri.
-9. Integrasi live pertama.
-10. Target LMS.
-11. Numeric agent limits.
-12. Dukungan iOS dan Dark Mode pasca-MVP.
+4. Provider AI yang akan diuji live; credential store DPAPI dan katalog/default model sudah diputuskan.
+5. Detail pairing/session Mobile final; auth/session Web M1 sudah diputuskan.
+6. Cache read-only opsional pasca-MVP.
+7. Packaging aplikasi untuk juri.
+8. Integrasi live pertama.
+9. Target LMS.
+10. Numeric agent limits.
+11. Dukungan iOS dan Dark Mode pasca-MVP.

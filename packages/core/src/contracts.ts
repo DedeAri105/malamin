@@ -6,15 +6,18 @@ export const localDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 export const localTimeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 export const idSchema = z.string().min(1).max(128);
 
-export const areaTypeSchema = z.enum([
-  "academic",
-  "work",
-  "project",
-  "personal",
-  "health",
-  "social",
-  "custom"
-]);
+export const tagSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .min(1)
+  .max(32)
+  .regex(/^[\p{L}\p{N}][\p{L}\p{N} _-]*$/u);
+
+export const tagsSchema = z
+  .array(tagSchema)
+  .max(8)
+  .transform((items) => Array.from(new Set(items)));
 
 export const taskStatusSchema = z.enum([
   "draft",
@@ -34,7 +37,6 @@ export const taskDraftStatusSchema = z.enum([
 
 export const prioritySchema = z.enum(["low", "medium", "high"]);
 export const energySchema = z.enum(["low", "medium", "high"]);
-export const areaStatusSchema = z.enum(["active", "archived"]);
 export const commitmentStatusSchema = z.enum(["active", "cancelled"]);
 
 export const errorCodeSchema = z.enum([
@@ -98,41 +100,20 @@ export const planningDefaultsSchema = z.object({
   break_minutes: z.number().int().min(0).max(120)
 });
 
-export const areaSchema = z.object({
-  id: idSchema,
-  account_id: idSchema,
-  type: areaTypeSchema,
-  display_name: z.string(),
-  planning_defaults: planningDefaultsSchema,
-  source_ids: z.array(idSchema),
-  status: areaStatusSchema,
-  is_default: z.boolean(),
-  version: z.number().int().positive(),
-  created_at: utcDateTimeSchema,
-  updated_at: utcDateTimeSchema
+export const tagSummarySchema = z.object({
+  tag: z.string(),
+  count: z.number().int().positive()
 });
 
-export const createAreaSchema = z.object({
-  type: areaTypeSchema,
-  display_name: z.string().trim().min(1).max(80),
-  planning_defaults: planningDefaultsSchema.optional()
+export const tagsListResponseSchema = z.object({
+  items: z.array(tagSummarySchema)
 });
-
-export const updateAreaSchema = z
-  .object({
-    type: areaTypeSchema.optional(),
-    display_name: z.string().trim().min(1).max(80).optional(),
-    planning_defaults: planningDefaultsSchema.optional()
-  })
-  .refine((value) => Object.keys(value).length > 0, {
-    message: "Minimal satu field harus diubah"
-  });
 
 export const taskDraftSchema = z.object({
   id: idSchema,
   account_id: idSchema,
   title: z.string(),
-  area_id: idSchema.nullable(),
+  tags: z.array(z.string()),
   deadline: utcDateTimeSchema.nullable(),
   estimate_minutes: z.number().int().min(5).max(1440).nullable(),
   progress: z.number().int().min(0).max(100),
@@ -151,7 +132,7 @@ export const taskDraftSchema = z.object({
 
 export const createTaskDraftSchema = z.object({
   title: z.string().trim().min(1).max(240),
-  area_id: idSchema.nullable().optional(),
+  tags: tagsSchema.optional(),
   deadline: utcDateTimeSchema.nullable().optional(),
   estimate_minutes: z.number().int().min(5).max(1440).nullable().optional(),
   progress: z.number().int().min(0).max(100).optional(),
@@ -165,7 +146,7 @@ export const createTaskDraftSchema = z.object({
 export const updateTaskDraftSchema = z
   .object({
     title: z.string().trim().min(1).max(240).optional(),
-    area_id: idSchema.nullable().optional(),
+    tags: tagsSchema.optional(),
     deadline: utcDateTimeSchema.nullable().optional(),
     estimate_minutes: z.number().int().min(5).max(1440).nullable().optional(),
     progress: z.number().int().min(0).max(100).optional(),
@@ -182,7 +163,7 @@ export const updateTaskDraftSchema = z
 export const updateTaskSchema = z
   .object({
     title: z.string().trim().min(1).max(240).optional(),
-    area_id: idSchema.optional(),
+    tags: tagsSchema.optional(),
     deadline: utcDateTimeSchema.nullable().optional(),
     estimate_minutes: z.number().int().min(5).max(1440).nullable().optional(),
     priority: prioritySchema.optional(),
@@ -196,7 +177,7 @@ export const taskSchema = z.object({
   id: idSchema,
   account_id: idSchema,
   origin_draft_id: idSchema,
-  area_id: idSchema,
+  tags: z.array(z.string()),
   title: z.string(),
   deadline: utcDateTimeSchema.nullable(),
   estimate_minutes: z.number().int().min(5).max(1440).nullable(),
@@ -302,7 +283,6 @@ export const createCaptureRequestSchema = z.object({
   text: z.string().trim().min(1).max(4000),
   timezone: z.string().min(1).max(64),
   now: utcDateTimeSchema.optional(),
-  area_id: idSchema.nullable().optional(),
   source: z.enum(["web", "mobile", "import"]).optional(),
   clarification_id: idSchema.optional(),
   answers: z
@@ -314,7 +294,6 @@ export const clarificationQuestionCodeSchema = z.enum([
   "MISSING_DEADLINE",
   "MISSING_ESTIMATE",
   "AMBIGUOUS_TIME_WINDOW",
-  "MISSING_AREA",
   "CLARIFY_DETAILS"
 ]);
 
@@ -322,7 +301,6 @@ export const clarificationQuestionFieldSchema = z.enum([
   "deadline",
   "estimate_minutes",
   "time_window",
-  "area_id",
   "notes"
 ]);
 
@@ -330,7 +308,8 @@ export const captureClarificationQuestionSchema = z.object({
   id: idSchema,
   code: clarificationQuestionCodeSchema,
   question: z.string().min(1).max(300),
-  field: clarificationQuestionFieldSchema
+  field: clarificationQuestionFieldSchema,
+  options: z.array(z.string().trim().min(1).max(120)).max(5).optional()
 });
 
 export const aiIntentSchema = z.enum([
@@ -381,6 +360,27 @@ export const aiModelsResponseSchema = z.object({
   models: z.array(aiModelInfoSchema)
 });
 
+export const aiConnectionTestRequestSchema = z.object({
+  provider: z.string().min(1).max(128),
+  model: z.string().min(1).max(200)
+});
+
+export const aiConnectionTestResponseSchema = z.object({
+  provider: z.string().min(1).max(128),
+  model: z.string().min(1).max(200),
+  status: z.enum([
+    "connected",
+    "rate_limited",
+    "auth",
+    "model_access_disabled",
+    "model_unavailable",
+    "timeout",
+    "provider_error"
+  ]),
+  message: z.string().min(1).max(300),
+  checked_at: utcDateTimeSchema
+});
+
 export const putAiCredentialRequestSchema = z.object({
   api_key: z.string().trim().min(1).max(4096)
 });
@@ -410,6 +410,7 @@ export const captureProviderStatusSchema = z.enum([
   "not_used",
   "not_configured",
   "used",
+  "partial",
   "unavailable"
 ]);
 
@@ -423,6 +424,18 @@ export const captureProviderErrorSchema = z.object({
     "provider_error"
   ]),
   message: z.string().max(300)
+});
+
+export const captureActivitySchema = z.object({
+  stage: z.enum([
+    "reading_input",
+    "resolving_time",
+    "reading_context",
+    "preparing_draft",
+    "preparing_steps",
+    "finalizing"
+  ]),
+  label: z.string().min(1).max(120)
 });
 
 export const captureResponseSchema = z.object({
@@ -462,7 +475,6 @@ export const pairDeviceSchema = z.object({
 
 export const bootstrapSchema = z.object({
   account: accountSchema,
-  areas: z.array(areaSchema),
   availability: availabilitySchema.nullable(),
   commitments: z.array(commitmentSchema),
   active_session: z
@@ -519,6 +531,8 @@ export const reminderStatusSchema = z.enum([
 export const reminderKindSchema = z.enum(["session_start", "deadline_approaching"]);
 
 export const planDecisionSchema = z.enum(["approve", "request_changes", "reject"]);
+
+export const planDistributionModeSchema = z.enum(["auto", "same_day", "spread_days"]);
 
 export const planningWindowSchema = z.object({
   start_at: utcDateTimeSchema,
@@ -668,6 +682,7 @@ export const createPlanDraftSchema = z.object({
   preparation_steps: z.array(planDraftInputStepSchema).max(100).optional(),
   window: planningWindowSchema,
   current_energy: energySchema,
+  distribution: planDistributionModeSchema.optional(),
   expected_context_version: z.number().int().positive().optional(),
   policy: z
     .object({
@@ -726,6 +741,7 @@ export const planDecisionRequestSchema = z.object({
     .object({
       window: planningWindowSchema.optional(),
       current_energy: energySchema.optional(),
+      distribution: planDistributionModeSchema.optional(),
       preparation_steps: z.array(planDraftInputStepSchema).max(100).optional(),
       policy: z
         .object({
@@ -801,6 +817,7 @@ export const createReplanRequestSchema = z.object({
   preparation_steps: z.array(planDraftInputStepSchema).max(100).optional(),
   window: planningWindowSchema,
   current_energy: energySchema,
+  distribution: planDistributionModeSchema.optional(),
   expected_context_version: z.number().int().positive().optional(),
   policy: z
     .object({
@@ -837,13 +854,13 @@ export const todayActiveRevisionSchema = z.object({
 export const todaySessionItemSchema = planSessionSchema.extend({
   revision_id: idSchema,
   task_title: z.string(),
-  area_id: idSchema,
+  tags: z.array(z.string()),
   is_ongoing: z.boolean()
 });
 
 export const todayPriorityItemSchema = z.object({
   task_id: idSchema,
-  area_id: idSchema,
+  tags: z.array(z.string()),
   title: z.string(),
   status: taskStatusSchema,
   priority: prioritySchema,
@@ -884,12 +901,12 @@ export const todayResponseSchema = z.object({
 export const calendarSessionItemSchema = planSessionSchema.extend({
   revision_id: idSchema,
   task_title: z.string(),
-  area_id: idSchema
+  tags: z.array(z.string())
 });
 
 export const calendarDeadlineItemSchema = z.object({
   task_id: idSchema,
-  area_id: idSchema,
+  tags: z.array(z.string()),
   title: z.string(),
   deadline: utcDateTimeSchema,
   status: taskStatusSchema,
@@ -909,7 +926,121 @@ export const calendarResponseSchema = z.object({
   unscheduled: z.array(taskSchema)
 });
 
-export type AreaType = z.infer<typeof areaTypeSchema>;
+// --- M4.5 Phase B: Assistant Consultation & Diff Approval Cards ---
+
+export const assistantProposalActionTypeSchema = z.enum([
+  "update_availability",
+  "create_commitment",
+  "update_commitment",
+  "cancel_commitment",
+  "create_task_draft",
+  "update_task",
+  "archive_task",
+  "reschedule_plan"
+]);
+
+export const assistantProposalStatusSchema = z.enum([
+  "pending",
+  "approved",
+  "rejected",
+  "expired"
+]);
+
+export const assistantProposalDiffItemSchema = z.object({
+  field: z.string(),
+  label: z.string(),
+  before: z.string().nullable(),
+  after: z.string().nullable()
+});
+
+export const assistantProposalSchema = z.object({
+  id: idSchema,
+  session_id: idSchema,
+  message_id: idSchema,
+  action_type: assistantProposalActionTypeSchema,
+  title: z.string(),
+  summary: z.string(),
+  diff: z.array(assistantProposalDiffItemSchema),
+  proposal_hash: z.string(),
+  expected_context_version: z.number().int().positive(),
+  status: assistantProposalStatusSchema,
+  applied_resource_id: z.string().nullable(),
+  decided_at: utcDateTimeSchema.nullable(),
+  created_at: utcDateTimeSchema
+});
+
+export const assistantMessageSchema = z.object({
+  id: idSchema,
+  session_id: idSchema,
+  role: z.enum(["user", "assistant"]),
+  content: z.string(),
+  provider_status: captureProviderStatusSchema,
+  tools_used: z.array(z.string()),
+  created_at: utcDateTimeSchema
+});
+
+export const assistantSessionSummarySchema = z.object({
+  id: idSchema,
+  title: z.string(),
+  created_at: utcDateTimeSchema,
+  updated_at: utcDateTimeSchema,
+  message_count: z.number().int().min(0),
+  pending_proposals_count: z.number().int().min(0)
+});
+
+export const assistantSessionListResponseSchema = z.object({
+  items: z.array(assistantSessionSummarySchema)
+});
+
+export const assistantSessionDetailSchema = z.object({
+  session: assistantSessionSummarySchema,
+  messages: z.array(assistantMessageSchema),
+  proposals: z.array(assistantProposalSchema)
+});
+
+export const createAssistantSessionRequestSchema = z.object({
+  title: z.string().trim().min(1).max(120).optional()
+});
+
+export const sendAssistantMessageRequestSchema = z.object({
+  content: z.string().trim().min(1).max(4000),
+  timezone: z.string().min(1).max(64),
+  now: utcDateTimeSchema.optional()
+});
+
+export const sendAssistantMessageResponseSchema = z.object({
+  session: assistantSessionSummarySchema,
+  user_message: assistantMessageSchema,
+  assistant_message: assistantMessageSchema,
+  proposals: z.array(assistantProposalSchema),
+  provider_status: captureProviderStatusSchema,
+  provider_error: captureProviderErrorSchema.nullable(),
+  tools_used: z.array(z.string())
+});
+
+export const approveAssistantProposalRequestSchema = z.object({
+  proposal_hash: z.string().min(1)
+});
+
+export const approveAssistantProposalResponseSchema = z.object({
+  proposal: assistantProposalSchema,
+  applied_resource_id: z.string(),
+  context_version: z.number().int().positive()
+});
+
+export const rejectAssistantProposalResponseSchema = z.object({
+  proposal: assistantProposalSchema
+});
+
+export const assistantSessionExportSchema = z.object({
+  exported_at: utcDateTimeSchema,
+  session: assistantSessionSummarySchema,
+  messages: z.array(assistantMessageSchema),
+  proposals: z.array(assistantProposalSchema)
+});
+
+export type TagSummary = z.infer<typeof tagSummarySchema>;
+export type TagsListResponse = z.infer<typeof tagsListResponseSchema>;
 export type TaskStatus = z.infer<typeof taskStatusSchema>;
 export type TaskDraftStatus = z.infer<typeof taskDraftStatusSchema>;
 export type Priority = z.infer<typeof prioritySchema>;
@@ -918,8 +1049,6 @@ export type ErrorCode = z.infer<typeof errorCodeSchema>;
 export type ErrorEnvelope = z.infer<typeof errorEnvelopeSchema>;
 export type Account = z.infer<typeof accountSchema>;
 export type SessionResponse = z.infer<typeof sessionResponseSchema>;
-export type Area = z.infer<typeof areaSchema>;
-export type AreaStatus = z.infer<typeof areaStatusSchema>;
 export type PlanningDefaults = z.infer<typeof planningDefaultsSchema>;
 export type CommitmentStatus = z.infer<typeof commitmentStatusSchema>;
 export type TaskDraft = z.infer<typeof taskDraftSchema>;
@@ -939,6 +1068,7 @@ export type PlanRevisionStatus = z.infer<typeof planRevisionStatusSchema>;
 export type ReminderStatus = z.infer<typeof reminderStatusSchema>;
 export type ReminderKind = z.infer<typeof reminderKindSchema>;
 export type PlanDecision = z.infer<typeof planDecisionSchema>;
+export type PlanDistributionMode = z.infer<typeof planDistributionModeSchema>;
 export type PlanningWindow = z.infer<typeof planningWindowSchema>;
 export type PlannerPolicy = z.infer<typeof plannerPolicySchema>;
 export type PreparationStep = z.infer<typeof preparationStepSchema>;
@@ -977,6 +1107,10 @@ export type AiStatusResponse = z.infer<typeof aiStatusResponseSchema>;
 export type AiProvidersResponse = z.infer<typeof aiProvidersResponseSchema>;
 export type AiModelInfo = z.infer<typeof aiModelInfoSchema>;
 export type AiModelsResponse = z.infer<typeof aiModelsResponseSchema>;
+
+export type AiConnectionTestRequest = z.infer<typeof aiConnectionTestRequestSchema>;
+
+export type AiConnectionTestResponse = z.infer<typeof aiConnectionTestResponseSchema>;
 export type PutAiCredentialRequest = z.infer<typeof putAiCredentialRequestSchema>;
 export type DeleteAiCredentialResponse = z.infer<typeof deleteAiCredentialResponseSchema>;
 export type CreateCaptureRequest = z.infer<typeof createCaptureRequestSchema>;
@@ -986,4 +1120,20 @@ export type CaptureClarificationQuestion = z.infer<typeof captureClarificationQu
 export type CapturePreparationStep = z.infer<typeof capturePreparationStepSchema>;
 export type CapturePreparationProposal = z.infer<typeof capturePreparationProposalSchema>;
 export type CaptureProviderStatus = z.infer<typeof captureProviderStatusSchema>;
+export type CaptureActivity = z.infer<typeof captureActivitySchema>;
 export type CaptureResponse = z.infer<typeof captureResponseSchema>;
+export type AssistantProposalActionType = z.infer<typeof assistantProposalActionTypeSchema>;
+export type AssistantProposalStatus = z.infer<typeof assistantProposalStatusSchema>;
+export type AssistantProposalDiffItem = z.infer<typeof assistantProposalDiffItemSchema>;
+export type AssistantProposal = z.infer<typeof assistantProposalSchema>;
+export type AssistantMessage = z.infer<typeof assistantMessageSchema>;
+export type AssistantSessionSummary = z.infer<typeof assistantSessionSummarySchema>;
+export type AssistantSessionListResponse = z.infer<typeof assistantSessionListResponseSchema>;
+export type AssistantSessionDetail = z.infer<typeof assistantSessionDetailSchema>;
+export type CreateAssistantSessionRequest = z.infer<typeof createAssistantSessionRequestSchema>;
+export type SendAssistantMessageRequest = z.infer<typeof sendAssistantMessageRequestSchema>;
+export type SendAssistantMessageResponse = z.infer<typeof sendAssistantMessageResponseSchema>;
+export type ApproveAssistantProposalRequest = z.infer<typeof approveAssistantProposalRequestSchema>;
+export type ApproveAssistantProposalResponse = z.infer<typeof approveAssistantProposalResponseSchema>;
+export type RejectAssistantProposalResponse = z.infer<typeof rejectAssistantProposalResponseSchema>;
+export type AssistantSessionExport = z.infer<typeof assistantSessionExportSchema>;

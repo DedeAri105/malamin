@@ -1,12 +1,27 @@
 import type {
   Api,
+  ClientIdentity,
   CredentialInfo,
   CredentialStore,
   Model,
   MutableModels
 } from "@earendil-works/pi-ai";
+import { withClientIdentity } from "@earendil-works/pi-ai";
 import { builtinModels } from "@earendil-works/pi-ai/providers/all";
-import { notFound, type AiModelInfo, type AiProviderCredentialStatus } from "@malamin/core";
+import { createId, notFound, type AiModelInfo, type AiProviderCredentialStatus } from "@malamin/core";
+
+export const MALAMIN_AI_IDENTITY: ClientIdentity = {
+  userAgent: { custom: "MalamIn/1.0" },
+  attribution: {
+    name: "malamin",
+    url: "http://127.0.0.1:3040",
+    categories: ["planning-agent"]
+  }
+};
+
+export function createAiSessionId(): string {
+  return createId("ais");
+}
 
 export type AiRuntime = {
   credentials: CredentialStore;
@@ -24,7 +39,8 @@ export function createAiRuntime(options: {
   models?: MutableModels;
 }): AiRuntime {
   const { credentials } = options;
-  const models = options.models ?? builtinModels({ credentials });
+  const baseModels = options.models ?? builtinModels({ credentials });
+  const models = withClientIdentity(baseModels, MALAMIN_AI_IDENTITY);
 
   function listProviders(): string[] {
     return models

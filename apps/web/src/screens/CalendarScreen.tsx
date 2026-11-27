@@ -1,6 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type {
-  Area,
   CalendarDeadlineItem,
   CalendarResponse,
   CalendarSessionItem,
@@ -14,16 +13,20 @@ import {
   CheckCircleIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
+  CloseIcon,
   FlagIcon,
   LayersIcon,
-  PlusIcon
+  PlusIcon,
+  RefreshIcon,
+  SlidersIcon
 } from "../components/Icons";
 import {
   Button,
   EmptyState,
   ErrorBanner,
   LoadingSkeleton,
-  StatusPill
+  StatusPill,
+  trapFocusKeyDown
 } from "../components/ui";
 import { TASK_STATUS_LABELS } from "../utils/labels";
 import {
@@ -31,6 +34,7 @@ import {
   formatTimeInZone,
   getLocalDateKeyInZone,
   getLocalHourMinuteInZone,
+  shiftIsoDate,
   type CalendarDayColumn
 } from "../utils/time";
 
@@ -41,7 +45,6 @@ export interface CalendarScreenProps {
   timezone: string;
   loading: boolean;
   error: ApiError | string | null;
-  areas: Area[];
   tasks: Task[];
   onViewChange: (view: CalendarView) => void;
   onShiftRange: (deltaDays: number) => void;
@@ -49,6 +52,8 @@ export interface CalendarScreenProps {
   onRetry: () => void;
   onCreateAtSlot: (localDateTime: string) => void;
   onOpenPlanPreview: (task: Task) => void;
+  onAskAssistant?: (prompt: string) => void;
+  onOpenRoutineSettings?: () => void;
 }
 
 const GRID_START_HOUR = 6;
@@ -63,6 +68,89 @@ type SelectedCalendarItem =
   | { kind: "session"; item: CalendarSessionItem }
   | { kind: "deadline"; item: CalendarDeadlineItem };
 
+type DayAgendaEntry =
+  | {
+      kind: "commitment";
+      id: string;
+      sortMs: number;
+      item: Commitment;
+    }
+  | {
+      kind: "session";
+      id: string;
+      sortMs: number;
+      item: CalendarSessionItem;
+    }
+  | {
+      kind: "deadline";
+      id: string;
+      sortMs: number;
+      item: CalendarDeadlineItem;
+    };
+
+function diffIsoDays(fromIsoDate: string, toIsoDate: string): number {
+  const [fy, fm, fd] = fromIsoDate.split("-").map(Number);
+  const [ty, tm, td] = toIsoDate.split("-").map(Number);
+  return Math.round((Date.UTC(ty, tm - 1, td) - Date.UTC(fy, fm - 1, fd)) / 86_400_000);
+}
+
+function buildWeekStrip(anchorIsoDate: string, timezone: string): CalendarDayColumn[] {
+  const [y, m, d] = anchorIsoDate.split("-").map(Number);
+  const dow = new Date(Date.UTC(y, m - 1, d, 12, 0, 0)).getUTCDay();
+  const diffToMonday = dow === 0 ? -6 : 1 - dow;
+  const mondayIso = shiftIsoDate(anchorIsoDate, diffToMonday);
+  const todayIso = getLocalDateKeyInZone(new Date().toISOString(), timezone);
+
+  const strip: CalendarDayColumn[] = [];
+  for (let i = 0; i < 7; i += 1) {
+    const isoDate = shiftIsoDate(mondayIso, i);
+    const [sy, sm, sd] = isoDate.split("-").map(Number);
+    const probe = new Date(Date.UTC(sy, sm - 1, sd, 12, 0, 0));
+    const weekdayShort = new Intl.DateTimeFormat("id-ID", {
+      timeZone: "UTC",
+      weekday: "short"
+    }).format(probe);
+    const monthShort = new Intl.DateTimeFormat("id-ID", {
+      timeZone: "UTC",
+      month: "short"
+    }).format(probe);
+    strip.push({
+      isoDate,
+      weekdayShort,
+      dayNumber: sd,
+      monthShort,
+      isToday: isoDate === todayIso
+    });
+  }
+  return strip;
+}
+
+function TagChips({
+  tags,
+  tone = "sand"
+}: {
+  tags: readonly string[];
+  tone?: "sand" | "surface";
+}) {
+  if (tags.length === 0) return null;
+  const pillClass =
+    tone === "surface"
+      ? "bg-surface/85 text-ink border border-border/70"
+      : "bg-sand text-ink";
+  return (
+    <div className="flex flex-wrap gap-1">
+      {tags.map((tag) => (
+        <span
+          key={tag}
+          className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${pillClass}`}
+        >
+          #{tag}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 export function CalendarScreen({
   calendar,
   days,
@@ -70,19 +158,39 @@ export function CalendarScreen({
   timezone,
   loading,
   error,
-  areas,
   tasks,
   onViewChange,
   onShiftRange,
   onJumpToday,
   onRetry,
   onCreateAtSlot,
-  onOpenPlanPreview
+  onOpenPlanPreview,
+  onAskAssistant,
+  onOpenRoutineSettings
 }: CalendarScreenProps) {
   const [selectedItem, setSelectedItem] = useState<SelectedCalendarItem | null>(null);
+  const detailDialogRef = useRef<HTMLDivElement | null>(null);
+  const detailCloseBtnRef = useRef<HTMLButtonElement | null>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
 
-  const getAreaName = (areaId: string) =>
-    areas.find((a) => a.id === areaId)?.display_name ?? "Area";
+  useEffect(() => {
+    if (!selectedItem) return;
+    previousFocusRef.current = document.activeElement as HTMLElement | null;
+    detailCloseBtnRef.current?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setSelectedItem(null);
+        return;
+      }
+      trapFocusKeyDown(detailDialogRef.current, event);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      previousFocusRef.current?.focus();
+    };
+  }, [selectedItem]);
 
   const commitmentsByDayHour = useMemo(() => {
     const map = new Map<string, Commitment[]>();
@@ -122,6 +230,49 @@ export function CalendarScreen({
     }
     return map;
   }, [calendar, timezone]);
+
+  const activeDay = days[0] ?? null;
+
+  const dayStrip = useMemo(() => {
+    if (view !== "day" || !activeDay) return [];
+    return buildWeekStrip(activeDay.isoDate, timezone);
+  }, [view, activeDay, timezone]);
+
+  const dayAgendaEntries = useMemo(() => {
+    if (view !== "day" || !activeDay || !calendar) return [];
+    const targetIso = activeDay.isoDate;
+    const entries: DayAgendaEntry[] = [];
+
+    for (const c of calendar.commitments) {
+      if (getLocalDateKeyInZone(c.start_at, timezone) !== targetIso) continue;
+      entries.push({
+        kind: "commitment",
+        id: `c_${c.id}`,
+        sortMs: Date.parse(c.start_at),
+        item: c
+      });
+    }
+    for (const s of calendar.sessions) {
+      if (getLocalDateKeyInZone(s.start_at, timezone) !== targetIso) continue;
+      entries.push({
+        kind: "session",
+        id: `s_${s.id}`,
+        sortMs: Date.parse(s.start_at),
+        item: s
+      });
+    }
+    for (const d of calendar.deadlines) {
+      if (getLocalDateKeyInZone(d.deadline, timezone) !== targetIso) continue;
+      entries.push({
+        kind: "deadline",
+        id: `d_${d.task_id}`,
+        sortMs: Date.parse(d.deadline),
+        item: d
+      });
+    }
+
+    return entries.sort((a, b) => a.sortMs - b.sortMs || a.id.localeCompare(b.id));
+  }, [view, activeDay, calendar, timezone]);
 
   const rangeTitle =
     days.length === 1
@@ -201,15 +352,197 @@ export function CalendarScreen({
         </div>
       </section>
 
-      {/* Main Calendar Grid */}
+      {/* Main Calendar View: Agenda Harian (day) or Grid Mingguan (week) */}
       {loading && !calendar ? (
         <LoadingSkeleton rows={4} />
+      ) : view === "day" && activeDay ? (
+        <section
+          aria-label="Agenda Harian Kalender"
+          className="rounded-xl border border-border bg-surface p-4 sm:p-5 space-y-4"
+        >
+          {/* 7-day strip */}
+          <div
+            role="group"
+            aria-label="Pilih hari dalam minggu"
+            className="grid grid-cols-7 gap-1.5"
+          >
+            {dayStrip.map((stripDay) => {
+              const isSelected = stripDay.isoDate === activeDay.isoDate;
+              return (
+                <button
+                  key={stripDay.isoDate}
+                  type="button"
+                  aria-pressed={isSelected}
+                  aria-label={`${stripDay.weekdayShort}, ${stripDay.dayNumber} ${stripDay.monthShort}`}
+                  onClick={() => {
+                    const delta = diffIsoDays(activeDay.isoDate, stripDay.isoDate);
+                    if (delta !== 0) onShiftRange(delta);
+                  }}
+                  className={`flex flex-col items-center justify-center rounded-xl border px-1.5 py-2 text-center transition-colors cursor-pointer ${
+                    isSelected
+                      ? "border-primary bg-primary text-surface"
+                      : stripDay.isToday
+                        ? "border-primary/60 bg-primary-soft/60 text-ink hover:bg-primary-soft"
+                        : "border-border bg-canvas text-ink hover:bg-sand"
+                  }`}
+                >
+                  <span
+                    className={`text-[10px] font-semibold uppercase ${
+                      isSelected ? "text-surface/85" : "text-muted"
+                    }`}
+                  >
+                    {stripDay.weekdayShort}
+                  </span>
+                  <span className="tabular-time mt-0.5 text-sm font-bold leading-tight">
+                    {stripDay.dayNumber}
+                  </span>
+                  {stripDay.isToday && (
+                    <span
+                      aria-hidden="true"
+                      className={`mt-1 h-1.5 w-1.5 rounded-full ${
+                        isSelected ? "bg-surface" : "bg-primary"
+                      }`}
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Active day header + quick add */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-base font-semibold text-ink">
+                Agenda {activeDay.weekdayShort},{" "}
+                <span className="tabular-time">{activeDay.dayNumber}</span> {activeDay.monthShort}
+              </h2>
+              {activeDay.isToday && (
+                <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold text-surface">
+                  Hari Ini
+                </span>
+              )}
+            </div>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => onCreateAtSlot(`${activeDay.isoDate}T09:00`)}
+            >
+              <PlusIcon size={14} />
+              <span>Tambah di Hari Ini</span>
+            </Button>
+          </div>
+
+          {/* Chronological Agenda List */}
+          {dayAgendaEntries.length === 0 ? (
+            <EmptyState
+              embedded
+              icon={<CalendarClockIcon size={20} />}
+              title="Belum ada agenda pada hari ini"
+              description="Belum ada komitmen tetap, sesi terencana, atau target pada tanggal ini."
+              action={
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => onCreateAtSlot(`${activeDay.isoDate}T09:00`)}
+                >
+                  <PlusIcon size={14} />
+                  <span>Tambah Kegiatan</span>
+                </Button>
+              }
+            />
+          ) : (
+            <ul className="space-y-2.5" aria-label="Daftar agenda harian kronologis">
+              {dayAgendaEntries.map((entry) => {
+                if (entry.kind === "commitment") {
+                  const c = entry.item;
+                  return (
+                    <li key={entry.id}>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedItem({ kind: "commitment", item: c })}
+                        className="w-full rounded-xl border border-border bg-sand p-3.5 text-left transition-colors hover:border-muted cursor-pointer space-y-1.5"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="tabular-time text-xs font-semibold text-muted">
+                            {formatTimeInZone(c.start_at, timezone)}–
+                            {formatTimeInZone(c.end_at, timezone)}
+                          </span>
+                          <StatusPill tone="neutral" icon={<CalendarClockIcon size={12} />}>
+                            Komitmen Tetap
+                          </StatusPill>
+                        </div>
+                        <p className="text-sm font-semibold text-ink break-words">{c.title}</p>
+                      </button>
+                    </li>
+                  );
+                }
+
+                if (entry.kind === "session") {
+                  const s = entry.item;
+                  return (
+                    <li key={entry.id}>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedItem({ kind: "session", item: s })}
+                        className="w-full rounded-xl border border-primary bg-primary-soft p-3.5 text-left text-ink-teal transition-opacity hover:opacity-95 cursor-pointer space-y-1.5"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="tabular-time text-xs font-semibold">
+                            {formatTimeInZone(s.start_at, timezone)}–
+                            {formatTimeInZone(s.end_at, timezone)} · {s.duration_minutes} menit
+                          </span>
+                          <StatusPill tone="primary" icon={<CheckCircleIcon size={12} />}>
+                            Rencana Aktif
+                          </StatusPill>
+                        </div>
+                        <div>
+                          <p className="text-sm font-semibold text-ink break-words">
+                            {s.task_title}
+                          </p>
+                          <p className="text-xs font-medium text-ink-teal break-words">
+                            Langkah: {s.title}
+                          </p>
+                        </div>
+                        <TagChips tags={s.tags} tone="surface" />
+                      </button>
+                    </li>
+                  );
+                }
+
+                const dl = entry.item;
+                return (
+                  <li key={entry.id}>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedItem({ kind: "deadline", item: dl })}
+                      className="w-full rounded-xl border border-coral bg-coral-soft p-3.5 text-left text-ink-coral transition-opacity hover:opacity-95 cursor-pointer space-y-1.5"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="tabular-time text-xs font-semibold">
+                          Target pukul {formatTimeInZone(dl.deadline, timezone)}
+                        </span>
+                        <StatusPill tone="coral" icon={<FlagIcon size={12} />}>
+                          Target / Deadline
+                        </StatusPill>
+                      </div>
+                      <p className="text-sm font-semibold text-ink break-words">{dl.title}</p>
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-ink-coral">
+                        <span>{TASK_STATUS_LABELS[dl.status]}</span>
+                        <TagChips tags={dl.tags} tone="surface" />
+                      </div>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
       ) : (
         <section
-          aria-label={view === "week" ? "Grid Kalender Mingguan" : "Grid Kalender Harian"}
+          aria-label="Grid Kalender Mingguan"
           className="rounded-xl border border-border bg-surface overflow-x-auto"
         >
-          <div className={view === "week" ? "min-w-[780px]" : "min-w-0"}>
+          <div className="min-w-[780px]">
             {/* Day Header Row + Deadline Markers */}
             <div
               className="grid border-b border-border bg-sand/70"
@@ -343,82 +676,178 @@ export function CalendarScreen({
         </section>
       )}
 
-      {/* Selected Calendar Item Detail */}
+      {/* Selected Calendar Item Detail Modal */}
       {selectedItem && (
-        <section
-          aria-label="Detail item kalender"
-          className="rounded-xl border border-border bg-surface p-5 space-y-3"
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/35 p-4"
+          role="presentation"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setSelectedItem(null);
+          }}
         >
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div>
-              {selectedItem.kind === "commitment" && (
-                <StatusPill tone="neutral" icon={<CalendarClockIcon size={12} />}>
-                  Komitmen Tetap
-                </StatusPill>
-              )}
-              {selectedItem.kind === "session" && (
-                <StatusPill tone="primary" icon={<CheckCircleIcon size={12} />}>
-                  Sesi Rencana Aktif
-                </StatusPill>
-              )}
-              {selectedItem.kind === "deadline" && (
-                <StatusPill tone="coral" icon={<FlagIcon size={12} />}>
-                  Target / Deadline
-                </StatusPill>
-              )}
-              <h3 className="mt-2 text-base font-semibold text-ink break-words">
-                {selectedItem.kind === "session"
-                  ? selectedItem.item.task_title
-                  : selectedItem.item.title}
-              </h3>
+          <div
+            ref={detailDialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Detail item kalender"
+            className="overlay-lift w-full max-w-lg rounded-2xl border border-border bg-surface p-5 sm:p-6 space-y-4"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="min-w-0">
+                {selectedItem.kind === "commitment" && (
+                  <StatusPill tone="neutral" icon={<CalendarClockIcon size={12} />}>
+                    Komitmen Tetap
+                  </StatusPill>
+                )}
+                {selectedItem.kind === "session" && (
+                  <StatusPill tone="primary" icon={<CheckCircleIcon size={12} />}>
+                    Sesi Rencana Aktif
+                  </StatusPill>
+                )}
+                {selectedItem.kind === "deadline" && (
+                  <StatusPill tone="coral" icon={<FlagIcon size={12} />}>
+                    Target / Deadline
+                  </StatusPill>
+                )}
+                <h3 className="mt-2 text-base font-semibold text-ink break-words">
+                  {selectedItem.kind === "session"
+                    ? selectedItem.item.task_title
+                    : selectedItem.item.title}
+                </h3>
+              </div>
+              <button
+                ref={detailCloseBtnRef}
+                type="button"
+                onClick={() => setSelectedItem(null)}
+                aria-label="Tutup detail item kalender"
+                className="rounded-lg p-1.5 text-muted hover:bg-sand hover:text-ink cursor-pointer shrink-0"
+              >
+                <CloseIcon size={18} />
+              </button>
             </div>
-            <Button variant="ghost" size="sm" onClick={() => setSelectedItem(null)}>
-              Tutup
-            </Button>
+
+            {selectedItem.kind === "commitment" && (
+              <div className="space-y-3">
+                <p className="tabular-time text-sm text-muted">
+                  {formatDateTimeInZone(selectedItem.item.start_at, timezone)} –{" "}
+                  {formatTimeInZone(selectedItem.item.end_at, timezone)}
+                </p>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {onOpenRoutineSettings && (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => {
+                        setSelectedItem(null);
+                        onOpenRoutineSettings();
+                      }}
+                    >
+                      <SlidersIcon size={14} />
+                      <span>Ubah di Pengaturan</span>
+                    </Button>
+                  )}
+                  {onAskAssistant && (
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      onClick={() => {
+                        const c = selectedItem.item;
+                        setSelectedItem(null);
+                        onAskAssistant(
+                          `Saya ingin mengubah komitmen "${c.title}" (${formatDateTimeInZone(c.start_at, timezone)}–${formatTimeInZone(c.end_at, timezone)}).`
+                        );
+                      }}
+                    >
+                      <span>Minta Asisten Ubah</span>
+                    </Button>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {selectedItem.kind === "session" && (
+              <div className="space-y-3">
+                <p className="text-sm text-primary font-medium break-words">
+                  Langkah: {selectedItem.item.title}
+                </p>
+                <p className="tabular-time text-xs text-muted">
+                  {formatDateTimeInZone(selectedItem.item.start_at, timezone)} –{" "}
+                  {formatTimeInZone(selectedItem.item.end_at, timezone)} ·{" "}
+                  {selectedItem.item.duration_minutes} menit
+                  {selectedItem.item.chunk_count > 1
+                    ? ` (Bagian ${selectedItem.item.chunk_index}/${selectedItem.item.chunk_count})`
+                    : ""}
+                </p>
+                <TagChips tags={selectedItem.item.tags} />
+                <p className="rounded-lg bg-sand p-3 text-xs leading-5 text-ink">
+                  {selectedItem.item.reason}
+                </p>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {(() => {
+                    const task = tasks.find((t) => t.id === selectedItem.item.task_id);
+                    return task ? (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => {
+                          setSelectedItem(null);
+                          onOpenPlanPreview(task);
+                        }}
+                      >
+                        <LayersIcon size={14} />
+                        <span>Susun Ulang Rencana</span>
+                      </Button>
+                    ) : null;
+                  })()}
+                  {onAskAssistant && (
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      onClick={() => {
+                        const s = selectedItem.item;
+                        setSelectedItem(null);
+                        onAskAssistant(
+                          `Jadwalkan ulang kegiatan "${s.task_title}" ke slot lain yang lebih longgar (saat ini di ${formatDateTimeInZone(s.start_at, timezone)}–${formatTimeInZone(s.end_at, timezone)}).`
+                        );
+                      }}
+                    >
+                      <RefreshIcon size={14} />
+                      <span>Minta Asisten Reschedule</span>
+                    </Button>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {selectedItem.kind === "deadline" && (
+              <div className="space-y-3">
+                <p className="tabular-time text-xs text-ink-coral font-medium">
+                  Target: {formatDateTimeInZone(selectedItem.item.deadline, timezone)} ·{" "}
+                  {TASK_STATUS_LABELS[selectedItem.item.status]}
+                </p>
+                <TagChips tags={selectedItem.item.tags} />
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {(() => {
+                    const task = tasks.find((t) => t.id === selectedItem.item.task_id);
+                    return task ? (
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        onClick={() => {
+                          setSelectedItem(null);
+                          onOpenPlanPreview(task);
+                        }}
+                      >
+                        <LayersIcon size={14} />
+                        <span>Susun Rencana & Pratinjau</span>
+                      </Button>
+                    ) : null;
+                  })()}
+                </div>
+              </div>
+            )}
           </div>
-
-          {selectedItem.kind === "commitment" && (
-            <p className="tabular-time text-sm text-muted">
-              {formatDateTimeInZone(selectedItem.item.start_at, timezone)} –{" "}
-              {formatTimeInZone(selectedItem.item.end_at, timezone)}
-            </p>
-          )}
-
-          {selectedItem.kind === "session" && (
-            <div className="space-y-2">
-              <p className="text-sm text-primary font-medium">
-                Langkah: {selectedItem.item.title}
-              </p>
-              <p className="tabular-time text-xs text-muted">
-                {formatDateTimeInZone(selectedItem.item.start_at, timezone)} –{" "}
-                {formatTimeInZone(selectedItem.item.end_at, timezone)} ·{" "}
-                {selectedItem.item.duration_minutes} menit
-              </p>
-              <p className="rounded-lg bg-sand p-3 text-xs text-ink">
-                {selectedItem.item.reason}
-              </p>
-            </div>
-          )}
-
-          {selectedItem.kind === "deadline" && (
-            <div className="space-y-2">
-              <p className="tabular-time text-xs text-ink-coral">
-                Target: {formatDateTimeInZone(selectedItem.item.deadline, timezone)} ·{" "}
-                {getAreaName(selectedItem.item.area_id)} ·{" "}
-                {TASK_STATUS_LABELS[selectedItem.item.status]}
-              </p>
-              {(() => {
-                const task = tasks.find((t) => t.id === selectedItem.item.task_id);
-                return task ? (
-                  <Button variant="primary" size="sm" onClick={() => onOpenPlanPreview(task)}>
-                    <LayersIcon size={14} />
-                    <span>Susun Rencana & Pratinjau</span>
-                  </Button>
-                ) : null;
-              })()}
-            </div>
-          )}
-        </section>
+        </div>
       )}
 
       {/* Unscheduled Tasks (NEVER rendered as commitments) */}
@@ -461,9 +890,11 @@ export function CalendarScreen({
                     </StatusPill>
                   </div>
                   <p className="text-xs text-muted">
-                    {getAreaName(task.area_id)}
-                    {task.estimate_minutes ? ` · ${task.estimate_minutes}m` : ""}
+                    {task.estimate_minutes
+                      ? `Estimasi ${task.estimate_minutes}m`
+                      : "Durasi belum diisi"}
                   </p>
+                  <TagChips tags={task.tags} tone="surface" />
                   {task.deadline && (
                     <p className="tabular-time inline-flex items-center gap-1 text-xs text-ink-coral">
                       <FlagIcon size={11} />

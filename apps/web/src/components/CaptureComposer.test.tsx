@@ -1,0 +1,392 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { CaptureResponse, TaskDraft } from "@malamin/core";
+
+const { harness, createCaptureMock } = vi.hoisted(() => ({
+  harness: {
+    active: false,
+    hookIndex: 0,
+    states: [] as unknown[],
+    refs: [] as Array<{ current: unknown }>,
+    callbacks: [] as Array<{ deps: unknown[] | undefined; fn: unknown }>
+  },
+  createCaptureMock: vi.fn()
+}));
+
+vi.mock("react", async () => {
+  const actual = await vi.importActual<typeof import("react")>("react");
+  return {
+    ...actual,
+    useState<T>(initial: T | (() => T)) {
+      if (!harness.active) {
+        return actual.useState(initial);
+      }
+      const idx = harness.hookIndex++;
+      if (!(idx in harness.states)) {
+        harness.states[idx] = typeof initial === "function" ? (initial as () => T)() : initial;
+      }
+      const setState = (next: T | ((prev: T) => T)) => {
+        const current = harness.states[idx] as T;
+        harness.states[idx] =
+          typeof next === "function" ? (next as (prev: T) => T)(current) : next;
+      };
+      return [harness.states[idx] as T, setState] as const;
+    },
+    useRef<T>(initial: T) {
+      if (!harness.active) {
+        return actual.useRef(initial);
+      }
+      const idx = harness.hookIndex++;
+      if (!(idx in harness.refs)) {
+        harness.refs[idx] = { current: initial };
+      }
+      return harness.refs[idx] as { current: T };
+    },
+    useCallback<T extends (...args: never[]) => unknown>(fn: T, deps?: unknown[]) {
+      if (!harness.active) {
+        return actual.useCallback(fn, deps ?? []);
+      }
+      const idx = harness.hookIndex++;
+      const prev = harness.callbacks[idx];
+      const depsUnchanged =
+        prev &&
+        deps &&
+        prev.deps &&
+        deps.length === prev.deps.length &&
+        deps.every((dep, i) => Object.is(dep, prev.deps![i]));
+      if (!depsUnchanged) {
+        harness.callbacks[idx] = { deps, fn };
+      }
+      return harness.callbacks[idx]!.fn as T;
+    }
+  };
+});
+
+vi.mock("../api/client", async () => {
+  const actual = await vi.importActual<typeof import("../api/client")>("../api/client");
+  return {
+    ...actual,
+    api: {
+      ...actual.api,
+      createCapture: createCaptureMock
+    }
+  };
+});
+
+import { ApiError } from "../api/client";
+import { useCaptureController, type CaptureController } from "../hooks/useCaptureController";
+import { CaptureComposer } from "./CaptureComposer";
+
+function resetHookHarness() {
+  harness.active = false;
+  harness.hookIndex = 0;
+  harness.states = [];
+  harness.refs = [];
+  harness.callbacks = [];
+}
+
+function renderControllerHook<T>(renderFn: () => T): T {
+  harness.active = true;
+  harness.hookIndex = 0;
+  try {
+    return renderFn();
+  } finally {
+    harness.active = false;
+  }
+}
+
+function createDeferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (reason?: unknown) => void;
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+}
+
+const sampleDraft: TaskDraft = {
+  id: "draft_nav_1",
+  account_id: "usr_1",
+  title: "Presentasi Etika Profesi",
+  tags: ["kuliah"],
+  deadline: null,
+  estimate_minutes: 45,
+  progress: 0,
+  priority: "medium",
+  energy_requirement: "medium",
+  commitment_id: null,
+  notes: "",
+  missing_fields: [],
+  assumed_fields: [],
+  source: "capture",
+  status: "ready",
+  version: 1,
+  created_at: "2026-11-26T00:00:00Z",
+  updated_at: "2026-11-26T00:00:00Z"
+};
+
+function makeCaptureResponse(overrides: Partial<CaptureResponse>): CaptureResponse {
+  return {
+    disposition: "draft_created",
+    intent: "capture_task",
+    provider_status: "not_configured",
+    provider_error: null,
+    clarification_id: null,
+    questions: [],
+    expires_at: null,
+    explanation: null,
+    nearest_action: null,
+    draft: null,
+    proposal: null,
+    assumptions: [],
+    requires_confirmation: false,
+    clarification_questions: [],
+    tools_used: [],
+    ...overrides
+  };
+}
+
+function renderComposer(controller: CaptureController): string {
+  return renderToStaticMarkup(
+    <CaptureComposer
+      controller={controller}
+      onQuickCreateActivity={() => undefined}
+      onOpenSettings={() => undefined}
+    />
+  );
+}
+
+describe("CaptureComposer + useCaptureController navigation persistence", () => {
+  beforeEach(() => {
+    resetHookHarness();
+    createCaptureMock.mockReset();
+  });
+
+  it("delivers draft_created confirmation even when CaptureComposer unmounts before resolution and remounts later", async () => {
+    const deferred = createDeferred<CaptureResponse>();
+    createCaptureMock.mockReturnValueOnce(deferred.promise);
+
+    const onDraftCreated = vi.fn();
+    const onSettled = vi.fn();
+    const renderParent = () =>
+      renderControllerHook(() =>
+        useCaptureController({
+          timezone: "Asia/Jakarta",
+          onDraftCreated,
+          onSettled
+        })
+      );
+
+    // 1. Mount parent + CaptureComposer on Hari Ini
+    let controller = renderParent();
+    controller.setText("Presentasi Etika Profesi besok 45 menit");
+    controller = renderParent();
+    expect(renderComposer(controller)).toContain("Presentasi Etika Profesi besok 45 menit");
+
+    // 2. Submit while mounted -> submitting becomes true and replaces shortcut hint in-place
+    const pendingSubmit = controller.submitCapture();
+    controller = renderParent();
+    expect(controller.submitting).toBe(true);
+    const submittingHtml = renderComposer(controller);
+    expect(submittingHtml).toContain("Membaca kegiatan yang kamu tulis...");
+    expect(submittingHtml).not.toContain("Ctrl/Cmd+Enter");
+
+    // 3. Simulate navigating away from Hari Ini (CaptureComposer unmounts, parent stays mounted)
+    // CaptureComposer is no longer rendered, then the in-flight request resolves
+    const response = makeCaptureResponse({
+      disposition: "draft_created",
+      draft: sampleDraft
+    });
+    deferred.resolve(response);
+    await pendingSubmit;
+
+    controller = renderParent();
+    expect(onDraftCreated).toHaveBeenCalledTimes(1);
+    expect(onDraftCreated).toHaveBeenCalledWith(response);
+    expect(onSettled).toHaveBeenCalledWith({ kind: "draft_created", response });
+    expect(controller.submitting).toBe(false);
+    expect(controller.text).toBe("");
+
+    // 4. Remount CaptureComposer when user returns to Hari Ini
+    const remountedHtml = renderComposer(controller);
+    expect(remountedHtml).toContain("Buat Draft");
+    expect(remountedHtml).not.toContain("Membaca kegiatan yang kamu tulis...");
+  });
+
+  it("preserves capture error when CaptureComposer unmounts during failure and renders it upon remount", async () => {
+    const deferred = createDeferred<CaptureResponse>();
+    createCaptureMock.mockReturnValueOnce(deferred.promise);
+
+    const onDraftCreated = vi.fn();
+    const onSettled = vi.fn();
+    const renderParent = () =>
+      renderControllerHook(() =>
+        useCaptureController({
+          timezone: "Asia/Jakarta",
+          onDraftCreated,
+          onSettled
+        })
+      );
+
+    let controller = renderParent();
+    controller.setText("Rapat tim besok sore");
+    controller = renderParent();
+
+    const pendingSubmit = controller.submitCapture();
+    controller = renderParent();
+    expect(controller.submitting).toBe(true);
+
+    // Simulate CaptureComposer unmounted while request fails
+    const apiError = new ApiError({
+      status: 500,
+      code: "INTERNAL_ERROR",
+      message: "Server lokal gagal memproses tangkapan.",
+      retryable: true,
+      details: {},
+      requestId: "req_err_1"
+    });
+    deferred.reject(apiError);
+    await pendingSubmit;
+
+    controller = renderParent();
+    expect(onDraftCreated).not.toHaveBeenCalled();
+    expect(controller.submitting).toBe(false);
+    expect(controller.error).toBe(apiError);
+    expect(controller.text).toBe("Rapat tim besok sore");
+    expect(onSettled).toHaveBeenCalledWith({ kind: "error", error: apiError });
+
+    // Remount CaptureComposer on Hari Ini -> error and original text are still visible
+    const remountedHtml = renderComposer(controller);
+    expect(remountedHtml).toContain('role="alert"');
+    expect(remountedHtml).toContain("Server lokal gagal memproses tangkapan.");
+    expect(remountedHtml).toContain("Coba Kirim Lagi");
+    expect(remountedHtml).toContain("Rapat tim besok sore");
+  });
+
+  it("preserves clarification state across unmount/remount and supports reset with or without keeping text", async () => {
+    const deferred = createDeferred<CaptureResponse>();
+    createCaptureMock.mockReturnValueOnce(deferred.promise);
+
+    const renderParent = () =>
+      renderControllerHook(() =>
+        useCaptureController({
+          timezone: "Asia/Jakarta",
+          onDraftCreated: vi.fn()
+        })
+      );
+
+    let controller = renderParent();
+    controller.setText("Siapkan rapat mingguan");
+    controller = renderParent();
+
+    const pendingSubmit = controller.submitCapture();
+    controller = renderParent();
+
+    deferred.resolve(
+      makeCaptureResponse({
+        disposition: "needs_clarification",
+        intent: "clarify_task",
+        clarification_id: "clar_1",
+        questions: [
+          {
+            id: "q_deadline",
+            code: "MISSING_DEADLINE",
+            field: "deadline",
+            question: "Kapan target selesainya?"
+          }
+        ],
+        clarification_questions: ["Kapan target selesainya?"]
+      })
+    );
+    await pendingSubmit;
+
+    controller = renderParent();
+    const clarifiedHtml = renderComposer(controller);
+    expect(clarifiedHtml).toContain("Perlu klarifikasi singkat (1 pertanyaan)");
+    expect(clarifiedHtml).toContain("Kapan target selesainya?");
+    expect(clarifiedHtml).toContain("Batal &amp; ubah teks");
+    expect(clarifiedHtml).toContain("Kirim Jawaban &amp; Buat Draft");
+    expect(clarifiedHtml).not.toContain("Lanjutkan Draft");
+    expect(clarifiedHtml).not.toContain("Batal &amp; mulai baru");
+    expect(clarifiedHtml).not.toContain("Mulai Ulang");
+
+    // Reset keeping text (as "Batal & ubah teks" does)
+    controller.reset({ keepText: true });
+    controller = renderParent();
+    expect(controller.clarification).toBeNull();
+    expect(controller.text).toBe("Siapkan rapat mingguan");
+
+    // Full reset clears text as well
+    controller.reset();
+    controller = renderParent();
+    expect(controller.text).toBe("");
+  });
+
+  it("renders server-supplied clarification options as selectable buttons above the custom fallback input", async () => {
+    const deferred = createDeferred<CaptureResponse>();
+    createCaptureMock.mockReturnValueOnce(deferred.promise);
+
+    const renderParent = () =>
+      renderControllerHook(() =>
+        useCaptureController({
+          timezone: "Asia/Jakarta",
+          onDraftCreated: vi.fn()
+        })
+      );
+
+    let controller = renderParent();
+    controller.setText("Presentasi proyek akhir");
+    controller = renderParent();
+
+    const pendingSubmit = controller.submitCapture();
+    controller = renderParent();
+
+    deferred.resolve(
+      makeCaptureResponse({
+        disposition: "needs_clarification",
+        intent: "clarify_task",
+        clarification_id: "clar_opts_1",
+        questions: [
+          {
+            id: "q_deadline",
+            code: "MISSING_DEADLINE",
+            field: "deadline",
+            question: "Kapan target selesainya?",
+            options: ["Jumat, 27 Nov", "Senin, 30 Nov"]
+          },
+          {
+            id: "q_notes",
+            code: "CLARIFY_DETAILS",
+            field: "notes",
+            question: "Ada catatan tambahan?"
+          }
+        ],
+        clarification_questions: ["Kapan target selesainya?", "Ada catatan tambahan?"]
+      })
+    );
+    await pendingSubmit;
+
+    controller = renderParent();
+    const initialHtml = renderComposer(controller);
+    expect(initialHtml).toContain('role="group"');
+    expect(initialHtml).toContain("Jumat, 27 Nov");
+    expect(initialHtml).toContain("Senin, 30 Nov");
+    expect(initialHtml).toContain('aria-pressed="false"');
+    expect(initialHtml).toContain('placeholder="Atau tulis jawaban lain..."');
+    expect(initialHtml).toContain('placeholder="Tulis jawaban singkat..."');
+
+    // Options render before the custom fallback input for q_deadline
+    const groupPos = initialHtml.indexOf("Jumat, 27 Nov");
+    const fallbackInputPos = initialHtml.indexOf('id="clarify-q_deadline"');
+    expect(groupPos).toBeGreaterThan(-1);
+    expect(fallbackInputPos).toBeGreaterThan(groupPos);
+
+    // Selecting an option updates aria-pressed="true" and input value
+    controller.setAnswer("q_deadline", "Jumat, 27 Nov");
+    controller = renderParent();
+    const selectedHtml = renderComposer(controller);
+    expect(selectedHtml).toContain('aria-pressed="true"');
+    expect(selectedHtml).toContain('value="Jumat, 27 Nov"');
+  });
+});

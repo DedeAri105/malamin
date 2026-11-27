@@ -1,6 +1,6 @@
 # MalamIn project instructions
 
-> **Status repositori:** M1–M4 delivered dan terverifikasi lokal (163 test, build, 10/10 Playwright). Fase aktif berikutnya adalah M5 setelah review user; Mobile/Flutter tetap M6.
+> **Status repositori:** M1–M4 dan **M4.5 Phase A** delivered serta terverifikasi lokal (212 Vitest, build, 14/14 Playwright). Fase aktif sekarang adalah **M4.5 Phase B** (Panel Asisten konsultasi persisten + diff approval cards + opsi klarifikasi); **M5** berikutnya setelah Phase B terverifikasi; Mobile/Flutter tetap M6.
 >
 > **Aturan kerja:** lanjutkan hanya fase yang disetujui user. Jangan menambah M5/M6, MCP, atau integrasi live sebelum exit criteria fase aktif terpenuhi.
 
@@ -63,13 +63,13 @@ Jangan menyalin seluruh isi dokumen ke tempat baru. Tautkan dokumen dan tambahka
 
 ## 3. Current milestone
 
-M1–M4 sudah diimplementasikan dan diverifikasi lokal: M2 planner deterministik + approval + reminder (117 test), M3 tiga kanvas + `/v1/today` + `/v1/calendar` + task write (156 test), M4 capture/agent/BYOK (163 test), ditutup 10/10 Playwright desktop + mobile. Fase aktif berikutnya adalah **M5 — Daily Lifecycle** setelah review user; Mobile/Flutter tetap ditunda ke M6.
+M1–M4 dan **M4.5 Phase A** sudah diimplementasikan dan diverifikasi lokal: auth/session, planner deterministik + approval + reminder, tiga kanvas Web, capture/agent/BYOK, hardening idempotency/plan preservation, simplifikasi UX, first-run ringkas, serta migrasi Area → Tag. Baseline terkini: 212 Vitest lulus, typecheck/build lulus, dan 14/14 Playwright desktop + mobile lulus. Fase aktif sekarang adalah **M4.5 Phase B** (Panel `'Asisten'` konsultasi persisten + diff approval cards + opsi klarifikasi capture); berikutnya **M5 — Daily Lifecycle** setelah Phase B terverifikasi; Mobile/Flutter tetap ditunda ke M6.
 
 Vertical slice M1:
 
 ```text
 akun lokal + session/device foundation
-  -> Area
+  -> Area (legacy internal; diganti Tag di UI/API pada M4.5 Phase A)
   -> task draft
   -> stage Task
   -> availability/commitment
@@ -82,11 +82,13 @@ Urutan setelah M1:
 1. M2: deterministic planner, preparation scheduling, preview, approval, audit, reminder derivation.
 2. M3: Hari Ini, Kalender, Tugas pada Web.
 3. M4: Pi/BYOK + natural-language capture/clarification.
-4. M5: focus, outcome, replan, reminder UX.
-5. M6: Mobile Flutter daily-use client.
-6. M7–M8: hardening, memory/export, MCP/integrasi/LMS opsional.
+4. M4.5 Phase A (selesai): simplifikasi UX, first-run ringkas, audit polish, dan migrasi Area → Tag.
+5. M4.5 Phase B (aktif sebelum M5): panel `'Asisten'` konsultasi persisten lokal, tool pengaturan berbasis diff approval card, dan opsi klarifikasi capture.
+6. M5: focus, outcome, replan, reminder UX.
+7. M6: Mobile Flutter daily-use client.
+8. M7–M8: hardening, memory/export, MCP/integrasi/LMS opsional.
 
-Jangan mengerjakan semua fase sekaligus. Selesaikan exit criteria fase aktif (sekarang M5) sebelum menambah scope.
+Jangan mengerjakan semua fase sekaligus. Selesaikan exit criteria fase aktif (sekarang M4.5 Phase B) sebelum menambah scope.
 
 ## 4. Prinsip produk yang tidak boleh dilanggar
 
@@ -160,7 +162,7 @@ Intent router harus berjalan **sebelum** tool agent. Intent tidak didukung tidak
 |---|---|---|
 | User/Account | `User` | Akun lokal tunggal untuk MVP agar mobile dapat terhubung |
 | Task/Kegiatan | `Task` | Satuan kerja universal |
-| Area/Ruang | `Area` | Koleksi task bertipe |
+| Tag/Label | `Tag` | Label bebas huruf kecil pada `Task`/`TaskDraft` (maks. 8 per task, terdeduplikasi; menggantikan `Area` di UI & API publik) |
 | Deadline/Target | `Deadline` | Batas waktu target |
 | Preparation Step | `PreparationStep` | Langkah persiapan hasil proposal |
 | Focus Session/Sesi Fokus | `FocusSession` | Sesi user mengerjakan task |
@@ -169,9 +171,7 @@ Intent router harus berjalan **sebelum** tool agent. Intent tidak didukung tidak
 | Plan Revision | `PlanRevision` | Versi rencana aktif |
 | Reminder | `Reminder` | Notifikasi turunan dari rencana/approval |
 
-Area types: `academic`, `work`, `project`, `personal`, `health`, `social`, `custom`.
-
-Istilah lama `StudySpace`, `StudySession`, dan `StudySkill` hanya boleh muncul sebagai migration alias atau konteks historis.
+Istilah lama `StudySpace`, `StudySession`, `StudySkill`, serta `Area`/`Ruang` di permukaan publik hanya boleh muncul sebagai migration alias internal atau konteks historis.
 
 ## 7. First-run dan koneksi mobile
 
@@ -182,9 +182,7 @@ Urutan wizard:
 ```text
 Welcome + bahasa + timezone
   -> akun lokal
-  -> Area
-  -> sumber opsional + import preview
-  -> rutinitas/availability/quiet hours
+  -> rutinitas/availability/quiet hours (skippable)
   -> koneksi mobile opsional
   -> selesai
 ```
@@ -207,15 +205,9 @@ Aturan wizard:
 - Mobile membutuhkan URL server dan session/pairing.
 - Reset/delete memerlukan konfirmasi dan opsi export.
 
-### Area
+### Sumber (diatur di Pengaturan)
 
-- Pilih tipe, nama, sumber opsional, dan default sederhana.
-- Jika dilewati, buat default `Pribadi`/`Tugas Pribadi`.
-- Default Area tidak dapat dihapus sampai ada Area lain.
-
-### Sumber
-
-Manual, Calendar, Notion, LMS, import/paste.
+Manual, Calendar, Notion, LMS, import/paste. (Tidak ada langkah setup Area atau sumber per-Area di first-run wizard.)
 
 Status:
 
@@ -259,6 +251,8 @@ SIGNED_OUT
 
 ## 8. Tiga kanvas utama
 
+Navigasi utama Web terdiri dari 5 bagian: `Hari Ini`, `Kalender`, `Tugas`, `Asisten`, dan `Pengaturan` (`Rutinitas & Komitmen` serta `AI` berada sebagai tab di dalam `Pengaturan`). `Asisten` menyediakan panel konsultasi persisten lokal dan diff approval cards tanpa menggantikan tiga kanvas domain utama.
+
 ### Hari Ini
 
 Tampilkan tanggal, waktu, timezone, sync state, prioritas, sesi berikutnya, progres, commitment terdekat, dan aksi tambah kegiatan/mulai sesi/replan.
@@ -268,17 +262,17 @@ Dashboard harus menjawab “hari ini ngapain?”.
 ### Kalender
 
 - Tampilan waktu dari commitment, sesi, deadline, dan plan.
-- Hari/Minggu; MVP Web memakai Kalender Minggu grid penuh.
+- Desktop memakai Kalender Minggu grid penuh; viewport mobile (`< lg` / `< 1024px`) default ke tampilan agenda harian + strip 7-hari.
 - Task tanpa waktu ditampilkan sebagai unscheduled; domain Task tetap berstatus `draft`.
 - Menambah kegiatan dari slot waktu memakai composer yang sama.
 - Kalender tidak menyimpan jadwal otoritatif sendiri.
 
 ### Tugas
 
-- Filter Area/status/deadline.
+- Filter Tag/status/deadline.
 - Draft, scheduled, active, completed, archived.
 - Preparation steps dan progres.
-- Edit/pindahkan/arsipkan/hapus dengan aturan destruktif.
+- Edit/arsipkan/hapus dengan aturan destruktif.
 
 Aturan konsistensi:
 
@@ -365,21 +359,19 @@ receive
   -> reminder / outcome / replan
 ```
 
-## 11. Struktur repository yang direncanakan
-
-Belum dibuat. Setelah implementasi diminta:
+## 11. Struktur repository
 
 ```text
 apps/
   web/       React + Vite PWA
   server/    Fastify, OpenAPI, persistence, credentials, agent adapters
-  mobile/    Flutter/Dart client
 packages/
   core/      Pure TypeScript domain contracts, time, planner, validation
-packages/
-  mcp/       Opsional, dipisah setelah kontrak stabil
+e2e/         Playwright desktop + mobile Web
 docs/
 ```
+
+`apps/mobile` (Flutter) dan `packages/mcp` belum dibuat; keduanya tetap di luar fase aktif.
 
 Aturan:
 
@@ -445,8 +437,8 @@ Entity minimum:
 - `User/Account`.
 - `DeviceSession`.
 - `Profile`.
-- `Area`.
-- `AreaSource`.
+- `Tag` (atribut `tags: string[]` pada `Task` dan `TaskDraft`, lowercase, maks. 8/task, terdeduplikasi).
+- `Area` & `AreaSource` (legacy internal DB saja untuk migrasi nama Area non-default ke `tags`; tidak diekspos di UI/API publik).
 - `WeeklyAvailability`.
 - `Commitment`.
 - `Task`.
@@ -462,6 +454,9 @@ Entity minimum:
 - `AuditEvent`.
 - `IntegrationConnection`.
 - `ActivityGuide`.
+- `AssistantSession`.
+- `AssistantMessage`.
+- `AssistantProposal`.
 
 Aturan data:
 
@@ -622,6 +617,8 @@ Internal tools:
 | `update_preference` | Proposal/update sesuai approval |
 | `export_data` | Export tanpa secret |
 
+Untuk panel `Asisten` (M4.5 Phase B), tool pengaturan bersifat sempit (`propose_*` untuk usulan perubahan rutinitas, komitmen, tugas, atau preferensi): tool hanya menghasilkan diff approval card (`Menunggu Persetujuan`) dan **tidak pernah** menulis mutasi langsung sebelum user menekan *Setujui* (out-of-scope tetap nol tool call; aturan deterministik dan approval tidak berubah).
+
 Error contract:
 
 ```json
@@ -657,7 +654,7 @@ Minimum codes:
 - Curated/bounded, bukan raw transcript.
 - Source/confidence/update time/approval status.
 - View/edit/delete.
-- Usulan tidak otomatis durable.
+- Usulan tidak otomatis durable (pada Asisten, usulan perubahan preferensi/pengaturan hanya menghasilkan proposal diff hingga user menekan *Setujui*).
 - Jangan menyimpan credential, password, atau dokumen sensitif.
 - Batas jumlah/eviction/retention masih terbuka.
 
@@ -882,23 +879,24 @@ Setiap layar utama harus memiliki default, empty, loading, error, success, confl
 
 Live provider/OAuth/Calendar/Notion/LMS dilaporkan terpisah. Jangan mengklaim live integration berdasarkan mock.
 
-Setelah scaffold tersedia:
+Quality gate yang tersedia:
 
 ```sh
 bun --bun run typecheck
 bun --bun run test
 bun --bun run build
+bun --bun run test:e2e
 ```
 
-`bun --bun run check` seharusnya menjalankan ketiganya. Script JavaScript/TypeScript harus dipaksa memakai Bun, bukan fallback ke Node melalui shebang. Flutter memerlukan analisis/test tersendiri.
+`bun --bun run check` menjalankan `typecheck`, `test`, dan `build`. Script JavaScript/TypeScript harus dipaksa memakai Bun, bukan fallback ke Node melalui shebang. Flutter memerlukan analisis/test tersendiri saat fase Mobile dimulai.
 
-Saat ini perintah tersebut **belum tersedia**. Untuk perubahan dokumentasi, verifikasi:
+Baseline lokal terkini (pasca-M4.5 Phase A): 212 Vitest dan 14/14 Playwright lulus. Untuk perubahan dokumentasi, verifikasi:
 
 - Markdown link lokal valid.
 - Code fence seimbang.
 - Dokumen yang dirujuk ada.
 - Tidak ada klaim implementasi/test yang belum dijalankan.
-- Root inventory tetap documentation-only.
+- Live provider/OAuth/integrasi tidak diklaim berhasil berdasarkan mock.
 
 ## 24. Dokumentasi maintenance
 
@@ -998,7 +996,11 @@ Keputusan M4 yang sudah disetujui user pada 26 November 2026:
 
 - Credential store BYOK memakai file terenkripsi AES-256-GCM dengan master key dilindungi Windows DPAPI per-user (bukan environment variable, bukan plaintext).
 - Provider dan model tidak di-hardcode: katalog diambil dari pi-ai (`builtinModels()`), user memilih sekali di Pengaturan, dan default-nya kosong (mode deterministik jalan penuh tanpa provider).
-- Kotak capture bahasa alami berada di layar utama Hari Ini; setelah capture berhasil user diarahkan ke Tugas dengan draft terpilih.
+- Semua request provider memakai identitas client MalamIn dan `sessionId` stabil per run/perpercakapan. OpenCode Go menerima header `x-opencode-session`; provider lain mengabaikan field ini bila tidak didukung.
+- Capture dapat mengirim event SSE berisi aktivitas tingkat tinggi yang nyata (membaca input, menyelesaikan waktu, menyusun draft/langkah); raw thinking dan argumen tool tidak pernah ditampilkan.
+- Batas agent capture 90 detik. Jika AI sudah menghasilkan draft valid sebelum timeout/error, draft dipertahankan dengan `provider_status: "partial"`; fallback parser lokal hanya dipakai bila belum ada draft AI valid.
+- Pesan error user memakai copy actionable; kode teknis dan request ID tetap tersedia untuk diagnostik tanpa menjadi pesan utama.
+- Kotak capture bahasa alami berada di layar utama Hari Ini; setelah capture berhasil user tetap di Hari Ini dan melihat konfirmasi draft yang belum dijadwalkan, dengan aksi `Buka Draft` atau `Siapkan Rencana`.
 - Round-trip klarifikasi dibatasi 3 giliran dengan `clarification_id` terikat akun + teks asli.
 
 Keputusan yang masih terbuka:

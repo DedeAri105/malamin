@@ -29,6 +29,7 @@ async function createAndStageTask(
   token: string,
   input: {
     title: string;
+    tags?: string[];
     deadline?: string | null;
     estimate_minutes?: number | null;
     priority?: "low" | "medium" | "high";
@@ -41,6 +42,7 @@ async function createAndStageTask(
     headers: { ...bearer(token), "idempotency-key": idempotencyKey("draft") },
     payload: {
       title: input.title,
+      tags: input.tags ?? [],
       deadline: input.deadline ?? null,
       estimate_minutes: input.estimate_minutes ?? 60,
       priority: input.priority ?? "medium",
@@ -152,6 +154,7 @@ describe("GET /v1/today", () => {
 
     const taskScheduled = await createAndStageTask(testApp.app, token, {
       title: "Presentasi Etika Profesi",
+      tags: ["kuliah"],
       deadline: "2026-11-27T03:00:00Z",
       estimate_minutes: 45,
       priority: "high",
@@ -222,9 +225,12 @@ describe("GET /v1/today", () => {
     expect(today.sessions.length).toBeGreaterThanOrEqual(1);
     expect(today.next_session).not.toBeNull();
     expect(today.next_session!.task_id).toBe(taskScheduled.id);
+    expect(today.next_session!.tags).toEqual(["kuliah"]);
+    expect(today.next_session).not.toHaveProperty("area_id");
     expect(today.next_session!.start_at).toBe("2026-11-26T12:00:00Z"); // after 11:00-12:00 commitment
     expect(today.nearest_commitments.map((c) => c.title)).toEqual(["Rapat Tim Lab"]);
     expect(today.priorities[0]?.task_id).toBe(taskScheduled.id);
+    expect(today.priorities[0]?.tags).toEqual(["kuliah"]);
     expect(today.priorities.some((p) => p.task_id === taskUnscheduled.id)).toBe(true);
     expect(today.progress.total_active_tasks_count).toBe(2);
     expect(today.progress.scheduled_sessions_count).toBe(today.sessions.length);
@@ -291,6 +297,7 @@ describe("GET /v1/calendar", () => {
 
     const scheduledTask = await createAndStageTask(testApp.app, token, {
       title: "Laporan Praktikum",
+      tags: ["praktikum"],
       deadline: "2026-11-27T10:00:00Z",
       estimate_minutes: 45,
       priority: "high"
@@ -357,8 +364,12 @@ describe("GET /v1/calendar", () => {
     expect(calendar.commitments.map((c) => c.title)).toEqual(["Kuliah Sistem Terdistribusi"]);
     expect(calendar.sessions.length).toBeGreaterThanOrEqual(1);
     expect(calendar.sessions[0]?.task_id).toBe(scheduledTask.id);
+    expect(calendar.sessions[0]?.tags).toEqual(["praktikum"]);
+    expect(calendar.sessions[0]).not.toHaveProperty("area_id");
     expect(calendar.deadlines.map((d) => d.task_id)).toEqual([scheduledTask.id]);
+    expect(calendar.deadlines[0]?.tags).toEqual(["praktikum"]);
     expect(calendar.unscheduled.map((t) => t.id)).toEqual([unscheduledTask.id]);
+    expect(calendar.unscheduled[0]?.tags).toEqual([]);
     // Unscheduled task must NEVER appear as a commitment
     expect(calendar.commitments.some((c) => c.title === unscheduledTask.title)).toBe(false);
   });

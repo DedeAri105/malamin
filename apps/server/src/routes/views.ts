@@ -93,7 +93,7 @@ export function registerViewRoutes(
           ...session,
           revision_id: activeRevision!.id,
           task_title: task?.title ?? session.title,
-          area_id: task?.area_id ?? "unknown",
+          tags: task?.tags ?? [],
           is_ongoing: startMs <= nowMs && endMs > nowMs
         };
       });
@@ -158,7 +158,7 @@ export function registerViewRoutes(
       .slice(0, 5)
       .map((task) => ({
         task_id: task.id,
-        area_id: task.area_id,
+        tags: task.tags,
         title: task.title,
         status: task.status,
         priority: task.priority,
@@ -277,7 +277,7 @@ export function registerViewRoutes(
           ...session,
           revision_id: activeRevision!.id,
           task_title: task?.title ?? session.title,
-          area_id: task?.area_id ?? "unknown"
+          tags: task?.tags ?? []
         };
       });
 
@@ -290,7 +290,7 @@ export function registerViewRoutes(
       .sort((a, b) => compareIsoAsc(a.deadline!, b.deadline!) || a.id.localeCompare(b.id))
       .map((task) => ({
         task_id: task.id,
-        area_id: task.area_id,
+        tags: task.tags,
         title: task.title,
         deadline: task.deadline!,
         status: task.status,

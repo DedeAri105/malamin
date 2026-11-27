@@ -1,6 +1,7 @@
 import type { Database } from "bun:sqlite";
 import type { FastifyInstance, preHandlerHookHandler } from "fastify";
 import {
+  AppError,
   buildBlockingClarificationQuestions,
   buildDefaultPreparationSteps,
   captureResponseSchema,
@@ -17,9 +18,11 @@ import {
   planExpired,
   rateLimited,
   resolveTimeWindow,
+  tagsSchema,
   taskDraftSchema,
   validationFailed,
   type AiIntent,
+  type CaptureActivity,
   type CaptureClarificationQuestion,
   type CapturePreparationProposal,
   type CaptureProviderStatus,
@@ -27,7 +30,7 @@ import {
   type Priority
 } from "@malamin/core";
 import { runCaptureAgent, type ProposedCaptureDraft, type ProposedCaptureStep } from "../ai/capture-agent";
-import type { AiRuntime } from "../ai/catalog";
+import { createAiSessionId, type AiRuntime } from "../ai/catalog";
 import { AI_RATE_LIMITS, type AgentLimits } from "../config";
 import { nowIso, withTransaction } from "../db";
 import { recordAudit } from "../http/audit";
@@ -43,7 +46,7 @@ import {
   insertCaptureClarification,
   updateCaptureClarification
 } from "../repositories/ai";
-import { getArea, getDefaultActiveArea } from "../repositories/areas";
+import { getOrCreateDefaultAreaId } from "../repositories/areas";
 import { insertTaskDraft, toTaskDraft } from "../repositories/drafts";
 import {
   getAvailability,
@@ -56,7 +59,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 type PendingCaptureState = {
   title: string;
-  area_id: string | null;
+  tags: string[];
   deadline: string | null;
   estimate_minutes: number | null;
   priority: Priority;
@@ -86,18 +89,6 @@ export function registerCaptureRoutes(
 ): void {
   const { db, requireAuth, rateLimit, ai, limits, clock } = deps;
 
-  /**
-   * Resolves the Area for a capture. A capture that names no Area falls back to the
-   * account's default Area, so the resulting draft is immediately usable instead of
-   * landing as `incomplete` and forcing the user to fill the form by hand.
-   */
-  function resolveAreaId(accountId: string, areaId: string | null | undefined): string | null {
-    if (!areaId) return getDefaultActiveArea(db, accountId)?.id ?? null;
-    const area = getArea(db, accountId, areaId);
-    if (!area || area.status !== "active") return getDefaultActiveArea(db, accountId)?.id ?? null;
-    return area.id;
-  }
-
   function finalizeDraft(
     request: Parameters<typeof recordAudit>[1],
     accountId: string,
@@ -107,7 +98,6 @@ export function registerCaptureRoutes(
     clarificationRound = 1
   ) {
     const readiness = deriveDraftReadiness({
-      area_id: state.area_id,
       estimate_minutes: state.estimate_minutes
     });
 
@@ -158,11 +148,13 @@ export function registerCaptureRoutes(
         });
       }
 
+      const defaultAreaId = getOrCreateDefaultAreaId(db, accountId);
       const row = insertTaskDraft(db, {
         id: createId("tdr"),
         account_id: accountId,
         title: state.title,
-        area_id: state.area_id,
+        area_id: defaultAreaId,
+        tags: state.tags,
         deadline: state.deadline,
         estimate_minutes: state.estimate_minutes,
         progress: 0,
@@ -237,16 +229,25 @@ export function registerCaptureRoutes(
       if (!isValidIanaZone(input.timezone)) {
         throw invalidTimeWindow("Timezone IANA tidak valid.", { timezone: input.timezone });
       }
-      if (input.area_id !== undefined && input.area_id !== null) {
-        const area = getArea(db, auth.accountId, input.area_id);
-        if (!area || area.status !== "active") {
-          throw validationFailed("Area tidak ditemukan atau sudah diarsipkan.", {
-            field: "area_id"
-          });
-        }
+
+      const stream = (request.query as { stream?: string } | undefined)?.stream === "true";
+      const writeSse = (event: "activity" | "final" | "error", data: unknown) => {
+        if (!stream) return;
+        reply.raw.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+      };
+      if (stream) {
+        reply.hijack();
+        reply.raw.writeHead(200, {
+          "Content-Type": "text/event-stream; charset=utf-8",
+          "Cache-Control": "no-cache, no-transform",
+          Connection: "keep-alive",
+          "X-Accel-Buffering": "no"
+        });
       }
 
-      const outcome = await executeIdempotentAsync(
+      let outcome: Awaited<ReturnType<typeof executeIdempotentAsync>>;
+      try {
+        outcome = await executeIdempotentAsync(
         db,
         request,
         {
@@ -379,6 +380,84 @@ export function registerCaptureRoutes(
               return { statusCode: 200, body };
             }
 
+            // When all blocking questions are answered and a deadline exists without AI-proposed steps yet,
+            // generate contextual AI preparation steps (with fallback to deterministic template if AI fails/unconfigured).
+            if (state.proposed_steps === null && state.deadline !== null) {
+              const selection = getAiSelection(db, auth.accountId);
+              if (selection) {
+                const model = ai.getModel(selection.provider, selection.model);
+                const hasCredential = await ai.hasConfiguredCredential(selection.provider);
+                if (model && hasCredential) {
+                  state.selected_provider = selection.provider;
+                  state.selected_model = selection.model;
+
+                  const abortController = new AbortController();
+                  const onClose = () => {
+                    if (!reply.raw.writableEnded) {
+                      abortController.abort();
+                    }
+                  };
+                  reply.raw.on("close", onClose);
+
+                  try {
+                    const prepPromptParts = [
+                      `Tugas: ${state.title}`,
+                      `Tenggat (UTC): ${state.deadline}`,
+                      state.estimate_minutes ? `Estimasi durasi: ${state.estimate_minutes} menit` : null,
+                      state.notes ? `Catatan: ${state.notes}` : null,
+                      "Susun langkah persiapan yang berurutan secara kronologis dan konkret."
+                    ].filter(Boolean);
+
+                    const prepResult = await runCaptureAgent({
+                      db,
+                      ai,
+                      accountId: auth.accountId,
+                      intent: "propose_preparation",
+                      model,
+                      sessionId: createAiSessionId(),
+                      text: prepPromptParts.join(" | "),
+                      timezone: input.timezone,
+                      nowIso: runNowIso,
+                      limits,
+                      signal: abortController.signal,
+                      onActivity: (activity: CaptureActivity) => {
+                        writeSse("activity", activity);
+                      }
+                    });
+
+                    state.tools_used = Array.from(new Set([...state.tools_used, ...prepResult.toolsUsed]));
+                    state.blocked_tools = Array.from(
+                      new Set([...state.blocked_tools, ...prepResult.blockedTools])
+                    );
+                    state.estimated_cost_usd += prepResult.estimatedCostUsd;
+
+                    if (!prepResult.ok) {
+                      if (prepResult.reason !== "limit_exhausted" && prepResult.reason !== "cancelled") {
+                        state.provider_status = "unavailable";
+                        state.provider_error = {
+                          code: prepResult.errorCode,
+                          message: prepResult.errorMessage.slice(0, 300)
+                        };
+                      }
+                    } else {
+                      state.provider_status = prepResult.warning ? "partial" : "used";
+                      state.provider_error = prepResult.warning
+                        ? {
+                            code: prepResult.warning.code,
+                            message: prepResult.warning.message.slice(0, 300)
+                          }
+                        : null;
+                      if (prepResult.proposedSteps && prepResult.proposedSteps.length > 0) {
+                        state.proposed_steps = prepResult.proposedSteps;
+                      }
+                    }
+                  } finally {
+                    reply.raw.off("close", onClose);
+                  }
+                }
+              }
+            }
+
             // Finalize into TaskDraft
             return finalizeDraft(
               request,
@@ -508,7 +587,7 @@ export function registerCaptureRoutes(
                   abortController.abort();
                 }
               };
-              request.raw.once("close", onClose);
+              reply.raw.on("close", onClose);
 
               try {
                 const agentResult = await runCaptureAgent({
@@ -517,12 +596,15 @@ export function registerCaptureRoutes(
                   accountId: auth.accountId,
                   intent: classification.intent,
                   model,
+                  sessionId: createAiSessionId(),
                   text: input.text,
                   timezone: input.timezone,
                   nowIso: runNowIso,
-                  areaId: input.area_id ?? null,
                   limits,
-                  signal: abortController.signal
+                  signal: abortController.signal,
+                  onActivity: (activity: CaptureActivity) => {
+                    writeSse("activity", activity);
+                  }
                 });
 
                 toolsUsed = agentResult.toolsUsed;
@@ -558,24 +640,28 @@ export function registerCaptureRoutes(
                     message: agentResult.errorMessage.slice(0, 300)
                   };
                 } else {
-                  providerStatus = "used";
+                  providerStatus = agentResult.warning ? "partial" : "used";
+                  providerError = agentResult.warning
+                    ? {
+                        code: agentResult.warning.code,
+                        message: agentResult.warning.message.slice(0, 300)
+                      }
+                    : null;
                   aiProposedDraft = agentResult.proposedDraft;
                   aiProposedSteps = agentResult.proposedSteps;
                   aiAssumptions = agentResult.assumptions;
                 }
               } finally {
-                request.raw.removeListener("close", onClose);
+                reply.raw.off("close", onClose);
               }
             }
           }
 
           // Step 4: Merge state & check if blocking clarification is required.
+          const parsedAiTags = tagsSchema.safeParse(aiProposedDraft?.tags ?? []);
           const mergedState: PendingCaptureState = {
             title: aiProposedDraft?.title ?? deterministic.title,
-            area_id:
-              input.area_id !== undefined
-                ? resolveAreaId(auth.accountId, input.area_id)
-                : resolveAreaId(auth.accountId, aiProposedDraft?.area_id),
+            tags: parsedAiTags.success ? parsedAiTags.data : [],
             deadline:
               aiProposedDraft?.deadline !== undefined
                 ? aiProposedDraft.deadline
@@ -591,12 +677,7 @@ export function registerCaptureRoutes(
             assumptions: Array.from(
               new Set([
                 ...deterministicAssumptions,
-                ...aiAssumptions,
-                ...(providerStatus === "unavailable"
-                  ? [
-                      "Provider AI sedang tidak tersedia; draf dibuat memakai ekstraksi deterministik lokal."
-                    ]
-                  : [])
+                ...aiAssumptions
               ])
             ),
             provider_status: providerStatus,
@@ -632,7 +713,7 @@ export function registerCaptureRoutes(
                 text_hash: sha256Hex(input.text.trim()),
                 original_text: input.text.trim(),
                 timezone: input.timezone,
-                area_id: mergedState.area_id,
+                area_id: null,
                 intent: classification.intent,
                 round: 1,
                 state_json: JSON.stringify(mergedState),
@@ -682,7 +763,25 @@ export function registerCaptureRoutes(
 
           return finalizeDraft(request, auth.accountId, classification.intent, mergedState, null);
         }
-      );
+        );
+      } catch (error) {
+        if (!stream) throw error;
+        const appError = error instanceof AppError ? error : null;
+        writeSse("error", {
+          code: appError?.code ?? "INTERNAL_ERROR",
+          message: appError?.message ?? "Permintaan gagal diproses. Coba lagi.",
+          retryable: appError?.retryable ?? true,
+          requestId: request.requestId
+        });
+        reply.raw.end();
+        return reply;
+      }
+
+      if (stream) {
+        writeSse("final", outcome.body);
+        reply.raw.end();
+        return reply;
+      }
 
       return sendOutcome(reply, outcome);
     }

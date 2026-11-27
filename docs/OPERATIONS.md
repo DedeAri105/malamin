@@ -1,11 +1,11 @@
 # MalamIn — Operations, Deployment & Demo Runbook
 
-- **Status:** M1 backend + Web implemented and locally verified; M2+ belum dimulai
-- **Tanggal:** 25 November 2026
+- **Status:** M1–M4 backend + Web implemented and locally verified; M5 menunggu review user
+- **Tanggal:** 26 November 2026
 - **Acuan:** [TECH_STACK.md](TECH_STACK.md), [TECHNICAL_REQUIREMENTS.md](TECHNICAL_REQUIREMENTS.md), [ROADMAP.md](ROADMAP.md)
 - **Audience:** operator lokal, developer, dan penyelenggara demo
 
-Dokumen ini terpisah dari first-run user. First-run menjelaskan penggunaan aplikasi; dokumen ini menjelaskan cara menjalankan, memelihara, memulihkan, dan menyiapkan demo. Saat ini sudah ada scaffold TypeScript dengan Fastify, `bun:sqlite`, serta React/Vite PWA, tetapi itu bukan bukti bahwa seluruh alur M1 atau operasi produksi sudah siap. Bagian perintah di bawah hanya mencantumkan entry point yang benar-benar tersedia; perintah, path database, dan perilaku runtime yang belum dikunci tidak dikarang.
+Dokumen ini terpisah dari first-run user. First-run menjelaskan penggunaan aplikasi; dokumen ini menjelaskan cara menjalankan, memelihara, memulihkan, dan menyiapkan demo. Implementasi M1–M4 sudah tersedia untuk Fastify, `bun:sqlite`, domain core, Pi/BYOK, dan React/Vite PWA; itu bukan bukti bahwa operasi produksi, integrasi live, atau seluruh fase berikutnya sudah siap. Bagian perintah di bawah hanya mencantumkan entry point yang benar-benar tersedia; path database dan perilaku runtime yang belum dikunci tidak dikarang.
 
 ## 1. Target operasional MVP
 
@@ -34,7 +34,7 @@ Scaffold memakai Bun **1.4.4** sesuai `packageManager` di root. Jalankan script 
 | Perintah root | Fungsi | Status/default |
 |---|---|---|
 | `bun run typecheck` | Pemeriksaan TypeScript tanpa emit | Tersedia pada scaffold |
-| `bun run test` | Menjalankan test suite | Tersedia pada scaffold; baseline hanya 5 test |
+| `bun run test` | Menjalankan test suite | Tersedia; baseline 193 test |
 | `bun run build` | Build `packages/core`, `apps/server`, dan `apps/web` | Tersedia pada scaffold |
 | `bun run check` | Menjalankan `typecheck`, lalu `test`, lalu `build` | Tersedia pada scaffold |
 | `bun run dev:server` | Menjalankan API Fastify | Default `http://127.0.0.1:3040` |
@@ -42,11 +42,11 @@ Scaffold memakai Bun **1.4.4** sesuai `packageManager` di root. Jalankan script 
 
 Untuk development lokal, jalankan `dev:server` dan `dev:web` di terminal terpisah. Default bind API dan Web adalah `127.0.0.1` (loopback); jangan mengubahnya menjadi `0.0.0.0` atau mengekspos server ke internet tanpa keputusan operasional yang eksplisit. URL API yang dipakai client harus sesuai host/port server yang benar-benar dijalankan.
 
-Belum ada root script untuk start production/local, stop, Mobile, atau inisialisasi/migration database. Hentikan proses development melalui terminal/prosesnya masing-masing; jangan mengarang perintah untuk operasi yang belum tersedia. Path data, migration, backup, dan restore tetap mengikuti keputusan pada §4–§6.
+Belum ada root script khusus start/stop production atau operasi Mobile. Hentikan proses development melalui terminal/prosesnya masing-masing; jangan mengarang perintah untuk operasi yang belum tersedia. `openDatabase()` menjalankan migration SQL terurut dan tabel `schema_migrations` secara otomatis saat database dibuka. Path data, backup, dan restore tetap mengikuti §4–§6.
 
 Root script `bun run generate:api` sudah siap: script mengekspor OpenAPI 3.1 ke `apps/server/openapi.json` dan membangkitkan tipe client TypeScript Web. Generation Dart menunggu scope Mobile.
 
-Kontrak startup/migration harus tetap diverifikasi pada implementasi backend: kegagalan harus menghasilkan exit code nonzero dan tidak boleh menerima traffic dengan schema parsial.
+Startup dan migration diuji pada database sementara, termasuk transaksi dan rollback. Kegagalan migration harus menghasilkan exit nonzero dan tidak boleh menerima traffic dengan schema parsial; jalur kegagalan tersebut tetap perlu diverifikasi ulang saat packaging production disiapkan.
 
 ## 4. Konfigurasi dan data directory
 
@@ -175,37 +175,36 @@ Health/readiness harus memeriksa proses dan database, bukan mengklaim provider A
 | Reminder tidak terkirim | Channel, quiet hours, retry exhausted | Periksa status reminder; kegagalan tidak menyelesaikan Task |
 | MCP/Pi gagal pada Bun | Versi paket/stdio | Jalankan smoke test; manual/deterministic mode tetap berjalan |
 
-## 11. Status verifikasi M1
+## 11. Status verifikasi M1–M4
 
-M1 backend dan Web sudah diverifikasi lokal pada 25 November 2026:
+M1–M4 backend dan Web sudah diverifikasi lokal pada 26 November 2026:
 
-- `bun --bun run check` lulus: typecheck, 96 test, dan build core/server/Web.
-- Fastify `inject()` dan server nyata berjalan pada Bun 1.4.4.
-- SQLite migration, WAL, foreign key, transaksi, dan rollback diuji dengan database sementara.
-- OpenAPI 3.1 dihasilkan dan client TypeScript Web dibangkitkan dari artifact tersebut.
-- Smoke API 24/24 lulus: auth/register, bootstrap, onboarding, Area, draft, Task, availability, commitment, time resolution, device pairing/list/revoke, dan logout.
-- Browser proof desktop dan mobile tersedia; login nyata ke server lokal berhasil.
+- `bun --bun run typecheck` lulus.
+- `bun --bun run test` lulus: 193 test di 25 file.
+- `bun --bun run build` lulus untuk core, server, Web, dan PWA assets.
+- `bun --bun run test:e2e` lulus: 12/12 Playwright desktop + mobile Web.
+- Fastify, SQLite migration/WAL/foreign key/transaksi/rollback, OpenAPI 3.1, auth/session, planner/approval/reminder, tiga kanvas, capture Pi, dan BYOK DPAPI diuji pada alur lokal.
+- Pi terverifikasi pada Bun 1.4.4 dengan `pi-ai@1.6.1` + `pi-agent-core@1.6.1`.
 
 Masih pending sebelum showcase final:
 
-- Playwright E2E untuk seluruh alur tiga kanvas dan approval M2–M5.
+- M5 focus, outcome, replan, dan reminder UX.
+- Mobile Android/Flutter serta detail pairing/session Mobile final.
 - Backup/restore pada database contoh dan packaging juri.
-- M2 planner/approval/reminder; M3 tiga kanvas; M4 AI/BYOK; M5 focus/outcome/replan.
-- MCP, live Calendar/Notion, LMS/browser, dan Mobile Android.
+- MCP, live Calendar/Notion, LMS/browser, serta provider AI dengan akun nyata.
 
 Setiap hasil baru harus dicatat sebagai bukti lokal, mocked, atau live. Jangan mengklaim integrasi live, perilaku provider, atau full showcase verification sebelum diuji.
 
 ## 12. Keputusan operasional yang masih terbuka
 
-- Mekanisme auth/session/pairing final dan credential store.
-- Implementasi Mobile Android, perintah operasionalnya, secure storage, serta target perangkat/emulator.
-- Provider/model BYOK default, waktu onboarding BYOK, dan hasil smoke `pi-ai`/`pi-agent-core`.
+- Detail pairing/session Mobile final dan implementasi Android, secure storage, serta target perangkat/emulator.
+- Provider AI yang akan diuji live dengan akun nyata; katalog model dinamis dan default kosong sudah diputuskan.
 - Kompatibilitas MCP stdio Windows dan pemilihan paket/versi final.
 - Target integrasi live pertama dan target LMS/browser.
 - Reminder channel dan agresivitas.
 - Packaging aplikasi untuk juri, platform Mobile, format artefak, dan uji mesin bersih.
 - Retention transcript/session/audit.
-- Path database, mekanisme migration/backup/restore final, rotasi log, dan redaksi.
+- Jadwal backup/restore, rotasi log, dan redaksi; mekanisme migration otomatis sudah tersedia.
 - Cache read-only mobile pasca-MVP dan dukungan iOS/Dark Mode.
 
 Keputusan-keputusan tersebut tetap deferred sampai ada implementasi dan bukti yang relevan. Status ini mengikuti [AGENTS.md](../AGENTS.md) §28 dan tidak diputuskan oleh runbook ini.

@@ -3,16 +3,20 @@ import type { FastifyInstance, preHandlerHookHandler } from "fastify";
 import {
   aiModelsQuerySchema,
   aiModelsResponseSchema,
+  aiConnectionTestRequestSchema,
+  aiConnectionTestResponseSchema,
   aiProviderCredentialStatusSchema,
   aiProvidersResponseSchema,
   aiSelectionSchema,
   aiStatusResponseSchema,
   deleteAiCredentialResponseSchema,
+  invalidRequest,
   notFound,
   putAiCredentialRequestSchema,
   validationFailed
 } from "@malamin/core";
-import type { AiRuntime } from "../ai/catalog";
+import { createAiSessionId, MALAMIN_AI_IDENTITY, type AiRuntime } from "../ai/catalog";
+import { classifyProviderError } from "../ai/capture-agent";
 import { AI_RATE_LIMITS } from "../config";
 import { nowIso } from "../db";
 import { recordAudit } from "../http/audit";
@@ -59,6 +63,106 @@ export function registerAiRoutes(
       models
     });
   });
+
+  app.post(
+    "/v1/ai/test-connection",
+    { preHandler: [requireAuth, rateLimit(AI_RATE_LIMITS.capture)] },
+    async (request, reply) => {
+      const auth = authOf(request);
+      const input = aiConnectionTestRequestSchema.parse(request.body);
+      if (!ai.hasProvider(input.provider)) {
+        throw notFound("Provider AI ini tidak ada di katalog aplikasi. Pilih provider lain di Pengaturan.");
+      }
+      const model = ai.getModel(input.provider, input.model);
+      if (!model) {
+        throw notFound("Model AI ini tidak tersedia untuk provider yang dipilih.");
+      }
+      if (!(await ai.hasConfiguredCredential(input.provider))) {
+        throw invalidRequest("Kunci provider belum disimpan. Simpan kunci sebelum menguji koneksi.");
+      }
+
+      const outcome = await executeIdempotentAsync(
+        db,
+        request,
+        {
+          method: "POST",
+          path: "/v1/ai/test-connection",
+          payload: input,
+          required: true
+        },
+        async () => {
+          const checkedAt = nowIso();
+          let status: "connected" | "rate_limited" | "auth" | "model_access_disabled" | "model_unavailable" | "timeout" | "provider_error" = "connected";
+          let message = "Koneksi berhasil. Model merespons permintaan uji.";
+
+          try {
+            const response = await ai.models.completeSimple(
+              model,
+              {
+                messages: [
+                  {
+                    role: "user",
+                    content: "Reply with OK.",
+                    timestamp: Date.now()
+                  }
+                ]
+              },
+              {
+                maxTokens: 1,
+                sessionId: createAiSessionId(),
+                identity: MALAMIN_AI_IDENTITY,
+                signal: AbortSignal.timeout(15_000)
+              }
+            );
+            if (response.errorMessage || response.stopReason === "error") {
+              status = classifyProviderError(response.errorMessage ?? "Provider returned an error");
+              message = status === "auth"
+                ? "Provider menolak kredensial yang disimpan."
+                : status === "rate_limited"
+                  ? "Provider membatasi kuota permintaan."
+                  : "Model tidak dapat memproses permintaan uji.";
+            } else if (response.stopReason === "aborted") {
+              status = "timeout";
+              message = "Provider tidak merespons tepat waktu.";
+            }
+          } catch (err) {
+            status = classifyProviderError(err instanceof Error ? err.message : String(err));
+            message = status === "auth"
+              ? "Provider menolak kredensial yang disimpan."
+              : status === "rate_limited"
+                ? "Provider membatasi kuota permintaan."
+                : status === "timeout"
+                  ? "Provider tidak merespons tepat waktu."
+                  : "Model tidak dapat memproses permintaan uji.";
+          }
+
+          const body = aiConnectionTestResponseSchema.parse({
+            provider: input.provider,
+            model: input.model,
+            status,
+            message,
+            checked_at: checkedAt
+          });
+
+          recordAudit(db, request, {
+            action: "ai.connection.test",
+            resourceType: "ai_provider",
+            resourceId: input.provider,
+            statusCode: 200,
+            details: { provider: input.provider, model: input.model, status }
+          });
+
+          return {
+            statusCode: 200,
+            body,
+            headers: { "Cache-Control": "no-store" }
+          };
+        }
+      );
+
+      return sendOutcome(reply, outcome);
+    }
+  );
 
   app.put(
     "/v1/ai/credentials/:provider",

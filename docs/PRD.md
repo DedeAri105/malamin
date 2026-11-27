@@ -1,7 +1,7 @@
 # MalamIn — Product Requirements Document
 
 - **Status:** kontrak produk terkini
-- **Tanggal:** 25 November 2026
+- **Tanggal:** 26 November 2026
 - **Positioning:** adaptive activity planner universal dengan mahasiswa sebagai use case showcase
 - **Target rilis:** local competition showcase
 - **Platform:** Web React/PWA + Mobile Flutter melalui backend Bun/Fastify dan API bersama
@@ -65,7 +65,7 @@ MalamIn berbeda dari:
 
 - to-do list biasa: ada penjadwalan dan konteks waktu;
 - kalender biasa: ada decomposition dan prioritas pekerjaan;
-- chatbot AI: ada aturan deterministik, approval, dan audit;
+- chatbot AI umum: ada aturan deterministik, diff approval card, dan audit;
 - assistant yang mengerjakan tugas: AI tidak mengeksekusi pekerjaan user.
 
 ## 5. Tujuan produk
@@ -82,11 +82,11 @@ MalamIn berbeda dari:
 
 ### P0 — inti showcase
 
-- First-run wizard dengan akun lokal, Area, sumber opsional, rutinitas, dan koneksi mobile opsional.
-- Input bahasa alami menjadi `TaskDraft`.
+- First-run wizard ringkas dengan akun lokal, rutinitas/availability (skippable), dan koneksi mobile opsional (tanpa langkah Area atau sumber per-Area; integrasi/sumber diatur di Pengaturan).
+- Input bahasa alami menjadi `TaskDraft` dengan dukungan `tags: string[]` bebas.
 - Maksimal tiga pertanyaan blocking per giliran.
 - Resolusi waktu relatif menjadi start/end eksplisit dan IANA timezone.
-- Three views: Hari Ini, Kalender, Tugas.
+- Navigasi 5 bagian (`Hari Ini`, `Kalender`, `Tugas`, `Asisten`, `Pengaturan`) dengan tiga kanvas domain konsisten.
 - Backward planning: deadline → proposal preparation steps → jadwal deterministik.
 - Planner constraints, preview, approval, revision, dan audit.
 - Focus session, outcome, dan replan.
@@ -139,26 +139,18 @@ MalamIn berbeda dari:
 - Wizard menampilkan satu keputusan utama per langkah.
 - Langkah non-kritis dapat dilewati.
 - Progress first-run tersimpan.
-- Akun, Area, dan rutinitas dapat diubah nanti.
+- Akun dan rutinitas dapat diubah nanti di `Pengaturan` (`Rutinitas & Komitmen` dan `AI` menjadi tab di dalam `Pengaturan`).
 - Mobile membutuhkan URL server, login/session, atau pairing.
 - UI menampilkan status koneksi, sinkronisasi, dan kesalahan yang dapat dipulihkan.
 - Mekanisme auth final masih terbuka. Mobile bersifat online-first; cache read-only opsional hanya untuk melihat data terakhir dan tidak menyediakan aksi tulis atau AI agent saat offline.
 
-### 7.2 Area
+### 7.2 Tag
 
-Area adalah koleksi task bertipe dengan beberapa sumber opsional.
+`Area`/`Ruang` dihapus dari UI dan API publik. Sebagai gantinya, setiap `Task` dan `TaskDraft` mendukung `tags: string[]` bebas (huruf kecil, maksimal 8 tag per task, terdeduplikasi).
 
-Tipe:
-
-- Academic.
-- Work.
-- Project.
-- Personal.
-- Health.
-- Social/Community.
-- Custom.
-
-Showcase menampilkan preset mahasiswa lebih dahulu, tetapi tidak memaksa user memilih kategori akademik.
+- Daftar tag aktif beserta jumlahnya tersedia lewat `GET /v1/tags`.
+- Showcase mahasiswa tetap didukung lewat tag atau contoh konten tanpa kategori kaku.
+- Tabel DB `areas` / `area_id` tetap dipertahankan secara ketat sebagai penyimpanan legacy internal untuk mengonversi nama Area non-default lama menjadi tag saat migrasi.
 
 ### 7.3 Natural-language capture
 
@@ -198,14 +190,14 @@ State wajib: kosong, loading, rencana aktif, hari selesai, konflik, offline/sync
 ### 7.6 Kalender
 
 - Menampilkan rencana dan commitment dalam tampilan waktu.
-- Web MVP menampilkan Kalender Hari dan Kalender Minggu grid 7-hari penuh; Mobile menampilkan Agenda Harian dengan strip ringkasan 7-hari.
+- Desktop (`>= lg`) menampilkan Kalender Minggu grid 7-hari penuh (plus toggle Hari); viewport mobile (`< lg` / `< 1024px`) dan Mobile Flutter secara default menampilkan Agenda Harian + strip ringkasan 7-hari.
 - Task tanpa waktu harus dapat dibedakan dari task terjadwal.
 - Menambah kegiatan dari tanggal tertentu memakai composer yang sama.
 - Kalender tidak menyimpan jadwal otoritatif sendiri.
 
 ### 7.7 Daftar Tugas
 
-- Filter per Area, status, deadline, dan tanggal.
+- Filter per `Tag`, status, deadline, dan tanggal.
 - Menampilkan preparation steps dan progres.
 - Mendukung draft, terjadwal, selesai, dan diarsipkan.
 - Menggunakan data yang sama dengan Hari Ini dan Kalender.
@@ -289,6 +281,12 @@ Replan:
 - External agent dapat memakai deterministic tools tanpa BYOK MalamIn.
 - Write memerlukan approval lokal.
 - Calendar/Notion/LMS output selalu untrusted dan masuk sebagai draft.
+
+### 7.16 Asisten Konsultasi & Pengaturan Berbasis Approval (M4.5 Phase B — aktif sebelum M5)
+
+- Setelah M4.5 Phase A selesai, MalamIn menyediakan panel/halaman khusus `'Asisten'` dengan sesi konsultasi persisten di SQLite lokal (dapat dihapus dan diekspor tanpa secret).
+- Panel ini menyediakan tool agentic sempit (`propose_*`) untuk membantu mengubah pengaturan (rutinitas, komitmen, tugas, preferensi); agent hanya mengusulkan perubahan sebagai **kartu persetujuan diff (*diff approval cards*)** dan server menerapkan perubahan secara deterministik + teraudit hanya setelah user mengklik *Setujui Perubahan*.
+- Penambahan panel `'Asisten'` ini menggantikan (*supersedes*) pembatasan lama "bukan jendela chat" sementara `Hari Ini` tetap mempertahankan composer tenang, dan tetap tunduk pada intent router, narrow tool allowlist, planner deterministik, serta larangan mengeksekusi pekerjaan user.
 
 ## 8. Product invariants
 

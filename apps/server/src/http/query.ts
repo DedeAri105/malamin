@@ -1,6 +1,5 @@
 export {
   aiModelsQuerySchema,
-  areaListQuerySchema,
   calendarQuerySchema,
   commitmentListQuerySchema,
   planRevisionListQuerySchema,

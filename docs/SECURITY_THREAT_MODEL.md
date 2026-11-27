@@ -18,7 +18,7 @@ Batas produk yang memengaruhi model:
 - Agent/Pi bukan sandbox atau permission system.
 - Konten dokumen, LMS, Calendar, Notion, browser, dan tool output adalah data tidak tepercaya.
 - Cloud inference opt-in melalui BYOK; fungsi inti harus bekerja tanpa provider.
-- Keputusan auth/session Web M1 sudah diputuskan; detail pairing Mobile final, credential store, provider default, reminder channel, dan retention masih terbuka di `AGENTS.md` §28.
+- Keputusan auth/session Web M1, credential store BYOK DPAPI, katalog model dinamis, dan default provider kosong sudah diputuskan; detail pairing Mobile final, provider yang diuji live, reminder channel, dan retention masih terbuka di `AGENTS.md` §28.
 
 ## 2. Aset yang dilindungi
 
@@ -96,7 +96,7 @@ Boundary penting:
 | SEC-004 | User/device mengakses resource di luar scope | Authorization di server, cek ownership/scope setiap request, jangan mengandalkan UI | API-001, API-002 | Single account MVP tidak menghapus kebutuhan cek device |
 | SEC-005 | Approval lama, hash palsu, atau token replay dipakai apply | Bind draft ID + plan hash + context version + expiry; revalidate; consume approval | APR-001–APR-007 | Default expiry terbuka |
 | SEC-006 | Double submit/concurrent apply membuat dua revision atau reminder | Idempotency key, version/ETag, transaction lock/compare-and-swap, atomic commit | API-003–API-005, APR-006–APR-008 | Strategi locking final mengikuti implementasi |
-| SEC-007 | API key/PIN/token muncul di UI, URL, log, export, fixture, atau screenshot | Secret hanya di credential store, redaction berlapis, response tanpa secret, sentinel test | API-008, AGENT-008 | Credential store final terbuka |
+| SEC-007 | API key/PIN/token muncul di UI, URL, log, export, fixture, atau screenshot | Secret hanya di credential store, redaction berlapis, response tanpa secret, sentinel test | API-008, AGENT-008 | DPAPI terpilih; rotasi dan uji platform tambahan tetap diperlukan |
 | SEC-008 | Dokumen/LMS/Calendar berisi prompt injection | External content sebagai data, delimiter/structured normalization, intent router sebelum tool, output validation | AGENT-005, INT-004 | Model tetap dapat salah klasifikasi; batasi tool |
 | SEC-009 | Agent mencoba shell/raw SQL/filesystem/tool di luar allowlist | Narrow tools, schema validation, tidak ada generic tool, audit, cancel | AGENT-002, AGENT-006 | Pi bukan sandbox; kontrol wajib di aplikasi |
 | SEC-010 | LLM mengarang waktu atau mengubah jadwal authoritative | Resolver/planner deterministik; AI hanya extract/propose/explain; approval user | TIME-*, PLAN-*, AGENT-007 | Model output harus selalu editable/draft |
@@ -108,7 +108,7 @@ Boundary penting:
 | SEC-016 | MCP client melewati approval atau memanggil write tool | Local approval challenge, short-lived token, revalidation, audit; expose minimum | MCP contract test | MCP write exposure final terbuka |
 | SEC-017 | Export/delete/restore menyebabkan kebocoran atau kehilangan data | Confirmation, export tanpa secret, schema version, cascade terdokumentasi, restore sebagai draft | DATA-001, DATA-002, API-008 | Retention/cascade policy final perlu dikonfirmasi |
 | SEC-018 | Agent atau input besar menghabiskan CPU/memori/token/biaya | Step/tool/token/time/cost limit, payload limit, cancel, rate limit | AGENT-006, API-002 | Numeric default terbuka |
-| SEC-019 | Dependency/toolchain supply chain atau Pi tidak kompatibel | Pin versi, smoke test, lockfile setelah implementasi, review dependency, fallback manual | G1/G4 smoke test | Pi/Bun compatibility belum dibuktikan |
+| SEC-019 | Dependency/toolchain supply chain atau Pi tidak kompatibel | Pin versi, smoke test, lockfile setelah implementasi, review dependency, fallback manual | G1/G4 smoke test | Pi/Bun terverifikasi pada versi terkunci; ulangi smoke test setiap upgrade |
 | SEC-020 | Log/audit tidak cukup atau justru membocorkan konten | Request ID, status, durasi, error code; redaction; no raw transcript/dokumen/authorization | API-008, AGENT-008, NFR-004 | Retention audit final terbuka |
 
 ## 6. Kontrol wajib per boundary
@@ -208,7 +208,7 @@ Test secret memakai sentinel palsu. Jangan memakai credential nyata dalam fixtur
 Keputusan berikut berasal dari [AGENTS.md](../AGENTS.md) §28 dan tidak diputuskan dokumen ini:
 
 - Detail pairing/session Mobile final; auth/session Web M1 sudah diputuskan.
-- Credential store dan provider/model BYOK default.
+- Provider AI yang akan diuji live; credential store DPAPI, katalog model dinamis, dan default kosong sudah diputuskan.
 - Plan/approval expiry.
 - Numeric agent limits.
 - Reminder channel/aggressiveness.
@@ -223,4 +223,4 @@ Residual risk utama:
 - Remote exposure tidak aman bila dikonfigurasi di luar desain MVP.
 - Model AI dapat salah mengekstrak atau mengklasifikasi; dampaknya dibatasi oleh draft, deterministic planner, allowlist, dan approval.
 - Integrasi live baru membawa risiko baru yang harus dimasukkan ke threat model sebelum diaktifkan.
-- Kompatibilitas Pi/Bun dan perilaku dependency pihak ketiga belum dibuktikan sampai smoke test dijalankan.
+- Kompatibilitas Pi/Bun sudah diverifikasi pada versi terkunci; upgrade dependency, MCP stdio, dan provider live tetap memerlukan smoke test baru.

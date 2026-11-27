@@ -1,25 +1,10 @@
 import type {
-  AreaType,
   Energy,
   Priority,
   TaskDraftStatus,
   TaskStatus,
   TimeResolution
 } from "@malamin/core";
-
-export const AREA_TYPE_OPTIONS: ReadonlyArray<{ value: AreaType; label: string }> = [
-  { value: "academic", label: "Akademik / Kuliah" },
-  { value: "work", label: "Pekerjaan" },
-  { value: "project", label: "Proyek" },
-  { value: "personal", label: "Pribadi" },
-  { value: "health", label: "Kesehatan" },
-  { value: "social", label: "Sosial / Komunitas" },
-  { value: "custom", label: "Kustom" }
-];
-
-export function getAreaTypeLabel(type: AreaType): string {
-  return AREA_TYPE_OPTIONS.find((item) => item.value === type)?.label ?? type;
-}
 
 export const PRIORITY_LABELS: Record<Priority, string> = {
   low: "Rendah",
@@ -44,7 +29,7 @@ export const TASK_STATUS_LABELS: Record<TaskStatus, string> = {
 export const DRAFT_STATUS_LABELS: Record<TaskDraftStatus, string> = {
   draft: "Draft",
   incomplete: "Perlu Dilengkapi",
-  ready: "Siap Dijadikan Kegiatan",
+  ready: "Draft Siap",
   staged: "Sudah Jadi Kegiatan",
   discarded: "Dibuang"
 };
@@ -61,7 +46,7 @@ export const SOURCE_WINDOW_LABELS: Record<
 
 export const FIELD_LABELS: Record<string, string> = {
   title: "Judul kegiatan",
-  area_id: "Area",
+  tags: "Tag",
   deadline: "Target / Deadline",
   estimate_minutes: "Estimasi durasi",
   progress: "Progres",

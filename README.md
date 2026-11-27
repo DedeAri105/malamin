@@ -2,7 +2,7 @@
 
 > Rencana yang tidak hancur ketika harimu berantakan.
 
-Repository ini berisi **dokumentasi produk, desain, kontrak, dan implementasi M1** untuk backend Bun/Fastify serta Web React/PWA. M1 sudah diverifikasi lokal; Mobile dan fase M2+ belum dimulai.
+Repository ini berisi **dokumentasi produk, desain, kontrak, dan implementasi M1–M4** untuk backend Bun/Fastify serta Web React/PWA. M1–M4 sudah diverifikasi lokal; fase berikutnya adalah M5, sedangkan Mobile/Flutter tetap M6.
 
 MalamIn adalah **adaptive activity planner** open-source dan local-first. Produk ini dapat digunakan untuk kegiatan sehari-hari, dengan mahasiswa sebagai use case utama showcase.
 
@@ -38,9 +38,9 @@ Untuk agent yang akan membuat UI, baca [`docs/UI_AGENT_GUIDE.md`](docs/UI_AGENT_
 
 ## Instruksi untuk agent
 
-[`AGENTS.md`](AGENTS.md) berisi aturan kerja yang wajib dibaca. Fase aktif adalah M1; jangan menambah Mobile, planner M2, AI, MCP, atau integrasi sebelum exit criteria M1 lulus.
+[`AGENTS.md`](AGENTS.md) berisi aturan kerja yang wajib dibaca. Fase aktif berikutnya adalah M5 setelah review user; jangan menambah Mobile/Flutter, MCP, atau integrasi live sebelum exit criteria fase aktif terpenuhi.
 
-## Development M1
+## Development
 
 ```sh
 bun install
@@ -61,5 +61,6 @@ bun --bun run check
 - Platform: Web React/PWA dan Mobile Flutter, terhubung ke backend/API bersama.
 - Runtime backend/tooling JS-TS: Bun 1.4.x dengan SQLite via `bun:sqlite`.
 - Scaffold repository: tersedia dan ter-commit.
-- Implementasi aplikasi: M1 backend + Web verified locally; M2 belum dimulai.
-- Integrasi, BYOK, MCP, dan LMS: masih berupa rencana.
+- Implementasi aplikasi: M1–M4 backend + Web delivered; 193 test, typecheck/build, dan 12/12 Playwright lulus.
+- M5 (focus, outcome, replan, reminder UX) menunggu review user; Mobile/Flutter tetap M6.
+- BYOK dan agent Pi sudah terimplementasi; integrasi live, MCP, LMS, serta provider live masih belum diuji.
