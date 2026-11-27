@@ -89,7 +89,7 @@ export async function createApp(options: AppOptions = {}) {
   registerCommitmentRoutes(app, { db, requireAuth });
   registerTimeResolutionRoutes(app, { db, requireAuth });
   registerDeviceRoutes(app, { db, requireAuth, rateLimit });
-  registerPlanningRoutes(app, { db, requireAuth, clock });
+  registerPlanningRoutes(app, { db, requireAuth, ai, limits, clock });
   registerReminderRoutes(app, { db, requireAuth, clock });
   registerViewRoutes(app, { db, requireAuth, clock });
   registerAiRoutes(app, { db, requireAuth, rateLimit, ai });

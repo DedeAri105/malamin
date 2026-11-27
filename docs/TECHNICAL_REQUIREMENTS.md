@@ -243,12 +243,13 @@ Mengubah deadline/target menjadi preparation steps yang dapat diedit dan dijadwa
 
 1. Task draft memiliki deadline atau kebutuhan persiapan.
 2. Sistem mengambil konteks: estimasi, progres, availability, commitment, prioritas.
-3. AI menghasilkan **proposal** `PreparationStep[]` adaptif `0..N` langkah hanya bila diperlukan; capture memanggil `propose_preparation_plan` untuk task kompleks dan membiarkan `0` langkah untuk acara tetap/todo sederhana. `buildDefaultPreparationSteps` tetap menjadi builder template eksplisit (`[]` tanpa deadline atau `<= 60` menit, 2 langkah untuk `61..120`/deadline tanpa estimasi, 3 langkah untuk `> 120`) dan tidak lagi dipanggil otomatis oleh capture/klarifikasi/Planning Plan.
+3. AI menghasilkan **proposal** `PreparationStep[]` adaptif `0..N` langkah hanya bila diperlukan. Goal berjadwal (ujian, interview, presentasi, seminar) biasanya memakai langkah persiapan; acara tetap tanpa persiapan dan todo sederhana boleh `0` langkah. `buildDefaultPreparationSteps` tetap menjadi builder template eksplisit (`[]` tanpa deadline atau `<= 60` menit, 2 langkah untuk `61..120`/deadline tanpa estimasi, 3 langkah untuk `> 120`) dan tidak lagi dipanggil otomatis oleh capture/klarifikasi/Planning Plan.
 4. User dapat edit/add/remove/reorder (termasuk mengosongkan menjadi `0` langkah).
-5. Scheduler deterministik memilih slot waktu (`distribution: "auto"` atau slot manual `session_overrides`).
-6. Plan preview menampilkan langkah + sesi + alasan + konflik.
-7. Approval mengaktifkan revision.
-8. Reminder diturunkan dari revision aktif.
+5. AI author menulis kandidat sesi jadwal saat provider BYOK tersedia; mode `auto` jatuh ke planner deterministik dengan asumsi eksplisit bila provider tidak tersedia atau semua kandidat invalid. Mode `deterministic` tetap manual.
+6. Validator reject-only memeriksa kandidat tanpa memperbaiki slot; maksimal tiga kandidat AI diuji sebelum fallback/error.
+7. Plan preview menampilkan langkah + sesi + alasan + konflik + sumber planning.
+8. Approval mengaktifkan revision.
+9. Reminder diturunkan dari revision aktif.
 
 ### PreparationStep minimum
 
@@ -267,8 +268,7 @@ Mengubah deadline/target menjadi preparation steps yang dapat diedit dan dijadwa
 
 ### Aturan
 
-- AI proposal bukan data aktif.
-- AI tidak menentukan slot waktu final.
+- AI proposal bukan data aktif; kandidat sesi baru menjadi rencana aktif setelah lolos validator dan approval user.
 - Preparation steps dan jadwalnya menggunakan satu approval terpadu.
 - Active plan berubah setelah approval untuk aksi berisiko; penambahan aman tanpa konflik dapat auto-apply server dengan Undo.
 - Deadline berubah menghasilkan review baru.
@@ -276,12 +276,20 @@ Mengubah deadline/target menjadi preparation steps yang dapat diedit dan dijadwa
 
 ### Kegagalan
 
-- Provider unavailable → manual/template proposal.
+- Provider unavailable → mode `auto` memakai planner deterministik dengan asumsi/audit fallback; mode `ai` mengembalikan `PROVIDER_UNAVAILABLE`; mode manual/template tetap tersedia.
 - Waktu tidak cukup → conflict + alternatives.
 - Estimasi tidak diketahui → clarification.
 - Core constraint invalid → tidak menghasilkan plan invalid.
 
-## 9. Deterministic planner
+## 9. AI-led planner dan validasi reject-only
+
+`POST /v1/plans/drafts` menerima `planning_mode: "auto" | "ai" | "deterministic"` (default `"auto"`) dan menyimpan `planning_source: "ai" | "deterministic"` pada draft/revision.
+
+- Mode `auto`: memakai AI author bila provider/model/kredensial tersedia; fallback deterministik ditandai eksplisit pada asumsi dan audit.
+- Mode `ai`: kegagalan provider/limit menjadi `PROVIDER_UNAVAILABLE`; kandidat yang tetap invalid menjadi constraint error dan tidak menyimpan draft.
+- Mode `deterministic`: perilaku planner lama tetap tersedia untuk manual/provider-failure.
+- AI author memakai satu tool sempit `submit_plan`, maksimal tiga percobaan kandidat, timeout/step/cost bounds, serta ID sesi yang ditetapkan server. Validator hanya menolak; tidak menggeser, memendekkan, atau memperbaiki jadwal.
+- Hash, context version, approval, apply atomik, audit, reminder, dan Undo tetap dimiliki domain/server.
 
 Input minimum:
 
@@ -312,13 +320,13 @@ Invariant:
 - Deadline diperiksa; pelanggaran ditandai.
 - Duration/min/max session dihormati.
 - Jeda dipertahankan.
-- Pada mode `"auto"`, tugas multi-langkah `> 60` menit dengan tenggat `> 24` jam dicicil lintas hari yang valid; tugas ringkas atau tenggat dekat (`<= 24` jam) dijadwalkan berurutan.
-- Prioritas mempertimbangkan deadline, dampak, progres, ukuran langkah.
+- Pada mode deterministik `"auto"`, tugas multi-langkah `> 60` menit dengan tenggat `> 24` jam dicicil lintas hari yang valid; tugas ringkas atau tenggat dekat (`<= 24` jam) dijadwalkan berurutan. AI author menerima aturan distribusi sebagai konteks, tetapi validator hanya menegakkan constraint yang dapat diverifikasi.
+- Prioritas mempertimbangkan deadline, dampak, progres, ukuran langkah; planner deterministik memakai urutan/tie-break stabil, sedangkan AI menjelaskan pilihan kandidatnya.
 - Keputusan penting memiliki alasan.
 - Core constraint tidak terpenuhi → conflict/alternatives, bukan jadwal palsu.
 - Window 20 menit dengan minimum 25 menit → alternatif/clarification.
 
-Planner tidak memanggil LLM.
+Validator deterministik tidak memanggil LLM. AI author dipisahkan dari validator dan tidak memiliki permission approval/apply.
 
 ## 10. Reminder engine
 
@@ -412,7 +420,10 @@ Pi bukan sandbox. Setiap run wajib memiliki:
 Numeric default harus diputuskan sebelum agent diaktifkan (batas operasional terpusat di `apps/server/src/config.ts`: `maxSteps: 6`, `maxToolCalls: 8`, `timeoutMs: 90_000`, `maxOutputTokens: 1_024`, `maxCostUsd: 0.05`, `maxToolOutputChars: 8_000`).
 
 Aturan capture adaptif (`malamin-capture.skill.ts`):
-- Agent mengklasifikasikan acara tetap, todo sederhana, task kompleks, prioritas, dan kebutuhan preparation steps sebelum memilih tool.
+- Agent mengklasifikasikan acara tetap, goal berjadwal, todo sederhana, task kompleks, prioritas, dan kebutuhan preparation steps sebelum memilih tool.
+- Input berentang eksplisit mengisi `start_at`/`end_at`; capture membuat komitmen Kalender otomatis bila bebas konflik, lalu TaskDraft persiapan terhubung memakai deadline = `start_at`. Bentrok menghasilkan `CONSTRAINT_VIOLATION` tanpa mutasi.
+- Goal berjadwal seperti ujian/interview/presentasi boleh memperoleh langkah persiapan adaptif; acara tetap tanpa persiapan dan todo sederhana boleh `0` langkah.
+- `POST /captures/{draftId}/undo` membatalkan komitmen capture dengan `expected_context_version`; undo stale ditolak.
 - `resolve_time_window` maksimal dua kali; pemanggilan dengan argumen sama diblokir. Setelah `stage_task`, hanya `propose_preparation_plan` yang boleh dipanggil.
 - Jika pengaman internal tercapai sebelum draft AI valid, server memakai parser deterministik dan mengembalikan `provider_status: "partial"`; jika draft AI sudah valid, draft dipertahankan.
 - Parser deterministik memahami tanggal bernama Indonesia/Inggris seperti `3 Des 2026`, menandai jam yang diasumsikan, dan tidak mengarang estimasi.

@@ -95,9 +95,9 @@ function formatAutoScheduleSummary(
     if (key) dayKeys.add(key);
   }
   if (dayKeys.size >= 2) {
-    return `Diatur otomatis: dicicil di ${dayKeys.size} hari`;
+    return `Rencana: dicicil di ${dayKeys.size} hari`;
   }
-  return "Diatur otomatis: sekaligus di 1 hari";
+  return "Rencana: sekaligus di 1 hari";
 }
 
 function computeRoundedStart(baseMs: number): Date {
@@ -239,6 +239,8 @@ function getActionablePlanError(err: ApiError): string {
       return "Ada kendala inti yang belum terpenuhi (misalnya jendela waktu terlalu sempit atau melewati deadline). Ubah langkah persiapan atau perluas jendela waktu.";
     case "PLAN_EXPIRED":
       return "Pratinjau rencana ini sudah kedaluwarsa. Hitung ulang pratinjau baru sebelum menerapkan.";
+    case "PROVIDER_UNAVAILABLE":
+      return "Penyusun jadwal AI tidak tersedia. Coba lagi atau pilih perencanaan deterministik.";
     default:
       return err.message;
   }
@@ -499,7 +501,8 @@ export function PlanPreviewModal({
           start_at: startUtc.replace(/\.\d{3}Z$/, "Z"),
           end_at: endUtc.replace(/\.\d{3}Z$/, "Z"),
           timezone
-        }
+        },
+        planning_mode: "auto"
       });
       setPlanDraft(draft);
       setAppliedOverrides({});
@@ -519,7 +522,7 @@ export function PlanPreviewModal({
           })
         );
       } else {
-        setError("Gagal menghitung pratinjau Planning Plan deterministik.");
+        setError("Gagal menyusun pratinjau jadwal. Coba lagi atau gunakan mode deterministik.");
       }
     } finally {
       setComputingDraft(false);
@@ -717,6 +720,14 @@ export function PlanPreviewModal({
                     Menunggu Persetujuan
                   </StatusPill>
                 )}
+                {stage === "preview" && planDraft && (
+                  <StatusPill
+                    tone={planDraft.planning_source === "ai" ? "sage" : "draft"}
+                    icon={<LayersIcon size={12} />}
+                  >
+                    {planDraft.planning_source === "ai" ? "Direncanakan AI" : "Mode deterministik"}
+                  </StatusPill>
+                )}
               </div>
               <p className="text-sm font-medium text-ink break-words">{task.title}</p>
               {(task.deadline || task.tags.length > 0) && (
@@ -767,7 +778,7 @@ export function PlanPreviewModal({
                     <div>
                       <h3 className="text-sm font-semibold text-ink">Langkah Persiapan (Draft)</h3>
                       <p className="text-xs text-muted">
-                        Ubah judul atau estimasi durasi sebelum planner menghitung jadwal. Belum
+                        Ubah judul atau estimasi durasi sebelum AI menyusun dan kode memvalidasi jadwal. Belum
                         masuk ke rencana aktif.
                       </p>
                     </div>
@@ -887,7 +898,7 @@ export function PlanPreviewModal({
                             </div>
                             {isBelowMinSession && (
                               <p className="rounded-lg bg-warning-soft/80 px-2.5 py-1.5 text-[11px] leading-4 text-ink-amber">
-                                Di bawah durasi sesi minimum planner ({PLANNER_MIN_SESSION_MINUTES} menit) — sesi akan disesuaikan saat dihitung.
+                                Di bawah durasi sesi minimum ({PLANNER_MIN_SESSION_MINUTES} menit). AI harus menyesuaikan kandidat atau kode akan menolaknya.
                               </p>
                             )}
                           </div>
@@ -1009,7 +1020,7 @@ export function PlanPreviewModal({
                           : "Konteks rencana berubah sejak pratinjau dibuat."}
                       </p>
                       <p className="text-xs leading-5">
-                        Hitung ulang pratinjau agar planner memvalidasi ulang terhadap komitmen dan
+                        Susun ulang pratinjau agar kode memvalidasi konteks terbaru, komitmen, dan
                         kondisi terbaru.
                       </p>
                     </div>
@@ -1261,7 +1272,7 @@ export function PlanPreviewModal({
 
               {/* Reasons & Assumptions in Sand Tray (no nested white cards) */}
               <section className="rounded-xl bg-sand p-4 space-y-3">
-                <h3 className="text-sm font-semibold text-ink">Alasan & Asumsi Planner</h3>
+                <h3 className="text-sm font-semibold text-ink">Alasan & Asumsi Rencana</h3>
                 {planDraft.reasons.length > 0 && (
                   <ul className="space-y-1 text-xs leading-5 text-ink">
                     {planDraft.reasons.map((reason, idx) => (
@@ -1348,7 +1359,7 @@ export function PlanPreviewModal({
                 loading={computingDraft}
                 disabled={loadingProposal}
               >
-                {computingDraft ? "Menghitung..." : "Hitung Planning Plan"}
+                {computingDraft ? "Menyusun jadwal..." : "Susun Jadwal"}
               </Button>
             </div>
           ) : planDraft ? (

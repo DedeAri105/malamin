@@ -1,6 +1,7 @@
 import type { Database } from "bun:sqlite";
 import type { FastifyInstance, preHandlerHookHandler } from "fastify";
 import {
+  AppError,
   applyPlanRequestSchema,
   applyPlanResponseSchema,
   approvalRequired,
@@ -35,6 +36,7 @@ import {
   type PlanDraftInputStep,
   type PlannerPolicy,
   type PlannerTaskInput,
+  type PlanSession,
   type PreparationStepStatus,
   type Priority,
   type SessionOverride
@@ -42,16 +44,20 @@ import {
 import {
   DEFAULT_PLANNER_POLICY,
   DEFAULT_REMINDER_LEAD_MINUTES,
-  PLAN_DRAFT_TTL_MINUTES
+  PLAN_DRAFT_TTL_MINUTES,
+  type AgentLimits
 } from "../config";
 import { recordAudit } from "../http/audit";
 import { authOf } from "../http/context";
 import { requireIfMatch, resourceEtag } from "../http/etag";
-import { executeIdempotent } from "../http/idempotency";
+import { executeIdempotent, executeIdempotentAsync } from "../http/idempotency";
 import { toPage } from "../http/pagination";
 import { sendOutcome } from "../http/respond";
 import { randomToken, sha256Hex } from "../http/security";
+import { authorPlanSessions } from "../ai/plan-author";
+import { createAiSessionId, type AiRuntime } from "../ai/catalog";
 import { getTask } from "../repositories/drafts";
+import { getAiSelection } from "../repositories/ai";
 import {
   bumpPlanningContextVersion,
   cancelActiveRemindersForAccount,
@@ -179,9 +185,15 @@ function commitmentRangeWithOverrides(
 
 export function registerPlanningRoutes(
   app: FastifyInstance,
-  deps: { db: Database; requireAuth: preHandlerHookHandler; clock: () => Date }
+  deps: {
+    db: Database;
+    requireAuth: preHandlerHookHandler;
+    ai: AiRuntime;
+    limits: AgentLimits;
+    clock: () => Date;
+  }
 ): void {
-  const { db, requireAuth, clock } = deps;
+  const { db, requireAuth, ai, limits, clock } = deps;
 
   function nowUtc(): string {
     return clock().toISOString().replace(/\.\d{3}Z$/, "Z");
@@ -398,11 +410,11 @@ export function registerPlanningRoutes(
     const auth = authOf(request);
     const input = createPlanDraftSchema.parse(request.body);
 
-    const outcome = executeIdempotent(
+    const outcome = await executeIdempotentAsync(
       db,
       request,
       { method: "POST", path: "/v1/plans/drafts", payload: input, required: true },
-      () => {
+      async () => {
         const currentContextVersion = getPlanningContextVersion(db, auth.accountId);
         if (
           input.expected_context_version !== undefined &&
@@ -454,7 +466,7 @@ export function registerPlanningRoutes(
         const currentEnergy: Energy = input.current_energy ?? "medium";
         const now = nowUtc();
 
-        const plan = computeDeterministicPlan({
+        const plannerInput = {
           tasks,
           preparation_steps: steps,
           window: input.window,
@@ -470,7 +482,127 @@ export function registerPlanningRoutes(
           previous_sessions: previousSessions,
           preserved_sessions: preservedSessions,
           preserved_session_priorities: preservedTaskPriorityMap
-        });
+        };
+        let plan = computeDeterministicPlan(plannerInput);
+        let planningSource: "ai" | "deterministic" = "deterministic";
+        let planningAudit: Record<string, unknown> = {};
+
+        if (input.planning_mode !== "deterministic") {
+          const selection = getAiSelection(db, auth.accountId);
+          const model =
+            selection && (await ai.hasConfiguredCredential(selection.provider))
+              ? ai.getModel(selection.provider, selection.model)
+              : undefined;
+
+          if (!selection || !model) {
+            if (input.planning_mode === "ai") {
+              throw new AppError(
+                503,
+                "PROVIDER_UNAVAILABLE",
+                "Provider AI belum dipilih atau kredensialnya belum tersedia."
+              );
+            }
+            plan = {
+              ...plan,
+              assumptions: [
+                ...plan.assumptions,
+                "Mode AI tidak tersedia; jadwal dihitung dengan planner deterministik."
+              ]
+            };
+          } else {
+            const authored = await authorPlanSessions({
+              ai,
+              model,
+              plannerInput,
+              limits,
+              provider: selection.provider,
+              sessionId: createAiSessionId(),
+              signal: request.raw.signal
+            });
+
+            if (!authored.ok) {
+              if (input.planning_mode === "ai") {
+                if (authored.reason === "invalid_candidates") {
+                  throw constraintViolation(
+                    "AI tidak menghasilkan jadwal yang memenuhi batasan setelah 3 percobaan.",
+                    { provider_error_code: authored.errorCode }
+                  );
+                }
+                throw new AppError(
+                  503,
+                  "PROVIDER_UNAVAILABLE",
+                  authored.errorMessage,
+                  { details: { provider_error_code: authored.errorCode } }
+                );
+              }
+              plan = {
+                ...plan,
+                assumptions: [
+                  ...plan.assumptions,
+                  `Penulisan jadwal AI gagal (${authored.errorCode}); planner deterministik digunakan.`
+                ]
+              };
+              planningAudit = {
+                provider: authored.diagnostics.provider,
+                model: authored.diagnostics.model,
+                attempts: authored.diagnostics.attempts,
+                provider_error_code: authored.errorCode
+              };
+            } else {
+              planningSource = "ai";
+              const aiWindow = authored.sessions.reduce(
+                (window, session) => ({
+                  start_at:
+                    Date.parse(session.start_at) < Date.parse(window.start_at)
+                      ? session.start_at
+                      : window.start_at,
+                  end_at:
+                    Date.parse(session.end_at) > Date.parse(window.end_at)
+                      ? session.end_at
+                      : window.end_at,
+                  timezone: window.timezone
+                }),
+                { ...plannerInput.window }
+              );
+              const toDiffEntry = (session: PlanSession) => ({
+                task_id: session.task_id,
+                preparation_step_id: session.preparation_step_id,
+                title: session.title,
+                start_at: session.start_at,
+                end_at: session.end_at
+              });
+              plan = {
+                window: aiWindow,
+                sessions: authored.sessions,
+                reasons: authored.reasons,
+                assumptions: [
+                  ...authored.assumptions,
+                  "Jadwal ditulis AI lalu divalidasi kode tanpa mengubah slot secara otomatis."
+                ],
+                conflicts: [],
+                alternatives: authored.alternatives,
+                diff: {
+                  before: previousSessions.map(toDiffEntry),
+                  after: authored.sessions.map(toDiffEntry)
+                },
+                plan_hash: "",
+                expires_at: new Date(
+                  Date.parse(now) + PLAN_DRAFT_TTL_MINUTES * 60_000
+                )
+                  .toISOString()
+                  .replace(/\.\d{3}Z$/, "Z")
+              };
+              planningAudit = {
+                provider: authored.diagnostics.provider,
+                model: authored.diagnostics.model,
+                attempts: authored.diagnostics.attempts,
+                tools_used: authored.diagnostics.tools_used,
+                steps_executed: authored.diagnostics.steps_executed,
+                estimated_cost_usd: authored.diagnostics.estimated_cost_usd
+              };
+            }
+          }
+        }
 
         const finalTaskIds = [...tasks.map((task) => task.id), ...preservedTaskIds];
         const finalSteps = [...steps, ...preservedSteps];
@@ -534,6 +666,7 @@ export function registerPlanningRoutes(
           id: createId("pln"),
           account_id: auth.accountId,
           status: "awaiting_approval",
+          planning_source: planningSource,
           version: 1,
           plan_hash: finalPlanHash,
           expected_context_version: currentContextVersion,
@@ -564,7 +697,9 @@ export function registerPlanningRoutes(
             plan_hash: draftRow.plan_hash,
             context_version: currentContextVersion,
             session_count: finalSessions.length,
-            conflict_count: plan.conflicts.length
+            conflict_count: plan.conflicts.length,
+            planning_source: planningSource,
+            ...planningAudit
           }
         });
 
@@ -792,6 +927,7 @@ export function registerPlanningRoutes(
           const updatedDraft = updatePlanDraftRow(db, {
             ...row,
             status: nextStatus,
+            planning_source: "deterministic",
             version: row.version + 1,
             plan_hash: recomputed.plan_hash,
             expected_context_version: currentContextVersion,
@@ -990,6 +1126,7 @@ export function registerPlanningRoutes(
             plan_hash: draftRow.plan_hash,
             context_version: currentContextVersion,
             status: "active",
+            planning_source: draftRow.planning_source,
             window_start_at: draftRow.window_start_at,
             window_end_at: draftRow.window_end_at,
             window_timezone: draftRow.window_timezone,
@@ -1163,6 +1300,7 @@ export function registerPlanningRoutes(
           id: createId("pln"),
           account_id: auth.accountId,
           status: "awaiting_approval",
+          planning_source: "deterministic",
           version: 1,
           plan_hash: plan.plan_hash,
           expected_context_version: currentContextVersion,

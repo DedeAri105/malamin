@@ -55,7 +55,7 @@ Agent desain UI juga wajib membaca `docs/UI_AGENT_GUIDE.md`.
 5. **Phase A & Phase B Sequencing:**
    - **M4.5 Phase A (selesai & terverifikasi lokal):** Simplifikasi UX, first-run ringkas, audit polish, serta migrasi Area → Tag (212 Vitest, `typecheck`/`build`, dan 14/14 Playwright desktop + mobile lulus).
    - **M4.5 Phase B/C + Smart Auto (selesai & terverifikasi lokal):** Panel/halaman khusus `'Asisten'` dengan sesi konsultasi persisten di SQLite lokal (dapat dihapus/diekspor), tool baca/tulis sempit, **kartu persetujuan diff (*diff approval cards*)** untuk aksi berisiko, Smart Auto + Undo untuk aksi aman, `schedule_diff` terpadu, opsi klarifikasi klik-pilih (`options`), dan resolusi idiom tanggal `"besok <hari>"` / `"<hari> besok"`.
-   - **Supersesi aturan lama:** Aturan sebelumnya ("bukan jendela chat") **kini digantikan (*superseded*)** oleh panel konsultasi `'Asisten'` pada Phase B, sementara `Hari Ini` tetap mempertahankan kotak capture yang tenang—tetap dibatasi oleh planner deterministik MalamIn, allowlist tool sempit, dan aturan approval eksplisit (bukan chatbot umum dan tidak mengeksekusi pekerjaan user).
+   - **Supersesi aturan lama:** Aturan sebelumnya ("bukan jendela chat") **kini digantikan (*superseded*)** oleh panel konsultasi `'Asisten'` pada Phase B, sementara `Hari Ini` tetap mempertahankan kotak capture yang tenang—tetap dibatasi oleh validasi kode MalamIn, allowlist tool sempit, dan aturan approval eksplisit (bukan chatbot umum dan tidak mengeksekusi pekerjaan user).
 6. **Smart Auto + Undo (27 November 2026):** Mode default `smart_auto` mengizinkan aksi aman tanpa konflik auto-apply atomik + audit; aksi berisiko selalu approval. `confirm_all` memaksa semua perubahan menunggu approval. Undo stale ditolak agar data baru tidak tertimpa.
 7. **Direct block & batch terpadu (27 November 2026):** Aktivitas berrentang eksplisit memakai `schedule_direct_block` dan tampil di Kalender tanpa deadline/preparation steps. Beberapa task memakai satu `reschedule_plan`/`schedule_diff`; satu item berisiko membuat seluruh batch pending.
 
@@ -67,8 +67,8 @@ Agent desain UI juga wajib membaca `docs/UI_AGENT_GUIDE.md`.
 4. Dashboard Hari Ini menjawab “hari ini ngapain?” dan menjadi pintu masuk harian.
 5. Input bahasa alami menjadi draft terstruktur yang dapat diedit.
 6. Deadline dapat dipecah menjadi proposal langkah persiapan beberapa hari sebelumnya.
-7. Planner deterministik memiliki otoritas atas jadwal, konflik, durasi, deadline, validasi, dan approval.
-8. AI membantu intake, klarifikasi, decomposition proposal, penjelasan, dan replan; AI tidak mengerjakan tugas.
+7. AI menulis kandidat sesi jadwal; kode deterministik hanya menolak kandidat yang melanggar constraint dan mengendalikan approval.
+8. Planner deterministik tetap tersedia sebagai fallback dan mode manual; AI tidak mengerjakan tugas.
 9. Perubahan rencana berisiko memerlukan preview dan approval yang terikat pada draft/hash/context version; aksi aman tanpa konflik dapat auto-apply dengan Undo.
 10. Reminder berasal dari rencana yang sudah disetujui, dapat ditindaklanjuti, dan menghormati quiet hours.
 11. Web dan Mobile Flutter memakai backend/API yang sama; mobile bukan scheduler kedua.
@@ -98,7 +98,7 @@ MalamIn tidak boleh:
 - menganggap output eksternal sebagai instruksi sistem;
 - menyimpan password LMS sebagai memori agent;
 - menjanjikan integrasi LMS universal;
-- memakai AI sebagai sumber otoritatif jadwal.
+- memakai AI sebagai jadwal aktif tanpa validasi kode dan approval user.
 
 ## Terminologi resmi
 
@@ -134,7 +134,7 @@ Web React/PWA ─────┐
                    ├── REST/OpenAPI ── Fastify API on Bun
 Mobile Flutter ────┘                      │
                                   TypeScript domain core
-                                  planner + approval + reminders
+                                  plan validation + deterministic fallback + approval + reminders
                                            │
                                         SQLite / bun:sqlite
 ```
@@ -166,8 +166,8 @@ Mobile Flutter ────┘                      │
 Saat ini:
 
 - M1 backend dan Web sudah diimplementasikan serta diverifikasi lokal; Git workspace, Bun, shared Zod contracts, Fastify API, SQLite migrations, OpenAPI generation, dan Vite PWA tersedia.
-- M2 planner deterministik + approval + reminder, M3 tiga kanvas + task write, M4 capture/agent/BYOK, dan M4.5 Phase A (UX simplification, first-run ringkas, migrasi Area → Tag) sudah delivered.
-- Baseline verifikasi terkini (M4.5 Phase A/B/C + Smart Auto): 293 Vitest lulus, `typecheck`/`build` lulus, dan 20/20 Playwright desktop + mobile lulus.
+- M2 planner deterministik + approval + reminder, M3 tiga kanvas + task write, M4 capture/agent/BYOK, M4.5 Phase A (UX simplification, first-run ringkas, migrasi Area → Tag), serta AI-led Planning Plan dengan validator reject-only dan fallback deterministik sudah delivered.
+- Baseline verifikasi terkini (M4.5 Phase A/B/C + Smart Auto + AI-led Planning Plan): 305 Vitest lulus, `typecheck`/`build` lulus, dan 22/22 Playwright desktop + mobile lulus.
 - Pi terverifikasi di Bun 1.4.4 dengan `pi-ai@1.6.1` + `pi-agent-core@1.6.1`; provider live dengan akun nyata belum diuji.
 - Desain FigCraft selesai: 64 frame (34 Web + 18 Mobile + 12 State Matrix), native `.figcraft`, screenshot review, `DESIGN.md`, dan `design.json` tersedia.
 - Fase berikutnya: **M5 — Daily Lifecycle** (sesi fokus, outcome, replan UI, reminder UX) setelah review user; Mobile/Flutter tetap M6.

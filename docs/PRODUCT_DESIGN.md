@@ -18,7 +18,7 @@ Prinsip utama:
 - Kalender memberi konteks waktu.
 - Tugas memberi konteks pekerjaan.
 - Form panjang bukan jalur utama.
-- AI mengusulkan, user mengedit, planner menghitung, user menyetujui.
+- AI mengusulkan, user mengedit, kode memvalidasi, user menyetujui.
 - Aplikasi tidak berpura-pura mengerjakan task.
 
 ## 2. Information architecture
@@ -348,8 +348,9 @@ Perubahan tanggal/timezone memerlukan konfirmasi.
 
 - Window (otomatis diperluas bila user memilih jadwal manual di luar rentang).
 - Preparation steps (`0..N` langkah; bila kosong menampilkan `"Tanpa langkah persiapan — dijadwalkan sebagai satu blok"`; template hanya dimuat lewat aksi eksplisit `Gunakan template standar`).
-- Ringkasan penjadwalan otomatis (`"Diatur otomatis: dicicil di N hari"` / `"Diatur otomatis: sekaligus di 1 hari"`, tanpa kontrol Pola Penjadwalan manual atau kontrol Energi).
+- Ringkasan rencana netral (`"Rencana: dicicil di N hari"` / `"Rencana: sekaligus di 1 hari"`, tanpa kontrol Pola Penjadwalan manual atau kontrol Energi).
 - Sesi dengan input tanggal/jam mulai langsung (`datetime-local`), lencana `"Diatur manual"` dan tombol `"Kembalikan otomatis"` untuk override per jadwal.
+- Sumber planning: `Direncanakan AI` atau `Mode deterministik`; fallback mode `auto` selalu dijelaskan lewat asumsi server.
 - Alasan prioritas.
 - Asumsi.
 - Konflik (termasuk peringatan non-blocking `PINNED_CONFLICT` bila jadwal pilihan manual bertabrakan) dan alternatif (plus tombol minta Asisten bantu reschedule).

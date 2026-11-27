@@ -310,6 +310,14 @@ Keputusan:
 
 **Konsekuensi:** backend dan tool JS/TS memakai Bun; SQLite memakai `bun:sqlite`; script wajib memaksa Bun; kompatibilitas `pi-ai@1.6.1` dan `pi-agent-core@1.6.1` pada Bun 1.4.4 sudah diverifikasi dan harus diuji ulang setiap upgrade versi.
 
+### ADR-013 — AI-led schedule authorship with reject-only validation
+
+**Status:** disetujui oleh user pada 27 November 2026. Menggantikan ADR-002 dan konsekuensi scheduler ADR-010 untuk mode AI.
+
+**Alasan:** showcase produk perlu memperlihatkan kemampuan model modern memahami konteks, menyusun urutan, memilih slot, dan menjelaskan trade-off. Model menerima konteks planning terstruktur dan menjadi penulis jadwal saat provider BYOK tersedia.
+
+**Konsekuensi:** model mengusulkan sesi, alasan, asumsi, konflik, dan alternatif; kode hanya memvalidasi invariant dan menolak kandidat invalid dengan alasan terstruktur untuk replan terbatas. Approval, context version, hash, audit, apply atomik, dan Undo tetap dipegang domain. Non-determinisme diterima untuk showcase, sehingga live provider diuji terpisah. Planner deterministik tetap tersedia sebagai fallback/manual agar fungsi inti bekerja tanpa AI.
+
 ## 11. Alternatif yang ditolak
 
 - Full Pi coding agent.

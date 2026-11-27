@@ -14,6 +14,19 @@ describe("deterministic capture named dates", () => {
     expect(result.assumption).toContain("17:00");
   });
 
+  it("extracts an explicit scheduled range and uses its start as the preparation deadline", () => {
+    const result = extractDeterministicCapture({
+      text: "Ok saya ada ujian Arsitektur Enterprise besok jam 14.30 - 16.00",
+      timezone: "Asia/Jakarta",
+      now: "2026-11-27T03:00:00Z"
+    });
+
+    expect(result.start_at).toBe("2026-11-28T07:30:00Z");
+    expect(result.end_at).toBe("2026-11-28T09:00:00Z");
+    expect(result.deadline).toBe("2026-11-28T07:30:00Z");
+    expect(result.title).not.toContain("16.00");
+  });
+
   it("creates a clean high-priority fallback draft without inventing an estimate", () => {
     const result = extractDeterministicCapture({
       text: 'Besok sore saya ada tugas bikin website Malamin untuk pengumpulan lomba deadline nya "3 Des 2026: Tutup Pendaftaran"',

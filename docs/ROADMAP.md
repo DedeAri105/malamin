@@ -25,7 +25,7 @@
 | M1 — Domain & API foundation | Account/session dasar, Area/Task/Time, OpenAPI, SQLite via `bun:sqlite` |
 | M2 — Deterministic planning | Preparation scheduling, planner, preview, approval, audit, reminder |
 | M3 — Three-view Web | Hari Ini, Kalender, Tugas konsisten |
-| M4 — AI capture & backward planning | NL draft, clarification, decomposition proposal, BYOK |
+| M4 — AI capture & backward planning | NL draft, clarification, decomposition proposal, BYOK, AI-led Planning Plan dengan validator/fallback |
 | M4.5 Phase A — UX simplification & Area → Tag | First-run ringkas, audit polish, default Kalender mobile, `tags: string[]` & `GET /v1/tags` (selesai — 212 Vitest + 14/14 Playwright) |
 | M4.5 Phase B — Asisten konsultasi & approval settings | Navigasi 5 bagian dengan panel `'Asisten'` persisten lokal + diff approval cards untuk aksi berisiko + opsi klarifikasi capture (selesai & terverifikasi lokal) |
 | M4.5 Phase C — UX agentik & penjadwalan adaptif | Penghapusan energi di UX/agen (DB legacy `"medium"`), `distribution: "auto"` + `session_overrides` / `pinned_sessions`, langkah persiapan `0..N`, SSE `thinking`/`text`/`step`, Retry, `schedule_diff` + `ScheduleChangeDetailScreen` + `revise`, `Enter`/`Shift+Enter`, viewport-locked chat (selesai & terverifikasi lokal) |
@@ -188,7 +188,7 @@ Pekerjaan lanjutan pada tahap ini hanya sinkronisasi dokumentasi dan kontrak wor
 
 ## 7B. Fase 4.5 Phase B — Asisten Konsultasi & Pengaturan Berbasis Approval (Terimplementasi Lokal)
 
-**Status:** Phase B + Phase C + Smart Auto terimplementasi dan terverifikasi lokal (293 Vitest, typecheck/build, 20/20 Playwright desktop + mobile).
+**Status:** Phase B + Phase C + Smart Auto terimplementasi dan terverifikasi lokal (305 Vitest, typecheck/build, 22/22 Playwright desktop + mobile).
 
 ### Pekerjaan
 
@@ -211,6 +211,7 @@ Pekerjaan lanjutan pada tahap ini hanya sinkronisasi dokumentasi dan kontrak wor
 ### Pekerjaan
 
 - **Penghapusan konsep energi dari UX dan agen:** hapus kontrol/badge Energi dari Task Draft Editor, Plan Preview, Capture Confirmation, Pengaturan, dan argumen/prompt agen; kolom DB legacy tetap ada bernilai default `"medium"` tanpa migrasi.
+- **AI-led Planning Plan:** `POST /v1/plans/drafts` menerima `planning_mode: auto|ai|deterministic`; AI menulis kandidat sesi/alasan/asumsi, validator core reject-only memeriksa invariant, maksimal tiga kandidat, ID sesi milik server, `planning_source` tersisten, dan mode `auto` fallback deterministik dengan asumsi eksplisit. Approval/hash/context/apply/Undo tetap domain-owned.
 - **Penjadwalan otomatis (`"auto"`) + edit langsung:** jadikan `distribution: "auto"` sebagai default tanpa kontrol Pola Penjadwalan manual; dukung edit tanggal/jam mulai per jadwal pada `PlanPreviewModal` (`session_overrides` / `pinned_sessions`, lencana `"Diatur manual"`, tombol `"Kembalikan otomatis"`, perluasan window otomatis, serta peringatan non-blocking `PINNED_CONFLICT`).
 - **Langkah persiapan adaptif `0..N`:** capture AI menyesuaikan jumlah langkah hanya bila diperlukan (`0` langkah untuk acara tetap/todo sederhana; `1..20` langkah untuk task kompleks). `buildDefaultPreparationSteps` tetap tersedia untuk template eksplisit lewat `/preparation-proposals`/Planning Plan dan tidak lagi menjadi fallback capture.
 - **Streaming proses berpikir & kontrol chat Asisten:** event SSE `thinking` (cap 24.000 char, `thinkingLevel: reasoning ? "low" : "off"`, transient in-memory UI only — tidak disimpan ke DB/raw audit log), `text` (`delta`, `reset?`), dan `step` (`tool`, `label`, `status`); komponen `AgentThinkingPanel` (`"Lihat proses"` tersembunyi default, timer, timeline langkah, catatan jujur model non-reasoning) dengan animasi yang menghormati `prefers-reduced-motion`.
@@ -344,7 +345,7 @@ Wajib:
 - Natural capture/draft.
 - Hari Ini/Kalender/Tugas.
 - Backward planning.
-- Deterministic planner.
+- AI-led Planning Plan + deterministic fallback.
 - Preview/approval/replan.
 - Focus/outcome.
 - Reminder dasar.

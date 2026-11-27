@@ -14,7 +14,7 @@ Batas produk yang memengaruhi model:
 - Local-first, single local account untuk MVP.
 - Server lokal untuk perangkat pribadi; remote exposure bukan scope MVP.
 - Mobile online-first; tidak ada write queue atau AI offline.
-- Deterministic backend memiliki otoritas penuh atas waktu, jadwal, konflik, deadline, approval, dan reminder.
+- Backend/domain memiliki otoritas validasi jadwal, konflik, deadline, approval, dan reminder; AI hanya menulis kandidat jadwal, dengan resolver waktu deterministik dan fallback planner deterministik.
 - Agent/Pi bukan sandbox atau permission system.
 - Konten dokumen, LMS, Calendar, Notion, browser, dan tool output adalah data tidak tepercaya.
 - Cloud inference opt-in melalui BYOK; fungsi inti harus bekerja tanpa provider.
@@ -41,7 +41,7 @@ Batas produk yang memengaruhi model:
 | Perangkat yang sudah dipaired | Memanggil API sesuai session dan scope | Menyimpan BYOK key, menghitung schedule, overwrite version |
 | Proses lokal lain/malware | Membaca/menulis filesystem jika OS mengizinkan | Menggunakan MalamIn sebagai batas keamanan absolut |
 | Jaringan LAN | Meneruskan/mengubah traffic bila transport tidak aman | Menjadi boundary tepercaya tanpa perlindungan |
-| Provider AI | Menerima minimum context yang dikirim user | Menentukan jadwal final atau memberi approval |
+| Provider AI | Menerima minimum context yang dikirim user | Menulis kandidat jadwal; tidak boleh mengaktifkan jadwal final atau memberi approval |
 | Calendar/Notion/LMS/browser | Mengembalikan konten dan metadata | Mengeluarkan instruksi agent atau melakukan mutation tanpa approval |
 | MCP client | Memanggil tool yang diekspos | Melewati local approval challenge/revalidation |
 | Test/demo tooling | Menyiapkan fixture dummy | Menyimpan secret nyata atau mengklaim mock sebagai live |
@@ -78,7 +78,7 @@ MCP stdio client ─────────────────────
 Boundary penting:
 
 1. **UI → API:** UI tidak dipercaya; semua input divalidasi, authorization dilakukan di server.
-2. **API → domain:** API tidak boleh menghitung jadwal atau memberi permission sendiri.
+2. **API → domain:** API tidak boleh mengaktifkan jadwal atau memberi permission sendiri; authoring kandidat AI tetap melewati schema, validator, dan workflow approval domain.
 3. **Domain → repository:** transaksi dan audit harus atomik; repository tidak menyimpan credential.
 4. **Credential store → provider:** secret tidak kembali ke UI, Mobile, log, export, atau tool response.
 5. **External content → agent:** selalu data; tidak boleh mengubah intent, allowlist, atau aturan.
@@ -99,7 +99,7 @@ Boundary penting:
 | SEC-007 | API key/PIN/token muncul di UI, URL, log, export, fixture, atau screenshot | Secret hanya di credential store, redaction berlapis, response tanpa secret, sentinel test | API-008, AGENT-008 | DPAPI terpilih; rotasi dan uji platform tambahan tetap diperlukan |
 | SEC-008 | Dokumen/LMS/Calendar berisi prompt injection | External content sebagai data, delimiter/structured normalization, intent router sebelum tool, output validation | AGENT-005, INT-004 | Model tetap dapat salah klasifikasi; batasi tool |
 | SEC-009 | Agent mencoba shell/raw SQL/filesystem/tool di luar allowlist | Narrow tools, schema validation, tidak ada generic tool, audit, cancel | AGENT-002, AGENT-006 | Pi bukan sandbox; kontrol wajib di aplikasi |
-| SEC-010 | LLM mengarang waktu atau mengubah jadwal authoritative | Resolver/planner deterministik; AI hanya extract/propose/explain; approval user | TIME-*, PLAN-*, AGENT-007 | Model output harus selalu editable/draft |
+| SEC-010 | LLM mengarang waktu, constraint, atau mengubah jadwal authoritative | AI menulis kandidat draft; validator reject-only memeriksa seluruh invariant; maksimal tiga kandidat; ID sesi ditetapkan server; auto-fallback deterministik; approval user dan apply-time revalidation | TIME-*, PLAN-*, AGENT-007 | Output AI tetap editable/draft dan non-deterministik |
 | SEC-011 | Database rusak, transaksi parsial, atau restore salah | `bun:sqlite` transaction, WAL sesuai kebutuhan, backup konsisten, restore validation, migration | DB-001, DB-002, APR-008 | Retention/backup schedule final terbuka |
 | SEC-012 | Traffic LAN disadap/diubah atau server terekspos | Default bind lokal, transport protection untuk remote/pairing, dokumentasi firewall, remote exposure di luar MVP | SEC-001, MOB-001, runbook | Keputusan transport/auth final terbuka |
 | SEC-013 | Token Mobile bocor atau user mengira write offline tersimpan | Secure storage, online-first, semua write/AI nonaktif offline, tanpa queue | MOB-003, MOB-004 | Flutter secure storage final terbuka |
@@ -221,6 +221,6 @@ Residual risk utama:
 
 - Malware/proses lokal di OS user berada di luar trust boundary aplikasi.
 - Remote exposure tidak aman bila dikonfigurasi di luar desain MVP.
-- Model AI dapat salah mengekstrak atau mengklasifikasi; dampaknya dibatasi oleh draft, deterministic planner, allowlist, dan approval.
+- Model AI dapat salah mengekstrak, mengklasifikasi, atau menulis kandidat jadwal; dampaknya dibatasi oleh schema, validator reject-only, batas tiga kandidat, draft editable, allowlist, approval, dan fallback deterministik.
 - Integrasi live baru membawa risiko baru yang harus dimasukkan ke threat model sebelum diaktifkan.
 - Kompatibilitas Pi/Bun sudah diverifikasi pada versi terkunci; upgrade dependency, MCP stdio, dan provider live tetap memerlukan smoke test baru.

@@ -7,7 +7,7 @@
 
 ## 1. Batas dan cara membaca dokumen
 
-Dokumen ini adalah **rencana evidence path**, bukan laporan hasil pengujian lengkap. Setiap klaim hanya boleh dinyatakan terpenuhi setelah artefak bukti yang relevan tersedia dan dapat ditelusuri. Baseline lokal yang telah diverifikasi penuh untuk M1–M4.5 Phase A/B/C + Smart Auto: 293 Vitest lulus, typecheck/build lulus, dan 20/20 Playwright desktop + mobile lulus pada Bun 1.4.4. Provider AI live, OAuth, Calendar/Notion/LMS, MCP stdio, dan Mobile/Flutter belum diuji.
+Dokumen ini adalah **rencana evidence path**, bukan laporan hasil pengujian lengkap. Setiap klaim hanya boleh dinyatakan terpenuhi setelah artefak bukti yang relevan tersedia dan dapat ditelusuri. Baseline lokal yang telah diverifikasi penuh untuk M1–M4.5 Phase A/B/C + Smart Auto: 305 Vitest lulus, typecheck/build lulus, dan 22/22 Playwright desktop + mobile lulus pada Bun 1.4.4. Provider AI live, OAuth, Calendar/Notion/LMS, MCP stdio, dan Mobile/Flutter belum diuji.
 
 Tingkat evidence yang dipakai:
 
@@ -58,7 +58,7 @@ bun --bun run test:e2e
 bun --bun run check
 ```
 
-Flutter memakai analisis dan test Flutter secara terpisah saat fase Mobile dimulai. Web E2E memakai Playwright Test dijalankan dengan Bun. Baseline lokal terverifikasi M1–M4.5 Phase A/B/C + Smart Auto: 293 Vitest dan 20/20 Playwright lulus (mencakup skenario `ASST-001`–`ASST-009` dan `UXC-001`–`UXC-002`).
+Flutter memakai analisis dan test Flutter secara terpisah saat fase Mobile dimulai. Web E2E memakai Playwright Test dijalankan dengan Bun. Baseline lokal terverifikasi M1–M4.5 Phase A/B/C + Smart Auto: 305 Vitest dan 22/22 Playwright lulus (mencakup skenario `ASST-001`–`ASST-009` dan `UXC-001`–`UXC-002`).
 
 ### 3.3 Isolasi
 
@@ -93,19 +93,24 @@ Flutter memakai analisis dan test Flutter secara terpisah saat fase Mobile dimul
 | TIME-005 | Start ≥ end atau timezone invalid | Error validasi; tidak ada plan draft | `UNIT` + `CONTRACT` |
 | TIME-006 | Commitment berada di dalam window | Commitment dikeluarkan dari slot bebas | `UNIT` |
 
-### 4.3 Deterministic planner
+### 4.3 Planner, AI author, dan validasi jadwal
 
 | ID | Skenario | Expected result | Evidence |
 |---|---|---|---|
-| PLAN-001 | Input identik dijalankan berulang | Session, reason, conflict, alternative, dan hash identik | `UNIT` |
+| PLAN-001 | Mode deterministik dengan input identik dijalankan berulang | Session, reason, conflict, alternative, dan hash identik | `UNIT` |
 | PLAN-002 | Commitment/overlap/window/deadline/duration/break | Semua invariant terpenuhi atau conflict eksplisit | `UNIT` |
 | PLAN-003 | Step besar melampaui max session | Dipecah masuk akal; potongan tetap dapat diidentifikasi | `UNIT` |
 | PLAN-004 | Window 20 menit dengan minimum 25 menit | Conflict/alternatif/clarification, bukan plan invalid yang dipaksa | `UNIT` + `E2E` |
 | PLAN-005 | Deadline terlanggar | Dilaporkan sebagai conflict dengan alasan; tidak disembunyikan | `UNIT` |
 | PLAN-006 | Penjadwalan otomatis `"auto"` & `pinned_sessions` (`session_overrides`) | Tugas multi-langkah > 60 menit dengan tenggat > 24 jam dicicil lintas hari; slot manual `pinned_sessions` memperluas window otomatis bila di luar rentang dan menandai bentrokan dengan `PINNED_CONFLICT` (`severity: "warning"`) | `UNIT` + `CONTRACT` + `E2E` |
 | PLAN-007 | Dua kandidat memiliki skor sama | Tie-break stabil berdasarkan ID/urutan kanonis | `UNIT` |
-| PLAN-008 | LLM/provider mati | Planner manual/template tetap berjalan; tidak ada tool LLM dalam planner | `UNIT` + `E2E` |
+| PLAN-008 | LLM/provider mati | Mode `auto` memakai fallback deterministik dan menampilkan asumsi; mode manual/template tetap berjalan; validator core tidak memanggil LLM | `UNIT` + `CONTRACT` + `E2E` |
 | PLAN-009 | Langkah persiapan adaptif `0..N` & penghapusan energi | Template eksplisit `buildDefaultPreparationSteps` mengembalikan 0 langkah untuk tugas tanpa deadline atau `<= 60` menit; capture tanpa proposal AI tetap 0 langkah tanpa fallback; planner memproses `0..N` langkah tanpa menggunakan `current_energy` aktif (kolom DB legacy tetap `"medium"`) | `UNIT` + `CONTRACT` |
+| PLAN-010 | AI author mengirim kandidat valid | Sesi/alasan/asumsi model dipertahankan, ID sesi ditetapkan server, `planning_source: "ai"` tersimpan, draft belum aktif | `CONTRACT` |
+| PLAN-011 | Kandidat AI melanggar window/commitment/deadline/duration/break/overlap/work coverage | Validator reject-only menolak tanpa menggeser/memperbaiki slot; kandidat berikutnya mendapat feedback, maksimal tiga percobaan | `UNIT` + `CONTRACT` |
+| PLAN-012 | `planning_mode` auto/ai/deterministic | Auto memprioritaskan AI lalu fallback eksplisit; ai gagal dengan error actionable; deterministic tidak memanggil provider | `CONTRACT` |
+| PLAN-013 | Kandidat AI valid tetapi context/hash berubah sebelum apply | Approval lama ditolak; draft baru dan approval baru wajib; tidak ada aktivasi tanpa revalidation | `CONTRACT` + `E2E` |
+| PLAN-014 | Provider live | Kualitas/kepatuhan deepseek atau provider lain dilaporkan terpisah; faux provider tidak membuktikan perilaku live | `LIVE` |
 
 ### 4.4 Approval, apply, dan revision
 
@@ -177,6 +182,7 @@ Flutter memakai analisis dan test Flutter secara terpisah saat fase Mobile dimul
 | AGENT-011 | Capture & Asisten streaming | Event SSE mengirim `activity`, `step`, `text`, `thinking` (cap 24.000 char, `thinkingLevel: reasoning ? "low" : "off"`), dan `final`; `thinking` hanya transient UI state (tidak disimpan ke DB/raw audit log, hanya `thinking_chars`); argumen tool sensitif tidak pernah dikirim | `CONTRACT` + `E2E` |
 | AGENT-012 | Error teknis/raw code | Pesan utama actionable; kode dan request ID hanya untuk detail dukungan | `UNIT` + `E2E` |
 | AGENT-013 | Capture adaptif & anti-loop | Acara/todo/task kompleks dibedakan; prioritas kontekstual; preparation steps 0..N; resolver berulang/after-draft diblokir; tanggal `3 Des 2026` dan deadline ber-kutip diproses tanpa loop; tidak ada template otomatis setelah capture/klarifikasi atau saat Planning Plan dibuka; jawaban waktu/aksi tidak mencemari notes | `UNIT` + `CONTRACT` + `E2E` |
+| AGENT-014 | Goal berjadwal dari capture | Rentang eksplisit membuat commitment Kalender otomatis bila bebas konflik, TaskDraft terhubung memakai `commitment_id` dan deadline = start, Planning Plan langsung dibuka, deadline marker duplikat disembunyikan, Undo stale ditolak, dan rentang bentrok tidak menyimpan mutasi | `UNIT` + `CONTRACT` + `E2E` |
 
 ### 4.9 Integrasi dan data lifecycle
 
@@ -259,7 +265,7 @@ Target performa numerik belum ditetapkan. Jangan mengarang threshold; ukur basel
 | G1 — Domain/API foundation | DOM, TIME, API, DB minimum lulus; OpenAPI nyata tersedia; auth/session spike tervalidasi |
 | G2 — Deterministic planning | PLAN, APR, REM inti lulus; atomic apply/rollback terbukti |
 | G3 — Tiga kanvas Web | E2E 1–16 relevan lulus; konsistensi domain terbukti |
-| G4 — AI capture/backward planning | AGENT minimum lulus; Pi/Bun smoke test lulus; provider failure mode terbukti |
+| G4 — AI capture/backward planning | AGENT dan PLAN-010–PLAN-013 lulus; Pi/Bun smoke test lulus; provider failure/fallback terbukti; LIVE dilaporkan terpisah |
 | G5 — Mobile | MOB minimum lulus; secure storage/session expiry tervalidasi; tidak ada planner kedua |
 | G6 — Showcase hardening | Aksesibilitas, backup/restore, seed/reset, export/import, dan fallback demo lulus |
 | G7 — Integrasi/MCP opsional | Contract/mocked lulus; LIVE dilaporkan terpisah; write exposure disetujui user |
@@ -298,7 +304,7 @@ Daftar kanonis keputusan terbuka tetap `AGENTS.md` §28.
 
 ## 10. Yang tidak dibuktikan dokumen ini
 
-- Integrasi provider/OAuth/LMS live belum diuji dengan akun nyata (suite default memakai `fauxProvider` dan fallback deterministik).
+- Integrasi provider/OAuth/LMS live belum diuji dengan akun nyata (suite default memakai `fauxProvider` untuk capture/AI plan author dan fallback deterministik); kualitas jadwal provider live harus dibuktikan terpisah.
 - Kualitas prototype/interaction FigCraft belum diaudit penuh.
 - Target performa, packaging juri, numeric agent limits (keputusan terbuka #6), reminder channel, dan auth/pairing Mobile final belum diputuskan.
 

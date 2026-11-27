@@ -1893,10 +1893,163 @@ describe("M4 Capture Agent harness normalization, tolerance, and early terminati
     const body2 = r2.json();
     expect(body2.disposition).toBe("draft_created");
     expect(body2.draft.title).toBe("Ujian Arsitektur Enterprise");
-    expect(body2.draft.deadline).toBe("2026-11-28T07:30:00.000Z");
+    expect(body2.draft.deadline).toBe("2026-11-28T07:30:00Z");
     expect(body2.draft.notes ?? "").toBe("");
     expect(body2.proposal).toBeNull();
     expect(faux.state.callCount).toBe(callsAfterRound1);
+  });
+
+  it("creates a linked calendar commitment and preparation draft for a scheduled goal", async () => {
+    const tempBase = await createTestApp();
+    const { credentials, faux, models } = createFauxRuntime(tempBase.credentialsDir);
+    await tempBase.close();
+
+    faux.setResponses([
+      fauxAssistantMessage(
+        [
+          fauxToolCall(
+            "stage_task",
+            {
+              title: "Ujian Arsitektur Enterprise",
+              deadline: "2026-11-28T07:30:00Z",
+              start_at: "2026-11-28T07:30:00Z",
+              end_at: "2026-11-28T09:00:00Z",
+              estimate_minutes: 90,
+              priority: "high"
+            },
+            { id: "tc_scheduled_goal_stage" }
+          ),
+          fauxToolCall(
+            "propose_preparation_plan",
+            {
+              steps: [
+                {
+                  title: "Pelajari bab arsitektur enterprise",
+                  estimated_minutes: 45,
+                  order: 1,
+                  energy_requirement: "high"
+                },
+                {
+                  title: "Latihan soal dan review konsep",
+                  estimated_minutes: 45,
+                  order: 2,
+                  energy_requirement: "high"
+                }
+              ]
+            },
+            { id: "tc_scheduled_goal_prep" }
+          )
+        ],
+        { stopReason: "toolUse" }
+      )
+    ]);
+
+    context = await createTestApp({
+      credentials,
+      models,
+      clock: () => new Date("2026-11-27T03:00:00Z")
+    });
+    const { app } = context;
+    const { token } = await registerAccount(app);
+
+    await app.inject({
+      method: "PUT",
+      url: "/v1/ai/credentials/faux-ai",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("scheduled-goal-cred") },
+      payload: { api_key: "sk-faux-scheduled-goal-1234567890" }
+    });
+    await app.inject({
+      method: "PUT",
+      url: "/v1/ai/selection",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("scheduled-goal-sel") },
+      payload: { provider: "faux-ai", model: "faux-chat-1" }
+    });
+
+    const res = await app.inject({
+      method: "POST",
+      url: "/v1/captures",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("scheduled-goal-cap") },
+      payload: {
+        text: "Ok saya ada ujian Arsitektur Enterprise besok jam 14.30 - 16.00",
+        timezone: TEST_TIMEZONE
+      }
+    });
+
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.disposition).toBe("draft_created");
+    expect(body.applied_commitment).toMatchObject({
+      title: "Ujian Arsitektur Enterprise",
+      start_at: "2026-11-28T07:30:00Z",
+      end_at: "2026-11-28T09:00:00Z",
+      status: "active"
+    });
+    expect(body.draft.commitment_id).toBe(body.applied_commitment.id);
+    expect(body.draft.deadline).toBe("2026-11-28T07:30:00Z");
+    expect(body.proposal.source).toBe("ai_proposal");
+    expect(body.proposal.steps).toHaveLength(2);
+    expect(body.expected_context_version).toBeGreaterThan(0);
+
+    const calendarRes = await app.inject({
+      method: "GET",
+      url: "/v1/calendar?start_at=2026-11-28T00:00:00Z&end_at=2026-11-29T00:00:00Z&timezone=Asia%2FJakarta&view=day",
+      headers: bearer(token)
+    });
+    expect(calendarRes.statusCode).toBe(200);
+    const calendar = calendarRes.json();
+    expect(calendar.commitments.map((item: { id: string }) => item.id)).toContain(
+      body.applied_commitment.id
+    );
+    expect(calendar.deadlines.some((item: { task_id: string }) => item.task_id === body.draft.id))
+      .toBe(false);
+
+    const undoRes = await app.inject({
+      method: "POST",
+      url: `/v1/captures/${body.draft.id}/undo`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("scheduled-goal-undo") },
+      payload: { expected_context_version: body.expected_context_version }
+    });
+    expect(undoRes.statusCode).toBe(200);
+    expect(undoRes.json().commitment_id).toBe(body.applied_commitment.id);
+
+    const commitmentsRes = await app.inject({
+      method: "GET",
+      url: "/v1/commitments",
+      headers: bearer(token)
+    });
+    expect(commitmentsRes.statusCode).toBe(200);
+    expect(commitmentsRes.json().items[0].status).toBe("cancelled");
+  });
+
+  it("does not auto-save a scheduled goal when its range conflicts with a commitment", async () => {
+    context = await createTestApp({ clock: () => new Date("2026-11-27T03:00:00Z") });
+    const { app } = context;
+    const { token } = await registerAccount(app);
+
+    await app.inject({
+      method: "POST",
+      url: "/v1/commitments",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("scheduled-conflict-cmt") },
+      payload: {
+        title: "Kuliah lain",
+        start_at: "2026-11-28T08:00:00Z",
+        end_at: "2026-11-28T09:00:00Z"
+      }
+    });
+
+    const res = await app.inject({
+      method: "POST",
+      url: "/v1/captures",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("scheduled-conflict-cap") },
+      payload: {
+        text: "Ujian Arsitektur Enterprise besok jam 14.30 - 16.00",
+        timezone: TEST_TIMEZONE
+      }
+    });
+
+    expect(res.statusCode).toBe(409);
+    expect(res.json().code).toBe("CONSTRAINT_VIOLATION");
+    expect(res.json().message).toContain("Kuliah lain");
   });
 
   it("keeps 0 preparation steps (does not inject deterministic template) when active AI calls only stage_task for a simple todo with deadline", async () => {

@@ -7449,6 +7449,11 @@ export interface paths {
                          * @enum {string}
                          */
                         current_energy?: "low" | "medium" | "high";
+                        /**
+                         * @default auto
+                         * @enum {string}
+                         */
+                        planning_mode?: "auto" | "ai" | "deterministic";
                         /** @enum {string} */
                         distribution?: "auto" | "same_day" | "spread_days";
                         session_overrides?: {
@@ -7483,6 +7488,11 @@ export interface paths {
                             account_id: string;
                             /** @enum {string} */
                             status: "draft" | "awaiting_approval" | "rejected" | "expired" | "applied";
+                            /**
+                             * @default deterministic
+                             * @enum {string}
+                             */
+                            planning_source: "ai" | "deterministic";
                             version: number;
                             plan_hash: string;
                             expected_context_version: number;
@@ -7809,6 +7819,11 @@ export interface paths {
                             account_id: string;
                             /** @enum {string} */
                             status: "draft" | "awaiting_approval" | "rejected" | "expired" | "applied";
+                            /**
+                             * @default deterministic
+                             * @enum {string}
+                             */
+                            planning_source: "ai" | "deterministic";
                             version: number;
                             plan_hash: string;
                             expected_context_version: number;
@@ -8191,6 +8206,11 @@ export interface paths {
                                 account_id: string;
                                 /** @enum {string} */
                                 status: "draft" | "awaiting_approval" | "rejected" | "expired" | "applied";
+                                /**
+                                 * @default deterministic
+                                 * @enum {string}
+                                 */
+                                planning_source: "ai" | "deterministic";
                                 version: number;
                                 plan_hash: string;
                                 expected_context_version: number;
@@ -8551,6 +8571,11 @@ export interface paths {
                                 id: string;
                                 account_id: string;
                                 revision_number: number;
+                                /**
+                                 * @default deterministic
+                                 * @enum {string}
+                                 */
+                                planning_source: "ai" | "deterministic";
                                 source_draft_id: string;
                                 approval_id: string;
                                 plan_hash: string;
@@ -8908,6 +8933,11 @@ export interface paths {
                             account_id: string;
                             /** @enum {string} */
                             status: "draft" | "awaiting_approval" | "rejected" | "expired" | "applied";
+                            /**
+                             * @default deterministic
+                             * @enum {string}
+                             */
+                            planning_source: "ai" | "deterministic";
                             version: number;
                             plan_hash: string;
                             expected_context_version: number;
@@ -9236,6 +9266,11 @@ export interface paths {
                                 id: string;
                                 account_id: string;
                                 revision_number: number;
+                                /**
+                                 * @default deterministic
+                                 * @enum {string}
+                                 */
+                                planning_source: "ai" | "deterministic";
                                 source_draft_id: string;
                                 approval_id: string;
                                 plan_hash: string;
@@ -9522,6 +9557,11 @@ export interface paths {
                             id: string;
                             account_id: string;
                             revision_number: number;
+                            /**
+                             * @default deterministic
+                             * @enum {string}
+                             */
+                            planning_source: "ai" | "deterministic";
                             source_draft_id: string;
                             approval_id: string;
                             plan_hash: string;
@@ -13019,6 +13059,25 @@ export interface paths {
                                     needs_confirmation: true;
                                 }[];
                             } | null;
+                            applied_commitment?: {
+                                id: string;
+                                account_id: string;
+                                title: string;
+                                /** Format: date-time */
+                                start_at: string;
+                                /** Format: date-time */
+                                end_at: string;
+                                /** @enum {string} */
+                                source: "manual" | "calendar" | "import";
+                                /** @enum {string} */
+                                status: "active" | "cancelled";
+                                version: number;
+                                /** Format: date-time */
+                                created_at: string;
+                                /** Format: date-time */
+                                updated_at: string;
+                            } | null;
+                            expected_context_version?: number | null;
                             assumptions: string[];
                             requires_confirmation: boolean;
                             clarification_questions: string[];
@@ -16465,6 +16524,11 @@ export interface components {
             account_id: string;
             /** @enum {string} */
             status: "draft" | "awaiting_approval" | "rejected" | "expired" | "applied";
+            /**
+             * @default deterministic
+             * @enum {string}
+             */
+            planning_source: "ai" | "deterministic";
             version: number;
             plan_hash: string;
             expected_context_version: number;
@@ -16584,6 +16648,11 @@ export interface components {
              * @enum {string}
              */
             current_energy: "low" | "medium" | "high";
+            /**
+             * @default auto
+             * @enum {string}
+             */
+            planning_mode: "auto" | "ai" | "deterministic";
             /** @enum {string} */
             distribution?: "auto" | "same_day" | "spread_days";
             session_overrides?: {
@@ -16670,6 +16739,11 @@ export interface components {
                 account_id: string;
                 /** @enum {string} */
                 status: "draft" | "awaiting_approval" | "rejected" | "expired" | "applied";
+                /**
+                 * @default deterministic
+                 * @enum {string}
+                 */
+                planning_source: "ai" | "deterministic";
                 version: number;
                 plan_hash: string;
                 expected_context_version: number;
@@ -16794,6 +16868,11 @@ export interface components {
                 id: string;
                 account_id: string;
                 revision_number: number;
+                /**
+                 * @default deterministic
+                 * @enum {string}
+                 */
+                planning_source: "ai" | "deterministic";
                 source_draft_id: string;
                 approval_id: string;
                 plan_hash: string;
@@ -16916,6 +16995,11 @@ export interface components {
             id: string;
             account_id: string;
             revision_number: number;
+            /**
+             * @default deterministic
+             * @enum {string}
+             */
+            planning_source: "ai" | "deterministic";
             source_draft_id: string;
             approval_id: string;
             plan_hash: string;
@@ -17395,6 +17479,25 @@ export interface components {
                     needs_confirmation: true;
                 }[];
             } | null;
+            applied_commitment?: {
+                id: string;
+                account_id: string;
+                title: string;
+                /** Format: date-time */
+                start_at: string;
+                /** Format: date-time */
+                end_at: string;
+                /** @enum {string} */
+                source: "manual" | "calendar" | "import";
+                /** @enum {string} */
+                status: "active" | "cancelled";
+                version: number;
+                /** Format: date-time */
+                created_at: string;
+                /** Format: date-time */
+                updated_at: string;
+            } | null;
+            expected_context_version?: number | null;
             assumptions: string[];
             requires_confirmation: boolean;
             clarification_questions: string[];

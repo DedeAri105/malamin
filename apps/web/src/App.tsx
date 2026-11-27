@@ -94,6 +94,8 @@ export function App() {
   const [captureConfirmation, setCaptureConfirmation] = useState<CaptureConfirmation | null>(null);
   const [preparingCapturePlan, setPreparingCapturePlan] = useState(false);
   const [capturePlanError, setCapturePlanError] = useState<ApiError | string | null>(null);
+  const [undoingCapture, setUndoingCapture] = useState(false);
+  const [captureUndoError, setCaptureUndoError] = useState<ApiError | string | null>(null);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [allTasks, setAllTasks] = useState<Task[]>([]);
   const [tasksCursor, setTasksCursor] = useState<string | null>(null);
@@ -111,6 +113,7 @@ export function App() {
   activeSectionRef.current = activeSection;
   const isCaptureBackgroundSuccessRef = useRef(false);
   const captureResetRef = useRef<(() => void) | null>(null);
+  const autoOpenedCaptureDraftRef = useRef<string | null>(null);
   const assistantResetRef = useRef<(() => void) | null>(null);
   const assistantLoadedOnceRef = useRef(false);
   const [backgroundCaptureNotice, setBackgroundCaptureNotice] = useState<
@@ -332,6 +335,7 @@ export function App() {
         setDrafts(draftsPage.items);
         setActiveRevision(revisionsPage.items[0] ?? null);
         setTags(tagsRes.items);
+        return todayRes;
       } catch (err) {
         if (err instanceof ApiError && err.status === 401) return;
         setGlobalError(
@@ -557,9 +561,12 @@ export function App() {
         providerErrorCode: response.provider_error?.code ?? null,
         providerErrorMessage: response.provider_error?.message ?? null,
         proposal: response.proposal ?? null,
+        appliedCommitment: response.applied_commitment ?? null,
+        expectedContextVersion: response.expected_context_version ?? null,
         explanation: response.explanation ?? null
       });
       setCapturePlanError(null);
+      setCaptureUndoError(null);
       await refreshThreeCanvases(undefined, { draftStatus: "all" });
     },
     [refreshThreeCanvases]
@@ -690,8 +697,17 @@ export function App() {
         const filtered = prev.filter((item) => item.id !== task.id);
         return [task, ...filtered];
       });
-      setCaptureConfirmation(null);
-      await refreshThreeCanvases();
+      if (!captureConfirmation.appliedCommitment) {
+        setCaptureConfirmation(null);
+      }
+      const today = await refreshThreeCanvases();
+      if (today && captureConfirmation.appliedCommitment) {
+        setCaptureConfirmation((current) =>
+          current
+            ? { ...current, expectedContextVersion: today.context_version }
+            : current
+        );
+      }
       setPlanPreviewInitialSteps(capturedSteps);
       setPlanPreviewTask(task);
     } catch (err) {
@@ -703,6 +719,44 @@ export function App() {
       setPreparingCapturePlan(false);
     }
   }, [captureConfirmation, preparingCapturePlan, refreshThreeCanvases]);
+
+  useEffect(() => {
+    const draftId = captureConfirmation?.appliedCommitment
+      ? captureConfirmation.draft.id
+      : null;
+    if (!draftId || autoOpenedCaptureDraftRef.current === draftId) return;
+    autoOpenedCaptureDraftRef.current = draftId;
+    void handlePrepareCapturePlan();
+  }, [captureConfirmation, handlePrepareCapturePlan]);
+
+  const handleUndoCapture = useCallback(async () => {
+    if (
+      !captureConfirmation?.appliedCommitment ||
+      !captureConfirmation.expectedContextVersion ||
+      undoingCapture
+    ) {
+      return;
+    }
+    setUndoingCapture(true);
+    setCaptureUndoError(null);
+    try {
+      await api.undoCapture(
+        captureConfirmation.draft.id,
+        captureConfirmation.expectedContextVersion
+      );
+      setCaptureConfirmation(null);
+      setPlanPreviewTask(null);
+      setGlobalSuccess("Blok kalender dibatalkan. Task persiapannya tetap tersedia.");
+      await refreshThreeCanvases();
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) return;
+      setCaptureUndoError(
+        err instanceof ApiError ? err : "Gagal membatalkan blok kalender. Coba lagi."
+      );
+    } finally {
+      setUndoingCapture(false);
+    }
+  }, [captureConfirmation, undoingCapture, refreshThreeCanvases]);
 
   const handleOpenComposer = useCallback((initialDeadline = "") => {
     setComposerInitialDeadline(initialDeadline);
@@ -941,13 +995,17 @@ export function App() {
               onDismissCaptureConfirmation={() => {
                 setCaptureConfirmation(null);
                 setCapturePlanError(null);
+                setCaptureUndoError(null);
               }}
               onOpenCaptureDraft={handleOpenCaptureDraft}
               onPrepareCapturePlan={() => void handlePrepareCapturePlan()}
+              onUndoCapture={() => void handleUndoCapture()}
               onOpenSettings={() => handleOpenSettings("ai")}
               onOpenRoutineSettings={() => handleOpenSettings("routine")}
               preparingCapturePlan={preparingCapturePlan}
+              undoingCapture={undoingCapture}
               capturePlanError={capturePlanError}
+              captureUndoError={captureUndoError}
             />
           )}
 
@@ -995,7 +1053,9 @@ export function App() {
                 void loadTasks({ status: nextStatus });
               }}
               onLoadMoreTasks={handleLoadMoreTasks}
-              onRefreshTasks={() => refreshThreeCanvases()}
+              onRefreshTasks={async () => {
+                await refreshThreeCanvases();
+              }}
               drafts={drafts}
               draftsLoading={draftsLoading}
               draftStatusFilter={draftStatusFilter}
@@ -1005,7 +1065,9 @@ export function App() {
               }}
               selectedDraftId={selectedDraftId}
               onSelectDraft={setSelectedDraftId}
-              onDraftMutated={() => refreshThreeCanvases()}
+              onDraftMutated={async () => {
+                await refreshThreeCanvases();
+              }}
               onTaskStaged={async () => {
                 await refreshThreeCanvases();
               }}

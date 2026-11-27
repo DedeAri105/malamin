@@ -135,6 +135,7 @@ Web M1 memakai PIN lokal 6–12 digit, hash Argon2id melalui `Bun.password`, dan
 |---|---|---|---|
 | `GET` | `/tags` | List tag aktif beserta jumlah pemakaiannya (`{ tag, count }`) | `200` |
 | `POST` | `/captures` | Natural-language capture; M4, memakai `existing_tags` sebagai konteks | `201` / `200` |
+| `POST` | `/captures/{draftId}/undo` | Batalkan komitmen yang dibuat capture dengan proteksi context version | `200` |
 | `GET` | `/task-drafts` | List draft dengan cursor dan filter status (`tags: string[]` pada tiap item) | `200` |
 | `POST` | `/task-drafts` | Buat draft manual terstruktur dengan `tags?: string[]` | `201` |
 | `GET` | `/task-drafts/{draftId}` | Ambil draft (termasuk `tags: string[]`) | `200` |
@@ -167,7 +168,11 @@ Response `POST /captures` (`200`) membawa:
 - `explanation` & `nearest_action`: terisi untuk `out_of_scope` (respons bounded, `draft: null`, `proposal: null`, `tools_used: []`, nol model call, nol tool call);
 - `draft`: `TaskDraft` editable (atau `null` saat `out_of_scope` / `needs_clarification`);
 - `proposal`: proposal langkah persiapan editable hanya ketika agent secara eksplisit mengajukan langkah (`CapturePreparationProposal | null`, `source: "ai_proposal"`, `status: "proposed"`, `steps` 1..20 dengan `needs_confirmation: true`) atau `null` bila tidak ada usulan (`0..N` langkah adaptif). Capture dan klarifikasi tidak lagi menyuntikkan template otomatis; template deterministik hanya tersedia lewat `POST /v1/preparation-proposals` atau aksi eksplisit `Gunakan template standar` di Planning Plan;
+- `applied_commitment`: `Commitment | null`; terisi bila input memiliki rentang eksplisit dan blok Kalender berhasil dibuat otomatis tanpa konflik. TaskDraft result memakai `commitment_id` tersebut dan `deadline = start_at`. Bentrok dengan komitmen aktif menghasilkan `409 CONSTRAINT_VIOLATION` tanpa mutasi;
+- `expected_context_version`: versi context setelah komitmen otomatis dibuat, dipakai untuk `POST /captures/{draftId}/undo`;
 - `assumptions`, `requires_confirmation`, `clarification_questions` (maksimal 3), dan `tools_used`.
+
+`POST /captures/{draftId}/undo` membatalkan komitmen yang dibuat oleh capture. Request `{ expected_context_version }`. Server menolak stale undo dengan `409 CONTEXT_VERSION_CONFLICT`, dan task persiapan yang sudah di-stage tetap tersedia.
 
 #### Alur round-trip klarifikasi `POST /captures`
 
@@ -204,7 +209,7 @@ Semua request ke provider AI wajib mengirim identitas client MalamIn (`User-Agen
 |---|---|---|---|
 | `POST` | `/preparation-proposals` | Buat proposal langkah editable dari AI/template/manual | `201` |
 | `PATCH` | `/preparation-steps/{stepId}` | Edit judul, estimasi, urutan, atau keputusan langkah proposal | `200` |
-| `POST` | `/plans/drafts` | Hitung PlanDraft deterministik dari task/step/window/context | `201` |
+| `POST` | `/plans/drafts` | Susun PlanDraft AI-led atau deterministik dari task/step/window/context | `201` |
 | `GET` | `/plans/drafts/{draftId}` | Ambil preview, hash, context version, dan expiry | `200` |
 | `POST` | `/plans/drafts/{draftId}/decision` | `approve`, `request_changes`, atau `reject` | `200` |
 | `POST` | `/plans/drafts/{draftId}/apply` | Revalidate lalu commit revision + audit + reminder | `201` |
@@ -212,7 +217,7 @@ Semua request ke provider AI wajib mengirim identitas client MalamIn (`User-Agen
 | `GET` | `/plan-revisions` | List histori revision | `200` |
 | `GET` | `/plan-revisions/{revisionId}` | Detail approved revision | `200` |
 
-`POST /plans/drafts` minimum menerima (`preparation_steps` dapat `0..100` langkah; `distribution` default `"auto"` pada planner; `session_overrides` opsional hingga `100` item dengan `sessionOverrideSchema`: `{ task_id, preparation_step_id, start_at }`; `current_energy` & `energy_requirement` opsional dengan default `"medium"` karena fitur energi dihapus dari UX/agen):
+`POST /plans/drafts` minimum menerima (`planning_mode` default `"auto"`: `"auto"` memakai AI bila provider tersedia lalu fallback deterministik, `"ai"` mewajibkan AI, `"deterministic"` memakai planner manual; `preparation_steps` dapat `0..100` langkah; `distribution` default `"auto"` pada planner; `session_overrides` opsional hingga `100` item dengan `sessionOverrideSchema`: `{ task_id, preparation_step_id, start_at }`; `current_energy` & `energy_requirement` opsional dengan default `"medium"` karena fitur energi dihapus dari UX/agen):
 
 ```json
 {
@@ -232,6 +237,7 @@ Semua request ke provider AI wajib mengirim identitas client MalamIn (`User-Agen
     "timezone": "Asia/Jakarta"
   },
   "distribution": "auto",
+  "planning_mode": "auto",
   "session_overrides": [
     {
       "task_id": "tsk_...",
@@ -249,6 +255,7 @@ Response PlanDraft minimum:
 {
   "id": "pln_...",
   "status": "awaiting_approval",
+  "planning_source": "ai",
   "version": 1,
   "plan_hash": "sha256:...",
   "expected_context_version": 12,
@@ -288,7 +295,7 @@ Nilai `expires_at` wajib dikembalikan server; default durasi expiry masih terbuk
 | `POST` | `/reminders/{reminderId}/snooze` | Menunda reminder tanpa mengubah jadwal | `200` |
 | `POST` | `/reminders/{reminderId}/dismiss` | Menutup reminder tanpa menyelesaikan Task | `200` |
 
-`GET /calendar` menerima `start_at`, `end_at`, `timezone`, dan `view` (`day` / `week`). Desktop memakai full week; viewport mobile (`< lg` / `< 1024px`) dan Mobile Flutter secara default memakai agenda harian dan strip tujuh hari. Task tanpa waktu muncul sebagai unscheduled, bukan commitment palsu.
+`GET /calendar` menerima `start_at`, `end_at`, `timezone`, dan `view` (`day` / `week`). Desktop memakai full week; viewport mobile (`< lg` / `< 1024px`) dan Mobile Flutter secara default memakai agenda harian dan strip tujuh hari. Task tanpa waktu muncul sebagai unscheduled, bukan commitment palsu. Deadline marker untuk task yang terhubung ke komitmen dengan `deadline == commitment.start_at` tidak dikembalikan terpisah agar acara berrentang tidak tampil ganda.
 
 **Status Phase A, Phase B & Phase C:**
 - **M4.5 Phase A (selesai & terverifikasi lokal):** UX simplification (first-run ringkas, default Kalender mobile) + migrasi Area → Tag (tabel DB `areas`/`area_id` tetap legacy internal untuk konversi nama Area non-default menjadi `tags`).
@@ -359,9 +366,13 @@ Contoh error:
 }
 ```
 
-## 5. Deterministic planner contract
+## 5. Planner authoring dan validasi contract
 
-### 5.1 Alur wajib
+`planning_mode` menentukan authorship: `"auto"` memakai AI bila provider tersedia dan fallback deterministik dengan asumsi eksplisit; `"ai"` gagal tanpa silently fallback; `"deterministic"` memakai planner lama. `planning_source` (`"ai"`/`"deterministic"`) dipersist pada draft/revision.
+
+AI author mengirim maksimal tiga kandidat melalui `submit_plan`. Server menetapkan ID sesi, lalu `validatePlanSessions` memeriksa struktur, window, lead time, durasi, availability, commitment/preserved session, deadline, pinned start, overlap, break, kelengkapan work item, total durasi, chunk, dan `same_day`. Validator hanya menolak; tidak mengubah kandidat. Kandidat invalid diberi feedback untuk replan; setelah batas habis mode `auto` fallback, mode `ai` error, dan tidak ada draft invalid yang disimpan.
+
+Alur deterministik fallback/manual:
 
 1. Validasi input (`0..N` langkah persiapan, `distribution` default `"auto"`, `pinned_sessions` opsional dari `session_overrides`), timezone, window, durasi, min/max sesi, break, availability, commitment, dan context version.
 2. Perluas `effectiveWindow` secara otomatis bila ada `pinned_sessions` yang berada di luar rentang `window` awal (tambahkan asumsi `"Rentang diperluas mengikuti jadwal yang kamu pilih"`).
@@ -396,7 +407,7 @@ Bobot numeric akhir boleh ditambahkan nanti sebagai keputusan domain, tetapi uru
 
 ## 6. Approval dan revision workflow
 
-1. Planner menghasilkan PlanDraft dan hash.
+1. Planner menghasilkan PlanDraft dan hash, baik dari kandidat AI yang lolos validator maupun dari planner deterministik.
 2. User melihat preview berisi steps, sessions, alasan, asumsi, konflik, alternatives, dan diff.
 3. `approve` mengikat Approval pada `draft_id`, `plan_hash`, `expected_context_version`, account, scope aksi, dan `expires_at`.
 4. Edit/request changes membuat PlanDraft versi baru dan hash baru; Approval lama menjadi tidak berlaku.
@@ -435,7 +446,7 @@ Intent router berjalan sebelum Pi/tool. Setiap intent hanya mendapatkan allowlis
 | `capture_task` | `stage_task`, `resolve_time_window`, `get_planning_context` | Menghasilkan TaskDraft editable |
 | `clarify_task` | `get_planning_context`, `resolve_time_window` | Maksimal tiga pertanyaan blocking |
 | `propose_preparation` | `get_planning_context`, `propose_preparation_plan` | Proposal, bukan active data |
-| `propose_plan` | `get_planning_context`, `propose_plan` | Planner deterministik menentukan slot |
+| `propose_plan` | `get_planning_context`, `propose_plan` | Jalur internal Asisten masih deterministik; Planning Plan Web memakai `/plans/drafts` AI-led |
 | `explain_plan` | `explain_plan`, `get_planning_context` | Tanpa mutasi |
 | `apply_plan` | `apply_plan` | Hanya dengan approval user yang valid; agent tidak dapat memberi approval |
 | `record_outcome` | `record_outcome` | Mencatat outcome; tidak mengubah durable preference |
@@ -448,7 +459,7 @@ Intent router berjalan sebelum Pi/tool. Setiap intent hanya mendapatkan allowlis
 
 Fallback:
 
-- Provider unavailable: capture manual dan preparation template/planner deterministik tetap bekerja; AI tidak menjadi jalur kritis.
+- Provider unavailable: Planning Plan mode `auto` memakai planner deterministik dengan asumsi/audit fallback; mode `ai` mengembalikan `PROVIDER_UNAVAILABLE`; capture manual dan template eksplisit tetap bekerja.
 - AI offline: tidak tersedia; mobile hanya dapat memakai data online atau cache read-only opsional.
 - Intent ambigu: satu pertanyaan klarifikasi bila blocking, maksimal tiga per giliran.
 - Agent tidak boleh mengarang waktu, menyimpan kredensial, menjalankan shell/SQL/filesystem arbitrer, atau menyatakan pekerjaan user selesai.
@@ -456,7 +467,7 @@ Fallback:
 ## 10. Minimum verification sebelum implementasi dianggap siap
 
 - Unit/domain: semua legal/illegal transition, canonical enum mapping, soft archive, dan single active revision.
-- Planner: window/commitment/deadline/duration/break, split, `distribution: "auto"`, `pinned_sessions` (`PINNED_CONFLICT` & perluasan window), `0..N` langkah, conflict, alternatives, determinism, dan hash stability.
+- Planner: window/commitment/deadline/duration/break, split, `distribution: "auto"` deterministik, `pinned_sessions` (`PINNED_CONFLICT` & perluasan window), `0..N` langkah, conflict, alternatives, determinism, dan hash stability; AI author: schema kandidat, reject-only validation, maksimal tiga replan, server-owned IDs, fallback eksplisit, dan tidak ada draft invalid.
 - Approval: reject, edit, expiry, hash mismatch, context mismatch, double decision/apply, concurrent apply, dan rollback storage.
 - API: schema, status/error mapping, Bearer auth, request ID, cursor pagination, idempotency replay/conflict, ETag mismatch, dan secret redaction.
 - Reminder: quiet hours lintas tengah malam, timezone/DST, snooze, dismiss vs complete, cancellation, retry, dan failure.

@@ -41,7 +41,7 @@ Empat janji utama:
 
 1. User menulis kegiatan/deadline dengan bahasa alami.
 2. AI membantu mengusulkan draft dan langkah persiapan.
-3. Planner deterministik menghitung jadwal.
+3. AI menulis kandidat jadwal; kode memvalidasi dan user memberi approval, dengan fallback deterministik.
 4. User melihat Hari Ini, Kalender, dan Tugas dari data yang sama.
 
 AI **tidak**:
@@ -130,7 +130,7 @@ Ini titik awal, bukan token final. Buat visual world spesifik dan minta konfirma
 - tiga kanvas;
 - natural capture;
 - backward planning;
-- deterministic planner;
+- AI-led planner + reject-only validator + deterministic fallback;
 - approval;
 - reminder;
 - Web + Mobile roles;
@@ -288,9 +288,9 @@ Jangan hanya mendesain happy path.
 
 ### Backward planning
 
-- Deadline → preparation steps editable → deterministic schedule → preview.
+- Deadline → preparation steps editable → kandidat jadwal AI (atau fallback deterministik) → validasi kode → preview.
 
-Tampilkan bahwa AI mengusulkan langkah, bukan mengerjakan tugas.
+Tampilkan bahwa AI mengusulkan langkah dan menulis kandidat jadwal, tetapi kode memvalidasi dan user meng approve; AI tidak mengerjakan tugas.
 
 ### Approval
 

@@ -183,6 +183,8 @@ const stageTaskToolArgsSchema = z.object({
   title: z.string().trim().min(1).max(240),
   tags: tagsSchema.optional(),
   deadline: z.preprocess(normalizeIsoToUtc, utcDateTimeSchema.nullable().optional()),
+  start_at: z.preprocess(normalizeIsoToUtc, utcDateTimeSchema.nullable().optional()),
+  end_at: z.preprocess(normalizeIsoToUtc, utcDateTimeSchema.nullable().optional()),
   estimate_minutes: z.preprocess(
     coerceNumberInput,
     z.number().int().min(5).max(1440).nullable().optional()
@@ -241,6 +243,8 @@ export type ProposedCaptureDraft = {
   title: string;
   tags?: string[];
   deadline?: string | null;
+  start_at?: string | null;
+  end_at?: string | null;
   estimate_minutes?: number | null;
   priority?: Priority;
   notes?: string;
@@ -519,6 +523,15 @@ export async function runCaptureAgent(input: {
             description:
               "ISO 8601 UTC berakhiran Z, contoh 2026-11-27T10:00:00Z (offset seperti +07:00 juga diterima)"
           },
+          start_at: {
+            type: ["string", "null"],
+            description:
+              "Awal rentang kegiatan tetap dalam ISO 8601; deadline persiapan memakai waktu ini."
+          },
+          end_at: {
+            type: ["string", "null"],
+            description: "Akhir rentang kegiatan tetap dalam ISO 8601."
+          },
           estimate_minutes: {
             type: ["integer", "null"],
             description: "bilangan bulat menit 5–1440"
@@ -570,6 +583,8 @@ export async function runCaptureAgent(input: {
           title: parsed.title,
           tags: parsed.tags,
           deadline: parsed.deadline,
+          start_at: parsed.start_at,
+          end_at: parsed.end_at,
           estimate_minutes: parsed.estimate_minutes,
           priority: parsed.priority,
           notes: parsed.notes,

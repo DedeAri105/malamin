@@ -1,4 +1,9 @@
-import type { CapturePreparationProposal, CaptureProviderStatus, TaskDraft } from "@malamin/core";
+import type {
+  CapturePreparationProposal,
+  CaptureProviderStatus,
+  Commitment,
+  TaskDraft
+} from "@malamin/core";
 import { CheckCircleIcon, CloseIcon, DraftsIcon, LayersIcon } from "./Icons";
 import { Button, StatusPill, type PillTone } from "./ui";
 import { formatDateTimeInZone } from "../utils/time";
@@ -10,6 +15,8 @@ export interface CaptureConfirmation {
   providerErrorCode?: string | null;
   providerErrorMessage?: string | null;
   proposal?: CapturePreparationProposal | null;
+  appliedCommitment?: Commitment | null;
+  expectedContextVersion?: number | null;
   explanation?: string | null;
 }
 
@@ -19,9 +26,12 @@ export interface CaptureConfirmationCardProps {
   onDismiss?: () => void;
   onOpenDraft?: () => void;
   onPreparePlan?: () => void;
+  onUndo?: () => void;
   onOpenSettings?: () => void;
   preparingPlan?: boolean;
+  undoing?: boolean;
   prepareError?: ApiErrorLike | null;
+  undoError?: ApiErrorLike | null;
 }
 
 type ApiErrorLike = { message?: string } | string;
@@ -80,14 +90,20 @@ export function CaptureConfirmationCard({
   onDismiss,
   onOpenDraft,
   onPreparePlan,
+  onUndo,
   onOpenSettings,
   preparingPlan = false,
-  prepareError
+  undoing = false,
+  prepareError,
+  undoError
 }: CaptureConfirmationCardProps) {
   const notice = providerNotice(confirmation);
   const errorMessage = typeof prepareError === "string"
     ? prepareError
     : prepareError?.message;
+  const undoErrorMessage = typeof undoError === "string"
+    ? undoError
+    : undoError?.message;
   const proposedSteps = confirmation.proposal?.steps ?? [];
   const totalProposedMinutes = proposedSteps.reduce(
     (sum, step) => sum + step.estimated_minutes,
@@ -113,19 +129,28 @@ export function CaptureConfirmationCard({
           <div className="space-y-1 min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <p className="text-sm font-semibold text-ink break-words">
-                Draft “{confirmation.draft.title}” tersimpan. Belum dijadwalkan.
+                {confirmation.appliedCommitment
+                  ? `“${confirmation.draft.title}” sudah masuk Kalender.`
+                  : `Draft “${confirmation.draft.title}” tersimpan. Belum dijadwalkan.`}
               </p>
               <StatusPill tone={badge.tone}>{badge.label}</StatusPill>
             </div>
             <p className="tabular-time text-xs text-ink-sage">
-              {confirmation.draft.deadline
-                ? `Target terbaca: ${formatDateTimeInZone(confirmation.draft.deadline, timezone)}`
-                : "Target: belum diisi"}
+              {confirmation.appliedCommitment
+                ? `Acara: ${formatDateTimeInZone(confirmation.appliedCommitment.start_at, timezone)}–${formatDateTimeInZone(confirmation.appliedCommitment.end_at, timezone)}`
+                : confirmation.draft.deadline
+                  ? `Target terbaca: ${formatDateTimeInZone(confirmation.draft.deadline, timezone)}`
+                  : "Target: belum diisi"}
               {" · "}
               {confirmation.draft.estimate_minutes
                 ? `Durasi terbaca: ${confirmation.draft.estimate_minutes} menit`
                 : "Durasi: belum diisi"}
             </p>
+            {confirmation.appliedCommitment && (
+              <p className="text-xs text-ink-sage">
+                Persiapan harus selesai sebelum acara dimulai. Jadwal persiapannya masih menunggu approval.
+              </p>
+            )}
             {notice && <p className="text-xs text-ink-sage">{notice}</p>}
             {confirmation.assumptions.length > 0 && (
               <div className="pt-1 text-xs text-ink-sage space-y-1">
@@ -177,7 +202,7 @@ export function CaptureConfirmationCard({
         )}
       </div>
 
-      {(onOpenDraft || onPreparePlan || showSettingsLink) && (
+      {(onOpenDraft || onPreparePlan || onUndo || showSettingsLink) && (
         <div className="flex flex-wrap items-center gap-2 pl-[26px]">
           {onOpenDraft && (
             <Button variant="secondary" size="sm" onClick={onOpenDraft}>
@@ -197,12 +222,29 @@ export function CaptureConfirmationCard({
               Planning Plan
             </Button>
           )}
+          {onUndo && confirmation.appliedCommitment && (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={onUndo}
+              loading={undoing}
+              disabled={undoing || preparingPlan}
+            >
+              Undo blok kalender
+            </Button>
+          )}
           {showSettingsLink && (
             <Button variant="ghost" size="sm" onClick={onOpenSettings}>
               Pengaturan AI
             </Button>
           )}
         </div>
+      )}
+
+      {undoErrorMessage && (
+        <p role="alert" className="pl-[26px] text-xs font-medium text-danger">
+          {undoErrorMessage}
+        </p>
       )}
 
       {errorMessage && (

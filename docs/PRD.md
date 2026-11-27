@@ -36,7 +36,7 @@ MalamIn merencanakan; aplikasi ini tidak menulis, mengerjakan, mengumpulkan, ata
 
 ### Peluang
 
-MalamIn menggabungkan natural-language capture, backward planning, deterministic scheduling, dan tiga tampilan yang konsisten:
+MalamIn menggabungkan natural-language capture, backward planning, AI-led scheduling dengan validasi kode, deterministic fallback, dan tiga tampilan yang konsisten:
 
 - **Hari Ini** untuk fokus harian.
 - **Kalender** untuk orientasi waktu.
@@ -65,7 +65,7 @@ MalamIn berbeda dari:
 
 - to-do list biasa: ada penjadwalan dan konteks waktu;
 - kalender biasa: ada decomposition dan prioritas pekerjaan;
-- chatbot AI umum: ada aturan deterministik, diff approval card, dan audit;
+- chatbot AI umum: ada validator constraint deterministik, bounded replan, diff approval card, dan audit;
 - assistant yang mengerjakan tugas: AI tidak mengeksekusi pekerjaan user.
 
 ## 5. Tujuan produk
@@ -87,8 +87,8 @@ MalamIn berbeda dari:
 - Maksimal tiga pertanyaan blocking per giliran.
 - Resolusi waktu relatif menjadi start/end eksplisit dan IANA timezone.
 - Navigasi 5 bagian (`Hari Ini`, `Kalender`, `Tugas`, `Asisten`, `Pengaturan`) dengan tiga kanvas domain konsisten.
-- Backward planning: deadline → proposal preparation steps → jadwal deterministik.
-- Planner constraints, preview, approval, revision, dan audit.
+- Backward planning: deadline → proposal preparation steps → kandidat jadwal AI yang divalidasi kode, dengan fallback deterministik.
+- Validator planner, preview, approval, revision, dan audit.
 - Focus session, outcome, dan replan.
 - Reminder sederhana dari rencana yang disetujui.
 - BYOK server-side dan mode manual/provider-failure.
@@ -207,7 +207,7 @@ State wajib: kosong, loading, rencana aktif, hari selesai, konflik, offline/sync
 - User dapat menulis target/deadline.
 - AI mengusulkan preparation steps secara adaptif (`0..N` langkah sesuai kompleksitas tugas; todo sederhana atau tugas singkat dapat memiliki `0` langkah dan dikerjakan sebagai satu blok tanpa padding jumlah default). Template deterministik hanya tersedia sebagai pilihan eksplisit user, bukan fallback otomatis.
 - User dapat mengedit, menambah, atau menghapus langkah (termasuk mengosongkan menjadi `0` langkah).
-- Planner deterministik menjadwalkan langkah secara otomatis (`distribution: "auto"`) berdasarkan window, komitmen, durasi, jeda, dan prioritas, serta mendukung edit manual jam mulai per jadwal pada preview.
+- AI menulis kandidat sesi jadwal saat provider BYOK tersedia; kode deterministik hanya menolak kandidat yang melanggar constraint, lalu approval user mengaktifkan revisi. Planner deterministik tetap tersedia sebagai fallback dan mode manual.
 - Hasil tampil sebagai preview.
 - Perubahan rencana aktif memerlukan approval.
 - Jika waktu tidak cukup, sistem menampilkan konflik/alternatif, bukan jadwal palsu.
@@ -223,7 +223,7 @@ Invariant:
 - Deadline diperiksa dan pelanggaran ditandai.
 - Durasi dan minimum/maximum sesi dihormati.
 - Jeda dipertahankan.
-- Penjadwalan otomatis (`"auto"`) membagi tugas multi-langkah > 60 menit ke beberapa hari jika tenggat > 24 jam, atau menjadwalkan berurutan jika tenggat dekat / durasi ringkas, tanpa mewajibkan pilihan pola manual maupun input energi.
+- Penjadwalan deterministik fallback memakai `distribution: "auto"` untuk membagi tugas multi-langkah > 60 menit ke beberapa hari jika tenggat > 24 jam, atau menjadwalkan berurutan jika tenggat dekat / durasi ringkas. AI menerima konteks yang sama dan harus menjelaskan pilihan slotnya; validator tidak memperbaiki kandidat secara diam-diam.
 - Prioritas mempertimbangkan deadline, dampak, progres, dan ukuran langkah.
 - Konsep energi/beban kognitif dihapus dari UX dan agen; kolom DB legacy tetap ada bernilai default `"medium"` tanpa migrasi.
 - Keputusan memiliki alasan dan asumsi.
@@ -288,7 +288,7 @@ Replan:
 - Saat memproses permintaan, Asisten mendukung SSE streaming aktivitas langkah (`step`), teks jawaban (`text`), dan ringkasan proses berpikir sementara (`thinking` pada panel `"Lihat proses"` yang tersembunyi secara default dan tidak pernah disimpan ke DB/raw audit log), serta tombol Retry (`Coba lagi`) pada balasan asisten terakhir atau saat pengiriman gagal.
 - Panel ini memakai tool baca konteks dan tool tulis sempit (`schedule_direct_block`, `propose_*`). Mode default `Smart Auto + Undo` menerapkan aksi aman tanpa konflik secara deterministik + teraudit; aksi berisiko tetap **kartu persetujuan diff (*diff approval cards*)** hingga user mengklik *Setujui Perubahan*. Mode `Konfirmasi Semua` memaksa semua perubahan menunggu approval.
 - Untuk usulan penjadwalan ulang, kartu menampilkan perbandingan jadwal sebelum/sesudah (`schedule_diff`) dengan akses ke halaman detail (`ScheduleChangeDetail`) agar user dapat mengedit jam mulai per jadwal secara manual dan menekan `Hitung ulang` sebelum menyetujui.
-- Penambahan panel `'Asisten'` ini menggantikan (*supersedes*) pembatasan lama "bukan jendela chat" sementara `Hari Ini` tetap mempertahankan composer tenang, dan tetap tunduk pada intent router, narrow tool allowlist, planner deterministik, serta larangan mengeksekusi pekerjaan user.
+- Penambahan panel `'Asisten'` ini menggantikan (*supersedes*) pembatasan lama "bukan jendela chat" sementara `Hari Ini` tetap mempertahankan composer tenang, dan tetap tunduk pada intent router, narrow tool allowlist, validasi kode, serta larangan mengeksekusi pekerjaan user. Planning Plan dari capture memakai AI author dengan fallback deterministik; jalur reschedule Asisten yang ada tetap deterministik sampai diintegrasikan.
 
 ## 8. Product invariants
 
@@ -297,8 +297,8 @@ Replan:
 3. Hanya pertanyaan blocking, maksimal tiga per giliran.
 4. Waktu relatif diselesaikan eksplisit.
 5. Rutinitas kosong tidak berarti tanpa komitmen.
-6. Deterministic code memiliki otoritas jadwal.
-7. AI tidak menjadi sumber kebenaran jadwal.
+6. AI menulis kandidat jadwal; kode deterministik memvalidasi constraint dan approval.
+7. Kandidat AI tidak menjadi jadwal aktif tanpa lolos validator dan approval user.
 8. Tiga kanvas membaca domain yang sama.
 9. Flutter tidak menghitung jadwal otoritatif.
 10. Import selalu menjadi draft.
@@ -359,7 +359,7 @@ Replan:
 
 - Satu sumber kebenaran domain.
 - OpenAPI sebagai kontrak client/server.
-- Planner murni dan tanpa LLM.
+- Validator planner murni dan tanpa LLM; AI author dipisahkan dari domain validator.
 - Repository memisahkan persistence dari provider/integration.
 - Tidak ada microservices untuk showcase.
 
@@ -384,7 +384,7 @@ Replan:
 
 - Deadline menghasilkan proposal preparation steps adaptif (`0..N` langkah sesuai kompleksitas; todo sederhana boleh `0` langkah).
 - User dapat mengedit langkah.
-- Planner menghitung jadwal deterministik (default `"auto"`, dengan opsi edit manual jam mulai per jadwal).
+- AI menghasilkan kandidat jadwal (default `"auto"`), kode memvalidasi constraint, dan planner deterministik tetap tersedia sebagai fallback/manual; user dapat mengedit jam mulai per jadwal.
 - Waktu kurang menghasilkan konflik/alternatif.
 - AI tidak dapat mengaktifkan rencana tanpa approval.
 
@@ -453,14 +453,14 @@ Jangan mengklaim angka target sebelum baseline dan pengukuran nyata.
 |---|---|
 | Scope universal terlalu luas | Gunakan preset dan task types, bukan workflow khusus setiap audiens |
 | Flutter memperbesar scope | Kunci kontrak API, mulai dari daily-use slice, jangan duplikasi planner |
-| AI mengarang deadline/waktu | Draft editable + clarification + deterministic resolver |
+| AI mengarang slot waktu | AI author + reject-only validator, maksimal tiga kandidat, preview, approval, dan fallback deterministik |
 | Decomposition terasa menggurui | Proposal singkat, editable, dapat ditolak |
 | Reminder berlebihan | Derived dari approval, quiet hours, batas frekuensi |
 | Mobile auth/remote access rumit | Single local account, dokumentasi terpisah, VPN/reverse proxy bila perlu |
 | Integrasi live tidak selesai | Manual import dan dummy data tetap menjadi fallback |
-| Demo gagal karena provider | Manual mode dan deterministic planner |
+| Demo gagal karena provider | Mode deterministik/manual tetap tersedia dan fallback ditampilkan eksplisit |
 | UI tiga kanvas tidak konsisten | Satu domain model, satu API, shared state dari server |
-| Pi belum kompatibel dengan Bun | Smoke test versi paket; pertahankan manual/deterministic mode |
+| Pi belum kompatibel dengan Bun | Smoke test versi paket; pertahankan mode deterministik/manual |
 
 ## 14. Keputusan terbuka
 
@@ -479,7 +479,7 @@ Jangan mengklaim angka target sebelum baseline dan pengukuran nyata.
 - User membuat task alami dan memperoleh draft.
 - Deadline dapat menghasilkan preparation plan.
 - Hari Ini, Kalender, dan Tugas konsisten.
-- Planner menghasilkan preview valid.
+- AI author/validator menghasilkan preview valid, dengan fallback deterministik bila provider tidak tersedia.
 - Approval dan replan bekerja.
 - Focus/outcome/reminder dasar bekerja.
 - Web dan mobile terhubung ke kontrak yang sama.

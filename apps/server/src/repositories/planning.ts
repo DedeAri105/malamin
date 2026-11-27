@@ -272,6 +272,7 @@ export type PlanDraftRow = {
   id: string;
   account_id: string;
   status: string;
+  planning_source: string;
   version: number;
   plan_hash: string;
   expected_context_version: number;
@@ -306,6 +307,7 @@ export function toPlanDraft(row: PlanDraftRow): PlanDraft {
     id: row.id,
     account_id: row.account_id,
     status: row.status as PlanDraftStatus,
+    planning_source: row.planning_source as PlanDraft["planning_source"],
     version: row.version,
     plan_hash: row.plan_hash,
     expected_context_version: row.expected_context_version,
@@ -336,15 +338,16 @@ export function getPlanDraftPolicy(row: PlanDraftRow): PlannerPolicy {
 export function insertPlanDraft(db: Database, row: PlanDraftRow): PlanDraftRow {
   db.prepare(
     `INSERT INTO plan_drafts
-      (id, account_id, status, version, plan_hash, expected_context_version,
+      (id, account_id, status, planning_source, version, plan_hash, expected_context_version,
        window_start_at, window_end_at, window_timezone, current_energy, policy_json,
        task_ids_json, preparation_steps_json, sessions_json, reasons_json, assumptions_json,
        conflicts_json, alternatives_json, diff_json, expires_at, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).run(
     row.id,
     row.account_id,
     row.status,
+    row.planning_source,
     row.version,
     row.plan_hash,
     row.expected_context_version,
@@ -386,7 +389,7 @@ export function getPlanDraft(
 export function updatePlanDraftRow(db: Database, row: PlanDraftRow): PlanDraftRow {
   db.prepare(
     `UPDATE plan_drafts
-     SET status = ?, version = ?, plan_hash = ?, expected_context_version = ?,
+     SET status = ?, planning_source = ?, version = ?, plan_hash = ?, expected_context_version = ?,
          window_start_at = ?, window_end_at = ?, window_timezone = ?, current_energy = ?,
          policy_json = ?, task_ids_json = ?, preparation_steps_json = ?, sessions_json = ?,
          reasons_json = ?, assumptions_json = ?, conflicts_json = ?, alternatives_json = ?,
@@ -394,6 +397,7 @@ export function updatePlanDraftRow(db: Database, row: PlanDraftRow): PlanDraftRo
      WHERE account_id = ? AND id = ?`
   ).run(
     row.status,
+    row.planning_source,
     row.version,
     row.plan_hash,
     row.expected_context_version,
@@ -527,6 +531,7 @@ export type PlanRevisionRow = {
   plan_hash: string;
   context_version: number;
   status: string;
+  planning_source: string;
   window_start_at: string;
   window_end_at: string;
   window_timezone: string;
@@ -549,6 +554,7 @@ export function toPlanRevision(row: PlanRevisionRow): PlanRevision {
     plan_hash: row.plan_hash,
     context_version: row.context_version,
     status: row.status as PlanRevisionStatus,
+    planning_source: row.planning_source as PlanDraft["planning_source"],
     window: {
       start_at: row.window_start_at,
       end_at: row.window_end_at,
@@ -648,9 +654,9 @@ export function insertPlanRevision(db: Database, row: PlanRevisionRow): PlanRevi
   db.prepare(
     `INSERT INTO plan_revisions
       (id, account_id, revision_number, source_draft_id, approval_id, plan_hash, context_version,
-       status, window_start_at, window_end_at, window_timezone, task_ids_json,
+       status, planning_source, window_start_at, window_end_at, window_timezone, task_ids_json,
        preparation_steps_json, sessions_json, reasons_json, assumptions_json, created_at, superseded_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).run(
     row.id,
     row.account_id,
@@ -660,6 +666,7 @@ export function insertPlanRevision(db: Database, row: PlanRevisionRow): PlanRevi
     row.plan_hash,
     row.context_version,
     row.status,
+    row.planning_source,
     row.window_start_at,
     row.window_end_at,
     row.window_timezone,

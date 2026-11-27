@@ -43,7 +43,7 @@ apps/mobile (Flutter/Dart)
 
 Aturan:
 
-- Fastify/domain core memiliki otoritas jadwal, konflik, deadline, approval, dan reminder.
+- Fastify/domain core memiliki otoritas validasi jadwal, konflik, deadline, approval, dan reminder; AI author hanya mengirim kandidat draft.
 - Web dan Flutter hanya menampilkan dan mengirim intent/approval.
 - OpenAPI menjadi kontrak bersama.
 - Client TypeScript dan Dart dibangkitkan dari spesifikasi yang sama bila tooling stabil.
@@ -159,7 +159,8 @@ Script JavaScript/TypeScript dijalankan dengan Bun. Versi patch Bun dipin saat s
 - Persistence dan transaksi.
 - Credential store.
 - Agent adapters.
-- Deterministic planner.
+- AI plan author adapter.
+- Deterministic fallback planner.
 - Backward-plan scheduling.
 - Approval/revision/audit.
 - Reminder engine.
@@ -170,12 +171,13 @@ Script JavaScript/TypeScript dijalankan dengan Bun. Versi patch Bun dipin saat s
 
 - Task/Area/Deadline/PreparationStep contracts.
 - Time resolution.
-- Planner constraints.
+- Planner constraint validation.
+- Deterministic fallback planning.
 - Reminder derivation rules.
 - Approval/hash/context validation.
 - Error contracts.
 
-Domain core harus pure dan tidak memanggil LLM.
+Domain core harus pure dan tidak memanggil LLM. AI plan author berada di adapter server; core hanya menyediakan validator reject-only dan planner deterministik fallback.
 
 ### Alasan memakai Bun
 
@@ -219,7 +221,7 @@ Driver final adalah `bun:sqlite`. `better-sqlite3` tidak digunakan karena kompat
 - Pi adalah toolkit, bukan sandbox.
 - MalamIn mengimplementasikan allowlist, limits, cancel, approval, dan audit.
 - AI hanya intake, clarification, decomposition proposal, explanation, dan orchestration.
-- Planner tidak memanggil AI.
+- Validator/planner deterministik tidak memanggil AI; AI plan author berada di adapter server dan kandidatnya wajib melewati validator core.
 - Internal tools memakai native function calling.
 - BYOK cloud opt-in.
 - Deterministic tools tetap bekerja tanpa BYOK.
@@ -277,7 +279,7 @@ bun --bun run build
 bun --bun run test:e2e
 ```
 
-`bun --bun run check` menjalankan `typecheck`, `test`, dan `build`. Flag `--bun` memaksa tool JavaScript/TypeScript memakai Bun, bukan Node melalui shebang. Flutter memerlukan analisis/test tersendiri saat fase Mobile dimulai. Baseline lokal terkini: 293 test dan 20/20 Playwright desktop + mobile lulus.
+`bun --bun run check` menjalankan `typecheck`, `test`, dan `build`. Flag `--bun` memaksa tool JavaScript/TypeScript memakai Bun, bukan Node melalui shebang. Flutter memerlukan analisis/test tersendiri saat fase Mobile dimulai. Baseline lokal terkini: 305 test dan 22/22 Playwright desktop + mobile lulus.
 
 ## 14. Dependency policy
 

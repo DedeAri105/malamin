@@ -450,10 +450,22 @@ export const captureResponseSchema = z.object({
   nearest_action: z.string().nullable(),
   draft: taskDraftSchema.nullable(),
   proposal: capturePreparationProposalSchema.nullable(),
+  applied_commitment: commitmentSchema.nullable().optional(),
+  expected_context_version: z.number().int().positive().nullable().optional(),
   assumptions: z.array(z.string()),
   requires_confirmation: z.boolean(),
   clarification_questions: z.array(z.string()).max(3),
   tools_used: z.array(z.string())
+});
+
+export const captureUndoRequestSchema = z.object({
+  expected_context_version: z.number().int().positive()
+});
+
+export const captureUndoResponseSchema = z.object({
+  draft_id: idSchema,
+  commitment_id: idSchema.nullable(),
+  context_version: z.number().int().positive()
 });
 
 export const deviceSessionSchema = z.object({
@@ -690,6 +702,7 @@ export const createPlanDraftSchema = z.object({
   preparation_steps: z.array(planDraftInputStepSchema).max(100).optional(),
   window: planningWindowSchema,
   current_energy: energySchema.optional().default("medium"),
+  planning_mode: z.enum(["auto", "ai", "deterministic"]).optional().default("auto"),
   distribution: planDistributionModeSchema.optional(),
   session_overrides: z.array(sessionOverrideSchema).max(100).optional(),
   expected_context_version: z.number().int().positive().optional(),
@@ -707,6 +720,7 @@ export const planDraftSchema = z.object({
   id: idSchema,
   account_id: idSchema,
   status: planDraftStatusSchema,
+  planning_source: z.enum(["ai", "deterministic"]).optional().default("deterministic"),
   version: z.number().int().positive(),
   plan_hash: z.string().regex(/^sha256:[a-f0-9]{64}$/),
   expected_context_version: z.number().int().positive(),
@@ -781,6 +795,7 @@ export const planRevisionSchema = z.object({
   id: idSchema,
   account_id: idSchema,
   revision_number: z.number().int().positive(),
+  planning_source: z.enum(["ai", "deterministic"]).optional().default("deterministic"),
   source_draft_id: idSchema,
   approval_id: idSchema,
   plan_hash: z.string().regex(/^sha256:[a-f0-9]{64}$/),

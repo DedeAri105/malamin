@@ -96,6 +96,8 @@ export type DeterministicCaptureExtraction = {
   title: string;
   estimate_minutes: number | null;
   deadline: string | null;
+  start_at: string | null;
+  end_at: string | null;
   time_expression: string | null;
   priority: Priority;
   energy_requirement: Energy;
@@ -468,6 +470,49 @@ const COMMENTARY_CLAUSE = /^(aku|saya|gue|gw|kami|baru|masih|sudah|lagi|soalnya|
  * ("Presentasi Etika Profesi Kamis depan, aku baru punya kerangkanya").
  * The commentary is not part of the title; it is kept as draft notes.
  */
+export function extractExplicitRangeFromText(
+  text: string,
+  timezone: string,
+  nowIso?: string
+): { start_at: string; end_at: string; deadline: string } | null {
+  const rangeMatch =
+    /\b(?:jam|pukul|at)?\s*(\d{1,2})(?:[:.](\d{1,2}))?\s*(?:-|–|—|sampai|hingga|to)\s*(\d{1,2})(?:[:.](\d{1,2}))?\b/i.exec(
+      text
+    );
+  if (!rangeMatch) return null;
+
+  const startClock = parseExplicitClock(rangeMatch[0]);
+  if (!startClock) return null;
+  const startHour = Number(rangeMatch[1]);
+  const startMinute = Number(rangeMatch[2] ?? 0);
+  const endHour = Number(rangeMatch[3]);
+  const endMinute = Number(rangeMatch[4] ?? 0);
+  if (startMinute > 59 || endMinute > 59 || endHour > 23 || startHour > 23) return null;
+
+  const zone = isValidIanaZone(timezone) ? timezone : "UTC";
+  const nowUtc = nowIso ? DateTime.fromISO(nowIso, { zone: "utc" }) : DateTime.utc();
+  const nowLocal = (nowUtc.isValid ? nowUtc : DateTime.utc()).setZone(zone);
+  const resolvedDeadline = extractDeadlineFromText(text, timezone, nowIso).deadline;
+  if (!resolvedDeadline) return null;
+  const start = DateTime.fromISO(resolvedDeadline, { zone: "utc" }).setZone(zone);
+  if (!start.isValid) return null;
+
+  let end = start.set({
+    hour: endHour,
+    minute: endMinute,
+    second: 0,
+    millisecond: 0
+  });
+  if (end <= start) end = end.plus({ days: 1 });
+  if (!end.isValid || startClock.hour !== start.hour || startClock.minute !== start.minute) return null;
+
+  return {
+    start_at: toUtcIso(start),
+    end_at: toUtcIso(end),
+    deadline: toUtcIso(start)
+  };
+}
+
 function splitTitleFromCommentary(rawText: string): { taskText: string; commentary: string | null } {
   const parts = rawText.split(/[,;]/);
   if (parts.length === 1) return { taskText: rawText, commentary: null };
@@ -517,6 +562,12 @@ function cleanTitle(rawText: string): string {
       `\\b(?:(?:untuk|pada|di|sebelum|sampai|hingga|deadline|tenggat|target)\\s+)?\\d{1,2}\\s+(?:${MONTH_NAME_SOURCE})(?:\\s+\\d{4})?(?:\\s*:\\s*[^,;]+)?`,
       "gi"
     ),
+    " "
+  );
+
+  // Strip explicit time ranges before the single-clock rule leaves the end time behind.
+  cleaned = cleaned.replace(
+    /\b(?:jam|pukul|at)?\s*\d{1,2}(?:[:.]\d{1,2})?\s*(?:-|–|—|sampai|hingga|to)\s*\d{1,2}(?:[:.]\d{1,2})?(?:\s*(?:pagi|siang|sore|malam|wib|wita|wit|am|pm))?\b/gi,
     " "
   );
 
@@ -607,11 +658,10 @@ export function extractDeterministicCapture(input: {
   const { taskText, commentary } = splitTitleFromCommentary(input.text);
   const title = cleanTitle(taskText);
   const estimate_minutes = extractDurationMinutes(input.text);
-  const { deadline, assumption: deadlineAssumption } = extractDeadlineFromText(
-    input.text,
-    input.timezone,
-    input.now
-  );
+  const explicitRange = extractExplicitRangeFromText(input.text, input.timezone, input.now);
+  const { deadline, assumption: deadlineAssumption } = explicitRange
+    ? { deadline: explicitRange.deadline, assumption: null }
+    : extractDeadlineFromText(input.text, input.timezone, input.now);
   const time_expression = extractTimeExpression(input.text, deadline !== null);
 
   let priority: Priority = "medium";
@@ -643,6 +693,8 @@ export function extractDeterministicCapture(input: {
     title,
     estimate_minutes,
     deadline,
+    start_at: explicitRange?.start_at ?? null,
+    end_at: explicitRange?.end_at ?? null,
     time_expression,
     priority,
     energy_requirement,
@@ -880,6 +932,8 @@ export function parseClarificationAnswerForField(input: {
 }): {
   resolved: boolean;
   deadline?: string | null;
+  start_at?: string | null;
+  end_at?: string | null;
   estimate_minutes?: number | null;
   notes?: string;
   assumption?: string | null;
@@ -948,6 +1002,16 @@ export function parseClarificationAnswerForField(input: {
   }
 
   if (input.field === "time_window") {
+    const range = extractExplicitRangeFromText(answer, input.timezone, input.nowIso);
+    if (range) {
+      return {
+        resolved: true,
+        deadline: range.deadline,
+        start_at: range.start_at,
+        end_at: range.end_at,
+        assumption: null
+      };
+    }
     const extracted = extractDeadlineFromText(answer, input.timezone, input.nowIso);
     return {
       resolved: true,

@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { TaskDraft } from "@malamin/core";
+import type { Commitment, TaskDraft } from "@malamin/core";
 import { CaptureConfirmationCard, type CaptureConfirmation } from "./CaptureConfirmationCard";
 
 const draft: TaskDraft = {
@@ -138,6 +138,37 @@ describe("CaptureConfirmationCard", () => {
     expect(html).toContain("Usulan langkah persiapan (2 langkah · 55 menit · Usulan AI · belum dijadwalkan)");
     expect(html).toContain("Susun kerangka slide SPK");
     expect(html).toContain("30 mnt");
+  });
+
+  it("shows an auto-saved calendar block with its range and undo action", () => {
+    const commitment: Commitment = {
+      id: "cmt_1",
+      account_id: "usr_1",
+      title: "Ujian Arsitektur Enterprise",
+      start_at: "2026-11-28T07:30:00Z",
+      end_at: "2026-11-28T09:00:00Z",
+      source: "manual",
+      status: "active",
+      version: 1,
+      created_at: "2026-11-27T03:00:00Z",
+      updated_at: "2026-11-27T03:00:00Z"
+    };
+    const html = renderToStaticMarkup(
+      <CaptureConfirmationCard
+        confirmation={{
+          ...confirmation,
+          appliedCommitment: commitment,
+          expectedContextVersion: 4
+        }}
+        timezone="Asia/Jakarta"
+        onUndo={() => undefined}
+      />
+    );
+
+    expect(html).toContain("sudah masuk Kalender");
+    expect(html).toContain("Persiapan harus selesai sebelum acara dimulai");
+    expect(html).toContain("Undo blok kalender");
+    expect(html).not.toContain("Belum dijadwalkan");
   });
 
   it("renders single-block summary when there are 0 preparation steps", () => {

@@ -37,10 +37,13 @@ export interface TodayScreenProps {
   onDismissCaptureConfirmation?: () => void;
   onOpenCaptureDraft?: () => void;
   onPrepareCapturePlan?: () => void;
+  onUndoCapture?: () => void;
   onOpenSettings?: () => void;
   onOpenRoutineSettings?: () => void;
   preparingCapturePlan?: boolean;
+  undoingCapture?: boolean;
   capturePlanError?: ApiError | string | null;
+  captureUndoError?: ApiError | string | null;
 }
 
 type TimelineItem =
@@ -79,10 +82,13 @@ export function TodayScreen({
   onDismissCaptureConfirmation,
   onOpenCaptureDraft,
   onPrepareCapturePlan,
+  onUndoCapture,
   onOpenSettings,
   onOpenRoutineSettings,
   preparingCapturePlan = false,
-  capturePlanError = null
+  undoingCapture = false,
+  capturePlanError = null,
+  captureUndoError = null
 }: TodayScreenProps) {
   if (loading && !today) {
     return (
@@ -156,9 +162,12 @@ export function TodayScreen({
               onDismiss={onDismissCaptureConfirmation}
               onOpenDraft={onOpenCaptureDraft}
               onPreparePlan={onPrepareCapturePlan}
+              onUndo={onUndoCapture}
               onOpenSettings={openSettingsAi}
               preparingPlan={preparingCapturePlan}
+              undoing={undoingCapture}
               prepareError={capturePlanError}
+              undoError={captureUndoError}
             />
           )}
 

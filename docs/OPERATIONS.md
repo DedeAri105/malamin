@@ -22,7 +22,7 @@ Dokumen ini terpisah dari first-run user. First-run menjelaskan penggunaan aplik
 |---|---|---|
 | Web PWA | Setup, planning lengkap, preview/approval, admin | Session browser; tidak menyimpan BYOK key |
 | Local API | Auth/session, validation, domain commands, OpenAPI | SQLite melalui repository |
-| TypeScript core | Time resolver, planner, approval, reminder derivation | Pure logic; tidak memanggil LLM |
+| TypeScript core | Time resolver, validator jadwal, deterministic fallback, approval, reminder derivation | Pure logic; tidak memanggil LLM |
 | SQLite | Persistence dan transaksi | File data lokal + WAL |
 | Agent adapter | Ekstraksi/proposal/explanation dengan narrow tools | Opt-in; bukan sandbox |
 | Mobile Android | Capture online, agenda, focus, outcome, reminder | Secure session; tanpa BYOK key atau scheduler kedua |
@@ -34,7 +34,7 @@ Scaffold memakai Bun **1.4.4** sesuai `packageManager` di root. Jalankan script 
 | Perintah root | Fungsi | Status/default |
 |---|---|---|
 | `bun run typecheck` | Pemeriksaan TypeScript tanpa emit | Tersedia pada scaffold |
-| `bun run test` | Menjalankan test suite | Tersedia; baseline 293 test |
+| `bun run test` | Menjalankan test suite | Tersedia; baseline 305 test |
 | `bun run build` | Build `packages/core`, `apps/server`, dan `apps/web` | Tersedia pada scaffold |
 | `bun run check` | Menjalankan `typecheck`, lalu `test`, lalu `build` | Tersedia pada scaffold |
 | `bun run dev:server` | Menjalankan API Fastify | Default `http://127.0.0.1:3040` |
@@ -144,7 +144,7 @@ Minimum log operasional:
 - startup/shutdown, bind address, versi runtime/schema;
 - request ID, route, status, durasi;
 - migration/backup/restore;
-- planner/approval/apply audit sesuai `TECHNICAL_REQUIREMENTS.md`;
+- plan author/validator/approval/apply audit sesuai `TECHNICAL_REQUIREMENTS.md`;
 - reminder delivery status;
 - error code tanpa payload sensitif.
 
@@ -155,7 +155,7 @@ Dilarang dicatat:
 - credential store content;
 - payload LMS/browser yang belum diredaksi.
 
-Health/readiness harus memeriksa proses dan database, bukan mengklaim provider AI sehat. Provider unavailable tidak boleh membuat manual planner gagal.
+Health/readiness harus memeriksa proses dan database, bukan mengklaim provider AI sehat. Provider unavailable tidak boleh membuat Planning Plan manual/fallback deterministik gagal; mode `auto` harus menampilkan asumsi fallback.
 
 ## 10. Troubleshooting
 
@@ -169,7 +169,7 @@ Health/readiness harus memeriksa proses dan database, bukan mengklaim provider A
 | `SESSION_EXPIRED` | Token kedaluwarsa/revoked | Login/pair ulang; jangan mengaktifkan write offline |
 | `SYNC_FAILED` / `SYNC_CONFLICT` | Versi server berubah atau response hilang | Refresh; retry dengan idempotency/version yang sama |
 | `OFFLINE` | Tidak ada koneksi server | AI dan semua write nonaktif; cache read-only hanya bila fitur opsional aktif |
-| `PROVIDER_UNAVAILABLE` | BYOK/key/network/provider | Gunakan manual/template; jangan cetak secret |
+| `PROVIDER_UNAVAILABLE` | BYOK/key/network/provider | Gunakan mode deterministik/manual; mode `auto` menampilkan fallback + asumsi; jangan cetak secret |
 | `STORAGE_FAILURE` | Disk, permission, lock, transaksi | Hentikan write; periksa log; rollback; jangan tampilkan sukses |
 | Apply ditolak | Hash/context/expiry/constraint berubah | Muat ulang preview dan minta approval baru |
 | Reminder tidak terkirim | Channel, quiet hours, retry exhausted | Periksa status reminder; kegagalan tidak menyelesaikan Task |
@@ -180,10 +180,10 @@ Health/readiness harus memeriksa proses dan database, bukan mengklaim provider A
 M1–M4 backend dan Web sudah diverifikasi lokal pada 26 November 2026:
 
 - `bun --bun run typecheck` lulus.
-- `bun --bun run test` lulus: 293 test di 36 file.
+- `bun --bun run test` lulus: 305 test di 36 file.
 - `bun --bun run build` lulus untuk core, server, Web, dan PWA assets.
-- `bun --bun run test:e2e` lulus: 20/20 Playwright desktop + mobile Web.
-- Fastify, SQLite migration/WAL/foreign key/transaksi/rollback, OpenAPI 3.1, auth/session, planner/approval/reminder, tiga kanvas, capture Pi, dan BYOK DPAPI diuji pada alur lokal.
+- `bun --bun run test:e2e` lulus: 22/22 Playwright desktop + mobile Web.
+- Fastify, SQLite migration/WAL/foreign key/transaksi/rollback, OpenAPI 3.1, auth/session, AI-led Planning Plan + validator/fallback planner, approval/reminder, tiga kanvas, capture Pi, dan BYOK DPAPI diuji pada alur lokal.
 - Pi terverifikasi pada Bun 1.4.4 dengan `pi-ai@1.6.1` + `pi-agent-core@1.6.1`.
 
 Masih pending sebelum showcase final:

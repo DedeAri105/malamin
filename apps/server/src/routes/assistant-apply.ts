@@ -45,11 +45,11 @@ import type { getAssistantProposal } from "../repositories/assistant";
 import {
   getTask,
   getTaskDraft,
+  discardTaskDraft,
   insertTask,
   insertTaskDraft,
   parseStringArray,
   updateTask,
-  updateTaskDraftRow,
   type TaskRow
 } from "../repositories/drafts";
 import {
@@ -270,33 +270,6 @@ function setTaskStatus(db: Database, row: TaskRow, status: TaskStatus, now: stri
     status,
     version: row.version + 1,
     created_at: row.created_at,
-    updated_at: now
-  });
-}
-
-function discardTaskDraft(db: Database, accountId: string, draftId: string, now: string): void {
-  const draftRow = getTaskDraft(db, accountId, draftId);
-  if (!draftRow || draftRow.status === "discarded") return;
-  updateTaskDraftRow(db, {
-    id: draftRow.id,
-    account_id: draftRow.account_id,
-    title: draftRow.title,
-    area_id: draftRow.area_id,
-    tags: parseStringArray(draftRow.tags),
-    deadline: draftRow.deadline,
-    estimate_minutes: draftRow.estimate_minutes,
-    progress: draftRow.progress,
-    priority: draftRow.priority as Priority,
-    energy_requirement: draftRow.energy_requirement as Energy,
-    commitment_id: draftRow.commitment_id,
-    notes: draftRow.notes,
-    missing_fields: parseStringArray(draftRow.missing_fields),
-    assumed_fields: parseStringArray(draftRow.assumed_fields),
-    source: draftRow.source as "manual" | "capture" | "import",
-    status: "discarded",
-    staged_task_id: draftRow.staged_task_id,
-    version: draftRow.version + 1,
-    created_at: draftRow.created_at,
     updated_at: now
   });
 }
@@ -693,6 +666,7 @@ export function applyProposalActionInTx(params: {
         id: draftId,
         account_id: accountId,
         status: "applied",
+        planning_source: "deterministic",
         version: 1,
         plan_hash: finalPlanHash,
         expected_context_version: currentContextVersion,
@@ -739,6 +713,7 @@ export function applyProposalActionInTx(params: {
         plan_hash: finalPlanHash,
         context_version: currentContextVersion,
         status: "active",
+        planning_source: "deterministic",
         window_start_at: finalWindow.start_at,
         window_end_at: finalWindow.end_at,
         window_timezone: finalWindow.timezone,
@@ -925,6 +900,7 @@ export function applyProposalActionInTx(params: {
         id: planDraftId,
         account_id: accountId,
         status: "applied",
+        planning_source: "deterministic",
         version: 1,
         plan_hash: finalPlanHash,
         expected_context_version: nextContextVersion,
@@ -986,6 +962,7 @@ export function applyProposalActionInTx(params: {
         plan_hash: finalPlanHash,
         context_version: nextContextVersion,
         status: "active",
+        planning_source: "deterministic",
         window_start_at: finalWindow.start_at,
         window_end_at: finalWindow.end_at,
         window_timezone: finalWindow.timezone,

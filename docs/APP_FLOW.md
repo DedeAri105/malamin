@@ -52,7 +52,7 @@ Hal-hal tersebut menjadi dokumentasi deployment terpisah. UI boleh menunjukkan U
 5. Waktu selalu eksplisit.
 6. Tiga kanvas memakai domain yang sama.
 7. Deadline dapat menghasilkan proposal langkah persiapan.
-8. Planner deterministik menghitung jadwal.
+8. AI menulis kandidat jadwal; kode memvalidasi dan approval mengaktifkan rencana, dengan fallback deterministik.
 9. Perubahan rencana berisiko melalui preview + approval; penambahan aman tanpa konflik dapat auto-apply dengan Undo.
 10. Reminder berasal dari rencana yang sudah disetujui.
 11. Mobile adalah client, bukan scheduler kedua.
@@ -332,6 +332,7 @@ State:
 
 - Kotak tangkap bahasa alami (`Tangkap kegiatan dengan bahasa alami`) berada di kanvas utama **Hari Ini**, bukan di halaman draft `Tugas`.
 - Setelah capture berhasil (`draft_created`), pengguna tetap di **Hari Ini** dan melihat konfirmasi inline bahwa draft sudah tersimpan tetapi belum dijadwalkan. Konfirmasi menyebut target/deadline terbaca, durasi terbaca, `assumptions`, status provider yang jujur (`not_configured` / `unavailable`), serta aksi `Buka Draft` dan `Siapkan Rencana`. `Siapkan Rencana` melakukan stage draft lalu membuka preview; navigasi ke Tugas hanya terjadi jika user memilih `Buka Draft`.
+- Input dengan rentang eksplisit (ujian, interview, presentasi, seminar, atau acara lain) membuat **komitmen Kalender** otomatis bila bebas konflik. Task persiapan terhubung memakai `commitment_id` dan deadline = jam mulai acara, sehingga planner tidak menjadwalkan persiapan di tengah acara. Planning Plan langsung dibuka; jadwal persiapan tetap menunggu approval. Konfirmasi menyediakan `Undo blok kalender` dengan proteksi context version.
 - Halaman **Tugas** (dan tombol global `Tambah Kegiatan`) tetap mempertahankan form terstruktur untuk input manual.
 - *Alur M4.5 Phase B/C + Smart Auto:* selain composer tenang di `Hari Ini`, tersedia panel/halaman khusus `'Asisten'` dengan sesi konsultasi persisten di SQLite lokal (export JSON bebas secret dan hapus dengan konfirmasi). Mode default `Smart Auto + Undo` menerapkan aksi aman tanpa konflik; aksi berisiko muncul sebagai **diff approval cards** (`Menunggu Persetujuan` → `Setujui Perubahan` atau `Tolak`). Mode `Konfirmasi Semua` memaksa semua perubahan menunggu approval.
 
@@ -352,7 +353,7 @@ Contoh:
 2. Buat `TaskDraft`.
 3. Isi field yang dipahami.
 4. Tandai missing/assumed fields.
-5. Simpan proposal langkah persiapan hanya jika agent secara eksplisit mengajukannya (`0..N` langkah sesuai kompleksitas tugas). Tanpa proposal, capture tetap `0` langkah sehingga konfirmasi menampilkan `"Siap dijadwalkan sebagai 1 blok kegiatan"`; template tidak disuntikkan otomatis.
+5. Simpan proposal langkah persiapan hanya jika agent secara eksplisit mengajukannya (`0..N` langkah sesuai kompleksitas tugas). Goal berjadwal seperti ujian/interview/presentasi biasanya memakai langkah persiapan; acara tetap tanpa persiapan dan todo sederhana boleh `0` langkah. Template tidak disuntikkan otomatis.
 6. Tampilkan draft editable.
 7. Tanyakan hanya blocker, maksimal tiga (dengan chip opsi klik-pilih di atas input teks kustom sebagai fallback bila server mengirim `options`).
 8. Simpan incomplete draft bila user belum menjawab.
@@ -399,8 +400,8 @@ Tidak ada tool call.
 2. AI mengusulkan preparation steps adaptif `0..N` hanya bila memang diperlukan dan secara eksplisit. Tanpa usulan AI, langkah dimulai dari `0`; template deterministik tidak dimuat otomatis.
 3. User melihat urutan langkah dan alasan (pada tahap persiapan preview, langkah dapat dibiarkan kosong `"Tanpa langkah persiapan — dijadwalkan sebagai satu blok"`, ditambah/diedit, atau diisi lewat aksi eksplisit `Gunakan template standar`).
 4. User dapat edit/tambah/hapus/reorder.
-5. Planner deterministik menjadwalkan secara otomatis (`"auto"`).
-6. Preview menampilkan jadwal, asumsi, konflik, alternatif, dan kontrol edit manual jam per jadwal.
+5. Planning Plan meminta AI author kandidat jadwal (`planning_mode: "auto"`); bila provider/kandidat gagal, server memakai planner deterministik dan menampilkan asumsi fallback. Mode manual `"deterministic"` tetap tersedia.
+6. Preview menampilkan jadwal, sumber planning (`Direncanakan AI`/`Mode deterministik`), asumsi, konflik, alternatif, dan kontrol edit manual jam per jadwal.
 7. User approve atau menolak.
 8. Jika disetujui, plan revision aktif dan reminder diturunkan.
 
@@ -415,7 +416,7 @@ Contoh:
 Aturan:
 
 - Langkah tidak boleh dianggap selesai hanya karena AI membuat usulan.
-- AI tidak menentukan slot waktu final.
+- AI menulis kandidat slot, bukan jadwal aktif; kode memvalidasi constraint dan user memberi approval.
 - Preview menampilkan langkah persiapan dan jadwalnya dalam satu approval terpadu (`Ubah` / `Tolak` / `Setujui`).
 - Perubahan deadline menghasilkan draft/preparation review baru, bukan perubahan aktif diam-diam.
 
@@ -454,7 +455,7 @@ Isi minimum:
 - Task dan tag terkait.
 - Preparation steps (`0..N` langkah).
 - Window (otomatis diperluas bila user memilih jadwal manual di luar rentang awal).
-- Ringkasan penjadwalan otomatis (`"Diatur otomatis: dicicil di N hari"` atau `"Diatur otomatis: sekaligus di 1 hari"` tanpa kontrol Pola Penjadwalan manual atau Energi).
+- Ringkasan rencana netral (`"Rencana: dicicil di N hari"` atau `"Rencana: sekaligus di 1 hari"`) karena sumber dapat AI atau deterministik; tanpa kontrol Pola Penjadwalan manual atau Energi.
 - Daftar sesi beserta kontrol edit tanggal/jam mulai langsung per jadwal (`session_overrides` / `pinned_sessions`):
   - Sesi yang diubah manual mendapat lencana `"Diatur manual"` dan tombol `"Kembalikan otomatis"` untuk melepaskan pin.
   - Bentrokan pada jadwal pilihan manual memunculkan peringatan non-blocking `PINNED_CONFLICT`.
@@ -629,7 +630,7 @@ Kanal final: in-app, Web Notification, mobile push, atau kombinasi masih terbuka
 - Aksi aman (blok baru bebas konflik, komitmen baru bebas konflik, draf baru, edit non-jadwal, reschedule tanpa geser/hapus) langsung diterapkan server dan menampilkan status `Diterapkan Otomatis` + `Batalkan (Undo)`.
 - Aksi berisiko (konflik, geser/hapus, arsip, rutinitas/komitmen lama, perubahan tenggat/estimasi/prioritas) selalu menjadi kartu diff `Menunggu Persetujuan` tanpa mutasi sebelum `Setujui Perubahan`/`Tolak`.
 - Beberapa task dijadwalkan lewat satu `propose_plan_reschedule` dan satu `schedule_diff`; bila batch mengandung aksi berisiko, seluruh batch menunggu approval.
-- Aktivitas tunggal berrentang eksplisit memakai `schedule_direct_block`, langsung tampil di Kalender tanpa deadline/preparation steps, dan tidak membuka Tugas/Plan Preview.
+- Aktivitas tunggal berrentang eksplisit dari Asisten memakai `schedule_direct_block`, langsung tampil di Kalender tanpa deadline/preparation steps, dan tidak membuka Tugas/Plan Preview. Capture rentang eksplisit memakai jalur berbeda: komitmen Kalender + task persiapan terhubung + Planning Plan.
 - Undo hanya tersedia saat proposal masih `approved` dan context version belum berubah; stale Undo menampilkan `CONTEXT_VERSION_CONFLICT` dan meminta muat ulang.
 - Untuk usulan jadwal ulang, kartu menampilkan `schedule_diff` sebelum/sesudah (`Digeser`/`Baru`/`Dihapus`, bebas kata `"sesi"`, plus ringkasan jadwal yang tetap) serta tombol `Detail` yang membuka halaman **`ScheduleChangeDetailScreen`** (`Detail Perubahan Jadwal`). Di halaman detail tersebut user dapat mengubah waktu mulai per jadwal (`datetime-local`), menekan `Reset jam`, lalu menekan `Hitung ulang` (`POST /v1/assistant/proposals/:proposalId/revise`) sebelum menekan `Setujui Perubahan`.
 - Export sesi ke JSON bebas secret dan hapus sesi dengan dialog konfirmasi destruktif.
@@ -694,7 +695,7 @@ Connection state tidak boleh mengubah plan version secara diam-diam.
 
 | Kondisi | Perilaku | Data yang berubah |
 |---|---|---|
-| Provider AI gagal | Tampilkan mode manual/deterministic | Tidak ada |
+| Provider AI gagal | Mode `auto` menampilkan fallback deterministik/asumsi; mode manual tetap tersedia | Tidak ada |
 | API key invalid | Minta perbaikan key | Tidak ada |
 | Window tidak valid | Minta koreksi | Tidak ada |
 | Rutinitas tidak diketahui | Minta window satu kali | Tidak ada |
@@ -798,7 +799,7 @@ Mobile tidak harus memiliki semua halaman administrasi Web, tetapi harus menggun
 
 - Deadline menghasilkan proposal langkah.
 - User dapat mengedit langkah.
-- Planner deterministik menjadwalkan.
+- AI author/validator atau planner deterministik menyusun jadwal.
 - Approval diperlukan sebelum rencana aktif berubah.
 - Waktu kurang menghasilkan konflik/alternatif.
 
@@ -862,7 +863,7 @@ Mobile tidak harus memiliki semua halaman administrasi Web, tetapi harus menggun
 1. Product truth dan desain seluruh layar.
 2. Kontrak domain/API + account/session dasar.
 3. Tag, task draft, time resolver.
-4. Deterministic planner dan preparation scheduling.
+4. Deterministic planner sebagai fondasi/fallback dan preparation scheduling; kemudian AI-led Planning Plan dengan validator reject-only.
 5. Preview/approval/revision/audit.
 6. Hari Ini, Kalender, Tugas pada Web.
 7. Backward planning dan reminder.
@@ -874,7 +875,7 @@ Mobile tidak harus memiliki semua halaman administrasi Web, tetapi harus menggun
 13. LMS PoC opsional.
 14. Demo hardening.
 
-Alur deterministik harus bekerja sebelum AI diandalkan.
+Fallback deterministik/manual harus tetap bekerja sebelum AI diandalkan.
 
 ## 23. Non-goal alur
 

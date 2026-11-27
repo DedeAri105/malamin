@@ -238,6 +238,51 @@ test.describe("M4 NL Capture on Hari Ini & AI BYOK Settings", () => {
     await expect(aiSection.getByText("Mode lokal aktif")).toBeVisible();
   });
 
+  test("auto-saves an explicit scheduled goal and links its preparation deadline", async ({
+    page
+  }, testInfo) => {
+    const isMobile = testInfo.project.name === "mobile";
+    await signInOrRegister(page, isMobile);
+
+    const composerSection = page.getByRole("region", {
+      name: "Tangkap kegiatan dengan bahasa alami"
+    });
+    const textarea = composerSection.getByLabel("Tangkap kegiatan dengan bahasa alami");
+    const goalTitle = `Ujian Arsitektur ${testInfo.project.name} ${Date.now().toString(36)}`;
+    const range = isMobile ? "17.00 - 18.30" : "14.30 - 16.00";
+    await textarea.fill(`${goalTitle} besok jam ${range}`);
+    await composerSection.getByRole("button", { name: "Buat Draft" }).click();
+
+    await expect(page.getByRole("heading", { level: 1, name: "Hari Ini" })).toBeVisible();
+    const confirmRegion = page.getByRole("status", {
+      name: "Konfirmasi draft hasil tangkapan"
+    });
+    await expect(confirmRegion.getByText(/sudah masuk Kalender/)).toBeVisible();
+    await expect(confirmRegion.getByText(/Persiapan harus selesai sebelum acara dimulai/)).toBeVisible();
+
+    // Explicit scheduled goals open Planning Plan automatically; the prep schedule still needs approval.
+    await expect(
+      page.getByRole("heading", { name: "Planning Plan — Langkah & Rentang" })
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Tutup panel pratinjau rencana" }).click();
+    await expect(confirmRegion).toBeVisible();
+
+    await page.getByRole("button", { name: "Undo blok kalender" }).click();
+    await expect(confirmRegion).toHaveCount(0);
+    await expect(page.getByText(/Blok kalender dibatalkan/)).toBeVisible();
+
+    // Keep the shared E2E account's Today priorities clean for later tests.
+    await navigateTo(page, "Tugas", isMobile);
+    await page.getByRole("button", { name: new RegExp(goalTitle) }).first().click();
+    const detail = page.getByRole("complementary", {
+      name: "Detail kegiatan dan langkah persiapan"
+    });
+    await detail.getByRole("button", { name: "Selesaikan" }).click();
+    const confirmDialog = page.getByRole("dialog", { name: "Selesaikan kegiatan ini?" });
+    await confirmDialog.getByRole("button", { name: "Ya, Selesaikan" }).click();
+    await expect(detail.getByText("Selesai", { exact: true })).toBeVisible();
+  });
+
   test("keeps the local session across a page reload", async ({ page }, testInfo) => {
     const isMobile = testInfo.project.name === "mobile";
     await signInOrRegister(page, isMobile);

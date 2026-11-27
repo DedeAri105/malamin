@@ -1,6 +1,6 @@
 # MalamIn project instructions
 
-> **Status repositori:** M1–M4.5 Phase A/B/C + **Smart Auto + Undo** delivered serta terverifikasi lokal (293 Vitest, typecheck/build, 20/20 Playwright desktop + mobile). Fase berikutnya adalah **M5 — Daily Lifecycle** setelah review user; Mobile/Flutter tetap M6.
+> **Status repositori:** M1–M4.5 Phase A/B/C + **Smart Auto + Undo + AI-led Planning Plan** delivered serta terverifikasi lokal (305 Vitest, typecheck/build, 22/22 Playwright desktop + mobile). Fase berikutnya adalah **M5 — Daily Lifecycle** setelah review user; Mobile/Flutter tetap M6.
 >
 > **Aturan kerja:** lanjutkan hanya fase yang disetujui user. Jangan menambah M5/M6, MCP, atau integrasi live sebelum exit criteria fase aktif terpenuhi.
 
@@ -63,7 +63,7 @@ Jangan menyalin seluruh isi dokumen ke tempat baru. Tautkan dokumen dan tambahka
 
 ## 3. Current milestone
 
-M1–M4.5 Phase A/B/C + Smart Auto sudah diimplementasikan dan diverifikasi lokal (293 Vitest, typecheck/build, 20/20 Playwright desktop + mobile): auth/session, planner deterministik + approval + reminder, tiga kanvas Web, capture/agent/BYOK, hardening idempotency/plan preservation, simplifikasi UX, first-run ringkas, migrasi Area → Tag, panel `'Asisten'` persisten, diff approval cards, penjadwalan adaptif `"auto"`, `session_overrides`, langkah persiapan `0..N`, SSE `thinking`/`text`/`step`, Retry, `schedule_diff`, `ScheduleChangeDetail`, serta Smart Auto + Undo. Fase berikutnya adalah **M5 — Daily Lifecycle** setelah review user; Mobile/Flutter tetap M6.
+M1–M4.5 Phase A/B/C + Smart Auto + AI-led Planning Plan sudah diimplementasikan dan diverifikasi lokal (305 Vitest, typecheck/build, 22/22 Playwright desktop + mobile): auth/session, planner deterministik fallback + validator reject-only + approval + reminder, tiga kanvas Web, capture/agent/BYOK, hardening idempotency/plan preservation, simplifikasi UX, first-run ringkas, migrasi Area → Tag, panel `'Asisten'` persisten, diff approval cards, penjadwalan adaptif `"auto"`, `session_overrides`, langkah persiapan `0..N`, SSE `thinking`/`text`/`step`, Retry, `schedule_diff`, `ScheduleChangeDetail`, Smart Auto + Undo, serta AI schedule author dengan maksimal tiga kandidat. Fase berikutnya adalah **M5 — Daily Lifecycle** setelah review user; Mobile/Flutter tetap M6.
 
 Vertical slice M1:
 
@@ -98,8 +98,8 @@ Jangan mengerjakan semua fase sekaligus. Selesaikan exit criteria fase aktif (M4
 4. **Hanya tanyakan pertanyaan blocking**, maksimal tiga per giliran.
 5. **Waktu relatif harus diselesaikan** menjadi start/end eksplisit dan IANA timezone.
 6. **Rutinitas yang tidak diketahui bukan berarti bebas komitmen.**
-7. **Kode deterministik memiliki otoritas** atas jadwal, konflik, deadline, durasi, validasi, dan approval.
-8. **AI hanya mengekstrak, mengorkestrasi, mengusulkan decomposition, dan menjelaskan.**
+7. **Kode deterministik memiliki otoritas** atas validasi jadwal, konflik, deadline, durasi, dan approval; AI hanya menulis kandidat jadwal.
+8. **AI dapat mengekstrak, mengorkestrasi, mengusulkan decomposition, menulis kandidat sesi, dan menjelaskan**, tetapi tidak dapat mengaktifkan rencana tanpa validasi kode dan approval user.
 9. **Hari Ini, Kalender, dan Tugas adalah tiga view dari domain yang sama.**
 10. **Deadline dapat menghasilkan proposal preparation steps yang editable.**
 11. **Import dan konten eksternal selalu masuk sebagai draft.**
@@ -290,12 +290,12 @@ Aturan konsistensi:
 2. Sistem membaca konteks minimum.
 3. AI menghasilkan proposal `PreparationStep[]` adaptif `0..N` langkah sesuai kompleksitas tugas (todo sederhana atau tugas singkat dapat memiliki `0` langkah dan dikerjakan sebagai satu blok; tidak ada jumlah default wajib seperti 3 langkah). Template deterministik hanya dipakai bila user memintanya secara eksplisit.
 4. User dapat edit/add/remove/reorder (termasuk menyisakan `0` langkah).
-5. Planner deterministik menjadwalkan.
-6. Preview menampilkan langkah, sesi, alasan, asumsi, konflik, alternatif, dan diff.
+5. AI author menulis kandidat jadwal (`planning_mode: "auto"`); validator core reject-only memeriksa invariant dan maksimal tiga kandidat. Bila provider/kandidat gagal, mode `auto` memakai planner deterministik dengan asumsi eksplisit; mode `"deterministic"` tetap tersedia.
+6. Preview menampilkan langkah, sesi, sumber planning, alasan, asumsi, konflik, alternatif, dan diff.
 7. Approval mengaktifkan revision.
 8. Reminder diturunkan dari revision aktif.
 
-AI proposal bukan active data. AI tidak menentukan slot waktu final. Langkah persiapan dan jadwalnya memakai satu approval terpadu; active plan tidak berubah tanpa approval user yang valid.
+AI proposal bukan active data. AI menulis kandidat slot, bukan jadwal final; kode memvalidasi dan approval user mengaktifkan rencana. Langkah persiapan dan jadwalnya memakai satu approval terpadu; active plan tidak berubah tanpa approval user yang valid.
 
 ### Smart Auto + Undo
 
@@ -305,6 +305,7 @@ AI proposal bukan active data. AI tidak menentukan slot waktu final. Langkah per
 - Beberapa task dijadwalkan dalam satu `reschedule_plan` dan satu `schedule_diff`; bila satu item berisiko, seluruh batch menunggu approval.
 - `POST /v1/assistant/proposals/:proposalId/undo` hanya boleh membatalkan proposal `approved` bila context version masih sama dengan saat apply. Undo stale ditolak, bukan menimpa data baru.
 - Aktivitas tunggal dengan rentang eksplisit memakai `schedule_direct_block`, tampil di Kalender tanpa deadline/preparation steps, dan tidak memaksa navigasi ke Tugas.
+- Capture dengan rentang eksplisit membuat Commitment Kalender otomatis bila bebas konflik, lalu TaskDraft persiapan terhubung dengan `commitment_id` dan deadline = jam mulai acara. Planning Plan dibuka otomatis; jadwal persiapan tetap menunggu approval. Bentrok tidak disimpan, deadline marker duplikat disembunyikan, dan Undo memakai context version.
 
 ### Reminder
 
@@ -346,9 +347,10 @@ Mobile Flutter ────┘                      │
 | Web UI | Capture, draft/preview, approval | Menyimpan API key, mengakses DB, menghitung authoritative schedule |
 | Mobile | Capture, agenda, focus, outcome | Menghitung authoritative schedule atau menyimpan BYOK key |
 | Intent router | Klasifikasi intent | Tool execution untuk out-of-scope |
-| Agent adapter | Ekstraksi, proposal, explanation | Menghitung authoritative schedule atau memberi permission sendiri |
+| Agent adapter | Ekstraksi, proposal, penjelasan, AI schedule authoring | Mengaktifkan jadwal, memberi permission sendiri, atau melewati validator |
 | Domain tools | Operasi tervalidasi/sempit | Shell, raw SQL, filesystem arbitrary |
-| Planner | Sesi/konflik/deadline/alternatif | Memanggil LLM |
+| Planner/validator core | Validasi sesi/konflik/deadline/alternatif dan deterministic fallback | Memanggil LLM atau mengaktifkan plan |
+| AI plan author | Menulis kandidat sesi/alasan/asumsi | Menentukan ID final, approval, apply, atau authoritative truth |
 | Reminder engine | Menurunkan reminder dari approved data | Mengubah plan diam-diam |
 | Repository | Persistensi/transaksi | Menyimpan kredensial atau mengekspos secret |
 | MCP adapter | Deterministic contracts | Menjadi BYOK provider atau melewati approval lokal |
@@ -362,7 +364,8 @@ receive
   -> clarification atau bounded out-of-scope
   -> Pi dengan narrow tools
   -> context / task draft / preparation proposal
-  -> deterministic planner
+  -> AI plan author (atau deterministic fallback)
+  -> reject-only validator
   -> preview
   -> approval
   -> apply + audit
@@ -510,9 +513,16 @@ Untuk “malam ini”:
 
 Input invalid/context kurang → `needs_clarification` atau error terstruktur. Jangan mengarang jam.
 
-## 15. Deterministic planner
+## 15. AI-led planner dan validasi reject-only
 
-Planner tidak boleh memanggil LLM.
+`POST /v1/plans/drafts` mendukung `planning_mode`: `"auto"` (default), `"ai"`, dan `"deterministic"`.
+
+- AI plan author di server menulis kandidat sesi, alasan, asumsi, konflik, dan alternatif.
+- Validator core hanya menerima/menolak kandidat; ia tidak memindahkan slot atau memperbaiki jadwal.
+- Maksimal tiga kandidat dikirim ulang dengan feedback conflict. Server menetapkan ID sesi final.
+- `"auto"` memakai AI bila provider tersedia dan jatuh ke planner deterministik dengan asumsi eksplisit bila gagal.
+- `"ai"` mengembalikan error bila provider/kandidat gagal; `"deterministic"` tetap tersedia untuk mode manual/fallback.
+- Draft dan revision menyimpan `planning_source: "ai" | "deterministic"`.
 
 Input minimum:
 
@@ -528,6 +538,7 @@ Input minimum:
 Output minimum:
 
 - draft ID;
+- `planning_source`;
 - hash;
 - sessions;
 - reasons;
@@ -538,18 +549,19 @@ Output minimum:
 
 Invariant:
 
-- Tidak ada sesi di luar window (kecuali bila `pinned_sessions` berada di luar rentang awal: window diperluas otomatis dengan asumsi eksplisit).
-- Tidak ada overlap dengan commitment pada penempatan otomatis; jika `pinned_sessions` bertabrakan dengan commitment atau sesi pinned lain, ditandai `PINNED_CONFLICT` (`severity: "warning"`).
-- Deadline diperiksa; pelanggaran ditandai.
+- Tidak ada sesi di luar window (kecuali bila `pinned_sessions` berada di luar rentang awal: window diperluas dengan asumsi eksplisit).
+- Tidak ada overlap dengan commitment, preserved session, atau sesi lain.
+- Deadline diperiksa; pelanggaran menolak kandidat AI.
 - Duration/min/max session dihormati.
 - Jeda dipertahankan.
-- Task/preparation besar dipecah masuk akal.
-- Prioritas mempertimbangkan deadline, dampak, progres, dan ukuran langkah.
+- Total pekerjaan setiap task/preparation step terpenuhi.
+- `chunk_index`/`chunk_count` konsisten per work item.
+- `same_day` hanya boleh memakai satu hari lokal.
 - Setiap keputusan penting memiliki alasan.
-- Core constraint tidak terpenuhi → conflict/alternatives, bukan plan invalid.
+- Kandidat AI yang melanggar constraint ditolak dan di-reprompt terbatas; planner deterministik fallback dapat mengembalikan conflict/alternatif.
 - Window 20 menit dengan minimum 25 menit → alternatif/clarification.
 
-AI boleh menjelaskan hasil planner, tetapi tidak boleh mengubah hasil hitungnya.
+AI menulis kandidat; validator kode dan approval user menentukan jadwal aktif. Asisten reschedule yang masih memakai `computeRescheduleProposal` tetap deterministik sampai diintegrasikan.
 
 ## 16. Plan lifecycle, approval, revision, audit, reminder
 
@@ -905,7 +917,7 @@ bun --bun run test:e2e
 
 `bun --bun run check` menjalankan `typecheck`, `test`, dan `build`. Script JavaScript/TypeScript harus dipaksa memakai Bun, bukan fallback ke Node melalui shebang. Flutter memerlukan analisis/test tersendiri saat fase Mobile dimulai.
 
-Baseline lokal terverifikasi untuk M4.5 Phase A/B/C + Smart Auto: 293 Vitest dan 20/20 Playwright desktop + mobile lulus. Untuk perubahan dokumentasi, verifikasi:
+Baseline lokal terverifikasi untuk M4.5 Phase A/B/C + Smart Auto: 305 Vitest dan 22/22 Playwright desktop + mobile lulus. Untuk perubahan dokumentasi, verifikasi:
 
 - Markdown link lokal valid.
 - Code fence seimbang.
@@ -1005,7 +1017,7 @@ Keputusan M1 yang sudah disetujui user pada 25 November 2026:
 - Web M1 memakai PIN lokal 6–12 digit, hash Argon2id melalui `Bun.password`, dan opaque Bearer session token yang disimpan sebagai hash di SQLite.
 - Client TypeScript Web memakai `openapi-typescript` dan fetch wrapper tipis; tooling client Dart/Mobile tetap terbuka.
 - Migrasi SQLite memakai file SQL terurut dan tabel `schema_migrations`, tanpa ORM.
-- Time resolution memakai Luxon dengan IANA timezone; planner tetap deterministik dan tidak memanggil LLM.
+- Time resolution memakai Luxon dengan IANA timezone; resolver waktu tetap deterministik. Schedule authorship mengikuti ADR-013.
 
 Keputusan M4 yang sudah disetujui user pada 26 November 2026:
 
@@ -1017,7 +1029,7 @@ Keputusan M4 yang sudah disetujui user pada 26 November 2026:
 - Pesan error user memakai copy actionable; kode teknis dan request ID tetap tersedia untuk diagnostik tanpa menjadi pesan utama.
 - Kotak capture bahasa alami berada di layar utama Hari Ini; setelah capture berhasil user tetap di Hari Ini dan melihat konfirmasi draft yang belum dijadwalkan, dengan aksi `Buka Draft` atau `Siapkan Rencana`.
 - Round-trip klarifikasi dibatasi 3 giliran dengan `clarification_id` terikat akun + teks asli.
-- Capture memakai skill adaptif `malamin-capture` yang mengklasifikasikan acara/task sederhana/task kompleks, prioritas, dan kebutuhan preparation steps. `resolve_time_window` dibatasi dua kali, tool berulang/after-draft diblokir, dan limit internal tanpa draft AI jatuh ke parser deterministik dengan `provider_status: "partial"`; draft AI valid tetap dipertahankan. Preparation steps hanya tersimpan bila agent mengajukannya secara eksplisit; capture, klarifikasi, dan Planning Plan tidak menyuntikkan template otomatis.
+- Capture memakai skill adaptif `malamin-capture` yang mengklasifikasikan acara/task sederhana/task kompleks, prioritas, dan kebutuhan preparation steps. `resolve_time_window` dibatasi dua kali, tool berulang/after-draft diblokir, dan limit internal tanpa draft AI jatuh ke parser deterministik dengan `provider_status: "partial"`; draft AI valid tetap dipertahankan. Preparation steps hanya tersimpan bila agent mengajukannya secara eksplisit; capture, klarifikasi, dan Planning Plan tidak menyuntikkan template otomatis. Goal berjadwal (ujian, interview, presentasi) membuat commitment + task persiapan terhubung; capture rentang eksplisit auto-apply saat bebas konflik dan menyediakan Undo.
 
 Keputusan M4.5 Smart Auto yang sudah disetujui user pada 27 November 2026:
 
@@ -1025,6 +1037,12 @@ Keputusan M4.5 Smart Auto yang sudah disetujui user pada 27 November 2026:
 - Beberapa task memakai satu proposal `reschedule_plan` dan satu `schedule_diff`; satu item berisiko membuat seluruh batch menunggu approval.
 - Aktivitas berrentang eksplisit memakai `schedule_direct_block` dan tampil langsung di Kalender tanpa deadline/preparation steps.
 - Undo hanya berlaku bila context version belum berubah; stale Undo ditolak agar data baru tidak tertimpa.
+
+Keputusan AI-led Planning Plan yang sudah disetujui user pada 27 November 2026:
+
+- AI author menulis kandidat sesi/alasan/asumsi; validator core hanya menerima atau menolak dan maksimal tiga kandidat dikirim ulang.
+- `planning_mode: "auto"` memakai AI bila provider tersedia dan fallback deterministik dengan asumsi eksplisit; `"ai"` dan `"deterministic"` tetap tersedia.
+- Server menetapkan ID sesi final; approval, context version, hash, apply, audit, dan Undo tetap otoritatif.
 
 Keputusan yang masih terbuka:
 

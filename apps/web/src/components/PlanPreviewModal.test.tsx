@@ -100,6 +100,7 @@ function makePlanDraft(overrides: Partial<PlanDraft> = {}): PlanDraft {
     id: "pld_1",
     account_id: "usr_1",
     status: "awaiting_approval",
+    planning_source: "deterministic",
     version: 1,
     plan_hash: "sha256:0000000000000000000000000000000000000000000000000000000000000001",
     expected_context_version: 1,
@@ -238,7 +239,7 @@ describe("PlanPreviewModal W2 planner simplification and direct overrides", () =
     expect(html).toContain("flex flex-col w-full h-full sm:h-auto");
     expect(html).toContain("flex-1 overflow-y-auto");
     expect(html).toContain("shrink-0 flex flex-wrap items-center justify-end gap-2 border-t");
-    expect(html).toContain("Hitung Planning Plan");
+    expect(html).toContain("Susun Jadwal");
 
     expect(html).toContain("Judul langkah");
     expect(html).toContain("Durasi");
@@ -247,7 +248,7 @@ describe("PlanPreviewModal W2 planner simplification and direct overrides", () =
     expect(html).not.toContain("Energi");
     expect(html).not.toContain("Pola Penjadwalan");
 
-    expect(html).toContain("Di bawah durasi sesi minimum planner (25 menit)");
+    expect(html).toContain("Di bawah durasi sesi minimum (25 menit)");
     expect(html).toContain('data-testid="plan-window-summary-24h"');
     expect(html).toContain("09.00–13.00");
     expect(html).toContain("#kuliah");
@@ -308,7 +309,7 @@ describe("PlanPreviewModal W2 planner simplification and direct overrides", () =
     });
     harness.active = false;
 
-    const computeBtn = findElementWithClick(tree, "Hitung Planning Plan");
+    const computeBtn = findElementWithClick(tree, "Susun Jadwal");
     expect(computeBtn).not.toBeNull();
     expect(computeBtn!.props.disabled).toBeFalsy();
 
@@ -316,12 +317,14 @@ describe("PlanPreviewModal W2 planner simplification and direct overrides", () =
     expect(createPlanDraftMock).toHaveBeenCalledTimes(1);
     const payload = createPlanDraftMock.mock.calls[0]![0];
     expect(payload.preparation_steps).toEqual([]);
+    expect(payload.planning_mode).toBe("auto");
     expect(payload).not.toHaveProperty("current_energy");
     expect(payload).not.toHaveProperty("distribution");
   });
 
   it("renders auto-schedule multi-day summary, datetime-local inputs, manual override badge, and allows PINNED_CONFLICT approval", async () => {
     const overriddenDraft = makePlanDraft({
+      planning_source: "ai",
       conflicts: [
         {
           code: "PINNED_CONFLICT",
@@ -369,7 +372,8 @@ describe("PlanPreviewModal W2 planner simplification and direct overrides", () =
     );
     harness.active = false;
 
-    expect(html).toContain("Diatur otomatis: dicicil di 2 hari");
+    expect(html).toContain("Rencana: dicicil di 2 hari");
+    expect(html).toContain("Direncanakan AI");
     expect(html).toContain("Langkah dicicil ke 2 hari agar ritme harian tetap seimbang.");
     expect(html).toContain('type="datetime-local"');
     expect(html).toContain("Diatur manual");
@@ -471,6 +475,6 @@ describe("PlanPreviewModal W2 planner simplification and direct overrides", () =
       />
     );
     harness.active = false;
-    expect(singleDayHtml).toContain("Diatur otomatis: sekaligus di 1 hari");
+    expect(singleDayHtml).toContain("Rencana: sekaligus di 1 hari");
   });
 });

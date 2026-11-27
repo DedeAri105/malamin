@@ -258,6 +258,7 @@ export function registerViewRoutes(
     )
       .map(toCommitment)
       .sort((a, b) => compareIsoAsc(a.start_at, b.start_at) || a.id.localeCompare(b.id));
+    const commitmentById = new Map(commitments.map((commitment) => [commitment.id, commitment]));
 
     const activeRevisionRow = getActivePlanRevision(db, auth.accountId);
     const activeRevision = activeRevisionRow ? toPlanRevision(activeRevisionRow) : null;
@@ -284,6 +285,10 @@ export function registerViewRoutes(
     const deadlines = tasks
       .filter((task) => {
         if (task.status === "archived" || !task.deadline) return false;
+        const linkedCommitment = task.commitment_id
+          ? commitmentById.get(task.commitment_id)
+          : null;
+        if (linkedCommitment?.start_at === task.deadline) return false;
         const deadlineMs = Date.parse(task.deadline);
         return deadlineMs >= startMs && deadlineMs <= endMs;
       })

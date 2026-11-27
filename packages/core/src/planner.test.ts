@@ -9,6 +9,7 @@ import {
   deriveRemindersFromRevision,
   isInQuietHours,
   shiftOutOfQuietHours,
+  validatePlanSessions,
   type PlannerInput,
   type PlannerPolicy
 } from "./index";
@@ -256,6 +257,117 @@ describe("deterministic planner", () => {
         })
       )
     ).toThrow(/Timezone/i);
+  });
+});
+
+describe("reject-only plan session validation", () => {
+  function validInput() {
+    const input = baseInput();
+    const sessions = computeDeterministicPlan(input).sessions;
+    return { input, sessions };
+  }
+
+  it("accepts a valid candidate without moving or rewriting sessions", () => {
+    const { input, sessions } = validInput();
+
+    expect(validatePlanSessions({ ...input, sessions })).toEqual([]);
+  });
+
+  it("rejects overlapping sessions", () => {
+    const { input, sessions } = validInput();
+    const overlapping = sessions.map((session, index) =>
+      index === 1
+        ? { ...session, start_at: "2026-11-26T10:00:00Z", end_at: "2026-11-26T10:45:00Z" }
+        : session
+    );
+
+    expect(
+      validatePlanSessions({ ...input, sessions: overlapping }).some(
+        (conflict) => conflict.code === "COMMITMENT_CONFLICT" && conflict.severity === "blocking"
+      )
+    ).toBe(true);
+  });
+
+  it("rejects sessions without the required break", () => {
+    const { input, sessions } = validInput();
+    const tooClose = sessions.map((session, index) =>
+      index === 1
+        ? { ...session, start_at: "2026-11-26T10:45:00Z", end_at: "2026-11-26T11:30:00Z" }
+        : session
+    );
+
+    expect(
+      validatePlanSessions({ ...input, sessions: tooClose }).some(
+        (conflict) => conflict.code === "INSUFFICIENT_CAPACITY" && conflict.message.includes("Jeda")
+      )
+    ).toBe(true);
+  });
+
+  it("rejects commitment, window, and deadline violations", () => {
+    const { input, sessions } = validInput();
+    const outsideWindow = sessions.map((session, index) =>
+      index === 0
+        ? { ...session, start_at: "2026-11-26T09:30:00Z", end_at: "2026-11-26T10:10:00Z" }
+        : session
+    );
+    const urgentInput = {
+      ...input,
+      tasks: [{ ...input.tasks[0]!, deadline: "2026-11-26T10:20:00Z" }]
+    };
+
+    expect(
+      validatePlanSessions({
+        ...input,
+        commitments: [{ start_at: "2026-11-26T10:00:00Z", end_at: "2026-11-26T10:30:00Z" }],
+        sessions
+      }).some((conflict) => conflict.code === "COMMITMENT_CONFLICT")
+    ).toBe(true);
+    expect(
+      validatePlanSessions({ ...input, sessions: outsideWindow }).some(
+        (conflict) => conflict.code === "WINDOW_TOO_SHORT"
+      )
+    ).toBe(true);
+    expect(
+      validatePlanSessions({ ...urgentInput, sessions }).some(
+        (conflict) => conflict.code === "DEADLINE_VIOLATION"
+      )
+    ).toBe(true);
+  });
+
+  it("rejects incomplete work and pinned-time mismatches", () => {
+    const { input, sessions } = validInput();
+
+    expect(
+      validatePlanSessions({ ...input, sessions: sessions.slice(0, 1) }).some(
+        (conflict) =>
+          conflict.code === "INSUFFICIENT_CAPACITY" &&
+          conflict.details.preparation_step_id === "step_2"
+      )
+    ).toBe(true);
+
+    const pinned = validatePlanSessions({
+      ...input,
+      pinned_sessions: [
+        { task_id: "tsk_alpha", preparation_step_id: "step_1", start_at: "2026-11-26T11:00:00Z" }
+      ],
+      sessions
+    });
+    expect(pinned.some((conflict) => conflict.code === "PINNED_CONFLICT")).toBe(true);
+  });
+
+  it("rejects structurally invalid model output instead of repairing it", () => {
+    const { input, sessions } = validInput();
+    const invalidDuration = sessions.map((session, index) =>
+      index === 0 ? { ...session, duration_minutes: session.duration_minutes + 1 } : session
+    );
+
+    expect(() => validatePlanSessions({ ...input, sessions: invalidDuration })).toThrow(/Durasi/i);
+    expect(() =>
+      validatePlanSessions({
+        ...input,
+        sessions: [{ ...sessions[0]!, id: sessions[0]!.id }, { ...sessions[1]!, id: sessions[0]!.id }]
+      })
+    ).toThrow(/duplikat/i);
   });
 });
 

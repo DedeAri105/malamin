@@ -1872,6 +1872,14 @@
               "applied"
             ]
           },
+          "planning_source": {
+            "type": "string",
+            "enum": [
+              "ai",
+              "deterministic"
+            ],
+            "default": "deterministic"
+          },
           "version": {
             "type": "integer",
             "exclusiveMinimum": 0
@@ -2366,6 +2374,15 @@
             ],
             "default": "medium"
           },
+          "planning_mode": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "ai",
+              "deterministic"
+            ],
+            "default": "auto"
+          },
           "distribution": {
             "type": "string",
             "enum": [
@@ -2731,6 +2748,14 @@
                   "expired",
                   "applied"
                 ]
+              },
+              "planning_source": {
+                "type": "string",
+                "enum": [
+                  "ai",
+                  "deterministic"
+                ],
+                "default": "deterministic"
               },
               "version": {
                 "type": "integer",
@@ -3272,6 +3297,14 @@
                 "type": "integer",
                 "exclusiveMinimum": 0
               },
+              "planning_source": {
+                "type": "string",
+                "enum": [
+                  "ai",
+                  "deterministic"
+                ],
+                "default": "deterministic"
+              },
               "source_draft_id": {
                 "type": "string",
                 "minLength": 1,
@@ -3804,6 +3837,14 @@
           "revision_number": {
             "type": "integer",
             "exclusiveMinimum": 0
+          },
+          "planning_source": {
+            "type": "string",
+            "enum": [
+              "ai",
+              "deterministic"
+            ],
+            "default": "deterministic"
           },
           "source_draft_id": {
             "type": "string",
@@ -5943,6 +5984,81 @@
               "status",
               "steps"
             ]
+          },
+          "applied_commitment": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "account_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "title": {
+                "type": "string"
+              },
+              "start_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "end_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "source": {
+                "type": "string",
+                "enum": [
+                  "manual",
+                  "calendar",
+                  "import"
+                ]
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "active",
+                  "cancelled"
+                ]
+              },
+              "version": {
+                "type": "integer",
+                "exclusiveMinimum": 0
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "updated_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "id",
+              "account_id",
+              "title",
+              "start_at",
+              "end_at",
+              "source",
+              "status",
+              "version",
+              "created_at",
+              "updated_at"
+            ]
+          },
+          "expected_context_version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "exclusiveMinimum": 0
           },
           "assumptions": {
             "type": "array",
@@ -30064,6 +30180,15 @@
                     ],
                     "default": "medium"
                   },
+                  "planning_mode": {
+                    "type": "string",
+                    "enum": [
+                      "auto",
+                      "ai",
+                      "deterministic"
+                    ],
+                    "default": "auto"
+                  },
                   "distribution": {
                     "type": "string",
                     "enum": [
@@ -30168,6 +30293,14 @@
                         "expired",
                         "applied"
                       ]
+                    },
+                    "planning_source": {
+                      "type": "string",
+                      "enum": [
+                        "ai",
+                        "deterministic"
+                      ],
+                      "default": "deterministic"
                     },
                     "version": {
                       "type": "integer",
@@ -31216,6 +31349,14 @@
                         "expired",
                         "applied"
                       ]
+                    },
+                    "planning_source": {
+                      "type": "string",
+                      "enum": [
+                        "ai",
+                        "deterministic"
+                      ],
+                      "default": "deterministic"
                     },
                     "version": {
                       "type": "integer",
@@ -32455,6 +32596,14 @@
                             "applied"
                           ]
                         },
+                        "planning_source": {
+                          "type": "string",
+                          "enum": [
+                            "ai",
+                            "deterministic"
+                          ],
+                          "default": "deterministic"
+                        },
                         "version": {
                           "type": "integer",
                           "exclusiveMinimum": 0
@@ -33624,6 +33773,14 @@
                           "type": "integer",
                           "exclusiveMinimum": 0
                         },
+                        "planning_source": {
+                          "type": "string",
+                          "enum": [
+                            "ai",
+                            "deterministic"
+                          ],
+                          "default": "deterministic"
+                        },
                         "source_draft_id": {
                           "type": "string",
                           "minLength": 1,
@@ -34772,6 +34929,14 @@
                         "applied"
                       ]
                     },
+                    "planning_source": {
+                      "type": "string",
+                      "enum": [
+                        "ai",
+                        "deterministic"
+                      ],
+                      "default": "deterministic"
+                    },
                     "version": {
                       "type": "integer",
                       "exclusiveMinimum": 0
@@ -35841,6 +36006,14 @@
                             "type": "integer",
                             "exclusiveMinimum": 0
                           },
+                          "planning_source": {
+                            "type": "string",
+                            "enum": [
+                              "ai",
+                              "deterministic"
+                            ],
+                            "default": "deterministic"
+                          },
                           "source_draft_id": {
                             "type": "string",
                             "minLength": 1,
@@ -36709,6 +36882,14 @@
                     "revision_number": {
                       "type": "integer",
                       "exclusiveMinimum": 0
+                    },
+                    "planning_source": {
+                      "type": "string",
+                      "enum": [
+                        "ai",
+                        "deterministic"
+                      ],
+                      "default": "deterministic"
                     },
                     "source_draft_id": {
                       "type": "string",
@@ -47003,6 +47184,81 @@
                         "status",
                         "steps"
                       ]
+                    },
+                    "applied_commitment": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "account_id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "start_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "end_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "source": {
+                          "type": "string",
+                          "enum": [
+                            "manual",
+                            "calendar",
+                            "import"
+                          ]
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "active",
+                            "cancelled"
+                          ]
+                        },
+                        "version": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0
+                        },
+                        "created_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "updated_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "account_id",
+                        "title",
+                        "start_at",
+                        "end_at",
+                        "source",
+                        "status",
+                        "version",
+                        "created_at",
+                        "updated_at"
+                      ]
+                    },
+                    "expected_context_version": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "exclusiveMinimum": 0
                     },
                     "assumptions": {
                       "type": "array",

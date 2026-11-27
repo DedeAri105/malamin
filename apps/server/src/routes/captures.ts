@@ -4,13 +4,18 @@ import {
   AppError,
   buildBlockingClarificationQuestions,
   captureResponseSchema,
+  captureUndoRequestSchema,
+  captureUndoResponseSchema,
   classifyIntent,
+  commitmentSchema,
   constraintViolation,
+  contextVersionConflict,
   createCaptureRequestSchema,
   createId,
   deriveDraftReadiness,
   extractDeterministicCapture,
   invalidTimeWindow,
+  isEndAfterStart,
   isValidIanaZone,
   notFound,
   parseClarificationAnswerForField,
@@ -35,7 +40,7 @@ import { nowIso, withTransaction } from "../db";
 import { recordAudit } from "../http/audit";
 import { authOf } from "../http/context";
 import { resourceEtag } from "../http/etag";
-import { executeIdempotentAsync } from "../http/idempotency";
+import { executeIdempotent, executeIdempotentAsync } from "../http/idempotency";
 import { sendOutcome } from "../http/respond";
 import { sha256Hex } from "../http/security";
 import type { RateLimit } from "../http/security-controls";
@@ -46,12 +51,16 @@ import {
   updateCaptureClarification
 } from "../repositories/ai";
 import { getOrCreateDefaultAreaId } from "../repositories/areas";
-import { insertTaskDraft, toTaskDraft } from "../repositories/drafts";
+import { getTaskDraft, insertTaskDraft, toTaskDraft } from "../repositories/drafts";
+import { bumpPlanningContextVersion, getPlanningContextVersion } from "../repositories/planning";
 import {
   getAvailability,
+  getCommitment,
+  insertCommitment,
   listActiveCommitmentsInRange,
   toAvailability,
-  toCommitment
+  toCommitment,
+  updateCommitmentRow
 } from "../repositories/routine";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -60,6 +69,8 @@ type PendingCaptureState = {
   title: string;
   tags: string[];
   deadline: string | null;
+  start_at: string | null;
+  end_at: string | null;
   estimate_minutes: number | null;
   priority: Priority;
   energy_requirement: Energy;
@@ -123,6 +134,19 @@ export function registerCaptureRoutes(
       };
     }
 
+    const hasStart = state.start_at !== null;
+    const hasEnd = state.end_at !== null;
+    if (hasStart !== hasEnd) {
+      throw validationFailed("Rentang kegiatan harus memiliki start_at dan end_at.", {
+        field: hasStart ? "end_at" : "start_at"
+      });
+    }
+    if (state.start_at && state.end_at && !isEndAfterStart(state.start_at, state.end_at)) {
+      throw invalidTimeWindow("end_at harus setelah start_at.");
+    }
+
+    let appliedCommitment: ReturnType<typeof toCommitment> | null = null;
+    let expectedContextVersion: number | null = null;
     const createdRow = withTransaction(db, () => {
       const createdAt = nowIso();
       if (clarificationId) {
@@ -138,6 +162,38 @@ export function registerCaptureRoutes(
         });
       }
 
+      if (state.start_at && state.end_at) {
+        const conflicts = listActiveCommitmentsInRange(
+          db,
+          accountId,
+          state.start_at,
+          state.end_at
+        );
+        if (conflicts.length > 0) {
+          const conflict = toCommitment(conflicts[0]!);
+          throw constraintViolation(
+            `Rentang waktu bertabrakan dengan “${conflict.title}”. Pilih waktu lain sebelum menyimpan.`,
+            {
+              commitment_id: conflict.id,
+              start_at: conflict.start_at,
+              end_at: conflict.end_at
+            }
+          );
+        }
+        const commitment = insertCommitment(db, {
+          id: createId("cmt"),
+          accountId,
+          title: state.title,
+          startAt: state.start_at,
+          endAt: state.end_at,
+          source: "manual",
+          createdAt
+        });
+        appliedCommitment = toCommitment(commitment);
+        bumpPlanningContextVersion(db, accountId, createdAt);
+        expectedContextVersion = getPlanningContextVersion(db, accountId);
+      }
+
       const defaultAreaId = getOrCreateDefaultAreaId(db, accountId);
       const row = insertTaskDraft(db, {
         id: createId("tdr"),
@@ -145,12 +201,12 @@ export function registerCaptureRoutes(
         title: state.title,
         area_id: defaultAreaId,
         tags: state.tags,
-        deadline: state.deadline,
+        deadline: state.start_at ?? state.deadline,
         estimate_minutes: state.estimate_minutes,
         progress: 0,
         priority: state.priority,
         energy_requirement: state.energy_requirement,
-        commitment_id: null,
+        commitment_id: appliedCommitment?.id ?? null,
         notes: state.notes,
         missing_fields: readiness.missing_fields,
         assumed_fields: assumedFields,
@@ -177,6 +233,7 @@ export function registerCaptureRoutes(
           tools_used: state.tools_used,
           blocked_tools: state.blocked_tools,
           has_proposal: proposal !== null,
+          commitment_id: appliedCommitment?.id ?? null,
           estimated_cost_usd: state.estimated_cost_usd,
           thinking_chars: state.thinking_chars ?? 0
         }
@@ -197,6 +254,10 @@ export function registerCaptureRoutes(
       nearest_action: null,
       draft: taskDraftSchema.parse(toTaskDraft(createdRow)),
       proposal,
+      applied_commitment: appliedCommitment
+        ? commitmentSchema.parse(appliedCommitment)
+        : null,
+      expected_context_version: expectedContextVersion,
       assumptions: state.assumptions,
       requires_confirmation: state.assumptions.length > 0 || readiness.missing_fields.length > 0,
       clarification_questions: [],
@@ -289,6 +350,8 @@ export function registerCaptureRoutes(
             }
 
             const state = JSON.parse(pending.state_json) as PendingCaptureState;
+            state.start_at ??= null;
+            state.end_at ??= null;
             const askedQuestions = JSON.parse(
               pending.questions_json
             ) as CaptureClarificationQuestion[];
@@ -319,6 +382,8 @@ export function registerCaptureRoutes(
                 state.estimate_minutes = parsed.estimate_minutes;
               } else if (q.field === "time_window") {
                 if (parsed.deadline !== undefined) state.deadline = parsed.deadline;
+                if (parsed.start_at !== undefined) state.start_at = parsed.start_at;
+                if (parsed.end_at !== undefined) state.end_at = parsed.end_at;
               } else if (q.field === "notes" && parsed.notes) {
                 state.notes = state.notes ? `${state.notes}\n${parsed.notes}` : parsed.notes;
               }
@@ -592,6 +657,8 @@ export function registerCaptureRoutes(
               aiProposedDraft?.deadline !== undefined
                 ? aiProposedDraft.deadline
                 : deterministic.deadline,
+            start_at: aiProposedDraft?.start_at ?? deterministic.start_at,
+            end_at: aiProposedDraft?.end_at ?? deterministic.end_at,
             estimate_minutes:
               aiProposedDraft?.estimate_minutes !== undefined
                 ? aiProposedDraft.estimate_minutes
@@ -713,4 +780,74 @@ export function registerCaptureRoutes(
       return sendOutcome(reply, outcome);
     }
   );
+
+  app.post("/v1/captures/:id/undo", { preHandler: requireAuth }, async (request, reply) => {
+    const auth = authOf(request);
+    const params = request.params as { id: string };
+    const input = captureUndoRequestSchema.parse(request.body ?? {});
+    const outcome = executeIdempotent(
+      db,
+      request,
+      {
+        method: "POST",
+        path: `/v1/captures/${params.id}/undo`,
+        payload: input,
+        required: true
+      },
+      () => {
+        const draft = getTaskDraft(db, auth.accountId, params.id);
+        if (!draft) throw notFound("Draft capture tidak ditemukan.");
+        if (!draft.commitment_id) {
+          throw constraintViolation("Draft ini tidak memiliki blok kalender untuk di-undo.");
+        }
+        const currentContextVersion = getPlanningContextVersion(db, auth.accountId);
+        if (currentContextVersion !== input.expected_context_version) {
+          throw contextVersionConflict(
+            "Konteks sudah berubah. Muat ulang kalender sebelum membatalkan blok ini.",
+            {
+              expected: input.expected_context_version,
+              actual: currentContextVersion
+            }
+          );
+        }
+
+        const now = nowIso();
+        const commitment = getCommitment(db, auth.accountId, draft.commitment_id);
+        if (!commitment) throw notFound("Blok kalender tidak ditemukan.");
+        if (commitment.status !== "cancelled") {
+          updateCommitmentRow(db, {
+            id: commitment.id,
+            accountId: commitment.account_id,
+            title: commitment.title,
+            startAt: commitment.start_at,
+            endAt: commitment.end_at,
+            status: "cancelled",
+            version: commitment.version + 1,
+            updatedAt: now
+          });
+        }
+        bumpPlanningContextVersion(db, auth.accountId, now);
+        recordAudit(db, request, {
+          action: "capture.undo",
+          resourceType: "task_draft",
+          resourceId: draft.id,
+          statusCode: 200,
+          details: {
+            commitment_id: commitment.id,
+            previous_context_version: input.expected_context_version
+          }
+        });
+
+        return {
+          statusCode: 200,
+          body: captureUndoResponseSchema.parse({
+            draft_id: draft.id,
+            commitment_id: commitment.id,
+            context_version: getPlanningContextVersion(db, auth.accountId)
+          })
+        };
+      }
+    );
+    return sendOutcome(reply, outcome);
+  });
 }

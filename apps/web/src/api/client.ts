@@ -999,6 +999,7 @@ export const api = {
       session_overrides?: SessionOverride[];
       expected_context_version?: number;
       policy?: Partial<PlannerPolicy>;
+      planning_mode?: "auto" | "ai" | "deterministic";
     },
     idempotencyKey?: string
   ): Promise<PlanDraft> {
@@ -1076,6 +1077,19 @@ export const api = {
       stream: wantsStream,
       onActivity,
       onStream
+    });
+  },
+
+  async undoCapture(
+    draftId: string,
+    expectedContextVersion: number,
+    idempotencyKey?: string
+  ): Promise<{ draft_id: string; commitment_id: string | null; context_version: number }> {
+    return request({
+      method: "POST",
+      path: `/captures/${encodeURIComponent(draftId)}/undo`,
+      body: { expected_context_version: expectedContextVersion },
+      idempotencyKey
     });
   },
 

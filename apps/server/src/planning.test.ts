@@ -1,6 +1,13 @@
+import {
+  fauxAssistantMessage,
+  fauxProvider,
+  fauxToolCall
+} from "@earendil-works/pi-ai";
+import { builtinModels } from "@earendil-works/pi-ai/providers/all";
 import { afterEach, describe, expect, it } from "vitest";
 import { Database } from "bun:sqlite";
 import type { FastifyInstance } from "fastify";
+import { DpapiCredentialStore } from "./ai/credential-store";
 import {
   bearer,
   createTestApp,
@@ -1168,5 +1175,241 @@ describe("M2 planning regression coverage", () => {
       }
     });
     expect(staleApply.statusCode).toBe(409);
+  });
+});
+
+describe("AI-led plan authoring", () => {
+  async function setupAiPlanning() {
+    const tempBase = await createTestApp();
+    const credentials = new DpapiCredentialStore(tempBase.credentialsDir);
+    const faux = fauxProvider({
+      provider: "faux-ai",
+      models: [{ id: "faux-chat-1", name: "Faux Chat 1", contextWindow: 32_000 }],
+      tokensPerSecond: 100000
+    });
+    const models = builtinModels({ credentials });
+    models.setProvider(faux.provider);
+    await tempBase.close();
+
+    context = await createTestApp({
+      credentials,
+      models,
+      clock: () => new Date("2026-11-26T02:00:00Z")
+    });
+    const { app } = context;
+    const { token } = await registerAccount(app);
+    await app.inject({
+      method: "PUT",
+      url: "/v1/ai/credentials/faux-ai",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("ai-plan-cred") },
+      payload: { api_key: "sk-faux-ai-plan-1234567890" }
+    });
+    await app.inject({
+      method: "PUT",
+      url: "/v1/ai/selection",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("ai-plan-selection") },
+      payload: { provider: "faux-ai", model: "faux-chat-1" }
+    });
+    return { app, token, faux };
+  }
+
+  it("retries an invalid candidate and preserves explicit model-authored sessions", async () => {
+    const { app, token, faux } = await setupAiPlanning();
+    const { task, proposal } = await seedPlanningScenario(app, token);
+    const [first, second] = proposal.steps;
+    const invalidCandidate = {
+      sessions: [
+        {
+          task_id: task.id,
+          preparation_step_id: null,
+          title: task.title,
+          start_at: "2026-11-26T06:00:00Z",
+          end_at: "2026-11-26T06:45:00Z",
+          duration_minutes: 45,
+          chunk_index: 1,
+          chunk_count: 1,
+          energy_requirement: "medium",
+          reason: "Jadwal awal yang belum lengkap."
+        }
+      ],
+      reasons: ["Kandidat awal."],
+      assumptions: [],
+      conflicts: [],
+      alternatives: []
+    };
+    const validCandidate = {
+      sessions: [
+        {
+          task_id: task.id,
+          preparation_step_id: first.id,
+          title: first.title,
+          start_at: "2026-11-26T06:00:00Z",
+          end_at: "2026-11-26T06:35:00Z",
+          duration_minutes: 35,
+          chunk_index: 1,
+          chunk_count: 1,
+          energy_requirement: "medium",
+          reason: "Menyiapkan kerangka presentasi."
+        },
+        {
+          task_id: task.id,
+          preparation_step_id: second.id,
+          title: second.title,
+          start_at: "2026-11-26T06:45:00Z",
+          end_at: "2026-11-26T07:25:00Z",
+          duration_minutes: 40,
+          chunk_index: 1,
+          chunk_count: 1,
+          energy_requirement: "medium",
+          reason: "Menyelesaikan materi presentasi."
+        }
+      ],
+      reasons: ["Dua langkah ditempatkan berurutan dengan jeda."],
+      assumptions: ["Materi sudah tersedia."],
+      conflicts: [],
+      alternatives: []
+    };
+    faux.setResponses([
+      fauxAssistantMessage(
+        [fauxToolCall("submit_plan", invalidCandidate, { id: "tc_plan_invalid" })],
+        { stopReason: "toolUse" }
+      ),
+      fauxAssistantMessage(
+        [fauxToolCall("submit_plan", validCandidate, { id: "tc_plan_valid" })],
+        { stopReason: "toolUse" }
+      )
+    ]);
+
+    const res = await app.inject({
+      method: "POST",
+      url: "/v1/plans/drafts",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("ai-plan-valid") },
+      payload: {
+        task_ids: [task.id],
+        preparation_steps: proposal.steps.map((step: {
+          id: string;
+          task_id: string;
+          title: string;
+          estimated_minutes: number;
+          order: number;
+          energy_requirement: string;
+        }) => ({
+          id: step.id,
+          task_id: step.task_id,
+          title: step.title,
+          estimated_minutes: step.estimated_minutes,
+          order: step.order,
+          energy_requirement: step.energy_requirement
+        })),
+        window: {
+          start_at: "2026-11-26T03:00:00Z",
+          end_at: "2026-11-26T08:00:00Z",
+          timezone: "Asia/Jakarta"
+        },
+        current_energy: "medium",
+        planning_mode: "ai"
+      }
+    });
+
+    expect(res.statusCode, JSON.stringify(res.json())).toBe(201);
+    const draft = res.json();
+    expect(draft.planning_source).toBe("ai");
+    expect(draft.sessions.map((session: { preparation_step_id: string | null }) => session.preparation_step_id))
+      .toEqual([first.id, second.id]);
+    expect(draft.sessions[0]).toMatchObject({
+      start_at: "2026-11-26T06:00:00.000Z",
+      end_at: "2026-11-26T06:35:00.000Z",
+      reason: "Menyiapkan kerangka presentasi."
+    });
+    expect(draft.sessions[0].id).toMatch(/^ses_ai_/);
+    expect(draft.reasons).toContain("Dua langkah ditempatkan berurutan dengan jeda.");
+    expect(faux.state.callCount).toBe(2);
+
+    const changed = await app.inject({
+      method: "POST",
+      url: `/v1/plans/drafts/${draft.id}/decision`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("ai-request-changes") },
+      payload: {
+        decision: "request_changes",
+        plan_hash: draft.plan_hash,
+        expected_context_version: draft.expected_context_version,
+        changes: { window: draft.window }
+      }
+    });
+    expect(changed.statusCode).toBe(200);
+    expect(changed.json().draft.planning_source).toBe("deterministic");
+    expect(faux.state.callCount).toBe(2);
+  });
+
+  it("falls back deterministically in auto mode when every candidate is invalid", async () => {
+    const { app, token, faux } = await setupAiPlanning();
+    const { task, proposal } = await seedPlanningScenario(app, token);
+    faux.setResponses([
+      fauxAssistantMessage(
+        [
+          fauxToolCall(
+            "submit_plan",
+            {
+              sessions: [
+                {
+                  task_id: task.id,
+                  preparation_step_id: null,
+                  title: task.title,
+                  start_at: "2026-11-26T06:00:00Z",
+                  end_at: "2026-11-26T06:45:00Z",
+                  duration_minutes: 45,
+                  chunk_index: 1,
+                  chunk_count: 1,
+                  energy_requirement: "medium",
+                  reason: "Kandidat tanpa langkah persiapan."
+                }
+              ],
+              reasons: [],
+              assumptions: [],
+              conflicts: [],
+              alternatives: []
+            },
+            { id: "tc_plan_invalid_only" }
+          )
+        ],
+        { stopReason: "toolUse" }
+      )
+    ]);
+
+    const res = await app.inject({
+      method: "POST",
+      url: "/v1/plans/drafts",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("ai-plan-fallback") },
+      payload: {
+        task_ids: [task.id],
+        preparation_steps: proposal.steps.map((step: {
+          id: string;
+          task_id: string;
+          title: string;
+          estimated_minutes: number;
+          order: number;
+          energy_requirement: string;
+        }) => ({
+          id: step.id,
+          task_id: step.task_id,
+          title: step.title,
+          estimated_minutes: step.estimated_minutes,
+          order: step.order,
+          energy_requirement: step.energy_requirement
+        })),
+        window: {
+          start_at: "2026-11-26T03:00:00Z",
+          end_at: "2026-11-26T08:00:00Z",
+          timezone: "Asia/Jakarta"
+        },
+        current_energy: "medium"
+      }
+    });
+
+    expect(res.statusCode).toBe(201);
+    const draft = res.json();
+    expect(draft.planning_source).toBe("deterministic");
+    expect(draft.assumptions.some((assumption: string) => assumption.includes("AI"))).toBe(true);
+    expect(faux.state.callCount).toBe(2);
   });
 });

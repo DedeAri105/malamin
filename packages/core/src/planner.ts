@@ -266,59 +266,12 @@ function toDiffEntries(sessions: readonly PlanSession[]): PlanDiffEntry[] {
   }));
 }
 
-export function computeDeterministicPlan(input: PlannerInput): PlannerOutput {
-  if (!isValidIanaZone(input.window.timezone)) {
-    throw invalidTimeWindow("Timezone IANA tidak valid.", { field: "window.timezone" });
-  }
-
-  const windowStartMs = parseIsoUtcMs(input.window.start_at, "window.start_at");
-  const windowEndMs = parseIsoUtcMs(input.window.end_at, "window.end_at");
-  const nowMs = parseIsoUtcMs(input.now, "now");
-
-  if (windowEndMs <= windowStartMs) {
-    throw invalidTimeWindow("window.end_at harus setelah window.start_at.", {
-      start_at: input.window.start_at,
-      end_at: input.window.end_at
-    });
-  }
-
+function buildPlannerWorkItems(
+  input: PlannerInput,
+  nowMs: number,
+  assumptions: string[]
+): WorkItem[] {
   const { policy } = input;
-  if (
-    policy.min_session_minutes < 5 ||
-    policy.max_session_minutes < policy.min_session_minutes ||
-    policy.break_minutes < 0 ||
-    policy.min_lead_time_minutes < 0
-  ) {
-    throw validationFailed("Kebijakan durasi sesi tidak valid.", { policy });
-  }
-
-  if (input.tasks.length === 0) {
-    throw validationFailed("Minimal satu task diperlukan untuk membuat rencana.");
-  }
-
-  const expiresAt = DateTime.fromMillis(nowMs, { zone: "utc" })
-    .plus({ minutes: input.draft_ttl_minutes })
-    .toISO({ suppressMilliseconds: true }) as string;
-
-  const reasons: string[] = [];
-  const assumptions: string[] = [];
-  const conflicts: PlanConflict[] = [];
-  const alternatives: PlanAlternative[] = [];
-  const addedAlternatives = new Set<string>();
-
-  const pushAlternative = (alt: PlanAlternative) => {
-    const key = `${alt.action}:${alt.label}`;
-    if (!addedAlternatives.has(key)) {
-      addedAlternatives.add(key);
-      alternatives.push(alt);
-    }
-  };
-
-  const effectiveEnergy: Energy = input.current_energy ?? "medium";
-  const effectiveMaxSession = policy.max_session_minutes;
-  const breakMs = policy.break_minutes * 60_000;
-
-  // Group preparation steps by task_id
   const stepsByTask = new Map<string, PlanDraftInputStep[]>();
   for (const step of input.preparation_steps) {
     const list = stepsByTask.get(step.task_id) ?? [];
@@ -329,7 +282,6 @@ export function computeDeterministicPlan(input: PlannerInput): PlannerOutput {
     list.sort((a, b) => a.order - b.order || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   }
 
-  // Build work items per task
   const workItems: WorkItem[] = [];
   for (const task of input.tasks) {
     const deadlineMs = task.deadline ? parseIsoUtcMs(task.deadline, "task.deadline") : null;
@@ -386,6 +338,343 @@ export function computeDeterministicPlan(input: PlannerInput): PlannerOutput {
       });
     }
   }
+
+  return workItems;
+}
+
+export function validatePlanSessions(
+  input: PlannerInput & { sessions: readonly PlanSession[] }
+): PlanConflict[] {
+  if (!isValidIanaZone(input.window.timezone)) {
+    throw invalidTimeWindow("Timezone IANA tidak valid.", { field: "window.timezone" });
+  }
+  const windowStartMs = parseIsoUtcMs(input.window.start_at, "window.start_at");
+  const windowEndMs = parseIsoUtcMs(input.window.end_at, "window.end_at");
+  const nowMs = parseIsoUtcMs(input.now, "now");
+  if (windowEndMs <= windowStartMs) {
+    throw invalidTimeWindow("window.end_at harus setelah window.start_at.");
+  }
+  const { policy } = input;
+  if (
+    policy.min_session_minutes < 5 ||
+    policy.max_session_minutes < policy.min_session_minutes ||
+    policy.break_minutes < 0 ||
+    policy.min_lead_time_minutes < 0
+  ) {
+    throw validationFailed("Kebijakan durasi sesi tidak valid.", { policy });
+  }
+  if (input.tasks.length === 0) {
+    throw validationFailed("Minimal satu task diperlukan untuk memvalidasi rencana.");
+  }
+
+  const conflicts: PlanConflict[] = [];
+  const pushConflict = (
+    code: PlanConflict["code"],
+    message: string,
+    session: PlanSession | null,
+    details: Record<string, unknown> = {}
+  ) => {
+    conflicts.push({
+      code,
+      message,
+      task_id: session?.task_id ?? null,
+      preparation_step_id: session?.preparation_step_id ?? null,
+      severity: "blocking",
+      details
+    });
+  };
+
+  const assumptions: string[] = [];
+  const workItems = buildPlannerWorkItems(input, nowMs, assumptions);
+  const workByKey = new Map<string, WorkItem>();
+  for (const item of workItems) {
+    const key = `${item.task.id}::${item.step?.id ?? ""}`;
+    if (workByKey.has(key)) {
+      throw validationFailed("Task atau preparation step memiliki ID duplikat.", { key });
+    }
+    workByKey.set(key, item);
+  }
+
+  const sessionsByKey = new Map<string, PlanSession[]>();
+  const sessionIds = new Set<string>();
+  for (const session of input.sessions) {
+    if (!session.id || sessionIds.has(session.id)) {
+      throw validationFailed("Session ID kosong atau duplikat.", { session_id: session.id });
+    }
+    sessionIds.add(session.id);
+    const key = `${session.task_id}::${session.preparation_step_id ?? ""}`;
+    if (!workByKey.has(key)) {
+      throw validationFailed("Sesi merujuk task atau preparation step yang tidak dikenal.", {
+        task_id: session.task_id,
+        preparation_step_id: session.preparation_step_id
+      });
+    }
+    const list = sessionsByKey.get(key) ?? [];
+    list.push(session);
+    sessionsByKey.set(key, list);
+  }
+
+  const pinnedStarts = new Map<string, number>();
+  for (const pinned of input.pinned_sessions ?? []) {
+    const key = `${pinned.task_id}::${pinned.preparation_step_id ?? ""}`;
+    if (!workByKey.has(key)) {
+      throw validationFailed("Pinned session merujuk task atau preparation step yang tidak dikenal.", {
+        task_id: pinned.task_id,
+        preparation_step_id: pinned.preparation_step_id
+      });
+    }
+    pinnedStarts.set(key, parseIsoUtcMs(pinned.start_at, "session_override.start_at"));
+  }
+
+  let effectiveWindowStartMs = windowStartMs;
+  let effectiveWindowEndMs = windowEndMs;
+  for (const [key, startMs] of pinnedStarts) {
+    const item = workByKey.get(key)!;
+    effectiveWindowStartMs = Math.min(effectiveWindowStartMs, startMs);
+    effectiveWindowEndMs = Math.max(
+      effectiveWindowEndMs,
+      startMs + item.durationMinutes * 60_000
+    );
+  }
+
+  const hardCommitmentIntervals: IntervalMs[] = [];
+  for (const commitment of input.commitments) {
+    const start = DateTime.fromISO(commitment.start_at, { setZone: true });
+    const end = DateTime.fromISO(commitment.end_at, { setZone: true });
+    if (start.isValid && end.isValid && end.toMillis() > start.toMillis()) {
+      hardCommitmentIntervals.push({ startMs: start.toUTC().toMillis(), endMs: end.toUTC().toMillis() });
+    }
+  }
+  for (const session of input.preserved_sessions ?? []) {
+    const startMs = parseIsoUtcMs(session.start_at, "preserved_session.start_at");
+    const endMs = parseIsoUtcMs(session.end_at, "preserved_session.end_at");
+    if (endMs > startMs) hardCommitmentIntervals.push({ startMs, endMs });
+  }
+
+  const parsedSessions = input.sessions.map((session) => {
+    const startMs = parseIsoUtcMs(session.start_at, "session.start_at");
+    const endMs = parseIsoUtcMs(session.end_at, "session.end_at");
+    if (endMs <= startMs) {
+      throw validationFailed("Waktu akhir sesi harus setelah waktu mulai.", { session_id: session.id });
+    }
+    const actualMinutes = (endMs - startMs) / 60_000;
+    if (!Number.isInteger(actualMinutes) || actualMinutes !== session.duration_minutes) {
+      throw validationFailed("Durasi sesi tidak cocok dengan rentang waktunya.", {
+        session_id: session.id,
+        duration_minutes: session.duration_minutes,
+        actual_minutes: actualMinutes
+      });
+    }
+    if (session.chunk_count < 1 || session.chunk_index < 1 || session.chunk_index > session.chunk_count) {
+      throw validationFailed("Indeks potongan sesi tidak valid.", { session_id: session.id });
+    }
+    return { session, startMs, endMs };
+  });
+
+  const awakeSlots = input.availability
+    ? expandAwakeSlots(
+        effectiveWindowStartMs,
+        effectiveWindowEndMs,
+        input.window.timezone,
+        input.availability
+      )
+    : null;
+
+  for (const { session, startMs, endMs } of parsedSessions) {
+    const key = `${session.task_id}::${session.preparation_step_id ?? ""}`;
+    const item = workByKey.get(key)!;
+    const isPinned = pinnedStarts.has(key);
+    if (startMs < effectiveWindowStartMs || endMs > effectiveWindowEndMs) {
+      pushConflict("WINDOW_TOO_SHORT", "Sesi berada di luar rentang perencanaan.", session, {
+        session_id: session.id,
+        start_at: session.start_at,
+        end_at: session.end_at
+      });
+    }
+    if (!isPinned && startMs < nowMs + policy.min_lead_time_minutes * 60_000) {
+      pushConflict("WINDOW_TOO_SHORT", "Sesi dimulai sebelum lead time minimum.", session, {
+        session_id: session.id,
+        min_lead_time_minutes: policy.min_lead_time_minutes
+      });
+    }
+    if (!isPinned && session.duration_minutes < policy.min_session_minutes) {
+      pushConflict("INSUFFICIENT_CAPACITY", "Sesi lebih pendek dari durasi minimum.", session);
+    }
+    if (!isPinned && session.duration_minutes > policy.max_session_minutes) {
+      pushConflict("INSUFFICIENT_CAPACITY", "Sesi lebih panjang dari durasi maksimum.", session);
+    }
+    if (
+      awakeSlots &&
+      !awakeSlots.some((slot) => startMs >= slot.startMs && endMs <= slot.endMs)
+    ) {
+      pushConflict("NO_AVAILABLE_SLOTS", "Sesi berada di luar jam aktif/availability.", session);
+    }
+    if (hardCommitmentIntervals.some((slot) => startMs < slot.endMs && endMs > slot.startMs)) {
+      pushConflict(
+        isPinned ? "PINNED_CONFLICT" : "COMMITMENT_CONFLICT",
+        isPinned
+          ? "Sesi yang dipinn bertabrakan dengan commitment atau sesi terjaga."
+          : "Sesi bertabrakan dengan commitment atau sesi terjaga.",
+        session
+      );
+    }
+    if (item.deadlineMs !== null && endMs > item.deadlineMs) {
+      pushConflict("DEADLINE_VIOLATION", "Sesi berakhir setelah deadline task.", session, {
+        deadline: item.task.deadline,
+        end_at: session.end_at
+      });
+    }
+    if (isPinned && startMs !== pinnedStarts.get(key)) {
+      pushConflict("PINNED_CONFLICT", "Sesi tidak sesuai waktu yang dipinn.", session, {
+        expected_start_at: toIsoUtc(pinnedStarts.get(key)!)
+      });
+    }
+  }
+
+  for (let i = 0; i < parsedSessions.length; i += 1) {
+    const left = parsedSessions[i]!;
+    for (let j = i + 1; j < parsedSessions.length; j += 1) {
+      const right = parsedSessions[j]!;
+      if (left.endMs <= right.startMs || right.endMs <= left.startMs) {
+        const gapMs = Math.max(right.startMs - left.endMs, left.startMs - right.endMs);
+        if (gapMs < policy.break_minutes * 60_000) {
+          pushConflict(
+            "INSUFFICIENT_CAPACITY",
+            "Jeda minimum antar sesi tidak terpenuhi.",
+            right.session,
+            {
+              other_session_id: left.session.id,
+              break_minutes: policy.break_minutes,
+              actual_gap_minutes: gapMs / 60_000
+            }
+          );
+        }
+        continue;
+      }
+      pushConflict(
+        "COMMITMENT_CONFLICT",
+        "Dua sesi dalam rencana saling bertabrakan.",
+        right.session,
+        { other_session_id: left.session.id }
+      );
+    }
+  }
+
+  for (const item of workItems) {
+    const key = `${item.task.id}::${item.step?.id ?? ""}`;
+    const sessions = sessionsByKey.get(key) ?? [];
+    if (sessions.length === 0) {
+      pushConflict("INSUFFICIENT_CAPACITY", "Task atau preparation step belum dijadwalkan.", null, {
+        task_id: item.task.id,
+        preparation_step_id: item.step?.id ?? null,
+        title: item.title
+      });
+      continue;
+    }
+    const totalMinutes = sessions.reduce((sum, session) => sum + session.duration_minutes, 0);
+    if (totalMinutes !== item.durationMinutes) {
+      pushConflict(
+        "INSUFFICIENT_CAPACITY",
+        `Total durasi sesi (${totalMinutes} menit) tidak sesuai kebutuhan (${item.durationMinutes} menit).`,
+        sessions[0]!,
+        { required_minutes: item.durationMinutes, scheduled_minutes: totalMinutes }
+      );
+    }
+    const chunkCount = sessions[0]!.chunk_count;
+    const chunkIndexes = sessions
+      .map((session) => session.chunk_index)
+      .sort((a, b) => a - b);
+    if (
+      sessions.some((session) => session.chunk_count !== chunkCount) ||
+      chunkCount !== sessions.length ||
+      chunkIndexes.some((value, index) => value !== index + 1)
+    ) {
+      pushConflict(
+        "INSUFFICIENT_CAPACITY",
+        "Jumlah dan indeks potongan sesi tidak konsisten.",
+        sessions[0]!
+      );
+    }
+    if (pinnedStarts.has(key) && sessions.length !== 1) {
+      pushConflict(
+        "PINNED_CONFLICT",
+        "Task yang dipinn harus dijadwalkan sebagai satu sesi utuh.",
+        sessions[0]!
+      );
+    }
+    if (input.distribution === "same_day") {
+      const firstDay = DateTime.fromMillis(
+        parseIsoUtcMs(sessions[0]!.start_at, "session.start_at"),
+        { zone: input.window.timezone }
+      ).toISODate();
+      const differentDay = sessions.some(
+        (session) =>
+          DateTime.fromMillis(parseIsoUtcMs(session.start_at, "session.start_at"), {
+            zone: input.window.timezone
+          }).toISODate() !== firstDay
+      );
+      if (differentDay) {
+        pushConflict("INSUFFICIENT_CAPACITY", "Mode same_day mengharuskan satu task selesai di hari yang sama.", sessions[0]!);
+      }
+    }
+  }
+
+  return conflicts;
+}
+
+export function computeDeterministicPlan(input: PlannerInput): PlannerOutput {
+  if (!isValidIanaZone(input.window.timezone)) {
+    throw invalidTimeWindow("Timezone IANA tidak valid.", { field: "window.timezone" });
+  }
+
+  const windowStartMs = parseIsoUtcMs(input.window.start_at, "window.start_at");
+  const windowEndMs = parseIsoUtcMs(input.window.end_at, "window.end_at");
+  const nowMs = parseIsoUtcMs(input.now, "now");
+
+  if (windowEndMs <= windowStartMs) {
+    throw invalidTimeWindow("window.end_at harus setelah window.start_at.", {
+      start_at: input.window.start_at,
+      end_at: input.window.end_at
+    });
+  }
+
+  const { policy } = input;
+  if (
+    policy.min_session_minutes < 5 ||
+    policy.max_session_minutes < policy.min_session_minutes ||
+    policy.break_minutes < 0 ||
+    policy.min_lead_time_minutes < 0
+  ) {
+    throw validationFailed("Kebijakan durasi sesi tidak valid.", { policy });
+  }
+
+  if (input.tasks.length === 0) {
+    throw validationFailed("Minimal satu task diperlukan untuk membuat rencana.");
+  }
+
+  const expiresAt = DateTime.fromMillis(nowMs, { zone: "utc" })
+    .plus({ minutes: input.draft_ttl_minutes })
+    .toISO({ suppressMilliseconds: true }) as string;
+
+  const reasons: string[] = [];
+  const assumptions: string[] = [];
+  const conflicts: PlanConflict[] = [];
+  const alternatives: PlanAlternative[] = [];
+  const addedAlternatives = new Set<string>();
+
+  const pushAlternative = (alt: PlanAlternative) => {
+    const key = `${alt.action}:${alt.label}`;
+    if (!addedAlternatives.has(key)) {
+      addedAlternatives.add(key);
+      alternatives.push(alt);
+    }
+  };
+
+  const effectiveEnergy: Energy = input.current_energy ?? "medium";
+  const effectiveMaxSession = policy.max_session_minutes;
+  const breakMs = policy.break_minutes * 60_000;
+
+  const workItems = buildPlannerWorkItems(input, nowMs, assumptions);
 
   // Order work items deterministically by overdue status, deadline, priority, progress, and step order
   const taskOrderMap = new Map<string, number>();

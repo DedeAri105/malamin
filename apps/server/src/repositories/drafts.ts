@@ -309,6 +309,38 @@ export function updateTask(db: Database, values: TaskValues): TaskRow {
   return row;
 }
 
+export function discardTaskDraft(
+  db: Database,
+  accountId: string,
+  draftId: string,
+  now: string
+): void {
+  const draftRow = getTaskDraft(db, accountId, draftId);
+  if (!draftRow || draftRow.status === "discarded") return;
+  updateTaskDraftRow(db, {
+    id: draftRow.id,
+    account_id: draftRow.account_id,
+    title: draftRow.title,
+    area_id: draftRow.area_id,
+    tags: parseStringArray(draftRow.tags),
+    deadline: draftRow.deadline,
+    estimate_minutes: draftRow.estimate_minutes,
+    progress: draftRow.progress,
+    priority: draftRow.priority as Priority,
+    energy_requirement: draftRow.energy_requirement as Energy,
+    commitment_id: draftRow.commitment_id,
+    notes: draftRow.notes,
+    missing_fields: parseStringArray(draftRow.missing_fields),
+    assumed_fields: parseStringArray(draftRow.assumed_fields),
+    source: draftRow.source as "manual" | "capture" | "import",
+    status: "discarded",
+    staged_task_id: draftRow.staged_task_id,
+    version: draftRow.version + 1,
+    created_at: draftRow.created_at,
+    updated_at: now
+  });
+}
+
 export function listTaskDrafts(
   db: Database,
   accountId: string,

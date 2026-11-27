@@ -15,7 +15,7 @@ Dokumen ini menjadi cetak biru operasional untuk membangun sistem desain, kompon
 2. [UI_AGENT_GUIDE.md](UI_AGENT_GUIDE.md) — Inventaris frame wajib, batasan komponen/AI/API, dan checklist review.
 3. [PRODUCT_DESIGN.md](PRODUCT_DESIGN.md) — Arsitektur informasi, komposisi layar, copy guidelines, dan aksesibilitas.
 4. [APP_FLOW.md](APP_FLOW.md) — State machine, wizard first-run, tiga kanvas, backward planning, reminder, mobile states, dan error recovery.
-5. [TECHNICAL_REQUIREMENTS.md](TECHNICAL_REQUIREMENTS.md) & [PRD.md](PRD.md) — Invarian deterministic planner, approval (`draftId`, `planHash`, `contextVersion`), dan batas out-of-scope.
+5. [TECHNICAL_REQUIREMENTS.md](TECHNICAL_REQUIREMENTS.md) & [PRD.md](PRD.md) — Invarian AI-authored candidate + reject-only validation, deterministic fallback, approval (`draftId`, `planHash`, `contextVersion`), dan batas out-of-scope.
 
 ---
 
@@ -38,7 +38,7 @@ Riset pola produk sejenis dilakukan pada empat kelompok aplikasi/pola untuk mema
 
 1. **Model Approval & Quick Capture (Satu Approval Terpadu):**
    - Untuk task ber-deadline (*backward planning*), user meninjau dan mengedit daftar `PreparationStep[]` terlebih dahulu sebagai **draft** (edit judul, durasi, urutan, hapus, tambah).
-   - Setelah planner deterministik menghitung slot waktu, user meninjau **Plan Preview** yang memuat langkah persiapan sekaligus sesi jadwalnya, konflik/alternatif, alasan, dan diff, lalu memutuskan lewat **satu approval terpadu** (`Ubah`, `Tolak`, `Setujui`).
+   - Setelah AI author mengusulkan slot waktu (atau fallback deterministik bekerja), kode memvalidasi constraint sebelum user meninjau **Plan Preview** yang memuat langkah persiapan sekaligus sesi jadwalnya, konflik/alternatif, alasan, sumber planning, dan diff, lalu memutuskan lewat **satu approval terpadu** (`Ubah`, `Tolak`, `Setujui`).
    - Untuk kegiatan sederhana dari *Quick Capture* tanpa mutasi jadwal aktif, user boleh langsung menekan **Simpan sebagai Draft** tanpa memicu preview jadwal.
 2. **Target Mobile Online-First, Pairing, & Offline:**
    - **Android-first** mengikuti **Material Design 3** dengan tema hangat MalamIn (*NavigationBar* 4 tujuan utama, *FloatingActionButton* tunggal untuk Quick Capture, target sentuh minimum `48×48dp` berjarak `8dp`, dan dukungan navigasi sistem Back).
@@ -136,7 +136,7 @@ Sesuai `impeccable/reference/new-work.md` dan `mode-operate.md`, world visual ha
 
 **Aturan Visual Status Jadwal (Anti-Ambiguitas):**
 1. **Rencana Aktif (`FocusSession`):** latar `#E6EEF1`, border kiri solid `3px #244B5A`, ikon lingkaran/play.
-2. **Draft / Usulan / Replan Preview (`PlanDraft`):** latar `#FFFFFF` atau `#FAF8F3`, border **putus-putus** `1.5px dashed #244B5A`, lencana `"Usulan"` / `"Menunggu Persetujuan"`.
+2. Draft / Usulan / Replan Preview (`PlanDraft`): latar `#FFFFFF` atau `#FAF8F3`, border **putus-putus** `1.5px dashed #244B5A`, lencana `"Usulan"` / `"Menunggu Persetujuan"`; tampilkan sumber `Direncanakan AI` atau `Mode deterministik`.
 3. **Komitmen Tetap (`Commitment`):** latar `#F3EEE5` dengan pola **arsiran diagonal halus** atau ikon gembok/pin, tidak dapat tertumpangi planner.
 4. **Task Tanpa Waktu (`Unscheduled`):** tampil pada area backlog/all-day dengan chip *"Belum dijadwalkan"*, **tidak pernah** dirender sebagai komitmen di slot jam.
 
