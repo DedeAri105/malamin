@@ -51,3 +51,26 @@ export const FIELD_LABELS: Record<string, string> = {
 export function getFieldLabel(field: string): string {
   return FIELD_LABELS[field] ?? field;
 }
+
+/**
+ * Strips duplicated "<taskTitle>: " or "<taskTitle> — " prefix from a session title
+ * so step/action labels read naturally without repeating the parent task title.
+ * Returns empty string if the session title is identical to the task title.
+ */
+export function formatSessionStepLabel(sessionTitle: string, taskTitle: string): string {
+  const cleanSession = sessionTitle.trim();
+  const cleanTask = taskTitle.trim();
+  if (!cleanSession) return "";
+  if (!cleanTask) return cleanSession;
+
+  const lowerSession = cleanSession.toLowerCase();
+  const lowerTask = cleanTask.toLowerCase();
+  if (lowerSession === lowerTask) return "";
+
+  for (const sep of [": ", " — ", " - "]) {
+    if (lowerSession.startsWith(`${lowerTask}${sep}`)) {
+      return cleanSession.slice(cleanTask.length + sep.length).trim();
+    }
+  }
+  return cleanSession;
+}

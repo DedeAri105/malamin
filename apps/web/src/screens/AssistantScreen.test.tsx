@@ -27,6 +27,8 @@ function createStubController(
     clearError: () => undefined,
     draftInput: "",
     setDraftInput: () => undefined,
+    executionMode: "smart_auto",
+    setExecutionMode: () => undefined,
     decidingProposalId: null,
     revisingProposalId: null,
     deletingSessionId: null,
@@ -40,6 +42,7 @@ function createStubController(
     retryLastMessage: async () => false,
     retryFailedSend: async () => false,
     approveProposal: async () => false,
+    undoProposal: async () => false,
     rejectProposal: async () => false,
     reviseProposal: async () => null,
     reset: () => undefined,
@@ -93,6 +96,8 @@ const sampleProposal: AssistantProposal = {
     }
   ],
   schedule_diff: null,
+  auto_applied: false,
+  can_undo: false,
   proposal_hash: "hash_sleep_1",
   expected_context_version: 2,
   status: "pending",
@@ -117,6 +122,8 @@ describe("AssistantScreen", () => {
     expect(html).toContain("Tambah komitmen kuliah SPK besok jam 10:00–12:00");
     expect(html).toContain("Ringkas tugas &amp; jadwal saya minggu ini");
     expect(html).toContain("Atur AI di Pengaturan");
+    expect(html).toContain("Smart Auto + Undo");
+    expect(html).toContain("Konfirmasi Semua");
     expect(html).toContain("Enter untuk kirim · Shift+Enter baris baru");
     expect(html).not.toContain("Ctrl/Cmd+Enter");
     expect(html).toContain("100dvh");

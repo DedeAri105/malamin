@@ -156,7 +156,7 @@ test.describe("M4 NL Capture on Hari Ini & AI BYOK Settings", () => {
 
     // 3. Direct draft_created without clarification stays on Hari Ini with confirmation
     await navigateTo(page, "Hari Ini", isMobile);
-    await textarea.fill("Presentasi Etika Profesi minggu depan jam 10 pagi, butuh 45 menit");
+    await textarea.fill("Presentasi Etika Profesi minggu depan jam 10 pagi, butuh 90 menit");
     await composerSection.getByRole("button", { name: "Buat Draft" }).click();
 
     await expect(page.getByRole("heading", { level: 1, name: "Hari Ini" })).toBeVisible();
@@ -164,13 +164,24 @@ test.describe("M4 NL Capture on Hari Ini & AI BYOK Settings", () => {
       name: "Konfirmasi draft hasil tangkapan"
     });
     await expect(directConfirm.getByText(/Belum dijadwalkan/)).toBeVisible();
+    let preparationProposalCalls = 0;
+    await page.route("**/v1/preparation-proposals", async (route) => {
+      preparationProposalCalls += 1;
+      await route.continue();
+    });
     await directConfirm.getByRole("button", { name: "Planning Plan" }).click();
     await expect(page.getByRole("heading", { name: "Planning Plan — Langkah & Rentang" })).toBeVisible();
+    await expect(page.getByText("Tanpa langkah persiapan — dijadwalkan sebagai satu blok")).toBeVisible();
+    expect(preparationProposalCalls).toBe(0);
+
+    await page.getByRole("button", { name: "Gunakan template standar" }).click();
+    await expect.poll(() => preparationProposalCalls).toBe(1);
+    await expect(page.getByText("Siapkan bahan & rencana kerja")).toBeVisible();
     await page.getByRole("button", { name: "Tutup panel pratinjau rencana" }).click();
     await navigateTo(page, "Tugas", isMobile);
     const stagedTask = page.getByText("Presentasi Etika Profesi", { exact: true }).first();
     await expect(stagedTask).toBeVisible();
-    await expect(page.getByText(/45m/).first()).toBeVisible();
+    await expect(page.getByText(/90m/).first()).toBeVisible();
 
     // 4. AI BYOK settings on Pengaturan -> tab AI (unsaved -> save key -> delete key)
     await navigateTo(page, "Pengaturan", isMobile);

@@ -1,7 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { CalendarResponse, Task } from "@malamin/core";
-import { CalendarScreen } from "./CalendarScreen";
+import { CalendarScreen, layoutDayTimelineBlocks } from "./CalendarScreen";
+import { formatSessionStepLabel } from "../utils/labels";
 import type { CalendarDayColumn } from "../utils/time";
 
 const dayColumn: CalendarDayColumn = {
@@ -146,5 +147,99 @@ describe("CalendarScreen H1 agenda view and Tag migration", () => {
     expect(html).toContain("Grid Kalender Mingguan");
     expect(html).toContain("Review Jurnal Etika");
     expect(html).toContain("#kuliah");
+    // Proportional positioning: 08:00-09:30 -> top:120px height:90px; 10:00-10:45 -> top:240px height:45px
+    expect(html).toContain("top:120px");
+    expect(html).toContain("height:90px");
+    expect(html).toContain("top:240px");
+    expect(html).toContain("height:45px");
+    // Target / Deadline at 17:00 WIB -> rendered inside timeline at top:660px
+    expect(html).toContain("top:660px");
+  });
+
+  it("positions overlapping blocks side-by-side in proportional columns via layoutDayTimelineBlocks", () => {
+    const blocks = layoutDayTimelineBlocks([
+      {
+        id: "game_low",
+        startMin: 10 * 60, // 10:00
+        endMin: 11 * 60, // 11:00
+        payload: { label: "Main game" }
+      },
+      {
+        id: "db_high",
+        startMin: 10 * 60, // 10:00
+        endMin: 10 * 60 + 40, // 10:40
+        payload: { label: "Tugas Basis Data" }
+      }
+    ]);
+
+    expect(blocks).toHaveLength(2);
+    expect(blocks[0]!.topPx).toBe(240);
+    expect(blocks[0]!.heightPx).toBe(60);
+    expect(blocks[0]!.totalCols).toBe(2);
+    expect(blocks[1]!.topPx).toBe(240);
+    expect(blocks[1]!.heightPx).toBe(40);
+    expect(blocks[1]!.totalCols).toBe(2);
+    expect(new Set(blocks.map((b) => b.colIndex))).toEqual(new Set([0, 1]));
+
+    const weekDays: CalendarDayColumn[] = Array.from({ length: 7 }, (_, i) => ({
+      isoDate: `2026-11-${23 + i}`,
+      weekdayShort: ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"][i]!,
+      dayNumber: 23 + i,
+      monthShort: "Nov",
+      isToday: i === 4
+    }));
+    const overlappingHtml = renderToStaticMarkup(
+      <CalendarScreen
+        calendar={{
+          ...sampleCalendar,
+          view: "week",
+          sessions: [
+            ...sampleCalendar.sessions,
+            {
+              id: "ses_overlap",
+              revision_id: "rev_1",
+              task_id: "tsk_2",
+              task_title: "Tugas Basis Data",
+              tags: ["kuliah"],
+              preparation_step_id: null,
+              title: "Tugas Basis Data",
+              start_at: "2026-11-27T03:00:00Z", // overlaps 10:00-10:45 WIB
+              end_at: "2026-11-27T03:40:00Z",
+              duration_minutes: 40,
+              chunk_index: 1,
+              chunk_count: 1,
+              energy_requirement: "high",
+              reason: "Menumpuk slot prioritas rendah"
+            }
+          ]
+        }}
+        days={weekDays}
+        view="week"
+        timezone="Asia/Jakarta"
+        loading={false}
+        error={null}
+        tasks={[unscheduledTask]}
+        onViewChange={() => undefined}
+        onShiftRange={() => undefined}
+        onJumpToday={() => undefined}
+        onRetry={() => undefined}
+        onCreateAtSlot={() => undefined}
+        onOpenPlanPreview={() => undefined}
+      />
+    );
+    expect(overlappingHtml).toContain("calc(50% - 4px)");
+  });
+
+  it("strips duplicated parent task prefixes from step labels via formatSessionStepLabel", () => {
+    expect(
+      formatSessionStepLabel(
+        "Pergi ke pasar: Eksekusi dan finalisasi Pergi ke pasar (1/2)",
+        "Pergi ke pasar"
+      )
+    ).toBe("Eksekusi dan finalisasi Pergi ke pasar (1/2)");
+    expect(
+      formatSessionStepLabel("Tugas Basis Data — Kerjakan bagian utama", "Tugas Basis Data")
+    ).toBe("Kerjakan bagian utama");
+    expect(formatSessionStepLabel("Tugas Basis Data", "Tugas Basis Data")).toBe("");
   });
 });

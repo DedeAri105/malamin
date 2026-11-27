@@ -96,7 +96,7 @@ describe("canonical contracts", () => {
         description: "Desc",
         estimated_minutes: 30,
         order: 1,
-        source: "template",
+        source: "ai_proposal",
         needs_confirmation: true
       }).energy_requirement
     ).toBe("medium");

@@ -125,12 +125,16 @@ function applyStreamEvent(
   };
 }
 
+export type AssistantExecutionMode = "smart_auto" | "confirm_all";
+
 export interface UseAssistantControllerOptions {
   timezone: string;
   onProposalApproved?: (
     res: ApproveAssistantProposalResponse,
     proposal: AssistantProposal
   ) => void | Promise<void>;
+  onProposalsAutoApplied?: (proposals: AssistantProposal[]) => void | Promise<void>;
+  onProposalUndone?: (proposal: AssistantProposal) => void | Promise<void>;
 }
 
 export interface AssistantController {
@@ -149,6 +153,8 @@ export interface AssistantController {
   clearError: () => void;
   draftInput: string;
   setDraftInput: (next: string) => void;
+  executionMode: AssistantExecutionMode;
+  setExecutionMode: (mode: AssistantExecutionMode) => void;
   decidingProposalId: string | null;
   revisingProposalId: string | null;
   deletingSessionId: string | null;
@@ -162,6 +168,7 @@ export interface AssistantController {
   retryLastMessage: (assistantMessageId: string) => Promise<boolean>;
   retryFailedSend: () => Promise<boolean>;
   approveProposal: (proposal: AssistantProposal) => Promise<boolean>;
+  undoProposal: (proposal: AssistantProposal) => Promise<boolean>;
   rejectProposal: (proposal: AssistantProposal) => Promise<boolean>;
   reviseProposal: (
     proposalId: string,
@@ -211,6 +218,7 @@ export function useAssistantController(
   const [error, setError] = useState<ApiError | string | null>(null);
   const [lastFailedContent, setLastFailedContent] = useState<string | null>(null);
   const [draftInput, setDraftInput] = useState("");
+  const [executionMode, setExecutionMode] = useState<AssistantExecutionMode>("smart_auto");
   const [decidingProposalId, setDecidingProposalId] = useState<string | null>(null);
   const [revisingProposalId, setRevisingProposalId] = useState<string | null>(null);
   const [deletingSessionId, setDeletingSessionId] = useState<string | null>(null);
@@ -225,6 +233,7 @@ export function useAssistantController(
   const messagesRef = useRef<AssistantMessage[]>([]);
   const proposalsRef = useRef<AssistantProposal[]>([]);
   const draftInputRef = useRef("");
+  const executionModeRef = useRef<AssistantExecutionMode>("smart_auto");
   const lastFailedContentRef = useRef<string | null>(null);
   const latestOptionsRef = useRef(options);
 
@@ -233,6 +242,7 @@ export function useAssistantController(
   messagesRef.current = messages;
   proposalsRef.current = proposals;
   draftInputRef.current = draftInput;
+  executionModeRef.current = executionMode;
   lastFailedContentRef.current = lastFailedContent;
 
   const commitActiveSessionId = useCallback((nextId: string | null) => {
@@ -472,7 +482,8 @@ export function useAssistantController(
           targetSessionId,
           {
             content,
-            timezone: latestOptionsRef.current.timezone
+            timezone: latestOptionsRef.current.timezone,
+            execution_mode: executionModeRef.current
           },
           undefined,
           (nextActivity) => {
@@ -529,6 +540,11 @@ export function useAssistantController(
               return [...prev, ...additions];
             });
           }
+        }
+
+        const autoApplied = res.proposals.filter((proposal) => proposal.auto_applied);
+        if (autoApplied.length > 0) {
+          await latestOptionsRef.current.onProposalsAutoApplied?.(autoApplied);
         }
 
         if (overrideContent === undefined) {
@@ -617,6 +633,7 @@ export function useAssistantController(
           {
             content: prevUserMsg.content,
             timezone: latestOptionsRef.current.timezone,
+            execution_mode: executionModeRef.current,
             retry_of_message_id: assistantMessageId
           },
           undefined,
@@ -683,6 +700,11 @@ export function useAssistantController(
           });
         }
 
+        const autoApplied = res.proposals.filter((proposal) => proposal.auto_applied);
+        if (autoApplied.length > 0) {
+          await latestOptionsRef.current.onProposalsAutoApplied?.(autoApplied);
+        }
+
         return true;
       } catch (err) {
         if (generationRef.current !== gen) return false;
@@ -741,6 +763,39 @@ export function useAssistantController(
         if (err instanceof ApiError && err.status === 401) return false;
         setError(
           err instanceof ApiError ? err : "Gagal menyetujui usulan perubahan Asisten."
+        );
+        return false;
+      } finally {
+        if (generationRef.current === gen) {
+          decidingRef.current = false;
+          setDecidingProposalId(null);
+        }
+      }
+    },
+    []
+  );
+
+  const undoProposal = useCallback(
+    async (proposal: AssistantProposal): Promise<boolean> => {
+      if (decidingRef.current) return false;
+      const gen = generationRef.current;
+      decidingRef.current = true;
+      setDecidingProposalId(proposal.id);
+      setError(null);
+
+      try {
+        const res = await api.undoAssistantProposal(proposal.id);
+        if (generationRef.current !== gen) return false;
+        setProposals((prev) =>
+          prev.map((item) => (item.id === res.proposal.id ? res.proposal : item))
+        );
+        await latestOptionsRef.current.onProposalUndone?.(res.proposal);
+        return true;
+      } catch (err) {
+        if (generationRef.current !== gen) return false;
+        if (err instanceof ApiError && err.status === 401) return false;
+        setError(
+          err instanceof ApiError ? err : "Gagal membatalkan perubahan Asisten. Muat ulang jadwal."
         );
         return false;
       } finally {
@@ -886,6 +941,8 @@ export function useAssistantController(
     setError(null);
     setLastFailedContent(null);
     setDraftInput("");
+    executionModeRef.current = "smart_auto";
+    setExecutionMode("smart_auto");
     setDecidingProposalId(null);
     setRevisingProposalId(null);
     setDeletingSessionId(null);
@@ -908,6 +965,8 @@ export function useAssistantController(
     clearError,
     draftInput,
     setDraftInput,
+    executionMode,
+    setExecutionMode,
     decidingProposalId,
     revisingProposalId,
     deletingSessionId,
@@ -921,6 +980,7 @@ export function useAssistantController(
     retryLastMessage,
     retryFailedSend,
     approveProposal,
+    undoProposal,
     rejectProposal,
     reviseProposal,
     reset

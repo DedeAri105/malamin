@@ -48,7 +48,8 @@ import type {
   TagsListResponse,
   TaskDraftStatus,
   TaskStatus,
-  TodayResponse
+  TodayResponse,
+  UndoAssistantProposalResponse
 } from "@malamin/core";
 import type { components } from "./generated/schema";
 import { friendlyErrorMessage } from "../utils/errors";
@@ -1229,6 +1230,18 @@ export const api = {
       method: "POST",
       path: `/assistant/proposals/${encodeURIComponent(proposalId)}/approve`,
       body: payload,
+      idempotencyKey
+    });
+  },
+
+  async undoAssistantProposal(
+    proposalId: string,
+    idempotencyKey?: string
+  ): Promise<UndoAssistantProposalResponse> {
+    return request<UndoAssistantProposalResponse>({
+      method: "POST",
+      path: `/assistant/proposals/${encodeURIComponent(proposalId)}/undo`,
+      body: {},
       idempotencyKey
     });
   },

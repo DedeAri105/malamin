@@ -236,7 +236,7 @@ Mengelola backlog dan progres.
 
 - Satu textarea utama yang membesar mengikuti teks panjang tanpa menggeser halaman.
 - Contoh yang mudah dipahami.
-- Setelah `draft_created`, user tetap di **Hari Ini** dan melihat konfirmasi inline bahwa draft sudah tersimpan tetapi **belum dijadwalkan**. Konfirmasi menampilkan target/durasi terbaca, `assumptions`, status provider yang jujur, usulan langkah persiapan adaptif `0..N` (atau keterangan `"Siap dijadwalkan sebagai 1 blok kegiatan"` bila `0` langkah, tanpa badge/kontrol energi), serta aksi `Buka Draft` dan `Siapkan Rencana`.
+- Setelah `draft_created`, user tetap di **Hari Ini** dan melihat konfirmasi inline bahwa draft sudah tersimpan tetapi **belum dijadwalkan**. Konfirmasi menampilkan target/durasi terbaca, `assumptions`, status provider yang jujur, usulan langkah persiapan adaptif `0..N` hanya bila agent mengajukannya secara eksplisit (atau keterangan `"Siap dijadwalkan sebagai 1 blok kegiatan"` bila `0` langkah, tanpa badge/kontrol energi), serta aksi `Buka Draft` dan `Siapkan Rencana`. Planning Plan dimulai tanpa langkah dan menawarkan aksi eksplisit `Gunakan template standar` bila user menginginkannya.
 - Submitting menampilkan status hidup (`AgentWorkingIndicator` dengan titik bergerak `ThreeDotsWave`, shimmer bar, dan label transisi halus yang menghormati `prefers-reduced-motion` melalui `motion-reduce:animate-none` dan media query CSS) serta aktivitas tingkat tinggi yang benar-benar dikirim server melalui SSE. Sebelum event pertama, antarmuka menunggu respons tanpa mengarang langkah.
 - Jangan memaksa user memahami schema.
 
@@ -347,7 +347,7 @@ Perubahan tanggal/timezone memerlukan konfirmasi.
 ### Isi
 
 - Window (otomatis diperluas bila user memilih jadwal manual di luar rentang).
-- Preparation steps (`0..N` langkah; bila kosong menampilkan `"Tanpa langkah — dikerjakan sebagai satu blok"`).
+- Preparation steps (`0..N` langkah; bila kosong menampilkan `"Tanpa langkah persiapan — dijadwalkan sebagai satu blok"`; template hanya dimuat lewat aksi eksplisit `Gunakan template standar`).
 - Ringkasan penjadwalan otomatis (`"Diatur otomatis: dicicil di N hari"` / `"Diatur otomatis: sekaligus di 1 hari"`, tanpa kontrol Pola Penjadwalan manual atau kontrol Energi).
 - Sesi dengan input tanggal/jam mulai langsung (`datetime-local`), lencana `"Diatur manual"` dan tombol `"Kembalikan otomatis"` untuk override per jadwal.
 - Alasan prioritas.
@@ -444,7 +444,12 @@ Prinsip:
 - Saat memproses, `AgentThinkingPanel` menampilkan status `"Asisten MalamIn sedang meninjau"`, timer detik (`Berpikir · N dtk`), serta animasi `ThreeDotsWave` / shimmer / pulse yang menghormati `prefers-reduced-motion` (`motion-reduce:animate-none` dan `@media (prefers-reduced-motion: reduce)`).
 - Toggle `"Lihat proses"` **tersembunyi secara default** baik saat live maupun pada ringkasan (`Berpikir selama N dtk · Lihat proses`), memuat timeline langkah tool (`step`) dan stream `thinking` sementara (tidak disimpan ke DB/raw audit log). Untuk model non-reasoning, panel menampilkan catatan jujur: `"Model ini tidak menampilkan proses berpikir; berikut langkah yang dijalankan."`
 - Tombol **Retry (`Coba lagi`)** muncul pada balasan asisten terakhir (bila tidak ada proposal yang sudah disetujui) dan pada `ErrorBanner` saat pengiriman gagal.
-- Tool pengaturan sempit (`propose_*` untuk rutinitas, komitmen, tugas, preferensi, serta `propose_plan_reschedule`) menghasilkan **kartu persetujuan diff (*diff approval cards*)** berstatus `Menunggu Persetujuan` dengan aksi `Setujui Perubahan` dan `Tolak`; tidak ada mutasi pengaturan sebelum user menyetujui.
+- Composer menyediakan pilihan `Mode eksekusi`: `Smart Auto + Undo` (default) atau `Konfirmasi Semua`.
+- Aksi aman tanpa konflik diterapkan server secara atomik dan ditampilkan sebagai `Diterapkan Otomatis` dengan aksi `Batalkan (Undo)`; aksi berisiko tetap menjadi **kartu persetujuan diff (*diff approval cards*)** `Menunggu Persetujuan` dengan `Setujui Perubahan` dan `Tolak`.
+- Konflik, geser/hapus jadwal, arsip, perubahan rutinitas/komitmen lama, serta perubahan tenggat/estimasi/prioritas selalu memerlukan approval. `Konfirmasi Semua` memaksa semua aksi menunggu approval.
+- Beberapa task memakai satu proposal `reschedule_plan` dan satu `schedule_diff`; jika satu item berisiko, seluruh batch menunggu approval.
+- Aktivitas berrentang waktu eksplisit memakai `schedule_direct_block` dan langsung tampil di Kalender tanpa deadline/langkah persiapan; user tidak dipaksa ke Tugas atau Plan Preview.
+- Undo hanya aktif bila context version masih sama; stale Undo menampilkan error actionable dan meminta muat ulang, bukan menimpa data baru.
 - Kartu perubahan jadwal (`reschedule_plan` dengan `schedule_diff`) **bebas dari kata `"sesi"`** dan memakai badge status `Digeser` (amber), `Baru` (sage), dan `Dihapus` (danger), plus lipatan jadwal yang tidak berubah dan tombol `Detail`.
 - Halaman detail penjadwalan ulang (`ScheduleChangeDetailScreen` — `Detail Perubahan Jadwal`) mengelompokkan jadwal per hari, menampilkan perbandingan kolom `Sebelum` dan `Sesudah` yang dapat diedit manual (`datetime-local`), tautan `Reset jam`, dan tombol `Hitung ulang` di samping `Tolak` dan `Setujui Perubahan`.
 

@@ -2,7 +2,7 @@
 
 > Rencana yang tidak hancur ketika harimu berantakan.
 
-Repository ini berisi **dokumentasi produk, desain, kontrak, dan implementasi M1–M4** untuk backend Bun/Fastify serta Web React/PWA. M1–M4 sudah diverifikasi lokal; fase berikutnya adalah M5, sedangkan Mobile/Flutter tetap M6.
+Repository ini berisi **dokumentasi produk, desain, kontrak, dan implementasi M1–M4.5** untuk backend Bun/Fastify serta Web React/PWA. M1–M4.5 sudah diverifikasi lokal; fase berikutnya adalah M5, sedangkan Mobile/Flutter tetap M6.
 
 MalamIn adalah **adaptive activity planner** open-source dan local-first. Produk ini dapat digunakan untuk kegiatan sehari-hari, dengan mahasiswa sebagai use case utama showcase.
 
@@ -11,9 +11,9 @@ MalamIn membantu user:
 - menulis kegiatan dan deadline dalam bahasa alami;
 - mengubahnya menjadi draft yang bisa diedit;
 - mengusulkan langkah persiapan jauh-jauh hari;
-- menghitung jadwal berdasarkan waktu, komitmen, energi, dan prioritas;
+- menghitung jadwal berdasarkan waktu, komitmen, tenggat, dan prioritas;
 - menjawab “hari ini ngapain?” melalui Dashboard Hari Ini;
-- menyesuaikan rencana setelah gangguan dengan approval user.
+- menyesuaikan rencana setelah gangguan dengan approval untuk perubahan berisiko dan Undo untuk aksi aman.
 
 MalamIn merencanakan; aplikasi ini tidak menulis, mengerjakan, mengumpulkan, atau mengirim pekerjaan user.
 
@@ -61,6 +61,6 @@ bun --bun run check
 - Platform: Web React/PWA dan Mobile Flutter, terhubung ke backend/API bersama.
 - Runtime backend/tooling JS-TS: Bun 1.4.x dengan SQLite via `bun:sqlite`.
 - Scaffold repository: tersedia dan ter-commit.
-- Implementasi aplikasi: M1–M4 backend + Web delivered; 193 test, typecheck/build, dan 12/12 Playwright lulus.
+- Implementasi aplikasi: M1–M4.5 backend + Web delivered; 293 test, typecheck/build, dan 20/20 Playwright desktop + mobile lulus.
 - M5 (focus, outcome, replan, reminder UX) menunggu review user; Mobile/Flutter tetap M6.
 - BYOK dan agent Pi sudah terimplementasi; integrasi live, MCP, LMS, serta provider live masih belum diuji.

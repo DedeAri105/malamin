@@ -18,9 +18,8 @@ export type TemplatePreparationStep = {
 };
 
 /**
- * Shared deterministic preparation step template builder.
- * Used both by POST /v1/preparation-proposals and by POST /v1/captures
- * when a deadline exists and no AI-proposed steps were returned.
+ * Shared deterministic preparation step template builder for explicit
+ * POST /v1/preparation-proposals requests and the Planning Plan template action.
  *
  * Returns:
  * - `[]` when there is no deadline or `estimateMinutes <= 60`
@@ -48,15 +47,15 @@ export function buildDefaultPreparationSteps(
     const part2 = Math.max(minSession, total - part1);
     return [
       {
-        title: `Persiapan dan kerangka ${taskTitle}`,
-        description: "Kumpulkan bahan utama dan susun kerangka pengerjaan.",
+        title: "Siapkan bahan & rencana kerja",
+        description: "Kumpulkan kebutuhan utama dan tentukan alur pengerjaan.",
         estimated_minutes: part1,
         order: 1,
         energy_requirement: "medium"
       },
       {
-        title: `Eksekusi dan finalisasi ${taskTitle}`,
-        description: "Kerjakan bagian inti lalu tinjau hasilnya sebelum target waktu.",
+        title: "Kerjakan inti & periksa hasil",
+        description: "Selesaikan bagian utama lalu pastikan hasilnya siap sebelum tenggat.",
         estimated_minutes: part2,
         order: 2,
         energy_requirement: "medium"
@@ -70,22 +69,22 @@ export function buildDefaultPreparationSteps(
   const part2 = Math.max(minSession, adjustedTotal - part1 - part3);
   return [
     {
-      title: `Kumpulkan bahan dan konteks untuk ${taskTitle}`,
-      description: "Identifikasi kebutuhan utama dan referensi yang diperlukan.",
+      title: "Siapkan bahan & catatan awal",
+      description: "Kumpulkan referensi dan pahami kebutuhan utama.",
       estimated_minutes: part1,
       order: 1,
       energy_requirement: "medium"
     },
     {
-      title: `Kerjakan inti ${taskTitle}`,
-      description: "Selesaikan bagian utama secara terfokus.",
+      title: "Kerjakan bagian utama",
+      description: "Selesaikan bagian inti secara terfokus.",
       estimated_minutes: part2,
       order: 2,
       energy_requirement: "medium"
     },
     {
-      title: `Tinjau dan rapikan ${taskTitle}`,
-      description: "Periksa kelengkapan hasil sebelum target waktu.",
+      title: "Periksa & rapikan hasil akhir",
+      description: "Cek kelengkapan dan rapikan hasil sebelum tenggat.",
       estimated_minutes: part3,
       order: 3,
       energy_requirement: "medium"
@@ -121,6 +120,51 @@ const WEEKDAY_MAP: ReadonlyArray<readonly [RegExp, number, string]> = WEEKDAY_TO
 );
 
 const ALL_WEEKDAY_SOURCE = WEEKDAY_TOKENS.map(([tokens]) => tokens).join("|");
+const MONTH_NAME_SOURCE =
+  "jan(?:uari)?|january|feb(?:ruari)?|february|mar(?:et)?|march|apr(?:il)?|mei|may|jun(?:i)?|june|jul(?:i)?|july|agu(?:stus)?|agt|aug(?:ust)?|sep(?:t(?:ember)?)?|okt(?:ober)?|oct(?:ober)?|nov(?:ember)?|des(?:ember)?|dec(?:ember)?";
+const MONTH_NAME_TO_NUMBER: Readonly<Record<string, number>> = {
+  jan: 1,
+  januari: 1,
+  january: 1,
+  feb: 2,
+  februari: 2,
+  february: 2,
+  mar: 3,
+  maret: 3,
+  march: 3,
+  apr: 4,
+  april: 4,
+  mei: 5,
+  may: 5,
+  jun: 6,
+  juni: 6,
+  june: 6,
+  jul: 7,
+  juli: 7,
+  july: 7,
+  agu: 8,
+  agt: 8,
+  agustus: 8,
+  aug: 8,
+  august: 8,
+  sep: 9,
+  sept: 9,
+  september: 9,
+  okt: 10,
+  oct: 10,
+  oktober: 10,
+  october: 10,
+  nov: 11,
+  november: 11,
+  des: 12,
+  dec: 12,
+  desember: 12,
+  december: 12
+};
+const NAMED_DATE_RE = new RegExp(
+  `\\b(\\d{1,2})\\s+(${MONTH_NAME_SOURCE})(?:\\s+(\\d{4}))?\\b`,
+  "i"
+);
 const BESOK_WEEKDAY_RE = new RegExp(
   `\\b(besok\\s+(?:hari\\s+)?(?:${ALL_WEEKDAY_SOURCE})|(?:hari\\s+)?(?:${ALL_WEEKDAY_SOURCE})\\s+besok)\\b`,
   "i"
@@ -263,6 +307,40 @@ export function extractDeadlineFromText(
           : `Jam tenggat tidak disebutkan untuk tanggal ${isoDate[1]}; sementara diasumsikan pukul 17:00 waktu lokal (${zone}) dan perlu dikonfirmasi.`,
         inferredHour: explicitClock === null
       };
+    }
+  }
+
+  const namedDate = NAMED_DATE_RE.exec(text);
+  if (namedDate) {
+    const day = Number(namedDate[1]);
+    const monthName = namedDate[2]!.toLowerCase();
+    const month = MONTH_NAME_TO_NUMBER[monthName];
+    const explicitYear = namedDate[3] ? Number(namedDate[3]) : null;
+    if (month !== undefined && day >= 1 && day <= 31) {
+      let target = DateTime.fromObject(
+        {
+          year: explicitYear ?? nowLocal.year,
+          month,
+          day,
+          hour: defaultHour,
+          minute: defaultMinute,
+          second: 0,
+          millisecond: 0
+        },
+        { zone }
+      );
+      if (target.isValid && explicitYear === null && target < nowLocal) {
+        target = target.plus({ years: 1 });
+      }
+      if (target.isValid) {
+        return {
+          deadline: toUtcIso(target),
+          assumption: explicitClock
+            ? null
+            : `Jam tenggat tidak disebutkan untuk "${namedDate[0]}"; sementara diasumsikan ${target.toFormat("yyyy-MM-dd HH:mm")} (${zone}) dan perlu dikonfirmasi.`,
+          inferredHour: explicitClock === null
+        };
+      }
     }
   }
 
@@ -433,6 +511,15 @@ function cleanTitle(rawText: string): string {
     " "
   );
 
+  // Strip named dates such as "3 Des 2026" or "3 December 2026: Tutup Pendaftaran".
+  cleaned = cleaned.replace(
+    new RegExp(
+      `\\b(?:(?:untuk|pada|di|sebelum|sampai|hingga|deadline|tenggat|target)\\s+)?\\d{1,2}\\s+(?:${MONTH_NAME_SOURCE})(?:\\s+\\d{4})?(?:\\s*:\\s*[^,;]+)?`,
+      "gi"
+    ),
+    " "
+  );
+
   // Strip explicit clock phrases (e.g. "jam 10 pagi", "pukul 14:30 WIB")
   cleaned = cleaned.replace(
     /\b(?:(?:pada|di|sebelum|sampai|hingga|mulai)\s+)?(?:jam|pukul|at)\s+\d{1,2}(?:[:.]\d{1,2})?(?:\s*(?:pagi|siang|sore|malam|wib|wita|wit|am|pm))?\b/gi,
@@ -482,6 +569,11 @@ function cleanTitle(rawText: string): string {
       /^(?:aku|saya|gue|gw|kami)\s+(?:ada|punya|harus|mau|ingin|perlu|lagi|sedang)\s+/i,
       ""
     )
+    .replace(/^(?:ada|punya)\s+(?=\S)/i, "")
+    .replace(
+      /\s+(?:deadline\s*nya|deadlinenya|tenggat\s*nya|tenggatnya|yang\s+harus\s+(?:di)?kumpulkan)\s*$/i,
+      ""
+    )
     .replace(/\s+(?:nih|sih|ya|deh|dong|kok)\s*$/i, "")
     .trim();
 
@@ -523,7 +615,7 @@ export function extractDeterministicCapture(input: {
   const time_expression = extractTimeExpression(input.text, deadline !== null);
 
   let priority: Priority = "medium";
-  if (/\b(urgent|penting|segera|kritis|darurat|high\s+priority)\b/i.test(input.text)) {
+  if (/\b(urgent|penting|segera|kritis|darurat|high\s+priority|lomba|kompetisi|ujian|presentasi)\b/i.test(input.text)) {
     priority = "high";
   } else if (/\b(santai|rendah|low\s+priority|tidak\s+mendesak)\b/i.test(input.text)) {
     priority = "low";
@@ -860,13 +952,16 @@ export function parseClarificationAnswerForField(input: {
     return {
       resolved: true,
       deadline: extracted.deadline ?? undefined,
-      notes: `Preferensi waktu: ${answer}`,
       assumption: extracted.assumption
     };
   }
 
   if (input.field === "notes") {
-    return { resolved: true, notes: answer };
+    const isActionOnly =
+      /^(?:ya|yes|oke|ok|siap|lanjut|boleh|tidak|no|nggak|enggak)(?:[\s,.;!-]+(?:buatkan|dibuatkan|lakukan|silakan|teruskan|lanjutkan))?[\s.!]*$/i.test(
+        answer.trim()
+      );
+    return isActionOnly ? { resolved: true } : { resolved: true, notes: answer };
   }
 
   return { resolved: false };

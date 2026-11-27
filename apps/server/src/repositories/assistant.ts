@@ -91,20 +91,35 @@ export function toAssistantMessage(row: AssistantMessageRow): AssistantMessage {
   };
 }
 
-function parseScheduleDiffFromPayload(payloadJson: string): AssistantScheduleDiff | null {
+function parsePayloadMeta(payloadJson: string): {
+  scheduleDiff: AssistantScheduleDiff | null;
+  autoApplied: boolean;
+  hasUndoSnapshot: boolean;
+} {
   try {
     const parsed: unknown = JSON.parse(payloadJson);
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
-    const candidate = (parsed as Record<string, unknown>).schedule_diff;
-    if (!candidate) return null;
-    const validated = assistantScheduleDiffSchema.safeParse(candidate);
-    return validated.success ? validated.data : null;
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return { scheduleDiff: null, autoApplied: false, hasUndoSnapshot: false };
+    }
+    const obj = parsed as Record<string, unknown>;
+    let scheduleDiff: AssistantScheduleDiff | null = null;
+    if (obj.schedule_diff) {
+      const validated = assistantScheduleDiffSchema.safeParse(obj.schedule_diff);
+      if (validated.success) scheduleDiff = validated.data;
+    }
+    const autoApplied = obj.auto_applied === true;
+    const hasUndoSnapshot =
+      Boolean(obj.undo_snapshot) &&
+      typeof obj.undo_snapshot === "object" &&
+      !Array.isArray(obj.undo_snapshot);
+    return { scheduleDiff, autoApplied, hasUndoSnapshot };
   } catch {
-    return null;
+    return { scheduleDiff: null, autoApplied: false, hasUndoSnapshot: false };
   }
 }
 
 export function toAssistantProposal(row: AssistantProposalRow): AssistantProposal {
+  const meta = parsePayloadMeta(row.payload_json);
   return {
     id: row.id,
     session_id: row.session_id,
@@ -113,7 +128,9 @@ export function toAssistantProposal(row: AssistantProposalRow): AssistantProposa
     title: row.title,
     summary: row.summary,
     diff: parseJsonArray<AssistantProposalDiffItem>(row.diff_json),
-    schedule_diff: parseScheduleDiffFromPayload(row.payload_json),
+    schedule_diff: meta.scheduleDiff,
+    auto_applied: meta.autoApplied,
+    can_undo: row.status === "approved" && meta.hasUndoSnapshot,
     proposal_hash: row.proposal_hash,
     expected_context_version: row.expected_context_version,
     status: row.status,
@@ -413,6 +430,35 @@ export function updateAssistantProposalStatus(
 
   const row = getAssistantProposal(db, values.accountId, values.id);
   if (!row) throw storageFailure(new Error("Assistant proposal hilang setelah update"));
+  return row;
+}
+
+export function updateAssistantProposalPayloadAndStatus(
+  db: Database,
+  values: {
+    id: string;
+    accountId: string;
+    status: AssistantProposalStatus;
+    payloadJson: string;
+    appliedResourceId: string | null;
+    decidedAt: string;
+  }
+): AssistantProposalRow {
+  db.prepare(
+    `UPDATE assistant_proposals
+     SET status = ?, payload_json = ?, applied_resource_id = ?, decided_at = ?
+     WHERE account_id = ? AND id = ?`
+  ).run(
+    values.status,
+    values.payloadJson,
+    values.appliedResourceId,
+    values.decidedAt,
+    values.accountId,
+    values.id
+  );
+
+  const row = getAssistantProposal(db, values.accountId, values.id);
+  if (!row) throw storageFailure(new Error("Assistant proposal hilang setelah update payload"));
   return row;
 }
 

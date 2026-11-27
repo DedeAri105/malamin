@@ -243,7 +243,7 @@ Mengubah deadline/target menjadi preparation steps yang dapat diedit dan dijadwa
 
 1. Task draft memiliki deadline atau kebutuhan persiapan.
 2. Sistem mengambil konteks: estimasi, progres, availability, commitment, prioritas.
-3. AI atau template menghasilkan **proposal** `PreparationStep[]` adaptif `0..N` langkah sesuai kompleksitas tugas (`buildDefaultPreparationSteps` mengembalikan `[]` bila tidak ada deadline atau `estimateMinutes <= 60`, 2 langkah untuk `61..120` atau `null` dengan deadline, 3 langkah untuk `> 120`; capture AI memanggil `propose_preparation_plan` hanya bila diperlukan, dan membiarkan `0` langkah untuk todo sederhana).
+3. AI menghasilkan **proposal** `PreparationStep[]` adaptif `0..N` langkah hanya bila diperlukan; capture memanggil `propose_preparation_plan` untuk task kompleks dan membiarkan `0` langkah untuk acara tetap/todo sederhana. `buildDefaultPreparationSteps` tetap menjadi builder template eksplisit (`[]` tanpa deadline atau `<= 60` menit, 2 langkah untuk `61..120`/deadline tanpa estimasi, 3 langkah untuk `> 120`) dan tidak lagi dipanggil otomatis oleh capture/klarifikasi/Planning Plan.
 4. User dapat edit/add/remove/reorder (termasuk mengosongkan menjadi `0` langkah).
 5. Scheduler deterministik memilih slot waktu (`distribution: "auto"` atau slot manual `session_overrides`).
 6. Plan preview menampilkan langkah + sesi + alasan + konflik.
@@ -270,7 +270,7 @@ Mengubah deadline/target menjadi preparation steps yang dapat diedit dan dijadwa
 - AI proposal bukan data aktif.
 - AI tidak menentukan slot waktu final.
 - Preparation steps dan jadwalnya menggunakan satu approval terpadu.
-- Active plan berubah hanya setelah preview + approval.
+- Active plan berubah setelah approval untuk aksi berisiko; penambahan aman tanpa konflik dapat auto-apply server dengan Undo.
 - Deadline berubah menghasilkan review baru.
 - Preparation step tidak boleh ditandai selesai oleh AI.
 
@@ -411,6 +411,12 @@ Pi bukan sandbox. Setiap run wajib memiliki:
 
 Numeric default harus diputuskan sebelum agent diaktifkan (batas operasional terpusat di `apps/server/src/config.ts`: `maxSteps: 6`, `maxToolCalls: 8`, `timeoutMs: 90_000`, `maxOutputTokens: 1_024`, `maxCostUsd: 0.05`, `maxToolOutputChars: 8_000`).
 
+Aturan capture adaptif (`malamin-capture.skill.ts`):
+- Agent mengklasifikasikan acara tetap, todo sederhana, task kompleks, prioritas, dan kebutuhan preparation steps sebelum memilih tool.
+- `resolve_time_window` maksimal dua kali; pemanggilan dengan argumen sama diblokir. Setelah `stage_task`, hanya `propose_preparation_plan` yang boleh dipanggil.
+- Jika pengaman internal tercapai sebelum draft AI valid, server memakai parser deterministik dan mengembalikan `provider_status: "partial"`; jika draft AI sudah valid, draft dipertahankan.
+- Parser deterministik memahami tanggal bernama Indonesia/Inggris seperti `3 Des 2026`, menandai jam yang diasumsikan, dan tidak mengarang estimasi.
+
 Aturan streaming & reasoning pada agent (`capture-agent.ts` & `assistant-agent.ts`):
 - `thinkingLevel` disetel ke `model.reasoning ? "low" : "off"`.
 - Event SSE `thinking` (`{ delta }`) dibatasi maksimal `MAX_STREAM_THINKING_CHARS = 24_000` karakter per run; selain itu stream mengirim `activity`, `step` (`{ tool, label, status }`), `text` (`{ delta, reset? }`), `final`, dan `error`.
@@ -460,8 +466,11 @@ Kontrak penting:
 ### Arsitektur Asisten & Pengaturan Berbasis Approval (M4.5 Phase B & Phase C)
 
 - Panel/halaman khusus `'Asisten'` menyediakan sesi konsultasi persisten di SQLite lokal (`AssistantSession`, `AssistantMessage`, `AssistantProposal`) yang dapat dihapus dengan konfirmasi dan diekspor sebagai JSON bebas secret oleh user (lihat kontrak REST pada [CORE_CONTRACTS.md](CORE_CONTRACTS.md) §3.6).
-- Agent pada `'Asisten'` dibekali tool pengaturan yang sempit (`propose_*` untuk rutinitas, komitmen, tugas, serta `propose_plan_reschedule` untuk penjadwalan ulang); tool tidak pernah memutasi state langsung, melainkan mengembalikan proposal perubahan ter-hash sebagai **diff approval card** (dengan `schedule_diff` untuk `reschedule_plan`).
-- Perubahan diterapkan secara deterministik dan dicatat ke audit log hanya setelah user secara eksplisit menekan *Setujui Perubahan* (mengikuti validasi `proposal_hash`, `expected_context_version`, dan redaction; intent out-of-scope tetap memanggil nol tool).
+- Agent pada `'Asisten'` memakai tool baca (`get_workspace_snapshot`, `get_calendar_free_slots`, `resolve_time_window`) dan tool tulis sempit (`schedule_direct_block`, `propose_*`). Tool mengembalikan proposal ter-hash; server yang menentukan aman/berisiko.
+- Mode default `smart_auto`: blok baru bebas konflik, komitmen baru bebas konflik, draf baru, edit non-jadwal, dan reschedule tanpa geser/hapus dapat auto-apply atomik + audit. Konflik, geser/hapus, arsip, rutinitas/komitmen lama, dan field planning selalu approval. `confirm_all` memaksa semua proposal menunggu approval.
+- Beberapa task wajib memakai satu `propose_plan_reschedule` dan satu `schedule_diff`; batch dengan satu item berisiko seluruhnya menunggu approval.
+- `POST /v1/assistant/proposals/:proposalId/undo` hanya membatalkan proposal `approved` bila context version masih sama; stale Undo ditolak `CONTEXT_VERSION_CONFLICT`.
+- Perubahan berisiko diterapkan deterministik + audit hanya setelah *Setujui Perubahan* dan revalidasi `proposal_hash`/`expected_context_version`; out-of-scope tetap nol tool.
 - Untuk proposal `reschedule_plan` berstatus `pending`, `POST /v1/assistant/proposals/:proposalId/revise` memvalidasi `session_overrides` (`pinned_sessions`), menghitung ulang rencana deterministik melalui `computeRescheduleProposal`, menandai proposal lama `expired`, dan menerbitkan proposal baru.
 - `POST /v1/assistant/sessions/:sessionId/messages` mendukung `retry_of_message_id` untuk mengulang balasan asisten terakhir (ditolak `409` jika sudah ada proposal `approved`) serta SSE streaming `thinking`/`text`/`step` dengan aturan non-persisten untuk `thinking`.
 

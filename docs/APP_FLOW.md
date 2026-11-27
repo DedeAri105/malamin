@@ -53,7 +53,7 @@ Hal-hal tersebut menjadi dokumentasi deployment terpisah. UI boleh menunjukkan U
 6. Tiga kanvas memakai domain yang sama.
 7. Deadline dapat menghasilkan proposal langkah persiapan.
 8. Planner deterministik menghitung jadwal.
-9. Perubahan rencana aktif selalu melalui preview + approval.
+9. Perubahan rencana berisiko melalui preview + approval; penambahan aman tanpa konflik dapat auto-apply dengan Undo.
 10. Reminder berasal dari rencana yang sudah disetujui.
 11. Mobile adalah client, bukan scheduler kedua.
 12. Error selalu memiliki langkah pemulihan.
@@ -333,7 +333,7 @@ State:
 - Kotak tangkap bahasa alami (`Tangkap kegiatan dengan bahasa alami`) berada di kanvas utama **Hari Ini**, bukan di halaman draft `Tugas`.
 - Setelah capture berhasil (`draft_created`), pengguna tetap di **Hari Ini** dan melihat konfirmasi inline bahwa draft sudah tersimpan tetapi belum dijadwalkan. Konfirmasi menyebut target/deadline terbaca, durasi terbaca, `assumptions`, status provider yang jujur (`not_configured` / `unavailable`), serta aksi `Buka Draft` dan `Siapkan Rencana`. `Siapkan Rencana` melakukan stage draft lalu membuka preview; navigasi ke Tugas hanya terjadi jika user memilih `Buka Draft`.
 - Halaman **Tugas** (dan tombol global `Tambah Kegiatan`) tetap mempertahankan form terstruktur untuk input manual.
-- *Alur M4.5 Phase B (aktif):* selain composer tenang di `Hari Ini`, tersedia panel/halaman khusus `'Asisten'` dengan sesi konsultasi persisten di SQLite lokal (export JSON bebas secret dan hapus dengan konfirmasi) serta tool pengaturan sempit yang mengusulkan perubahan lewat **diff approval cards** (`Menunggu Persetujuan` → `Setujui Perubahan` atau `Tolak`).
+- *Alur M4.5 Phase B/C + Smart Auto:* selain composer tenang di `Hari Ini`, tersedia panel/halaman khusus `'Asisten'` dengan sesi konsultasi persisten di SQLite lokal (export JSON bebas secret dan hapus dengan konfirmasi). Mode default `Smart Auto + Undo` menerapkan aksi aman tanpa konflik; aksi berisiko muncul sebagai **diff approval cards** (`Menunggu Persetujuan` → `Setujui Perubahan` atau `Tolak`). Mode `Konfirmasi Semua` memaksa semua perubahan menunggu approval.
 
 ### Input
 
@@ -352,7 +352,7 @@ Contoh:
 2. Buat `TaskDraft`.
 3. Isi field yang dipahami.
 4. Tandai missing/assumed fields.
-5. Usulkan langkah persiapan secara adaptif (`0..N` langkah sesuai kompleksitas tugas; todo sederhana/singkat boleh `0` langkah sehingga konfirmasi menampilkan `"Siap dijadwalkan sebagai 1 blok kegiatan"`).
+5. Simpan proposal langkah persiapan hanya jika agent secara eksplisit mengajukannya (`0..N` langkah sesuai kompleksitas tugas). Tanpa proposal, capture tetap `0` langkah sehingga konfirmasi menampilkan `"Siap dijadwalkan sebagai 1 blok kegiatan"`; template tidak disuntikkan otomatis.
 6. Tampilkan draft editable.
 7. Tanyakan hanya blocker, maksimal tiga (dengan chip opsi klik-pilih di atas input teks kustom sebagai fallback bila server mengirim `options`).
 8. Simpan incomplete draft bila user belum menjawab.
@@ -396,8 +396,8 @@ Tidak ada tool call.
 ### Alur
 
 1. Sistem membaca task, deadline, progres, durasi, dan konteks.
-2. AI/template mengusulkan preparation steps adaptif `0..N` langkah sesuai kompleksitas tugas sebagai draft (todo sederhana atau tugas singkat `<= 60` menit boleh `0` langkah dan dikerjakan sebagai satu blok).
-3. User melihat urutan langkah dan alasan (pada tahap persiapan preview, langkah dapat dibiarkan kosong `"Tanpa langkah — dikerjakan sebagai satu blok"` atau ditambah/diedit).
+2. AI mengusulkan preparation steps adaptif `0..N` hanya bila memang diperlukan dan secara eksplisit. Tanpa usulan AI, langkah dimulai dari `0`; template deterministik tidak dimuat otomatis.
+3. User melihat urutan langkah dan alasan (pada tahap persiapan preview, langkah dapat dibiarkan kosong `"Tanpa langkah persiapan — dijadwalkan sebagai satu blok"`, ditambah/diedit, atau diisi lewat aksi eksplisit `Gunakan template standar`).
 4. User dapat edit/tambah/hapus/reorder.
 5. Planner deterministik menjadwalkan secara otomatis (`"auto"`).
 6. Preview menampilkan jadwal, asumsi, konflik, alternatif, dan kontrol edit manual jam per jadwal.
@@ -625,7 +625,12 @@ Kanal final: in-app, Web Notification, mobile push, atau kombinasi masih terbuka
   - Untuk model non-reasoning, panel menampilkan catatan jujur: `"Model ini tidak menampilkan proses berpikir; berikut langkah yang dijalankan."`
   - Out-of-scope tetap mendapat respons bounded dengan nol tool call.
 - Tombol **Retry (`Coba lagi`)**: tersedia pada balasan asisten terakhir (mengirim `retry_of_message_id` untuk mengulang jawaban tanpa proposal `approved`; ditolak `409` jika sudah ada perubahan yang disetujui) dan pada `ErrorBanner` saat pengiriman gagal.
-- Menerima usulan pengaturan (rutinitas, komitmen, tugas, preferensi) maupun penjadwalan ulang (`propose_plan_reschedule`) sebagai kartu diff berstatus `Menunggu Persetujuan`, tanpa mutasi langsung sebelum aksi `Setujui Perubahan` (atau `Tolak`).
+- Mode eksekusi dapat dipilih di composer: `Smart Auto + Undo` (default) atau `Konfirmasi Semua`.
+- Aksi aman (blok baru bebas konflik, komitmen baru bebas konflik, draf baru, edit non-jadwal, reschedule tanpa geser/hapus) langsung diterapkan server dan menampilkan status `Diterapkan Otomatis` + `Batalkan (Undo)`.
+- Aksi berisiko (konflik, geser/hapus, arsip, rutinitas/komitmen lama, perubahan tenggat/estimasi/prioritas) selalu menjadi kartu diff `Menunggu Persetujuan` tanpa mutasi sebelum `Setujui Perubahan`/`Tolak`.
+- Beberapa task dijadwalkan lewat satu `propose_plan_reschedule` dan satu `schedule_diff`; bila batch mengandung aksi berisiko, seluruh batch menunggu approval.
+- Aktivitas tunggal berrentang eksplisit memakai `schedule_direct_block`, langsung tampil di Kalender tanpa deadline/preparation steps, dan tidak membuka Tugas/Plan Preview.
+- Undo hanya tersedia saat proposal masih `approved` dan context version belum berubah; stale Undo menampilkan `CONTEXT_VERSION_CONFLICT` dan meminta muat ulang.
 - Untuk usulan jadwal ulang, kartu menampilkan `schedule_diff` sebelum/sesudah (`Digeser`/`Baru`/`Dihapus`, bebas kata `"sesi"`, plus ringkasan jadwal yang tetap) serta tombol `Detail` yang membuka halaman **`ScheduleChangeDetailScreen`** (`Detail Perubahan Jadwal`). Di halaman detail tersebut user dapat mengubah waktu mulai per jadwal (`datetime-local`), menekan `Reset jam`, lalu menekan `Hitung ulang` (`POST /v1/assistant/proposals/:proposalId/revise`) sebelum menekan `Setujui Perubahan`.
 - Export sesi ke JSON bebas secret dan hapus sesi dengan dialog konfirmasi destruktif.
 

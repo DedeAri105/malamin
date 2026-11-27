@@ -42,6 +42,7 @@ export type PlannerInput = {
   draft_ttl_minutes: number;
   previous_sessions?: readonly PlanSession[];
   preserved_sessions?: readonly PlanSession[];
+  preserved_session_priorities?: Readonly<Record<string, Priority>>;
 };
 
 export type PlannerOutput = {
@@ -56,7 +57,7 @@ export type PlannerOutput = {
   expires_at: string;
 };
 
-type IntervalMs = { startMs: number; endMs: number };
+export type IntervalMs = { startMs: number; endMs: number };
 
 type WorkItem = {
   task: PlannerTaskInput;
@@ -132,7 +133,7 @@ function mergeIntervals(intervals: IntervalMs[]): IntervalMs[] {
   return merged;
 }
 
-function subtractIntervals(base: IntervalMs[], subtract: IntervalMs[]): IntervalMs[] {
+export function subtractIntervals(base: IntervalMs[], subtract: IntervalMs[]): IntervalMs[] {
   const blocked = mergeIntervals(subtract);
   let slots = mergeIntervals(base);
 
@@ -156,7 +157,7 @@ function subtractIntervals(base: IntervalMs[], subtract: IntervalMs[]): Interval
   return slots;
 }
 
-function expandAvailabilitySlots(
+export function expandAvailabilitySlots(
   windowStartMs: number,
   windowEndMs: number,
   timezone: string,
@@ -185,6 +186,48 @@ function expandAvailabilitySlots(
       if (clampedEnd > clampedStart) {
         slots.push({ startMs: clampedStart, endMs: clampedEnd });
       }
+    }
+    cursor = cursor.plus({ days: 1 });
+  }
+
+  return mergeIntervals(slots);
+}
+
+export function expandAwakeSlots(
+  windowStartMs: number,
+  windowEndMs: number,
+  timezone: string,
+  availability: ResolverAvailability
+): IntervalMs[] {
+  const availZone = isValidIanaZone(availability.timezone) ? availability.timezone : timezone;
+  const startLocal = DateTime.fromMillis(windowStartMs, { zone: availZone }).minus({ days: 1 }).startOf("day");
+  const endLocal = DateTime.fromMillis(windowEndMs, { zone: availZone }).plus({ days: 1 }).startOf("day");
+  const wakeClock = parseClock(availability.sleep_end);
+  const sleepClock = parseClock(availability.sleep_start);
+
+  const slots: IntervalMs[] = [];
+  let cursor = startLocal;
+
+  while (cursor <= endLocal) {
+    const wake = cursor.set({
+      hour: wakeClock.hour,
+      minute: wakeClock.minute,
+      second: 0,
+      millisecond: 0
+    });
+    let sleep = cursor.set({
+      hour: sleepClock.hour,
+      minute: sleepClock.minute,
+      second: 0,
+      millisecond: 0
+    });
+    if (sleep <= wake) {
+      sleep = sleep.plus({ days: 1 });
+    }
+    const clampedStart = Math.max(wake.toUTC().toMillis(), windowStartMs);
+    const clampedEnd = Math.min(sleep.toUTC().toMillis(), windowEndMs);
+    if (clampedEnd > clampedStart) {
+      slots.push({ startMs: clampedStart, endMs: clampedEnd });
     }
     cursor = cursor.plus({ days: 1 });
   }
@@ -302,10 +345,17 @@ export function computeDeterministicPlan(input: PlannerInput): PlannerOutput {
           );
           duration = policy.min_session_minutes;
         }
+        const trimmedStepTitle = step.title.trim();
+        const lowerStepTitle = trimmedStepTitle.toLowerCase();
+        const lowerTaskTitle = task.title.trim().toLowerCase();
+        const combinedTitle =
+          lowerTaskTitle && lowerStepTitle.startsWith(lowerTaskTitle)
+            ? trimmedStepTitle
+            : `${task.title} — ${trimmedStepTitle}`;
         workItems.push({
           task,
           step,
-          title: `${task.title}: ${step.title}`,
+          title: combinedTitle,
           durationMinutes: duration,
           order: step.order,
           energyRequirement: step.energy_requirement ?? "medium",
@@ -417,22 +467,37 @@ export function computeDeterministicPlan(input: PlannerInput): PlannerOutput {
     timezone: input.window.timezone
   };
 
-  // Collect commitments and preserved sessions
-  const commitmentIntervals: IntervalMs[] = [];
+  // Collect hard commitments separately from preserved sessions so Tier 3 priority overrides can inspect lower-priority preserved blocks.
+  const hardCommitmentIntervals: IntervalMs[] = [];
   for (const commitment of input.commitments) {
     const cStart = DateTime.fromISO(commitment.start_at, { setZone: true });
     const cEnd = DateTime.fromISO(commitment.end_at, { setZone: true });
     if (cStart.isValid && cEnd.isValid && cEnd.toMillis() > cStart.toMillis()) {
-      commitmentIntervals.push({ startMs: cStart.toUTC().toMillis(), endMs: cEnd.toUTC().toMillis() });
+      hardCommitmentIntervals.push({ startMs: cStart.toUTC().toMillis(), endMs: cEnd.toUTC().toMillis() });
     }
   }
+  const preservedWithPriority: Array<{
+    session: PlanSession;
+    startMs: number;
+    endMs: number;
+    priority: Priority;
+  }> = [];
   for (const session of input.preserved_sessions ?? []) {
     const startMs = parseIsoUtcMs(session.start_at, "preserved_session.start_at");
     const endMs = parseIsoUtcMs(session.end_at, "preserved_session.end_at");
     if (endMs > startMs) {
-      commitmentIntervals.push({ startMs, endMs });
+      preservedWithPriority.push({
+        session,
+        startMs,
+        endMs,
+        priority: input.preserved_session_priorities?.[session.task_id] ?? "medium"
+      });
     }
   }
+  const commitmentIntervals: IntervalMs[] = [
+    ...hardCommitmentIntervals,
+    ...preservedWithPriority.map((p) => ({ startMs: p.startMs, endMs: p.endMs }))
+  ];
 
   // Place pinned sessions first at their exact start_at and mark any commitment collisions as warnings
   const sessions: PlanSession[] = [];
@@ -544,36 +609,74 @@ export function computeDeterministicPlan(input: PlannerInput): PlannerOutput {
 
     unscheduledItems.push(...unpinnedWorkItems);
   } else if (unpinnedWorkItems.length > 0) {
-    // Build candidate free slots from availability (if configured) and subtract commitments + pinned slots
-    let baseSlots: IntervalMs[];
-    if (input.availability && input.availability.weekly_windows.length > 0) {
-      baseSlots = expandAvailabilitySlots(
+    // Tier 1: user weekly_windows (if configured)
+    // Tier 2: empty awake calendar slots outside weekly_windows
+    // Tier 3: awake calendar slots currently occupied only by lower-priority preserved_sessions
+    const blockedIntervals = [...commitmentIntervals, ...pinnedBlockedIntervals];
+    const hasConfiguredAvailability = Boolean(
+      input.availability && input.availability.weekly_windows.length > 0
+    );
+
+    let awakeOrWindowBase: IntervalMs[];
+    let preferredFreeSlots: IntervalMs[];
+    let fallbackFreeSlots: IntervalMs[];
+    let hadBaseSlots = false;
+
+    if (hasConfiguredAvailability && input.availability) {
+      const preferredBase = expandAvailabilitySlots(
         effectiveStartMs,
         effectiveWindowEndMs,
         input.window.timezone,
         input.availability
       );
-      if (baseSlots.length === 0) {
-        assumptions.push("Tidak ada slot availability mingguan pada rentang waktu yang dipilih.");
-      }
-    } else {
-      baseSlots = [{ startMs: effectiveStartMs, endMs: effectiveWindowEndMs }];
-      assumptions.push(
-        "Jadwal availability mingguan belum diatur; menggunakan rentang waktu eksplisit yang dipilih."
+      const awakeBase = expandAwakeSlots(
+        effectiveStartMs,
+        effectiveWindowEndMs,
+        input.window.timezone,
+        input.availability
       );
-    }
-
-    const freeSlots = subtractIntervals(baseSlots, [
-      ...commitmentIntervals,
-      ...pinnedBlockedIntervals
-    ]).filter(
-      (slot) => Math.floor((slot.endMs - slot.startMs) / 60_000) >= policy.min_session_minutes
-    );
-
-    if (freeSlots.length === 0) {
-      const hadBaseSlots = baseSlots.some(
+      awakeOrWindowBase = awakeBase;
+      const fallbackBase = subtractIntervals(awakeBase, preferredBase);
+      hadBaseSlots = awakeBase.some(
         (slot) => Math.floor((slot.endMs - slot.startMs) / 60_000) >= policy.min_session_minutes
       );
+      preferredFreeSlots = subtractIntervals(preferredBase, blockedIntervals).filter(
+        (slot) => Math.floor((slot.endMs - slot.startMs) / 60_000) >= policy.min_session_minutes
+      );
+      fallbackFreeSlots = subtractIntervals(fallbackBase, blockedIntervals).filter(
+        (slot) => Math.floor((slot.endMs - slot.startMs) / 60_000) >= policy.min_session_minutes
+      );
+    } else {
+      const baseSlots = input.availability
+        ? expandAwakeSlots(
+            effectiveStartMs,
+            effectiveWindowEndMs,
+            input.window.timezone,
+            input.availability
+          )
+        : [{ startMs: effectiveStartMs, endMs: effectiveWindowEndMs }];
+      awakeOrWindowBase = baseSlots;
+      hadBaseSlots = baseSlots.some(
+        (slot) => Math.floor((slot.endMs - slot.startMs) / 60_000) >= policy.min_session_minutes
+      );
+      if (!hasConfiguredAvailability) {
+        assumptions.push(
+          "Jadwal availability mingguan belum diatur; menggunakan rentang waktu eksplisit yang dipilih."
+        );
+      }
+      preferredFreeSlots = subtractIntervals(baseSlots, blockedIntervals).filter(
+        (slot) => Math.floor((slot.endMs - slot.startMs) / 60_000) >= policy.min_session_minutes
+      );
+      fallbackFreeSlots = [];
+    }
+
+    const hasOverridablePreserved = unpinnedWorkItems.some((item) =>
+      preservedWithPriority.some(
+        (preserved) => PRIORITY_RANK[item.task.priority] > PRIORITY_RANK[preserved.priority]
+      )
+    );
+
+    if (preferredFreeSlots.length === 0 && fallbackFreeSlots.length === 0 && !hasOverridablePreserved) {
       conflicts.push({
         code: hadBaseSlots ? "COMMITMENT_CONFLICT" : "NO_AVAILABLE_SLOTS",
         message: hadBaseSlots
@@ -626,18 +729,22 @@ export function computeDeterministicPlan(input: PlannerInput): PlannerOutput {
 
       unscheduledItems.push(...unpinnedWorkItems);
     } else {
-      // Allocate unpinned sessions deterministically into feasible free slots with break_minutes between sessions
+      // Allocate unpinned sessions deterministically: preferred routine slots first, then empty awake calendar slots.
       const distribution: PlanDistributionMode = input.distribution ?? "auto";
-      const hasConfiguredAvailability = Boolean(
-        input.availability && input.availability.weekly_windows.length > 0
-      );
-      const splitFreeSlots =
+      const remainingPreferred = (
         distribution === "same_day"
-          ? freeSlots
-          : splitSlotsAtLocalMidnight(freeSlots, input.window.timezone);
-      const remainingSlots = splitFreeSlots.map((slot) => ({ ...slot }));
+          ? preferredFreeSlots
+          : splitSlotsAtLocalMidnight(preferredFreeSlots, input.window.timezone)
+      ).map((slot) => ({ ...slot }));
+      const remainingFallback = (
+        distribution === "same_day"
+          ? fallbackFreeSlots
+          : splitSlotsAtLocalMidnight(fallbackFreeSlots, input.window.timezone)
+      ).map((slot) => ({ ...slot }));
+
+      const allCandidateSlots = [...remainingPreferred, ...remainingFallback];
       const availableDayKeys = Array.from(
-        new Set(remainingSlots.map((slot) => getLocalDayKey(slot.startMs, input.window.timezone)))
+        new Set(allCandidateSlots.map((slot) => getLocalDayKey(slot.startMs, input.window.timezone)))
       ).sort();
 
       const tightDeadlineTaskIds = new Set<string>();
@@ -660,9 +767,24 @@ export function computeDeterministicPlan(input: PlannerInput): PlannerOutput {
         }
       }
 
+      const dayHasUsableSlot = (slots: readonly IntervalMs[], dayKey: string, deadlineMs: number | null) =>
+        slots.some((slot) => {
+          if (getLocalDayKey(slot.startMs, input.window.timezone) !== dayKey) return false;
+          const effectiveEnd = deadlineMs !== null ? Math.min(slot.endMs, deadlineMs) : slot.endMs;
+          return Math.floor((effectiveEnd - slot.startMs) / 60_000) >= policy.min_session_minutes;
+        });
+
+      const countPreferredMinutesBefore = (deadlineMs: number | null) =>
+        remainingPreferred.reduce((sum, slot) => {
+          const effectiveEnd = deadlineMs !== null ? Math.min(slot.endMs, deadlineMs) : slot.endMs;
+          const mins = Math.floor((effectiveEnd - slot.startMs) / 60_000);
+          return mins >= policy.min_session_minutes ? sum + mins : sum;
+        }, 0);
+
       // Decide per-item target day key when multi-day distribution applies
       const targetDayByItem = new Map<WorkItem, string>();
       const spreadTaskIds = new Set<string>();
+      const taskNeedsFallbackSpread = new Set<string>();
       let anyTaskSpread = false;
       let anyAutoKeptSameDay = false;
 
@@ -691,22 +813,33 @@ export function computeDeterministicPlan(input: PlannerInput): PlannerOutput {
           firstItem.deadlineMs !== null
             ? getLocalDayKey(firstItem.deadlineMs, input.window.timezone)
             : null;
-        const validDays = availableDayKeys.filter((dayKey) => {
-          if (deadlineDayKey && dayKey > deadlineDayKey) return false;
-          return remainingSlots.some((slot) => {
-            if (getLocalDayKey(slot.startMs, input.window.timezone) !== dayKey) return false;
-            const effectiveEnd =
-              firstItem.deadlineMs !== null ? Math.min(slot.endMs, firstItem.deadlineMs) : slot.endMs;
-            return Math.floor((effectiveEnd - slot.startMs) / 60_000) >= policy.min_session_minutes;
-          });
-        });
+        const validPreferredDays = availableDayKeys.filter(
+          (dayKey) =>
+            (!deadlineDayKey || dayKey <= deadlineDayKey) &&
+            dayHasUsableSlot(remainingPreferred, dayKey, firstItem.deadlineMs)
+        );
+        const validAllDays = availableDayKeys.filter(
+          (dayKey) =>
+            (!deadlineDayKey || dayKey <= deadlineDayKey) &&
+            dayHasUsableSlot(allCandidateSlots, dayKey, firstItem.deadlineMs)
+        );
 
-        if (validDays.length >= 2) {
+        const preferredBudgetEnough =
+          validPreferredDays.length >= 2 &&
+          countPreferredMinutesBefore(firstItem.deadlineMs) >=
+            totalMinutes + Math.max(0, items.length - 1) * policy.break_minutes;
+
+        const chosenDays = preferredBudgetEnough ? validPreferredDays : validAllDays;
+        if (!preferredBudgetEnough && validAllDays.length >= 2) {
+          taskNeedsFallbackSpread.add(taskId);
+        }
+
+        if (chosenDays.length >= 2) {
           anyTaskSpread = true;
           spreadTaskIds.add(taskId);
           for (let idx = 0; idx < items.length; idx += 1) {
             const targetDay =
-              validDays[Math.min(validDays.length - 1, Math.floor((idx * validDays.length) / items.length))]!;
+              chosenDays[Math.min(chosenDays.length - 1, Math.floor((idx * chosenDays.length) / items.length))]!;
             targetDayByItem.set(items[idx]!, targetDay);
           }
         }
@@ -714,22 +847,29 @@ export function computeDeterministicPlan(input: PlannerInput): PlannerOutput {
 
       let lastSessionEndMs: number | null = null;
       let sessionCounter = 0;
+      let usedFallbackSlot = false;
+      let usedPriorityOverride = false;
+      const placedBlockedIntervals: IntervalMs[] = [];
       const unpinnedPlacedSessions: Array<{ item: WorkItem; startMs: number }> = [];
 
       const getCandidateStartInSlot = (
         slot: IntervalMs,
         durationMs: number,
         effectiveSlotEnd: number,
-        isSpreadJump: boolean
+        isSpreadJump: boolean,
+        isFallbackSlot: boolean
       ): number | null => {
         let minStart =
           lastSessionEndMs !== null ? Math.max(slot.startMs, lastSessionEndMs + breakMs) : slot.startMs;
 
-        // When availability is unset and spreading jumped to a synthetic midnight-split day starting at 00:00,
-        // prefer 09:00 local time if it fits comfortably within that day's slot.
-        if (isSpreadJump && !hasConfiguredAvailability) {
+        // When using awake calendar slots early in the morning or synthetic midnight-split slots,
+        // prefer starting at 09:00 local time if it fits comfortably before effectiveSlotEnd.
+        if (isFallbackSlot || (isSpreadJump && !hasConfiguredAvailability)) {
           const slotLocal = DateTime.fromMillis(slot.startMs, { zone: input.window.timezone });
-          if (slotLocal.hour === 0 && slotLocal.minute === 0) {
+          if (
+            (isFallbackSlot && slotLocal.hour < 9) ||
+            (isSpreadJump && !hasConfiguredAvailability && slotLocal.hour === 0 && slotLocal.minute === 0)
+          ) {
             const preferredStart = slotLocal
               .set({ hour: 9, minute: 0, second: 0, millisecond: 0 })
               .toUTC()
@@ -743,22 +883,106 @@ export function computeDeterministicPlan(input: PlannerInput): PlannerOutput {
         return minStart + durationMs <= effectiveSlotEnd ? minStart : null;
       };
 
+      const searchPriorityOverrideTier = (
+        item: WorkItem,
+        durationMs: number,
+        targetDayKey: string | undefined,
+        chunkIndex: number,
+        respectDeadline: boolean
+      ): {
+        tier: "priority_override";
+        slotIdx: number;
+        sessionStartMs: number;
+        matchedSpreadDay: boolean;
+      } | null => {
+        const itemRank = PRIORITY_RANK[item.task.priority];
+        const lowerPreserved = preservedWithPriority.filter(
+          (p) => itemRank > PRIORITY_RANK[p.priority]
+        );
+        if (lowerPreserved.length === 0) return null;
+
+        const deadlineLimit =
+          respectDeadline && item.deadlineMs !== null && !item.isOverdue
+            ? item.deadlineMs
+            : Number.POSITIVE_INFINITY;
+
+        // Prefer stacking "low" priority sessions first before touching "medium"
+        const minRanksToBlock = itemRank > 2 ? [2, itemRank] : [itemRank];
+        for (const minBlockedRank of minRanksToBlock) {
+          const higherOrEqualPreserved: IntervalMs[] = preservedWithPriority
+            .filter((p) => PRIORITY_RANK[p.priority] >= minBlockedRank)
+            .map((p) => ({ startMs: p.startMs, endMs: p.endMs }));
+
+          const overrideSlotsRaw = subtractIntervals(awakeOrWindowBase, [
+            ...hardCommitmentIntervals,
+            ...pinnedBlockedIntervals,
+            ...placedBlockedIntervals,
+            ...higherOrEqualPreserved
+          ]).filter((slot) => Math.floor((slot.endMs - slot.startMs) / 60_000) >= policy.min_session_minutes);
+
+          const overrideSlots =
+            distribution === "same_day"
+              ? overrideSlotsRaw
+              : splitSlotsAtLocalMidnight(overrideSlotsRaw, input.window.timezone);
+
+          const tryOverridePass = (dayPredicate: (dayKey: string) => boolean) => {
+            for (const slot of overrideSlots) {
+              const slotDay = getLocalDayKey(slot.startMs, input.window.timezone);
+              if (!dayPredicate(slotDay)) continue;
+              const limitEnd = Math.min(slot.endMs, deadlineLimit);
+              const candidateStart = getCandidateStartInSlot(slot, durationMs, limitEnd, false, true);
+              if (candidateStart !== null) {
+                return {
+                  tier: "priority_override" as const,
+                  slotIdx: -1,
+                  sessionStartMs: candidateStart,
+                  matchedSpreadDay: Boolean(targetDayKey && slotDay === targetDayKey)
+                };
+              }
+            }
+            return null;
+          };
+
+          if (targetDayKey && chunkIndex === 0) {
+            const exact = tryOverridePass((d) => d === targetDayKey);
+            if (exact) return exact;
+            const later = tryOverridePass((d) => d > targetDayKey);
+            if (later) return later;
+          } else if (targetDayKey && chunkIndex > 0) {
+            const sameOrLater = tryOverridePass((d) => d >= targetDayKey);
+            if (sameOrLater) return sameOrLater;
+          }
+          const anySlot = tryOverridePass(() => true);
+          if (anySlot) return anySlot;
+        }
+
+        return null;
+      };
+
       const findSlotForChunk = (
         item: WorkItem,
         durationMs: number,
         targetDayKey: string | undefined,
         chunkIndex: number
-      ): { slotIdx: number; sessionStartMs: number; matchedSpreadDay: boolean } | null => {
+      ): {
+        tier: "preferred" | "fallback" | "priority_override";
+        slotIdx: number;
+        sessionStartMs: number;
+        matchedSpreadDay: boolean;
+      } | null => {
         const enforceDeadline = item.deadlineMs !== null && !item.isOverdue;
         const deadlineLimit = enforceDeadline ? item.deadlineMs! : Number.POSITIVE_INFINITY;
+        const allowDayFallback = taskNeedsFallbackSpread.has(item.task.id);
 
         const searchPass = (
+          tier: "preferred" | "fallback",
           dayPredicate: (dayKey: string) => boolean,
           respectDeadline: boolean,
           spreadHint: boolean
-        ): { slotIdx: number; sessionStartMs: number; matchedSpreadDay: boolean } | null => {
-          for (let slotIdx = 0; slotIdx < remainingSlots.length; slotIdx += 1) {
-            const slot = remainingSlots[slotIdx]!;
+        ) => {
+          const slots = tier === "fallback" ? remainingFallback : remainingPreferred;
+          for (let slotIdx = 0; slotIdx < slots.length; slotIdx += 1) {
+            const slot = slots[slotIdx]!;
             const slotDay = getLocalDayKey(slot.startMs, input.window.timezone);
             if (!dayPredicate(slotDay)) continue;
             const limitEnd = respectDeadline ? Math.min(slot.endMs, deadlineLimit) : slot.endMs;
@@ -766,10 +990,12 @@ export function computeDeterministicPlan(input: PlannerInput): PlannerOutput {
               slot,
               durationMs,
               limitEnd,
-              spreadHint
+              spreadHint,
+              tier === "fallback"
             );
             if (candidateStart !== null) {
               return {
+                tier,
                 slotIdx,
                 sessionStartMs: candidateStart,
                 matchedSpreadDay: Boolean(targetDayKey && slotDay === targetDayKey)
@@ -779,35 +1005,54 @@ export function computeDeterministicPlan(input: PlannerInput): PlannerOutput {
           return null;
         };
 
-        if (targetDayKey && chunkIndex === 0) {
-          const exactDayBeforeDeadline = searchPass(
-            (dayKey) => dayKey === targetDayKey,
-            enforceDeadline,
-            true
-          );
-          if (exactDayBeforeDeadline) return exactDayBeforeDeadline;
+        const searchTier = (tier: "preferred" | "fallback", respectDeadline: boolean) => {
+          if (targetDayKey && chunkIndex === 0) {
+            const exact = searchPass(tier, (dayKey) => dayKey === targetDayKey, respectDeadline, true);
+            if (exact) return exact;
 
-          const laterValidDays = searchPass(
-            (dayKey) => dayKey > targetDayKey,
-            enforceDeadline,
-            true
-          );
-          if (laterValidDays) return laterValidDays;
-        } else if (targetDayKey && chunkIndex > 0) {
-          const sameOrLaterBeforeDeadline = searchPass(
-            (dayKey) => dayKey >= targetDayKey,
-            enforceDeadline,
-            false
-          );
-          if (sameOrLaterBeforeDeadline) return sameOrLaterBeforeDeadline;
+            const later = searchPass(tier, (dayKey) => dayKey > targetDayKey, respectDeadline, true);
+            if (later) return later;
+          } else if (targetDayKey && chunkIndex > 0) {
+            const sameOrLater = searchPass(
+              tier,
+              (dayKey) => dayKey >= targetDayKey,
+              respectDeadline,
+              false
+            );
+            if (sameOrLater) return sameOrLater;
+          }
+          return searchPass(tier, () => true, respectDeadline, false);
+        };
+
+        if (allowDayFallback && targetDayKey && enforceDeadline) {
+          // Task needs empty calendar hours across spread days: honor target day (preferred -> fallback on that day)
+          // before jumping to later days so steps do not miss deadlines waiting for a later preferred window.
+          const exactPref = searchPass("preferred", (d) => d === targetDayKey, true, true);
+          if (exactPref) return exactPref;
+          const exactFallback = searchPass("fallback", (d) => d === targetDayKey, true, true);
+          if (exactFallback) return exactFallback;
         }
 
         if (enforceDeadline) {
-          const anyBeforeDeadline = searchPass(() => true, true, false);
-          if (anyBeforeDeadline) return anyBeforeDeadline;
+          const prefBefore = searchTier("preferred", true);
+          if (prefBefore) return prefBefore;
+          const fallbackBefore = searchTier("fallback", true);
+          if (fallbackBefore) return fallbackBefore;
+          const overrideBefore = searchPriorityOverrideTier(
+            item,
+            durationMs,
+            targetDayKey,
+            chunkIndex,
+            true
+          );
+          if (overrideBefore) return overrideBefore;
         }
 
-        return searchPass(() => true, false, false);
+        const prefAny = searchTier("preferred", false);
+        if (prefAny) return prefAny;
+        const fallbackAny = searchTier("fallback", false);
+        if (fallbackAny) return fallbackAny;
+        return searchPriorityOverrideTier(item, durationMs, targetDayKey, chunkIndex, false);
       };
 
       for (const item of unpinnedWorkItems) {
@@ -830,27 +1075,72 @@ export function computeDeterministicPlan(input: PlannerInput): PlannerOutput {
             break;
           }
 
-          const slot = remainingSlots[match.slotIdx]!;
+          const slot =
+            match.tier === "fallback"
+              ? remainingFallback[match.slotIdx]
+              : match.tier === "preferred"
+                ? remainingPreferred[match.slotIdx]
+                : undefined;
           const sessionStartMs = match.sessionStartMs;
           const sessionEndMs = sessionStartMs + durationMs;
           sessionCounter += 1;
+          if (match.tier === "fallback") {
+            usedFallbackSlot = true;
+          }
 
-          const reasonParts: string[] = [];
-          if (item.isOverdue) {
-            reasonParts.push("diprioritaskan karena melewati deadline");
+          let overriddenInChunk: typeof preservedWithPriority = [];
+          if (match.tier === "priority_override") {
+            usedPriorityOverride = true;
+            overriddenInChunk = preservedWithPriority.filter(
+              (p) =>
+                sessionStartMs < p.endMs &&
+                sessionEndMs > p.startMs &&
+                PRIORITY_RANK[item.task.priority] > PRIORITY_RANK[p.priority]
+            );
+            conflicts.push({
+              code: "PRIORITY_OVERRIDE",
+              message:
+                overriddenInChunk.length > 0
+                  ? `"${item.title}" menumpuk slot "${overriddenInChunk.map((o) => o.session.title).join(", ")}" yang berprioritas lebih rendah agar selesai sebelum tenggat.`
+                  : `"${item.title}" ditempatkan dengan menumpuk jadwal prioritas lebih rendah agar selesai sebelum tenggat.`,
+              task_id: item.task.id,
+              preparation_step_id: item.step?.id ?? null,
+              severity: "warning",
+              details: {
+                overridden_sessions: overriddenInChunk.map((o) => ({
+                  session_id: o.session.id,
+                  task_id: o.session.task_id,
+                  title: o.session.title,
+                  priority: o.priority
+                }))
+              }
+            });
+          }
+
+          let primaryReason: string;
+          if (match.tier === "priority_override") {
+            primaryReason =
+              "Menumpuk slot prioritas lebih rendah agar selesai sebelum tenggat.";
+          } else if (match.tier === "fallback") {
+            primaryReason =
+              "Ditempatkan di slot kalender kosong karena jam rutin sudah penuh.";
+          } else if (item.isOverdue) {
+            primaryReason = "Diprioritaskan segera karena sudah melewati tenggat.";
           } else if (tightDeadlineTaskIds.has(item.task.id)) {
-            reasonParts.push("tenggat dekat (<24 jam), diprioritaskan selesai lebih awal");
+            primaryReason =
+              "Diprioritaskan selesai lebih awal karena tenggat kurang dari 24 jam.";
+          } else if (match.matchedSpreadDay) {
+            primaryReason = "Dicicil bertahap pada hari berbeda sebelum tenggat.";
           } else if (item.deadlineMs !== null) {
-            reasonParts.push("dijadwalkan mendekati urutan deadline terdekat");
+            primaryReason = "Dijadwalkan sebelum tenggat waktu.";
           } else {
-            reasonParts.push(`diprioritaskan berdasarkan prioritas ${item.task.priority}`);
+            primaryReason = "Dijadwalkan sesuai urutan prioritas kegiatan.";
           }
-          if (match.matchedSpreadDay) {
-            reasonParts.push("dicicil terpisah pada hari yang berbeda sebelum tenggat");
-          }
-          if (chunkCount > 1) {
-            reasonParts.push(`dipecah menjadi bagian ${chunkIdx + 1} dari ${chunkCount} sesuai batas sesi`);
-          }
+
+          const finalReason =
+            chunkCount > 1
+              ? `${primaryReason.replace(/\.$/, "")} (bagian ${chunkIdx + 1}/${chunkCount}).`
+              : primaryReason;
 
           sessions.push({
             id: `ses_${sessionCounter}_${item.task.id}${item.step ? `_${item.step.id}` : ""}_${chunkIdx + 1}`,
@@ -863,18 +1153,35 @@ export function computeDeterministicPlan(input: PlannerInput): PlannerOutput {
             chunk_index: chunkIdx + 1,
             chunk_count: chunkCount,
             energy_requirement: item.energyRequirement,
-            reason: reasonParts.join("; ")
+            reason: finalReason
           });
 
+          placedBlockedIntervals.push({
+            startMs: sessionStartMs - breakMs,
+            endMs: sessionEndMs + breakMs
+          });
           unpinnedPlacedSessions.push({ item, startMs: sessionStartMs });
           lastSessionEndMs = sessionEndMs;
-          // Preserve any remaining time after sessionEndMs; earlier skipped slots stay unusable chronologically
-          slot.startMs = sessionEndMs;
+          if (slot) {
+            // Preserve any remaining time after sessionEndMs; earlier skipped slots stay unusable chronologically
+            slot.startMs = sessionEndMs;
+          }
         }
 
         if (itemFailed) {
           unscheduledItems.push(item);
         }
+      }
+
+      if (usedFallbackSlot) {
+        assumptions.push(
+          "Sebagian jadwal ditempatkan di slot kalender kosong pada jam bangun (di luar jam rutin pilihan) karena jam rutin sudah penuh; tetap menghindari jam tidur dan komitmen."
+        );
+      }
+      if (usedPriorityOverride) {
+        assumptions.push(
+          "Sebagian jadwal prioritas lebih tinggi menumpuk slot kegiatan prioritas lebih rendah agar selesai sebelum tenggat; tinjau dan setujui bila sesuai."
+        );
       }
 
       if (tightDeadlineTaskIds.size > 0) {

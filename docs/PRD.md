@@ -205,7 +205,7 @@ State wajib: kosong, loading, rencana aktif, hari selesai, konflik, offline/sync
 ### 7.8 Backward planning
 
 - User dapat menulis target/deadline.
-- AI/template mengusulkan preparation steps secara adaptif (`0..N` langkah sesuai kompleksitas tugas; todo sederhana atau tugas singkat dapat memiliki `0` langkah dan dikerjakan sebagai satu blok tanpa padding jumlah default).
+- AI mengusulkan preparation steps secara adaptif (`0..N` langkah sesuai kompleksitas tugas; todo sederhana atau tugas singkat dapat memiliki `0` langkah dan dikerjakan sebagai satu blok tanpa padding jumlah default). Template deterministik hanya tersedia sebagai pilihan eksplisit user, bukan fallback otomatis.
 - User dapat mengedit, menambah, atau menghapus langkah (termasuk mengosongkan menjadi `0` langkah).
 - Planner deterministik menjadwalkan langkah secara otomatis (`distribution: "auto"`) berdasarkan window, komitmen, durasi, jeda, dan prioritas, serta mendukung edit manual jam mulai per jadwal pada preview.
 - Hasil tampil sebagai preview.
@@ -286,7 +286,7 @@ Replan:
 
 - Setelah M4.5 Phase A selesai, MalamIn menyediakan panel/halaman khusus `'Asisten'` dengan tata letak chat viewport-locked (composer sticky di bawah dengan shortcut `Enter` kirim / `Shift+Enter` baris baru) dan sesi konsultasi persisten di SQLite lokal (dapat dihapus dan diekspor tanpa secret).
 - Saat memproses permintaan, Asisten mendukung SSE streaming aktivitas langkah (`step`), teks jawaban (`text`), dan ringkasan proses berpikir sementara (`thinking` pada panel `"Lihat proses"` yang tersembunyi secara default dan tidak pernah disimpan ke DB/raw audit log), serta tombol Retry (`Coba lagi`) pada balasan asisten terakhir atau saat pengiriman gagal.
-- Panel ini menyediakan tool agentic sempit (`propose_*`) untuk membantu mengubah pengaturan (rutinitas, komitmen, tugas, preferensi) serta `propose_plan_reschedule` untuk penjadwalan ulang; agent hanya mengusulkan perubahan sebagai **kartu persetujuan diff (*diff approval cards*)** dan server menerapkan perubahan secara deterministik + teraudit hanya setelah user mengklik *Setujui Perubahan*.
+- Panel ini memakai tool baca konteks dan tool tulis sempit (`schedule_direct_block`, `propose_*`). Mode default `Smart Auto + Undo` menerapkan aksi aman tanpa konflik secara deterministik + teraudit; aksi berisiko tetap **kartu persetujuan diff (*diff approval cards*)** hingga user mengklik *Setujui Perubahan*. Mode `Konfirmasi Semua` memaksa semua perubahan menunggu approval.
 - Untuk usulan penjadwalan ulang, kartu menampilkan perbandingan jadwal sebelum/sesudah (`schedule_diff`) dengan akses ke halaman detail (`ScheduleChangeDetail`) agar user dapat mengedit jam mulai per jadwal secara manual dan menekan `Hitung ulang` sebelum menyetujui.
 - Penambahan panel `'Asisten'` ini menggantikan (*supersedes*) pembatasan lama "bukan jendela chat" sementara `Hari Ini` tetap mempertahankan composer tenang, dan tetap tunduk pada intent router, narrow tool allowlist, planner deterministik, serta larangan mengeksekusi pekerjaan user.
 

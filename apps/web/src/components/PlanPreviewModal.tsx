@@ -278,12 +278,11 @@ export function PlanPreviewModal({
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
 
-  const loadTemplateProposalSteps = (targetTask: Task, isCancelled?: () => boolean) => {
+  const loadTemplateProposalSteps = (targetTask: Task) => {
     setLoadingProposal(true);
     return api
       .createPreparationProposal({ task_id: targetTask.id, source: "template" })
       .then((proposal) => {
-        if (isCancelled?.()) return;
         setSteps(
           proposal.steps.map((s: PreparationStep) => ({
             id: s.id,
@@ -298,7 +297,6 @@ export function PlanPreviewModal({
         );
       })
       .catch((err) => {
-        if (isCancelled?.()) return;
         setError(err instanceof ApiError ? err : "Gagal menyusun usulan langkah persiapan.");
         setSteps([
           {
@@ -311,7 +309,7 @@ export function PlanPreviewModal({
         ]);
       })
       .finally(() => {
-        if (!isCancelled?.()) setLoadingProposal(false);
+        setLoadingProposal(false);
       });
   };
 
@@ -326,34 +324,24 @@ export function PlanPreviewModal({
     setError(null);
     setConfirmRejectOpen(false);
 
-    const initialStepCount = initialProposalSteps?.length ?? (task.deadline ? 2 : 1);
+    const initialStepCount = initialProposalSteps?.length ?? 1;
     const defaults = defaultWindowInputs(timezone, task.deadline, initialStepCount);
     setWindowStartLocal(defaults.startLocal);
     setWindowEndLocal(defaults.endLocal);
 
-    if (initialProposalSteps !== null) {
-      const seedStamp = Date.now();
-      setSteps(
-        initialProposalSteps.map((step, index) => ({
-          id: `step_capture_${seedStamp}_${index + 1}`,
-          task_id: task.id,
-          title: step.title,
-          estimated_minutes: step.estimated_minutes,
-          order: step.order || index + 1,
-          energy_requirement: step.energy_requirement,
-          persisted: false
-        }))
-      );
-      setLoadingProposal(false);
-      return;
-    }
-
-    let cancelled = false;
-    void loadTemplateProposalSteps(task, () => cancelled);
-
-    return () => {
-      cancelled = true;
-    };
+    const seedStamp = Date.now();
+    setSteps(
+      (initialProposalSteps ?? []).map((step, index) => ({
+        id: `step_capture_${seedStamp}_${index + 1}`,
+        task_id: task.id,
+        title: step.title,
+        estimated_minutes: step.estimated_minutes,
+        order: step.order || index + 1,
+        energy_requirement: step.energy_requirement,
+        persisted: false
+      }))
+    );
+    setLoadingProposal(false);
   }, [open, task, timezone, initialProposalSteps]);
 
   // Tick every 5s while preview is open to detect expiry honestly
@@ -784,7 +772,7 @@ export function PlanPreviewModal({
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
-                      {initialProposalSteps && initialProposalSteps.length > 0 && (
+                      {steps.length === 0 && (
                         <Button
                           variant="ghost"
                           size="sm"
@@ -823,7 +811,7 @@ export function PlanPreviewModal({
                       className="draft-dashed rounded-xl bg-canvas p-4 flex flex-wrap items-center justify-between gap-3"
                     >
                       <p className="text-xs text-muted">
-                        Tanpa langkah — dikerjakan sebagai satu blok
+                        Tanpa langkah persiapan — dijadwalkan sebagai satu blok
                       </p>
                       <Button variant="secondary" size="sm" onClick={handleAddStep}>
                         <PlusIcon size={14} />

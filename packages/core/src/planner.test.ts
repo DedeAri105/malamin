@@ -660,3 +660,336 @@ describe("pinned sessions (manual date/time overrides)", () => {
     );
   });
 });
+
+describe("two-tier availability and empty calendar slot fallback", () => {
+  const narrowAvailability = {
+    timezone: "Asia/Jakarta",
+    sleep_start: "22:00",
+    sleep_end: "07:00",
+    weekly_windows: [
+      { day: 0, start: "20:00", end: "22:00" },
+      { day: 1, start: "20:00", end: "21:00" },
+      { day: 2, start: "20:00", end: "22:00" },
+      { day: 3, start: "20:00", end: "22:00" },
+      { day: 4, start: "20:00", end: "22:00" },
+      { day: 5, start: "20:00", end: "22:00" },
+      { day: 6, start: "20:00", end: "22:00" }
+    ]
+  };
+
+  it("keeps sessions inside weekly_windows without fallback assumptions when preferred slots suffice", () => {
+    const plan = computeDeterministicPlan(
+      baseInput({
+        now: "2026-11-27T04:00:00Z", // Fri 27 Nov 11:00 WIB
+        window: {
+          start_at: "2026-11-27T04:00:00Z",
+          end_at: "2026-12-01T06:00:00Z", // Tue 1 Dec 13:00 WIB
+          timezone: "Asia/Jakarta"
+        },
+        availability: narrowAvailability,
+        tasks: [
+          {
+            id: "tsk_ringkas",
+            title: "Review Catatan",
+            deadline: "2026-12-01T06:00:00Z",
+            estimate_minutes: 40,
+            progress: 0,
+            priority: "medium"
+          }
+        ],
+        preparation_steps: []
+      })
+    );
+
+    expect(plan.conflicts).toHaveLength(0);
+    expect(plan.sessions).toHaveLength(1);
+    const startHourWib = new Date(Date.parse(plan.sessions[0]!.start_at) + 7 * 3600_000).getUTCHours();
+    expect(startHourWib).toBeGreaterThanOrEqual(20);
+    expect(startHourWib).toBeLessThan(22);
+    expect(plan.assumptions.some((a) => a.includes("slot kalender kosong"))).toBe(false);
+  });
+
+  it("spills into empty awake calendar slots when weekly_windows are full while avoiding sleep and commitments", () => {
+    const preserved = [
+      {
+        id: "ses_pres_fri",
+        task_id: "tsk_other",
+        preparation_step_id: null,
+        title: "Tugas Lain Jum",
+        start_at: "2026-11-27T13:00:00Z", // Fri 20:00-22:00 WIB
+        end_at: "2026-11-27T15:00:00Z",
+        duration_minutes: 120,
+        chunk_index: 1,
+        chunk_count: 1,
+        energy_requirement: "medium" as const,
+        reason: "Sudah ada"
+      },
+      {
+        id: "ses_pres_sat",
+        task_id: "tsk_other",
+        preparation_step_id: null,
+        title: "Tugas Lain Sab",
+        start_at: "2026-11-28T13:00:00Z", // Sat 20:00-22:00 WIB
+        end_at: "2026-11-28T15:00:00Z",
+        duration_minutes: 120,
+        chunk_index: 1,
+        chunk_count: 1,
+        energy_requirement: "medium" as const,
+        reason: "Sudah ada"
+      },
+      {
+        id: "ses_pres_mon",
+        task_id: "tsk_other",
+        preparation_step_id: null,
+        title: "Tugas Lain Sen",
+        start_at: "2026-11-30T13:00:00Z", // Mon 20:00-21:00 WIB
+        end_at: "2026-11-30T14:00:00Z",
+        duration_minutes: 60,
+        chunk_index: 1,
+        chunk_count: 1,
+        energy_requirement: "medium" as const,
+        reason: "Sudah ada"
+      }
+    ];
+
+    const plan = computeDeterministicPlan(
+      baseInput({
+        now: "2026-11-27T04:00:00Z", // Fri 27 Nov 11:00 WIB
+        window: {
+          start_at: "2026-11-27T04:00:00Z",
+          end_at: "2026-12-01T06:00:00Z", // Tue 1 Dec 13:00 WIB
+          timezone: "Asia/Jakarta"
+        },
+        availability: narrowAvailability,
+        commitments: [
+          {
+            start_at: "2026-11-29T00:00:00Z", // Sun 07:00-13:00 WIB occupied
+            end_at: "2026-11-29T06:00:00Z"
+          }
+        ],
+        preserved_sessions: preserved,
+        tasks: [
+          {
+            id: "tsk_basdat",
+            title: "Tugas mata kuliah basis data",
+            deadline: "2026-12-01T06:00:00Z", // Tue 1 Dec 13:00 WIB
+            estimate_minutes: 120,
+            progress: 0,
+            priority: "high"
+          }
+        ],
+        preparation_steps: [
+          {
+            id: "step_bd_1",
+            task_id: "tsk_basdat",
+            title: "Kumpulkan bahan",
+            estimated_minutes: 30,
+            order: 1,
+            energy_requirement: "medium"
+          },
+          {
+            id: "step_bd_2",
+            task_id: "tsk_basdat",
+            title: "Kerjakan inti",
+            estimated_minutes: 60,
+            order: 2,
+            energy_requirement: "medium"
+          },
+          {
+            id: "step_bd_3",
+            task_id: "tsk_basdat",
+            title: "Tinjau dan rapikan",
+            estimated_minutes: 30,
+            order: 3,
+            energy_requirement: "medium"
+          }
+        ]
+      })
+    );
+
+    expect(plan.conflicts).toHaveLength(0);
+    expect(plan.sessions.length).toBeGreaterThanOrEqual(3);
+    expect(plan.assumptions.some((a) => a.includes("slot kalender kosong"))).toBe(true);
+    expect(plan.sessions.some((s) => s.reason.includes("slot kalender kosong"))).toBe(true);
+
+    for (const session of plan.sessions) {
+      const sStart = Date.parse(session.start_at);
+      const sEnd = Date.parse(session.end_at);
+      expect(sEnd).toBeLessThanOrEqual(Date.parse("2026-12-01T06:00:00Z"));
+      // Must not overlap Sunday morning commitment (07:00-13:00 WIB)
+      expect(sStart < Date.parse("2026-11-29T06:00:00Z") && sEnd > Date.parse("2026-11-29T00:00:00Z")).toBe(
+        false
+      );
+      // Must not enter sleep hours (22:00-07:00 WIB)
+      const startWib = new Date(sStart + 7 * 3600_000);
+      const endWib = new Date(sEnd + 7 * 3600_000);
+      expect(startWib.getUTCHours()).toBeGreaterThanOrEqual(7);
+      expect(endWib.getUTCHours() < 22 || (endWib.getUTCHours() === 22 && endWib.getUTCMinutes() === 0)).toBe(
+        true
+      );
+      // Must not overlap preserved sessions
+      for (const p of preserved) {
+        expect(sStart < Date.parse(p.end_at) && sEnd > Date.parse(p.start_at)).toBe(false);
+      }
+    }
+  });
+
+  it("still reports COMMITMENT_CONFLICT when all awake calendar hours are blocked by commitments", () => {
+    const plan = computeDeterministicPlan(
+      baseInput({
+        now: "2026-11-27T04:00:00Z",
+        window: {
+          start_at: "2026-11-27T04:00:00Z",
+          end_at: "2026-11-27T15:00:00Z", // Fri 11:00 - 22:00 WIB
+          timezone: "Asia/Jakarta"
+        },
+        availability: narrowAvailability,
+        commitments: [
+          {
+            start_at: "2026-11-27T00:00:00Z",
+            end_at: "2026-11-27T15:00:00Z"
+          }
+        ],
+        preparation_steps: []
+      })
+    );
+
+    expect(plan.sessions).toHaveLength(0);
+    expect(plan.conflicts.some((c) => c.code === "COMMITMENT_CONFLICT")).toBe(true);
+  });
+});
+
+describe("Tier 3 priority stacking (PRIORITY_OVERRIDE)", () => {
+  it("stacks a high-priority task over a low-priority preserved session when all awake hours are occupied", () => {
+    const preservedMainGame = {
+      id: "ses_game_low",
+      task_id: "tsk_game",
+      preparation_step_id: null,
+      title: "Main game",
+      start_at: "2026-11-27T03:00:00Z", // 10:00-11:00 WIB
+      end_at: "2026-11-27T04:00:00Z",
+      duration_minutes: 60,
+      chunk_index: 1,
+      chunk_count: 1,
+      energy_requirement: "low" as const,
+      reason: "Jadwal santai"
+    };
+
+    const plan = computeDeterministicPlan(
+      baseInput({
+        now: "2026-11-27T00:00:00Z", // 07:00 WIB
+        window: {
+          start_at: "2026-11-27T00:00:00Z", // 07:00 WIB
+          end_at: "2026-11-27T08:00:00Z", // 15:00 WIB
+          timezone: "Asia/Jakarta"
+        },
+        availability: {
+          timezone: "Asia/Jakarta",
+          sleep_start: "22:00",
+          sleep_end: "07:00",
+          weekly_windows: [{ day: 5, start: "09:00", end: "15:00" }]
+        },
+        commitments: [
+          {
+            start_at: "2026-11-27T00:00:00Z", // 07:00-10:00 WIB busy
+            end_at: "2026-11-27T03:00:00Z"
+          },
+          {
+            start_at: "2026-11-27T04:00:00Z", // 11:00-15:00 WIB busy
+            end_at: "2026-11-27T08:00:00Z"
+          }
+        ],
+        preserved_sessions: [preservedMainGame],
+        preserved_session_priorities: { tsk_game: "low" },
+        tasks: [
+          {
+            id: "tsk_urgent_db",
+            title: "Tugas Basis Data Urgent",
+            deadline: "2026-11-27T05:00:00Z", // 12:00 WIB
+            estimate_minutes: 45,
+            progress: 0,
+            priority: "high"
+          }
+        ],
+        preparation_steps: []
+      })
+    );
+
+    expect(plan.sessions).toHaveLength(1);
+    expect(plan.sessions[0]!.start_at).toBe("2026-11-27T03:00:00Z"); // 10:00 WIB over Main game
+    expect(plan.sessions[0]!.end_at).toBe("2026-11-27T03:45:00Z");
+    expect(plan.sessions[0]!.reason).toContain("prioritas lebih rendah");
+    expect(plan.assumptions.some((a) => a.includes("prioritas lebih rendah"))).toBe(true);
+
+    const overrideConflict = plan.conflicts.find((c) => c.code === "PRIORITY_OVERRIDE");
+    expect(overrideConflict).toBeDefined();
+    expect(overrideConflict!.severity).toBe("warning");
+    expect(overrideConflict!.message).toContain("Main game");
+  });
+
+  it("never allows a low-priority task to stack over a high-priority preserved session or commitment", () => {
+    const preservedExamPrep = {
+      id: "ses_exam_high",
+      task_id: "tsk_exam",
+      preparation_step_id: null,
+      title: "Belajar Ujian",
+      start_at: "2026-11-27T03:00:00Z", // 10:00-11:00 WIB
+      end_at: "2026-11-27T04:00:00Z",
+      duration_minutes: 60,
+      chunk_index: 1,
+      chunk_count: 1,
+      energy_requirement: "high" as const,
+      reason: "Prioritas tinggi"
+    };
+
+    const plan = computeDeterministicPlan(
+      baseInput({
+        now: "2026-11-27T00:00:00Z",
+        window: {
+          start_at: "2026-11-27T00:00:00Z",
+          end_at: "2026-11-27T08:00:00Z",
+          timezone: "Asia/Jakarta"
+        },
+        availability: {
+          timezone: "Asia/Jakarta",
+          sleep_start: "22:00",
+          sleep_end: "07:00",
+          weekly_windows: [{ day: 5, start: "09:00", end: "15:00" }]
+        },
+        commitments: [
+          { start_at: "2026-11-27T00:00:00Z", end_at: "2026-11-27T03:00:00Z" },
+          { start_at: "2026-11-27T04:00:00Z", end_at: "2026-11-27T08:00:00Z" }
+        ],
+        preserved_sessions: [preservedExamPrep],
+        preserved_session_priorities: { tsk_exam: "high" },
+        tasks: [
+          {
+            id: "tsk_chill",
+            title: "Main game",
+            deadline: "2026-11-27T06:00:00Z",
+            estimate_minutes: 45,
+            progress: 0,
+            priority: "low"
+          }
+        ],
+        preparation_steps: []
+      })
+    );
+
+    expect(plan.sessions).toHaveLength(0);
+    expect(plan.conflicts.some((c) => c.severity === "blocking" && c.code === "COMMITMENT_CONFLICT")).toBe(
+      true
+    );
+    expect(plan.conflicts.some((c) => c.code === "PRIORITY_OVERRIDE")).toBe(false);
+  });
+
+  it("formats natural single-sentence session reasons without semicolon logs and uses em-dash step separators", () => {
+    const plan = computeDeterministicPlan(baseInput());
+    expect(plan.sessions).toHaveLength(2);
+    expect(plan.sessions[0]!.title).toBe("Makalah Basis Data — Kumpulkan referensi");
+    for (const s of plan.sessions) {
+      expect(s.reason).not.toContain(";");
+      expect(s.reason).toMatch(/\.$/);
+    }
+  });
+});

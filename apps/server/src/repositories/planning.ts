@@ -633,6 +633,17 @@ export function supersedeActivePlanRevision(
   ).run(supersededAt, accountId);
 }
 
+export function reactivatePlanRevision(
+  db: Database,
+  accountId: string,
+  revisionId: string
+): PlanRevisionRow | null {
+  db.prepare(
+    "UPDATE plan_revisions SET status = 'active', superseded_at = NULL WHERE account_id = ? AND id = ?"
+  ).run(accountId, revisionId);
+  return getPlanRevisionById(db, accountId, revisionId);
+}
+
 export function insertPlanRevision(db: Database, row: PlanRevisionRow): PlanRevisionRow {
   db.prepare(
     `INSERT INTO plan_revisions

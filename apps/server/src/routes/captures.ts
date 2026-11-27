@@ -3,7 +3,6 @@ import type { FastifyInstance, preHandlerHookHandler } from "fastify";
 import {
   AppError,
   buildBlockingClarificationQuestions,
-  buildDefaultPreparationSteps,
   captureResponseSchema,
   classifyIntent,
   constraintViolation,
@@ -16,7 +15,6 @@ import {
   notFound,
   parseClarificationAnswerForField,
   planExpired,
-  rateLimited,
   resolveTimeWindow,
   tagsSchema,
   taskDraftSchema,
@@ -123,26 +121,6 @@ export function registerCaptureRoutes(
           needs_confirmation: true
         }))
       };
-    } else if (
-      (state.provider_status === "not_configured" || state.provider_status === "unavailable") &&
-      state.deadline !== null
-    ) {
-      const templateSteps = buildDefaultPreparationSteps(
-        state.title,
-        state.estimate_minutes,
-        Boolean(state.deadline)
-      );
-      if (templateSteps.length > 0) {
-        proposal = {
-          source: "template",
-          status: "proposed",
-          steps: templateSteps.map((step) => ({
-            ...step,
-            source: "template",
-            needs_confirmation: true
-          }))
-        };
-      }
     }
 
     const createdRow = withTransaction(db, () => {
@@ -341,9 +319,6 @@ export function registerCaptureRoutes(
                 state.estimate_minutes = parsed.estimate_minutes;
               } else if (q.field === "time_window") {
                 if (parsed.deadline !== undefined) state.deadline = parsed.deadline;
-                if (parsed.notes) {
-                  state.notes = state.notes ? `${state.notes}\n${parsed.notes}` : parsed.notes;
-                }
               } else if (q.field === "notes" && parsed.notes) {
                 state.notes = state.notes ? `${state.notes}\n${parsed.notes}` : parsed.notes;
               }
@@ -398,88 +373,6 @@ export function registerCaptureRoutes(
                 tools_used: state.tools_used
               });
               return { statusCode: 200, body };
-            }
-
-            // When all blocking questions are answered and a deadline exists without AI-proposed steps yet,
-            // generate contextual AI preparation steps (with fallback to deterministic template if AI fails/unconfigured).
-            if (state.proposed_steps === null && state.deadline !== null) {
-              const selection = getAiSelection(db, auth.accountId);
-              if (selection) {
-                const model = ai.getModel(selection.provider, selection.model);
-                const hasCredential = await ai.hasConfiguredCredential(selection.provider);
-                if (model && hasCredential) {
-                  state.selected_provider = selection.provider;
-                  state.selected_model = selection.model;
-
-                  const abortController = new AbortController();
-                  const onClose = () => {
-                    if (!reply.raw.writableEnded) {
-                      abortController.abort();
-                    }
-                  };
-                  reply.raw.on("close", onClose);
-
-                  try {
-                    const prepPromptParts = [
-                      `Tugas: ${state.title}`,
-                      `Tenggat (UTC): ${state.deadline}`,
-                      state.estimate_minutes ? `Estimasi durasi: ${state.estimate_minutes} menit` : null,
-                      state.notes ? `Catatan: ${state.notes}` : null,
-                      "Susun langkah persiapan yang berurutan secara kronologis dan konkret."
-                    ].filter(Boolean);
-
-                    const prepResult = await runCaptureAgent({
-                      db,
-                      ai,
-                      accountId: auth.accountId,
-                      intent: "propose_preparation",
-                      model,
-                      sessionId: createAiSessionId(),
-                      text: prepPromptParts.join(" | "),
-                      timezone: input.timezone,
-                      nowIso: runNowIso,
-                      limits,
-                      signal: abortController.signal,
-                      onActivity: (activity: CaptureActivity) => {
-                        writeSse("activity", activity);
-                      },
-                      onStream: (streamEvent: AssistantStreamEvent) => {
-                        writeSse(streamEvent.event, streamEvent.data);
-                      }
-                    });
-
-                    state.tools_used = Array.from(new Set([...state.tools_used, ...prepResult.toolsUsed]));
-                    state.blocked_tools = Array.from(
-                      new Set([...state.blocked_tools, ...prepResult.blockedTools])
-                    );
-                    state.estimated_cost_usd += prepResult.estimatedCostUsd;
-                    state.thinking_chars = (state.thinking_chars ?? 0) + prepResult.thinkingChars;
-
-                    if (!prepResult.ok) {
-                      if (prepResult.reason !== "limit_exhausted" && prepResult.reason !== "cancelled") {
-                        state.provider_status = "unavailable";
-                        state.provider_error = {
-                          code: prepResult.errorCode,
-                          message: prepResult.errorMessage.slice(0, 300)
-                        };
-                      }
-                    } else {
-                      state.provider_status = prepResult.warning ? "partial" : "used";
-                      state.provider_error = prepResult.warning
-                        ? {
-                            code: prepResult.warning.code,
-                            message: prepResult.warning.message.slice(0, 300)
-                          }
-                        : null;
-                      if (prepResult.proposedSteps && prepResult.proposedSteps.length > 0) {
-                        state.proposed_steps = prepResult.proposedSteps;
-                      }
-                    }
-                  } finally {
-                    reply.raw.off("close", onClose);
-                  }
-                }
-              }
             }
 
             // Finalize into TaskDraft
@@ -646,8 +539,7 @@ export function registerCaptureRoutes(
                       action: "capture.limit_exhausted",
                       resourceType: "capture",
                       resourceId: null,
-                      statusCode: 429,
-                      errorCode: "RATE_LIMITED",
+                      statusCode: 200,
                       details: {
                         intent: classification.intent,
                         provider: selectedProvider,
@@ -657,18 +549,22 @@ export function registerCaptureRoutes(
                         steps_executed: agentResult.stepsExecuted,
                         estimated_cost_usd: estimatedCostUsd,
                         thinking_chars: thinkingChars,
-                        reason: agentResult.errorMessage
+                        reason: agentResult.errorMessage,
+                        fallback: "deterministic"
                       }
                     });
-                    throw rateLimited(
-                      "Batas eksekusi agent untuk permintaan ini tercapai. Coba lagi nanti atau pecah input menjadi lebih ringkas."
-                    );
+                    providerStatus = "partial";
+                    providerError = {
+                      code: "rate_limited",
+                      message: "AI mencapai batas pemrosesan aman. Draft dibuat dengan parser lokal dan tetap dapat diperiksa."
+                    };
+                  } else {
+                    providerStatus = "unavailable";
+                    providerError = {
+                      code: agentResult.errorCode,
+                      message: agentResult.errorMessage.slice(0, 300)
+                    };
                   }
-                  providerStatus = "unavailable";
-                  providerError = {
-                    code: agentResult.errorCode,
-                    message: agentResult.errorMessage.slice(0, 300)
-                  };
                 } else {
                   providerStatus = agentResult.warning ? "partial" : "used";
                   providerError = agentResult.warning

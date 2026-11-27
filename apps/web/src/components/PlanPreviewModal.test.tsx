@@ -293,7 +293,7 @@ describe("PlanPreviewModal W2 planner simplification and direct overrides", () =
     );
     harness.active = false;
 
-    expect(html).toContain("Tanpa langkah — dikerjakan sebagai satu blok");
+    expect(html).toContain("Tanpa langkah persiapan — dijadwalkan sebagai satu blok");
     expect(html).toContain("Tambah langkah");
 
     harness.active = true;

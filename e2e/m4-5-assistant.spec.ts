@@ -103,6 +103,7 @@ test.describe("M4.5 Phase B — Besok <hari>, Clarification Options & Asisten", 
     await expect(threadRegion.getByText("Ditolak").first()).toBeVisible();
 
     // 3. Test approval-gated draft creation in Asisten
+    await page.getByLabel("Mode eksekusi").selectOption("confirm_all");
     const assistantDraftTitle = `Draf Asisten ${testInfo.project.name} ${Date.now().toString(36)}`;
     await assistantInput.fill(`Buatkan draf tugas ${assistantDraftTitle} besok jam 14:00 butuh 45 menit`);
     await page.getByRole("button", { name: "Kirim", exact: true }).click();
@@ -145,6 +146,28 @@ test.describe("M4.5 Phase B — Besok <hari>, Clarification Options & Asisten", 
     await confirmDialog.getByRole("button", { name: "Ya, Hapus Sesi" }).click();
     await expect(confirmDialog).toBeHidden();
     await expect(threadRegion.getByText("Disetujui & Diterapkan")).toHaveCount(0);
+  });
+
+  test("auto-applies a free explicit block with Smart Auto and supports Undo", async ({
+    page
+  }, testInfo) => {
+    const isMobile = testInfo.project.name === "mobile";
+    await signInOrRegister(page, isMobile);
+    await navigateTo(page, "Asisten", isMobile);
+    await page.getByRole("button", { name: "Sesi Baru" }).first().click();
+
+    const threadRegion = page.getByRole("region", { name: "Percakapan Asisten MalamIn" });
+    const assistantInput = page.getByLabel("Tulis pesan untuk Asisten MalamIn");
+    await expect(page.getByLabel("Mode eksekusi")).toHaveValue("smart_auto");
+    await assistantInput.fill("Saya ingin bermain game hari Minggu jam 10 sampai jam 1 siang");
+    await page.getByRole("button", { name: "Kirim", exact: true }).click();
+
+    await expect(threadRegion.getByText("Diterapkan Otomatis").first()).toBeVisible();
+    await expect(threadRegion.getByText("Bermain game").first()).toBeVisible();
+    await expect(threadRegion.getByRole("button", { name: "Setujui Perubahan" })).toHaveCount(0);
+    await threadRegion.getByRole("button", { name: "Batalkan (Undo)" }).click();
+    await expect(threadRegion.getByText("Dibatalkan (Undo)").first()).toBeVisible();
+    await expect(threadRegion.getByRole("button", { name: "Batalkan (Undo)" })).toHaveCount(0);
   });
 
   test("submits Asisten message with Enter, keeps newline on Shift+Enter, and keeps composer visible in long threads", async ({

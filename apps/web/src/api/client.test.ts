@@ -271,7 +271,11 @@ describe("Assistant API client", () => {
     const activities: unknown[] = [];
     const result = await api.sendAssistantMessage(
       "asess_1",
-      { content: "Tolong cek jadwalku besok", timezone: "Asia/Jakarta" },
+      {
+        content: "Tolong cek jadwalku besok",
+        timezone: "Asia/Jakarta",
+        execution_mode: "smart_auto"
+      },
       undefined,
       (activity) => activities.push(activity)
     );

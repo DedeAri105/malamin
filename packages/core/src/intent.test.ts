@@ -294,4 +294,56 @@ describe("Deterministic capture extraction", () => {
     expect(bareClock.resolved).toBe(true);
     expect(bareClock.deadline).toBe("2026-11-28T13:00:00Z");
   });
+
+  it("does not turn time-window or action-only clarification answers into notes", () => {
+    const timeWindow = parseClarificationAnswerForField({
+      field: "time_window",
+      answer: "Offline di kampus",
+      timezone: "Asia/Jakarta",
+      nowIso: "2026-11-27T03:00:00Z"
+    });
+    expect(timeWindow.resolved).toBe(true);
+    expect(timeWindow.notes).toBeUndefined();
+
+    const actionOnly = parseClarificationAnswerForField({
+      field: "notes",
+      answer: "Ya, buatkan",
+      timezone: "Asia/Jakarta",
+      nowIso: "2026-11-27T03:00:00Z"
+    });
+    expect(actionOnly.resolved).toBe(true);
+    expect(actionOnly.notes).toBeUndefined();
+
+    const context = parseClarificationAnswerForField({
+      field: "notes",
+      answer: "Offline di kampus",
+      timezone: "Asia/Jakarta",
+      nowIso: "2026-11-27T03:00:00Z"
+    });
+    expect(context.notes).toBe("Offline di kampus");
+  });
+
+  it("strips casual 'ada ... deadline nya' framing and avoids repeating taskTitle in default preparation steps", () => {
+    const cleaned = extractDeterministicCapture({
+      text: "Ada tugas spk deadline nya besok",
+      timezone: "Asia/Jakarta",
+      now: "2026-11-26T03:00:00Z"
+    });
+    expect(cleaned.title).toBe("Tugas spk");
+    expect(cleaned.title.toLowerCase()).not.toContain("deadline");
+
+    const twoSteps = buildDefaultPreparationSteps("Pergi ke pasar", 120, true);
+    expect(twoSteps).toHaveLength(2);
+    for (const step of twoSteps) {
+      expect(step.title.toLowerCase()).not.toContain("pergi ke pasar");
+      expect(step.title.toLowerCase()).not.toContain("eksekusi dan finalisasi");
+    }
+
+    const threeSteps = buildDefaultPreparationSteps("Tugas SPK", 180, true);
+    expect(threeSteps).toHaveLength(3);
+    for (const step of threeSteps) {
+      expect(step.title.toLowerCase()).not.toContain("tugas spk");
+      expect(step.title.toLowerCase()).not.toContain("kumpulkan bahan dan konteks");
+    }
+  });
 });

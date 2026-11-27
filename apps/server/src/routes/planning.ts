@@ -433,10 +433,15 @@ export function registerPlanningRoutes(
         const previousRevision = activeRevision ? toPlanRevision(activeRevision) : null;
         const previousSessions = previousRevision?.sessions ?? [];
         const selectedTaskIds = new Set(tasks.map((task) => task.id));
+        const preservedTaskPriorityMap: Record<string, Priority> = {};
         const preservedTaskIds = (previousRevision?.task_ids ?? []).filter((taskId) => {
           if (selectedTaskIds.has(taskId)) return false;
           const task = getTask(db, auth.accountId, taskId);
-          return task !== null && task.status !== "archived" && task.status !== "completed";
+          if (task !== null && task.status !== "archived" && task.status !== "completed") {
+            preservedTaskPriorityMap[task.id] = task.priority as Priority;
+            return true;
+          }
+          return false;
         });
         const preservedTaskIdSet = new Set(preservedTaskIds);
         const preservedSteps = (previousRevision?.preparation_steps ?? []).filter((step) =>
@@ -463,7 +468,8 @@ export function registerPlanningRoutes(
           now,
           draft_ttl_minutes: PLAN_DRAFT_TTL_MINUTES,
           previous_sessions: previousSessions,
-          preserved_sessions: preservedSessions
+          preserved_sessions: preservedSessions,
+          preserved_session_priorities: preservedTaskPriorityMap
         });
 
         const finalTaskIds = [...tasks.map((task) => task.id), ...preservedTaskIds];

@@ -396,12 +396,12 @@ export const capturePreparationStepSchema = z.object({
   estimated_minutes: z.number().int().min(5).max(1440),
   order: z.number().int().min(1),
   energy_requirement: energySchema.optional().default("medium"),
-  source: z.enum(["ai_proposal", "template"]),
+  source: z.literal("ai_proposal"),
   needs_confirmation: z.literal(true)
 });
 
 export const capturePreparationProposalSchema = z.object({
-  source: z.enum(["ai_proposal", "template"]),
+  source: z.literal("ai_proposal"),
   status: z.literal("proposed"),
   steps: z.array(capturePreparationStepSchema).min(1).max(20)
 });
@@ -643,7 +643,8 @@ export const planConflictCodeSchema = z.enum([
   "INSUFFICIENT_CAPACITY",
   "NO_AVAILABLE_SLOTS",
   "COMMITMENT_CONFLICT",
-  "PINNED_CONFLICT"
+  "PINNED_CONFLICT",
+  "PRIORITY_OVERRIDE"
 ]);
 
 export const planConflictSchema = z.object({
@@ -946,14 +947,16 @@ export const assistantProposalActionTypeSchema = z.enum([
   "create_task_draft",
   "update_task",
   "archive_task",
-  "reschedule_plan"
+  "reschedule_plan",
+  "schedule_direct_block"
 ]);
 
 export const assistantProposalStatusSchema = z.enum([
   "pending",
   "approved",
   "rejected",
-  "expired"
+  "expired",
+  "reverted"
 ]);
 
 export const assistantProposalDiffItemSchema = z.object({
@@ -997,6 +1000,8 @@ export const assistantProposalSchema = z.object({
   summary: z.string(),
   diff: z.array(assistantProposalDiffItemSchema),
   schedule_diff: assistantScheduleDiffSchema.nullable().default(null),
+  auto_applied: z.boolean().default(false),
+  can_undo: z.boolean().default(false),
   proposal_hash: z.string(),
   expected_context_version: z.number().int().positive(),
   status: assistantProposalStatusSchema,
@@ -1042,7 +1047,8 @@ export const sendAssistantMessageRequestSchema = z.object({
   content: z.string().trim().min(1).max(4000),
   timezone: z.string().min(1).max(64),
   now: utcDateTimeSchema.optional(),
-  retry_of_message_id: idSchema.optional()
+  retry_of_message_id: idSchema.optional(),
+  execution_mode: z.enum(["smart_auto", "confirm_all"]).optional().default("smart_auto")
 });
 
 export const sendAssistantMessageResponseSchema = z.object({
@@ -1062,6 +1068,11 @@ export const approveAssistantProposalRequestSchema = z.object({
 export const approveAssistantProposalResponseSchema = z.object({
   proposal: assistantProposalSchema,
   applied_resource_id: z.string(),
+  context_version: z.number().int().positive()
+});
+
+export const undoAssistantProposalResponseSchema = z.object({
+  proposal: assistantProposalSchema,
   context_version: z.number().int().positive()
 });
 
@@ -1208,6 +1219,7 @@ export type SendAssistantMessageRequest = z.infer<typeof sendAssistantMessageReq
 export type SendAssistantMessageResponse = z.infer<typeof sendAssistantMessageResponseSchema>;
 export type ApproveAssistantProposalRequest = z.infer<typeof approveAssistantProposalRequestSchema>;
 export type ApproveAssistantProposalResponse = z.infer<typeof approveAssistantProposalResponseSchema>;
+export type UndoAssistantProposalResponse = z.infer<typeof undoAssistantProposalResponseSchema>;
 export type RejectAssistantProposalResponse = z.infer<typeof rejectAssistantProposalResponseSchema>;
 export type ReviseAssistantProposalRequest = z.infer<typeof reviseAssistantProposalRequestSchema>;
 export type ReviseAssistantProposalResponse = z.infer<typeof reviseAssistantProposalResponseSchema>;

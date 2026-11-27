@@ -143,6 +143,10 @@ export function updateAvailabilityRow(db: Database, values: AvailabilityValues):
   return row;
 }
 
+export function deleteAvailability(db: Database, accountId: string): void {
+  db.prepare("DELETE FROM availability WHERE account_id = ?").run(accountId);
+}
+
 export function getCommitment(
   db: Database,
   accountId: string,

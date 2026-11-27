@@ -1,7 +1,7 @@
 # MalamIn — Roadmap
 
 - **Status:** urutan delivery terkini
-- **Tanggal:** 26 November 2026
+- **Tanggal:** 27 November 2026
 - **Target:** local competition showcase
 - **Stack runtime:** Bun 1.4.x + Fastify + `bun:sqlite`
 - **Catatan estimasi:** estimasi lama bersifat Web-only dan tidak berlaku setelah Flutter + client-server masuk scope. Baseline waktu baru ditetapkan setelah desain seluruh layar dan spike teknis.
@@ -27,8 +27,9 @@
 | M3 — Three-view Web | Hari Ini, Kalender, Tugas konsisten |
 | M4 — AI capture & backward planning | NL draft, clarification, decomposition proposal, BYOK |
 | M4.5 Phase A — UX simplification & Area → Tag | First-run ringkas, audit polish, default Kalender mobile, `tags: string[]` & `GET /v1/tags` (selesai — 212 Vitest + 14/14 Playwright) |
-| M4.5 Phase B — Asisten konsultasi & approval settings | Navigasi 5 bagian dengan panel `'Asisten'` persisten lokal + diff approval cards untuk pengaturan + opsi klarifikasi capture (terimplementasi lokal) |
-| M4.5 Phase C — UX agentik & penjadwalan adaptif | Penghapusan energi di UX/agen (DB legacy `"medium"`), `distribution: "auto"` + `session_overrides` / `pinned_sessions`, langkah persiapan `0..N`, SSE `thinking`/`text`/`step`, Retry, `schedule_diff` + `ScheduleChangeDetailScreen` + `revise`, `Enter`/`Shift+Enter`, viewport-locked chat (terimplementasi lokal, menunggu verifikasi akhir sebelum M5) |
+| M4.5 Phase B — Asisten konsultasi & approval settings | Navigasi 5 bagian dengan panel `'Asisten'` persisten lokal + diff approval cards untuk aksi berisiko + opsi klarifikasi capture (selesai & terverifikasi lokal) |
+| M4.5 Phase C — UX agentik & penjadwalan adaptif | Penghapusan energi di UX/agen (DB legacy `"medium"`), `distribution: "auto"` + `session_overrides` / `pinned_sessions`, langkah persiapan `0..N`, SSE `thinking`/`text`/`step`, Retry, `schedule_diff` + `ScheduleChangeDetailScreen` + `revise`, `Enter`/`Shift+Enter`, viewport-locked chat (selesai & terverifikasi lokal) |
+| M4.5 Smart Auto — Safe execution & Undo | `schedule_direct_block`, auto-apply aksi aman, `confirm_all`, batch diff terpadu, Undo stale guard (selesai & terverifikasi lokal) |
 | M5 — Daily lifecycle | Focus, outcome, replan, reminder UX |
 | M6 — Mobile Flutter | Server connection, Hari Ini, capture, agenda, focus/outcome |
 | M7 — Showcase hardening | Demo mahasiswa, memory, export, security, fallback |
@@ -187,20 +188,20 @@ Pekerjaan lanjutan pada tahap ini hanya sinkronisasi dokumentasi dan kontrak wor
 
 ## 7B. Fase 4.5 Phase B — Asisten Konsultasi & Pengaturan Berbasis Approval (Terimplementasi Lokal)
 
-**Status:** terimplementasi lokal, menunggu verifikasi gabungan Phase B + Phase C sebelum M5.
+**Status:** Phase B + Phase C + Smart Auto terimplementasi dan terverifikasi lokal (293 Vitest, typecheck/build, 20/20 Playwright desktop + mobile).
 
 ### Pekerjaan
 
 - Perluasan navigasi utama menjadi 5 bagian (`Hari Ini`, `Kalender`, `Tugas`, `Asisten`, `Pengaturan`).
 - Panel/halaman khusus `'Asisten'` dengan sesi konsultasi persisten di SQLite lokal (dapat dihapus dengan konfirmasi dan diekspor ke JSON tanpa secret).
-- Tool agentic sempit (`propose_*`) untuk pengaturan (rutinitas, komitmen, tugas, preferensi, serta `propose_plan_reschedule`) yang menghasilkan **kartu persetujuan diff (*diff approval cards*)**.
-- Eksekusi perubahan pengaturan/jadwal secara deterministik dan teraudit hanya setelah user mengklik *Setujui Perubahan* (tetap mematuhi allowlist tool dan aturan approval MalamIn).
+- Tool baca konteks + tool tulis sempit (`schedule_direct_block`, `propose_*`) dengan Smart Auto + Undo untuk aksi aman dan **kartu persetujuan diff (*diff approval cards*)** untuk aksi berisiko.
+- Eksekusi deterministik + audit; `confirm_all` memaksa approval, batch multi-task memakai satu diff, dan Undo stale ditolak.
 - Peningkatan capture: opsi klarifikasi klik-pilih (`options`) di atas input kustom dan resolusi idiom tanggal Indonesia `"besok <hari>"` / `"<hari> besok"`.
 
 ### Exit criteria
 
 - Sesi konsultasi Asisten tersimpan di SQLite lokal serta dapat dihapus/diekspor tanpa secret leakage.
-- Tidak ada mutasi pengaturan atau jadwal sebelum user menyetujui diff approval card.
+- Tidak ada mutasi berisiko sebelum user menyetujui diff approval card; aksi aman auto-apply + Undo dan stale Undo ditolak.
 - Out-of-scope intent tetap nol tool call dan mode deterministik tetap bekerja tanpa provider.
 
 ## 7C. Fase 4.5 Phase C — Penyempurnaan UX Agentik & Penjadwalan Adaptif (Aktif / Cut Line Sebelum M5)
@@ -211,7 +212,7 @@ Pekerjaan lanjutan pada tahap ini hanya sinkronisasi dokumentasi dan kontrak wor
 
 - **Penghapusan konsep energi dari UX dan agen:** hapus kontrol/badge Energi dari Task Draft Editor, Plan Preview, Capture Confirmation, Pengaturan, dan argumen/prompt agen; kolom DB legacy tetap ada bernilai default `"medium"` tanpa migrasi.
 - **Penjadwalan otomatis (`"auto"`) + edit langsung:** jadikan `distribution: "auto"` sebagai default tanpa kontrol Pola Penjadwalan manual; dukung edit tanggal/jam mulai per jadwal pada `PlanPreviewModal` (`session_overrides` / `pinned_sessions`, lencana `"Diatur manual"`, tombol `"Kembalikan otomatis"`, perluasan window otomatis, serta peringatan non-blocking `PINNED_CONFLICT`).
-- **Langkah persiapan adaptif `0..N`:** `buildDefaultPreparationSteps` dan capture AI menyesuaikan jumlah langkah (`0` langkah untuk todo sederhana/singkat `<= 60` menit atau tanpa deadline; `1..20` langkah bila kompleksitas membutuhkan).
+- **Langkah persiapan adaptif `0..N`:** capture AI menyesuaikan jumlah langkah hanya bila diperlukan (`0` langkah untuk acara tetap/todo sederhana; `1..20` langkah untuk task kompleks). `buildDefaultPreparationSteps` tetap tersedia untuk template eksplisit lewat `/preparation-proposals`/Planning Plan dan tidak lagi menjadi fallback capture.
 - **Streaming proses berpikir & kontrol chat Asisten:** event SSE `thinking` (cap 24.000 char, `thinkingLevel: reasoning ? "low" : "off"`, transient in-memory UI only — tidak disimpan ke DB/raw audit log), `text` (`delta`, `reset?`), dan `step` (`tool`, `label`, `status`); komponen `AgentThinkingPanel` (`"Lihat proses"` tersembunyi default, timer, timeline langkah, catatan jujur model non-reasoning) dengan animasi yang menghormati `prefers-reduced-motion`.
 - **Retry, `schedule_diff`, & `ScheduleChangeDetailScreen`:** tombol `Coba lagi` (`retry_of_message_id` pada pesan asisten terakhir tanpa proposal `approved`, serta retry kirim gagal), kartu `schedule_diff` bebas kata `"sesi"` (`Digeser`/`Baru`/`Dihapus`), halaman detail `ScheduleChangeDetailScreen` untuk edit jam mulai manual + `Reset jam` + `Hitung ulang` (`POST /v1/assistant/proposals/:proposalId/revise`), shortcut `Enter` kirim / `Shift+Enter` baris baru, serta layout chat viewport-locked.
 

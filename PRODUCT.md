@@ -24,7 +24,7 @@ Berbeda dari to-do list biasa (tidak kontekstual terhadap waktu), kalender biasa
 1. **Natural-language capture** yang menghasilkan draft terstruktur yang dapat diedit (*user menulis; aplikasi mengisi*).
 2. **Backward planning** dari deadline menjadi usulan langkah persiapan (*PreparationStep*) sebelum hari-H.
 3. **Deterministic planner** di server yang memegang otoritas penuh atas jadwal, komitmen, jeda, durasi, konflik, dan validasi.
-4. **Human-in-the-loop approval** yang eksplisit sebelum rencana aktif berubah.
+4. **Human-in-the-loop approval** untuk perubahan berisiko; penambahan aman tanpa konflik dapat auto-apply dengan Undo.
 
 ## Operating Context
 
@@ -55,6 +55,7 @@ Seluruh aplikasi beroperasi di atas satu sumber data dan versi rencana yang sama
 - **Time resolution deterministik:** frasa relatif (*"malam ini"*, *"besok pagi"*, *"jam delapan"*, *"45 menit"*) diselesaikan ke timestamp start/end eksplisit dengan IANA timezone. Rutinitas yang kosong tidak dianggap bebas komitmen; sistem meminta window satu kali tanpa menyimpannya permanen tanpa izin.
 - **Backward planning & satu approval terpadu:** task ber-deadline menghasilkan usulan `PreparationStep[]` yang bisa diedit, ditambah, dihapus, atau diurutkan ulang sebagai draft. Setelah planner deterministik menyusun jadwal, user meninjau **Plan Preview** (langkah, sesi, alasan, asumsi, konflik/alternatif, dan diff) dan menyetujui langkah sekaligus jadwalnya dalam **satu approval terpadu** (`Ubah` / `Tolak` / `Setujui`). Quick capture kegiatan sederhana tanpa mutasi jadwal dapat langsung disimpan sebagai draft.
 - **Approval & revision binding:** approval terikat pada `draftId`, `planHash`, `expectedContextVersion`, dan expiry; apply memvalidasi ulang sebelum commit atomik bersama audit. Approval lama tidak berlaku untuk revisi baru.
+- **Smart Auto + Undo:** mode default menerapkan aksi aman tanpa konflik (blok baru, komitmen baru, draf, edit non-jadwal, reschedule aman) secara atomik + audit. Konflik/geser/hapus/arsip/rutinitas/field planning selalu approval; mode `confirm_all` memaksa semua approval. Beberapa task memakai satu diff terpadu dan Undo stale ditolak.
 - **Focus session, outcome, & replan:** sesi fokus menampilkan satu task, satu langkah kecil, timer opsional dengan angka statis, dan catatan singkat, lalu mencatat outcome (`completed`, `partial`, `stuck`, `skipped`). Gangguan atau outcome parsial/stuck memicu alur replan (diff baru + approval baru; rencana lama tetap tersimpan dalam histori).
 - **Reminder:** hanya diturunkan dari rencana yang sudah disetujui, menghormati quiet hours dan batas frekuensi; snooze hanya menunda reminder dan tidak pernah menggeser jadwal; perubahan rencana membatalkan/memperbarui reminder lama.
 - **Integrasi & data eksternal:** output dari Calendar, Notion, atau LMS selalu diperlakukan sebagai data tidak tepercaya dan selalu masuk sebagai draft setelah preview impor.
@@ -93,12 +94,12 @@ Seluruh aplikasi beroperasi di atas satu sumber data dan versi rencana yang sama
 
 - Dokumen kontrak dan desain aktif di repositori: [README.md](docs/README.md), [PRD.md](docs/PRD.md), [APP_FLOW.md](docs/APP_FLOW.md), [PRODUCT_DESIGN.md](docs/PRODUCT_DESIGN.md), [TECHNICAL_REQUIREMENTS.md](docs/TECHNICAL_REQUIREMENTS.md), [CORE_CONTRACTS.md](docs/CORE_CONTRACTS.md), [TECH_STACK.md](docs/TECH_STACK.md), [ROADMAP.md](docs/ROADMAP.md), [RESEARCH.md](docs/RESEARCH.md), [OPERATIONS.md](docs/OPERATIONS.md), [VERIFICATION_PLAN.md](docs/VERIFICATION_PLAN.md), [SECURITY_THREAT_MODEL.md](docs/SECURITY_THREAT_MODEL.md), [UI_DESIGN_PLAN.md](docs/UI_DESIGN_PLAN.md), dan [DESIGN.md](DESIGN.md).
 - Skenario demo showcase 90 detik telah didefinisikan (contoh mahasiswa: *"Presentasi Etika Profesi minggu depan jam 10, baru setengah jadi"* yang dipecah ke sesi persiapan tanpa bentrok dengan jadwal kuliah).
-- **Status implementasi:** M1–M4 backend dan Web sudah diverifikasi lokal (193 test, typecheck/build, OpenAPI generation, dan 12/12 Playwright desktop + mobile). M5 menunggu review user; Mobile/Flutter tetap M6. Belum ada database produksi, aset logo final, atau data metrik penggunaan nyata. Seluruh isi layar desain memakai data contoh realistis (*synthetic demonstration data*) tanpa mengarang klaim komersial, testimoni, atau performa live.
+- **Status implementasi:** M1–M4.5 backend dan Web sudah diverifikasi lokal (293 test, typecheck/build, OpenAPI generation, dan 20/20 Playwright desktop + mobile). M5 menunggu review user; Mobile/Flutter tetap M6. Belum ada database produksi, aset logo final, atau data metrik penggunaan nyata. Seluruh isi layar desain memakai data contoh realistis (*synthetic demonstration data*) tanpa mengarang klaim komersial, testimoni, atau performa live.
 
 ## Product Principles
 
 1. **Merencanakan tanpa mengambil alih pekerjaan:** AI memecah dan mengusulkan; user selalu memegang kendali dan mengerjakan karyanya sendiri.
-2. **Otoritas deterministik & persetujuan manusia:** Kode backend menghitung jadwal, konflik, dan batas waktu; tidak ada rencana aktif yang berubah tanpa preview dan approval eksplisit.
+2. **Otoritas deterministik & kendali manusia:** Kode backend menghitung jadwal, konflik, dan batas waktu; perubahan berisiko tidak berubah tanpa preview/approval, sedangkan aksi aman dapat auto-apply dengan Undo.
 3. **Satu kebenaran di tiga kanvas:** Hari Ini, Kalender, dan Tugas (baik Web maupun Mobile) membaca dan memperbarui versi rencana yang sama.
 4. **Tangkap cepat, tanya seperlunya:** Input bahasa alami mengeliminasi form panjang; klarifikasi dibatasi maksimal tiga pertanyaan yang benar-benar memblokir.
 5. **Tenang saat hari berubah & tahan gagal:** Replan menampilkan diff dengan jujur tanpa menghapus histori, sementara mode manual/deterministik tetap berjalan saat AI atau jaringan tidak tersedia.

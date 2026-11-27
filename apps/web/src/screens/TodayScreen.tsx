@@ -19,7 +19,7 @@ import {
   LoadingSkeleton,
   StatusPill
 } from "../components/ui";
-import { PRIORITY_LABELS, TASK_STATUS_LABELS } from "../utils/labels";
+import { PRIORITY_LABELS, TASK_STATUS_LABELS, formatSessionStepLabel } from "../utils/labels";
 import { formatDateTimeInZone, formatTimeInZone } from "../utils/time";
 
 export interface TodayScreenProps {
@@ -199,12 +199,14 @@ export function TodayScreen({
                   <h3 className="text-xl font-semibold leading-snug text-ink break-words">
                     {nextSession.task_title}
                   </h3>
-                  {nextSession.title.trim().toLowerCase() !==
-                    nextSession.task_title.trim().toLowerCase() && (
-                    <p className="text-sm font-medium text-primary break-words">
-                      Langkah: {nextSession.title}
-                    </p>
-                  )}
+                  {(() => {
+                    const stepLabel = formatSessionStepLabel(nextSession.title, nextSession.task_title);
+                    return stepLabel ? (
+                      <p className="text-sm font-medium text-primary break-words">
+                        Langkah: {stepLabel}
+                      </p>
+                    ) : null;
+                  })()}
                   <p className="tabular-time text-sm text-muted">
                     {formatTimeInZone(nextSession.start_at, timezone)}–
                     {formatTimeInZone(nextSession.end_at, timezone)} ({timezone}) ·{" "}
@@ -215,8 +217,8 @@ export function TodayScreen({
                   </p>
                 </div>
 
-                <div className="rounded-xl bg-sand p-3.5 text-xs leading-5 text-ink">
-                  <span className="font-semibold">Alasan planner: </span>
+                <div className="rounded-xl border border-border bg-canvas p-3.5 text-xs leading-5 text-muted">
+                  <span className="font-semibold text-ink">Info penjadwalan: </span>
                   {nextSession.reason}
                 </div>
 

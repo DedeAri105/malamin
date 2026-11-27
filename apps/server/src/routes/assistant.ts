@@ -11,19 +11,12 @@ import {
   assistantSessionSummarySchema,
   canonicalJson,
   classifyIntent,
-  computeDeterministicPlan,
-  computePlanHash,
   constraintViolation,
   contextVersionConflict,
   createAssistantSessionRequestSchema,
-  createCommitmentSchema,
   createId,
-  createTaskDraftSchema,
-  deriveDraftReadiness,
-  deriveRemindersFromRevision,
   energySchema,
   invalidTimeWindow,
-  isEndAfterStart,
   isValidIanaZone,
   notFound,
   planDistributionModeSchema,
@@ -34,11 +27,10 @@ import {
   rejectAssistantProposalResponseSchema,
   reviseAssistantProposalRequestSchema,
   reviseAssistantProposalResponseSchema,
-  saveAvailabilitySchema,
   sendAssistantMessageRequestSchema,
   sendAssistantMessageResponseSchema,
   sessionOverrideSchema,
-  updateTaskSchema,
+  undoAssistantProposalResponseSchema,
   validationFailed,
   z,
   type AssistantStreamEvent,
@@ -49,8 +41,7 @@ import {
   type PlanDraftInputStep,
   type PlannerTaskInput,
   type Priority,
-  type SessionOverride,
-  type TaskStatus
+  type SessionOverride
 } from "@malamin/core";
 import {
   buildDeterministicAssistantFallback,
@@ -59,13 +50,7 @@ import {
   type StagedAssistantProposal
 } from "../ai/assistant-agent";
 import { createAiSessionId, type AiRuntime } from "../ai/catalog";
-import {
-  AI_RATE_LIMITS,
-  DEFAULT_PLANNER_POLICY,
-  DEFAULT_REMINDER_LEAD_MINUTES,
-  PLAN_DRAFT_TTL_MINUTES,
-  type AgentLimits
-} from "../config";
+import { AI_RATE_LIMITS, DEFAULT_PLANNER_POLICY, type AgentLimits } from "../config";
 import { nowIso, withTransaction } from "../db";
 import { recordAudit } from "../http/audit";
 import { authOf } from "../http/context";
@@ -74,7 +59,6 @@ import { sendOutcome } from "../http/respond";
 import { sha256Hex } from "../http/security";
 import type { RateLimit } from "../http/security-controls";
 import { getAiSelection } from "../repositories/ai";
-import { getOrCreateDefaultAreaId } from "../repositories/areas";
 import {
   createAssistantSession,
   deleteAssistantMessagesByIds,
@@ -92,42 +76,17 @@ import {
   toAssistantMessage,
   toAssistantProposal,
   touchAssistantSession,
+  updateAssistantProposalPayloadAndStatus,
   updateAssistantProposalStatus,
   updateAssistantSessionTitle
 } from "../repositories/assistant";
+import { getTask } from "../repositories/drafts";
+import { getPlanningContextVersion } from "../repositories/planning";
 import {
-  getTask,
-  insertTaskDraft,
-  parseStringArray,
-  updateTask,
-  type TaskRow
-} from "../repositories/drafts";
-import {
-  bumpPlanningContextVersion,
-  cancelActiveRemindersForAccount,
-  cancelActiveRemindersForTask,
-  getActivePlanRevision,
-  getPlanningContextVersion,
-  insertApproval,
-  insertPlanDraft,
-  insertPlanRevision,
-  insertReminder,
-  markPreparationStepsScheduled,
-  markTasksScheduled,
-  nextPlanRevisionNumber,
-  supersedeActivePlanRevision,
-  toPlanRevision
-} from "../repositories/planning";
-import {
-  getAvailability,
-  getCommitment,
-  insertAvailability,
-  insertCommitment,
-  listActiveCommitmentsInRange,
-  toAvailability,
-  updateAvailabilityRow,
-  updateCommitmentRow
-} from "../repositories/routine";
+  applyProposalActionInTx,
+  parseUndoSnapshot,
+  undoProposalActionInTx
+} from "./assistant-apply";
 
 const DEFAULT_SESSION_TITLES = new Set(["Sesi Baru", "Konsultasi Baru"]);
 
@@ -147,15 +106,29 @@ function computeProposalHash(staged: StagedAssistantProposal): string {
   )}`;
 }
 
-function taskPlanningFieldsChanged(
-  row: TaskRow,
-  input: { deadline?: string | null; estimate_minutes?: number | null; priority?: Priority }
-): boolean {
-  return (
-    (input.deadline !== undefined && input.deadline !== row.deadline) ||
-    (input.estimate_minutes !== undefined && input.estimate_minutes !== row.estimate_minutes) ||
-    (input.priority !== undefined && input.priority !== row.priority)
-  );
+function stagedBatchHasScheduleConflict(proposals: readonly StagedAssistantProposal[]): boolean {
+  const ranges = proposals.flatMap((proposal) => {
+    if (
+      proposal.action_type !== "schedule_direct_block" &&
+      proposal.action_type !== "create_commitment"
+    ) {
+      return [];
+    }
+    const start = proposal.payload.start_at;
+    const end = proposal.payload.end_at;
+    return typeof start === "string" && typeof end === "string" ? [{ start, end }] : [];
+  });
+  for (let left = 0; left < ranges.length; left += 1) {
+    for (let right = left + 1; right < ranges.length; right += 1) {
+      if (
+        Date.parse(ranges[left]!.start) < Date.parse(ranges[right]!.end) &&
+        Date.parse(ranges[right]!.start) < Date.parse(ranges[left]!.end)
+      ) {
+        return true;
+      }
+    }
+  }
+  return false;
 }
 
 const reschedulePayloadSchema = z.object({
@@ -220,26 +193,6 @@ function validateAssistantSessionOverrides(
       );
     }
   }
-}
-
-function commitmentRangeWithOverrides(
-  window: { start_at: string; end_at: string },
-  overrides?: readonly SessionOverride[]
-): { start_at: string; end_at: string } {
-  if (!overrides || overrides.length === 0) return window;
-  let startMs = Date.parse(window.start_at);
-  let endMs = Date.parse(window.end_at);
-  for (const override of overrides) {
-    const ms = Date.parse(override.start_at);
-    if (!Number.isFinite(ms)) continue;
-    if (ms < startMs) startMs = ms;
-    const paddedEndMs = ms + 24 * 60 * 60 * 1000;
-    if (paddedEndMs > endMs) endMs = paddedEndMs;
-  }
-  return {
-    start_at: new Date(startMs).toISOString().replace(/\.\d{3}Z$/, "Z"),
-    end_at: new Date(endMs).toISOString().replace(/\.\d{3}Z$/, "Z")
-  };
 }
 
 export function registerAssistantRoutes(
@@ -563,6 +516,7 @@ export function registerAssistantRoutes(
                     timezone: input.timezone,
                     nowIso: runNowIso,
                     limits,
+                    executionMode: input.execution_mode,
                     signal: abortController.signal,
                     onActivity: (activity: CaptureActivity) => {
                       writeSse("activity", activity);
@@ -613,7 +567,8 @@ export function registerAssistantRoutes(
                       content: effectiveContent,
                       timezone: input.timezone,
                       nowIso: runNowIso,
-                      modeNote: "provider AI tidak tersedia, memakai mode lokal"
+                      modeNote: "provider AI tidak tersedia, memakai mode lokal",
+                      executionMode: input.execution_mode
                     });
                     assistantContent = fallback.content;
                     stagedProposals = fallback.stagedProposals;
@@ -641,7 +596,8 @@ export function registerAssistantRoutes(
                 content: effectiveContent,
                 timezone: input.timezone,
                 nowIso: runNowIso,
-                modeNote: "mode lokal tanpa AI cloud"
+                modeNote: "mode lokal tanpa AI cloud",
+                executionMode: input.execution_mode
               });
               assistantContent = fallback.content;
               stagedProposals = fallback.stagedProposals;
@@ -674,8 +630,13 @@ export function registerAssistantRoutes(
                 createdAt: assistantCreatedAt
               });
 
-              const proposalRows = stagedProposals.map((staged) =>
-                insertAssistantProposal(db, {
+              const autoApplyBatch =
+                input.execution_mode === "smart_auto" &&
+                stagedProposals.length > 0 &&
+                stagedProposals.every((proposal) => proposal.autoApplyEligible === true) &&
+                !stagedBatchHasScheduleConflict(stagedProposals);
+              const proposalRows = stagedProposals.map((staged, index) => {
+                const inserted = insertAssistantProposal(db, {
                   id: createId("apr"),
                   sessionId: session.id,
                   messageId: assistantMsg.id,
@@ -689,8 +650,48 @@ export function registerAssistantRoutes(
                   expectedContextVersion: staged.expected_context_version,
                   status: "pending",
                   createdAt: assistantCreatedAt
-                })
-              );
+                });
+                if (!autoApplyBatch) return inserted;
+
+                const payload = JSON.parse(inserted.payload_json) as Record<string, unknown>;
+                const applied = applyProposalActionInTx({
+                  db,
+                  accountId: auth.accountId,
+                  proposalRow: inserted,
+                  payload,
+                  now: assistantCreatedAt,
+                  expectedContextVersion:
+                    index === 0
+                      ? staged.expected_context_version
+                      : getPlanningContextVersion(db, auth.accountId)
+                });
+                const appliedContextVersion = getPlanningContextVersion(db, auth.accountId);
+                const updated = updateAssistantProposalPayloadAndStatus(db, {
+                  id: inserted.id,
+                  accountId: auth.accountId,
+                  status: "approved",
+                  payloadJson: JSON.stringify({
+                    ...payload,
+                    auto_applied: true,
+                    applied_context_version: appliedContextVersion,
+                    undo_snapshot: applied.undoSnapshot
+                  }),
+                  appliedResourceId: applied.appliedResourceId,
+                  decidedAt: assistantCreatedAt
+                });
+                recordAudit(db, request, {
+                  action: "assistant.proposal.auto_apply",
+                  resourceType: "assistant_proposal",
+                  resourceId: inserted.id,
+                  statusCode: 200,
+                  details: {
+                    action_type: inserted.action_type,
+                    applied_resource_id: applied.appliedResourceId,
+                    context_version: appliedContextVersion
+                  }
+                });
+                return updated;
+              });
 
               if (DEFAULT_SESSION_TITLES.has(session.title)) {
                 updateAssistantSessionTitle(
@@ -789,14 +790,12 @@ export function registerAssistantRoutes(
         () => {
           const proposalRow = getAssistantProposal(db, auth.accountId, params.proposalId);
           if (!proposalRow) throw notFound("Usulan asisten tidak ditemukan.");
-
           if (proposalRow.status !== "pending") {
             throw constraintViolation(
               "Usulan ini sudah diputuskan dan tidak dapat diterapkan ulang.",
               { status: proposalRow.status }
             );
           }
-
           if (proposalRow.proposal_hash !== input.proposal_hash) {
             throw approvalRequired(
               "Hash usulan tidak cocok. Muat ulang kartu usulan sebelum menyetujui.",
@@ -806,521 +805,28 @@ export function registerAssistantRoutes(
 
           const payload = JSON.parse(proposalRow.payload_json) as Record<string, unknown>;
           const now = clock().toISOString().replace(/\.\d{3}Z$/, "Z");
-          let appliedResourceId = "";
-          let planningRelevant = true;
-
-          if (proposalRow.action_type === "create_task_draft") {
-            planningRelevant = false;
-          } else if (proposalRow.action_type === "update_task") {
-            const taskId = String(payload.task_id ?? "");
-            const existingTask = getTask(db, auth.accountId, taskId);
-            if (!existingTask) throw notFound("Task tidak ditemukan.");
-            const { task_id: _taskId, ...rest } = payload;
-            const parsedUpdate = updateTaskSchema.parse(rest);
-            planningRelevant = taskPlanningFieldsChanged(existingTask, parsedUpdate);
-          }
-
-          const currentContextVersion = getPlanningContextVersion(db, auth.accountId);
-          if (planningRelevant && currentContextVersion !== proposalRow.expected_context_version) {
-            throw contextVersionConflict(
-              "Konteks perencanaan telah berubah sejak usulan dibuat. Minta asisten menyiapkan usulan terbaru.",
-              {
-                expected_context_version: proposalRow.expected_context_version,
-                current_context_version: currentContextVersion
-              }
-            );
-          }
-
-          switch (proposalRow.action_type) {
-            case "update_availability": {
-              const parsed = saveAvailabilitySchema.parse(payload);
-              if (!isValidIanaZone(parsed.timezone)) {
-                throw validationFailed("Timezone IANA tidak valid.", { field: "timezone" });
-              }
-              const existing = getAvailability(db, auth.accountId);
-              const saved = existing
-                ? updateAvailabilityRow(db, {
-                    id: existing.id,
-                    account_id: existing.account_id,
-                    timezone: parsed.timezone,
-                    sleep_start: parsed.sleep_start,
-                    sleep_end: parsed.sleep_end,
-                    quiet_hours_start: parsed.quiet_hours_start,
-                    quiet_hours_end: parsed.quiet_hours_end,
-                    weekly_windows: parsed.weekly_windows,
-                    version: existing.version + 1,
-                    created_at: existing.created_at,
-                    updated_at: now
-                  })
-                : insertAvailability(db, {
-                    id: createId("avl"),
-                    account_id: auth.accountId,
-                    timezone: parsed.timezone,
-                    sleep_start: parsed.sleep_start,
-                    sleep_end: parsed.sleep_end,
-                    quiet_hours_start: parsed.quiet_hours_start,
-                    quiet_hours_end: parsed.quiet_hours_end,
-                    weekly_windows: parsed.weekly_windows,
-                    version: 1,
-                    created_at: now,
-                    updated_at: now
-                  });
-              bumpPlanningContextVersion(db, auth.accountId, now);
-              appliedResourceId = saved.id;
-              break;
-            }
-            case "create_commitment": {
-              const parsed = createCommitmentSchema.parse(payload);
-              const row = insertCommitment(db, {
-                id: createId("cmt"),
-                accountId: auth.accountId,
-                title: parsed.title,
-                startAt: parsed.start_at,
-                endAt: parsed.end_at,
-                source: parsed.source ?? "manual",
-                createdAt: now
-              });
-              bumpPlanningContextVersion(db, auth.accountId, now);
-              appliedResourceId = row.id;
-              break;
-            }
-            case "update_commitment": {
-              const commitmentId = String(payload.commitment_id ?? "");
-              const row = getCommitment(db, auth.accountId, commitmentId);
-              if (!row) throw notFound("Commitment tidak ditemukan.");
-              if (row.status === "cancelled") {
-                throw constraintViolation("Commitment yang sudah dibatalkan tidak bisa diubah.", {
-                  status: row.status
-                });
-              }
-              const startAt =
-                typeof payload.start_at === "string" ? payload.start_at : row.start_at;
-              const endAt = typeof payload.end_at === "string" ? payload.end_at : row.end_at;
-              if (!isEndAfterStart(startAt, endAt)) {
-                throw validationFailed("end_at harus setelah start_at.", { field: "end_at" });
-              }
-              const updated = updateCommitmentRow(db, {
-                id: row.id,
-                accountId: row.account_id,
-                title: typeof payload.title === "string" ? payload.title : row.title,
-                startAt,
-                endAt,
-                status: "active",
-                version: row.version + 1,
-                updatedAt: now
-              });
-              bumpPlanningContextVersion(db, auth.accountId, now);
-              appliedResourceId = updated.id;
-              break;
-            }
-            case "cancel_commitment": {
-              const commitmentId = String(payload.commitment_id ?? "");
-              const row = getCommitment(db, auth.accountId, commitmentId);
-              if (!row) throw notFound("Commitment tidak ditemukan.");
-              if (row.status === "cancelled") {
-                throw constraintViolation("Commitment sudah dibatalkan.", { status: row.status });
-              }
-              const updated = updateCommitmentRow(db, {
-                id: row.id,
-                accountId: row.account_id,
-                title: row.title,
-                startAt: row.start_at,
-                endAt: row.end_at,
-                status: "cancelled",
-                version: row.version + 1,
-                updatedAt: now
-              });
-              bumpPlanningContextVersion(db, auth.accountId, now);
-              appliedResourceId = updated.id;
-              break;
-            }
-            case "create_task_draft": {
-              const parsed = createTaskDraftSchema.parse(payload);
-              const defaultAreaId = getOrCreateDefaultAreaId(db, auth.accountId);
-              const readiness = deriveDraftReadiness({
-                estimate_minutes: parsed.estimate_minutes ?? null
-              });
-              const row = insertTaskDraft(db, {
-                id: createId("tdr"),
-                account_id: auth.accountId,
-                title: parsed.title,
-                area_id: defaultAreaId,
-                tags: parsed.tags ?? [],
-                deadline: parsed.deadline ?? null,
-                estimate_minutes: parsed.estimate_minutes ?? null,
-                progress: parsed.progress ?? 0,
-                priority: (parsed.priority ?? "medium") as Priority,
-                energy_requirement: (parsed.energy_requirement ?? "medium") as Energy,
-                commitment_id: parsed.commitment_id ?? null,
-                notes: parsed.notes ?? "",
-                missing_fields: readiness.missing_fields,
-                assumed_fields: readiness.assumed_fields,
-                source: parsed.source ?? "capture",
-                status: readiness.status,
-                staged_task_id: null,
-                version: 1,
-                created_at: now,
-                updated_at: now
-              });
-              appliedResourceId = row.id;
-              break;
-            }
-            case "update_task": {
-              const taskId = String(payload.task_id ?? "");
-              const row = getTask(db, auth.accountId, taskId);
-              if (!row) throw notFound("Task tidak ditemukan.");
-              if (row.status === "archived" || row.status === "completed") {
-                throw constraintViolation(
-                  "Kegiatan ini sudah tidak bisa diubah pada statusnya sekarang.",
-                  { status: row.status }
-                );
-              }
-              const { task_id: _taskId, ...rest } = payload;
-              const parsed = updateTaskSchema.parse(rest);
-              const defaultAreaId = row.area_id || getOrCreateDefaultAreaId(db, auth.accountId);
-              const updated = updateTask(db, {
-                id: row.id,
-                account_id: row.account_id,
-                origin_draft_id: row.origin_draft_id,
-                area_id: defaultAreaId,
-                tags: parsed.tags === undefined ? parseStringArray(row.tags) : parsed.tags,
-                commitment_id: row.commitment_id,
-                title: parsed.title ?? row.title,
-                deadline: parsed.deadline === undefined ? row.deadline : parsed.deadline,
-                estimate_minutes:
-                  parsed.estimate_minutes === undefined
-                    ? row.estimate_minutes
-                    : parsed.estimate_minutes,
-                progress: row.progress,
-                priority: (parsed.priority ?? row.priority) as Priority,
-                energy_requirement: row.energy_requirement as Energy,
-                notes: parsed.notes ?? row.notes,
-                source: row.source as "manual" | "capture" | "import",
-                status: row.status as TaskStatus,
-                version: row.version + 1,
-                created_at: row.created_at,
-                updated_at: now
-              });
-              if (planningRelevant) {
-                bumpPlanningContextVersion(db, auth.accountId, now);
-              }
-              appliedResourceId = updated.id;
-              break;
-            }
-            case "archive_task": {
-              const taskId = String(payload.task_id ?? "");
-              const row = getTask(db, auth.accountId, taskId);
-              if (!row) throw notFound("Task tidak ditemukan.");
-              if (row.status === "archived") {
-                throw constraintViolation("Task sudah diarsipkan.", { status: row.status });
-              }
-              const updated = updateTask(db, {
-                id: row.id,
-                account_id: row.account_id,
-                origin_draft_id: row.origin_draft_id,
-                area_id: row.area_id,
-                tags: parseStringArray(row.tags),
-                commitment_id: row.commitment_id,
-                title: row.title,
-                deadline: row.deadline,
-                estimate_minutes: row.estimate_minutes,
-                progress: row.progress,
-                priority: row.priority as Priority,
-                energy_requirement: row.energy_requirement as Energy,
-                notes: row.notes,
-                source: row.source as "manual" | "capture" | "import",
-                status: "archived",
-                version: row.version + 1,
-                created_at: row.created_at,
-                updated_at: now
-              });
-              cancelActiveRemindersForTask(db, auth.accountId, row.id, now);
-              bumpPlanningContextVersion(db, auth.accountId, now);
-              appliedResourceId = updated.id;
-              break;
-            }
-            case "reschedule_plan": {
-              const parsed = reschedulePayloadSchema.parse(payload);
-              const targetTasks: PlannerTaskInput[] = [];
-              for (const taskId of Array.from(new Set(parsed.task_ids))) {
-                const taskRow = getTask(db, auth.accountId, taskId);
-                if (!taskRow) {
-                  throw notFound(`Kegiatan '${taskId}' tidak ditemukan.`);
-                }
-                if (taskRow.status === "archived" || taskRow.status === "completed") {
-                  throw constraintViolation(
-                    "Kegiatan ini sudah tidak bisa dijadwalkan ulang pada statusnya sekarang.",
-                    { task_id: taskRow.id, status: taskRow.status }
-                  );
-                }
-                targetTasks.push({
-                  id: taskRow.id,
-                  title: taskRow.title,
-                  deadline: taskRow.deadline,
-                  estimate_minutes: taskRow.estimate_minutes,
-                  progress: taskRow.progress,
-                  priority: taskRow.priority as Priority,
-                  energy_requirement: taskRow.energy_requirement as Energy
-                });
-              }
-
-              const policy = parsed.policy ?? DEFAULT_PLANNER_POLICY;
-              const availabilityRow = getAvailability(db, auth.accountId);
-              const availability = availabilityRow ? toAvailability(availabilityRow) : null;
-              const commitmentRange = commitmentRangeWithOverrides(
-                parsed.window,
-                parsed.session_overrides
-              );
-              const commitments = listActiveCommitmentsInRange(
-                db,
-                auth.accountId,
-                commitmentRange.start_at,
-                commitmentRange.end_at
-              );
-              const prevRevRow = getActivePlanRevision(db, auth.accountId);
-              const prevRev = prevRevRow ? toPlanRevision(prevRevRow) : null;
-              const prevSessions = prevRev?.sessions ?? [];
-              const targetTaskIdSet = new Set(targetTasks.map((t) => t.id));
-              const preservedTaskIds = (prevRev?.task_ids ?? []).filter((taskId) => {
-                if (targetTaskIdSet.has(taskId)) return false;
-                const task = getTask(db, auth.accountId, taskId);
-                return task !== null && task.status !== "archived" && task.status !== "completed";
-              });
-              const preservedTaskIdSet = new Set(preservedTaskIds);
-              const preservedSteps = (prevRev?.preparation_steps ?? []).filter((step) =>
-                preservedTaskIdSet.has(step.task_id)
-              );
-              const preservedSessions = prevSessions.filter((session) =>
-                preservedTaskIdSet.has(session.task_id)
-              );
-              const targetSteps = parsed.preparation_steps as PlanDraftInputStep[];
-              const currentEnergy: Energy = parsed.current_energy ?? "medium";
-
-              const recomputed = computeDeterministicPlan({
-                tasks: targetTasks,
-                preparation_steps: targetSteps,
-                window: parsed.window,
-                current_energy: currentEnergy,
-                distribution: (parsed.distribution ?? "auto") as PlanDistributionMode,
-                pinned_sessions: parsed.session_overrides,
-                commitments,
-                availability,
-                expected_context_version: currentContextVersion,
-                policy,
-                now,
-                draft_ttl_minutes: PLAN_DRAFT_TTL_MINUTES,
-                previous_sessions: prevSessions,
-                preserved_sessions: preservedSessions
-              });
-
-              const blocking = recomputed.conflicts.filter((c) => c.severity === "blocking");
-              if (blocking.length > 0 || recomputed.sessions.length === 0) {
-                throw constraintViolation(
-                  "Usulan jadwal ulang kini memiliki konflik baru. Minta asisten menyusun ulang usulan.",
-                  { conflicts: blocking.map((c) => c.code) }
-                );
-              }
-
-              const finalTaskIds = [...targetTasks.map((t) => t.id), ...preservedTaskIds];
-              const finalSteps = [...targetSteps, ...preservedSteps];
-              const finalSessions = [...recomputed.sessions, ...preservedSessions].sort(
-                (left, right) =>
-                  Date.parse(left.start_at) - Date.parse(right.start_at) ||
-                  Date.parse(left.end_at) - Date.parse(right.end_at) ||
-                  left.task_id.localeCompare(right.task_id) ||
-                  (left.preparation_step_id ?? "").localeCompare(right.preparation_step_id ?? "") ||
-                  left.chunk_index - right.chunk_index
-              );
-              const finalWindow = preservedSessions.reduce(
-                (window, session) => ({
-                  start_at:
-                    Date.parse(session.start_at) < Date.parse(window.start_at)
-                      ? session.start_at
-                      : window.start_at,
-                  end_at:
-                    Date.parse(session.end_at) > Date.parse(window.end_at)
-                      ? session.end_at
-                      : window.end_at,
-                  timezone: window.timezone
-                }),
-                { ...recomputed.window }
-              );
-
-              const draftId = createId("pln");
-              const approvalId = createId("apr");
-              const revisionId = createId("rev");
-              const baseReasons = parsed.reason
-                ? [`Replan asisten: ${parsed.reason}`, ...recomputed.reasons]
-                : recomputed.reasons;
-              const finalReasons =
-                preservedSessions.length > 0
-                  ? [
-                      ...baseReasons,
-                      "Jadwal task lain dari revisi aktif dipertahankan agar rencana lama tidak hilang."
-                    ]
-                  : baseReasons;
-              const finalDiff = {
-                before: recomputed.diff.before,
-                after: [
-                  ...recomputed.diff.after,
-                  ...preservedSessions.map((session) => ({
-                    task_id: session.task_id,
-                    preparation_step_id: session.preparation_step_id,
-                    title: session.title,
-                    start_at: session.start_at,
-                    end_at: session.end_at
-                  }))
-                ].sort(
-                  (left, right) =>
-                    Date.parse(left.start_at) - Date.parse(right.start_at) ||
-                    Date.parse(left.end_at) - Date.parse(right.end_at) ||
-                    left.task_id.localeCompare(right.task_id) ||
-                    (left.preparation_step_id ?? "").localeCompare(right.preparation_step_id ?? "") ||
-                    (left.title < right.title ? -1 : left.title > right.title ? 1 : 0)
-                )
-              };
-              const finalPlanHash = computePlanHash({
-                task_ids: finalTaskIds,
-                preparation_steps: finalSteps,
-                sessions: finalSessions,
-                window: finalWindow,
-                current_energy: currentEnergy,
-                policy,
-                expected_context_version: currentContextVersion
-              });
-
-              insertPlanDraft(db, {
-                id: draftId,
-                account_id: auth.accountId,
-                status: "applied",
-                version: 1,
-                plan_hash: finalPlanHash,
-                expected_context_version: currentContextVersion,
-                window_start_at: finalWindow.start_at,
-                window_end_at: finalWindow.end_at,
-                window_timezone: finalWindow.timezone,
-                current_energy: currentEnergy,
-                policy_json: JSON.stringify(policy),
-                task_ids_json: JSON.stringify(finalTaskIds),
-                preparation_steps_json: JSON.stringify(finalSteps),
-                sessions_json: JSON.stringify(finalSessions),
-                reasons_json: JSON.stringify(finalReasons),
-                assumptions_json: JSON.stringify(recomputed.assumptions),
-                conflicts_json: JSON.stringify(recomputed.conflicts),
-                alternatives_json: JSON.stringify(recomputed.alternatives),
-                diff_json: JSON.stringify(finalDiff),
-                expires_at: recomputed.expires_at,
-                created_at: now,
-                updated_at: now
-              });
-
-              insertApproval(db, {
-                id: approvalId,
-                account_id: auth.accountId,
-                draft_id: draftId,
-                plan_hash: finalPlanHash,
-                expected_context_version: currentContextVersion,
-                scope: "assistant_reschedule",
-                status: "consumed",
-                token_hash: sha256Hex(proposalRow.proposal_hash),
-                expires_at: recomputed.expires_at,
-                decided_at: now,
-                consumed_at: now,
-                created_at: now
-              });
-
-              supersedeActivePlanRevision(db, auth.accountId, now);
-              const revisionNumber = nextPlanRevisionNumber(db, auth.accountId);
-              insertPlanRevision(db, {
-                id: revisionId,
-                account_id: auth.accountId,
-                revision_number: revisionNumber,
-                source_draft_id: draftId,
-                approval_id: approvalId,
-                plan_hash: finalPlanHash,
-                context_version: currentContextVersion,
-                status: "active",
-                window_start_at: finalWindow.start_at,
-                window_end_at: finalWindow.end_at,
-                window_timezone: finalWindow.timezone,
-                task_ids_json: JSON.stringify(finalTaskIds),
-                preparation_steps_json: JSON.stringify(finalSteps),
-                sessions_json: JSON.stringify(finalSessions),
-                reasons_json: JSON.stringify(finalReasons),
-                assumptions_json: JSON.stringify(recomputed.assumptions),
-                created_at: now,
-                superseded_at: null
-              });
-
-              const scheduledTaskIds = Array.from(
-                new Set(finalSessions.map((s) => s.task_id))
-              );
-              markTasksScheduled(db, auth.accountId, scheduledTaskIds, now);
-
-              const scheduledStepIds = Array.from(
-                new Set(
-                  finalSessions
-                    .map((s) => s.preparation_step_id)
-                    .filter((id): id is string => id !== null)
-                )
-              );
-              markPreparationStepsScheduled(db, auth.accountId, scheduledStepIds, now);
-
-              cancelActiveRemindersForAccount(db, auth.accountId, now);
-
-              const quietHours = availabilityRow
-                ? {
-                    timezone: availabilityRow.timezone,
-                    quiet_hours_start: availabilityRow.quiet_hours_start,
-                    quiet_hours_end: availabilityRow.quiet_hours_end
-                  }
-                : null;
-              const derivedReminders = deriveRemindersFromRevision({
-                revision: {
-                  id: revisionId,
-                  status: "active",
-                  sessions: finalSessions,
-                  window: finalWindow
-                },
-                quietHours,
-                now,
-                leadMinutes: DEFAULT_REMINDER_LEAD_MINUTES
-              });
-              for (const rem of derivedReminders) {
-                insertReminder(db, {
-                  id: createId("rem"),
-                  account_id: auth.accountId,
-                  revision_id: rem.revision_id,
-                  task_id: rem.task_id,
-                  preparation_step_id: rem.preparation_step_id,
-                  session_id: rem.session_id,
-                  kind: rem.kind,
-                  title: rem.title,
-                  action_label: rem.action_label,
-                  scheduled_at: rem.scheduled_at,
-                  next_attempt_at: rem.next_attempt_at,
-                  status: "scheduled",
-                  retry_count: 0,
-                  version: 1,
-                  created_at: now,
-                  updated_at: now
-                });
-              }
-
-              appliedResourceId = revisionId;
-              break;
-            }
-          }
-
-          const updatedProposal = updateAssistantProposalStatus(db, {
+          const result = applyProposalActionInTx({
+            db,
+            accountId: auth.accountId,
+            proposalRow,
+            payload,
+            now
+          });
+          const contextVersion = getPlanningContextVersion(db, auth.accountId);
+          const updated = updateAssistantProposalPayloadAndStatus(db, {
             id: proposalRow.id,
             accountId: auth.accountId,
             status: "approved",
-            appliedResourceId,
+            payloadJson: JSON.stringify({
+              ...payload,
+              auto_applied: false,
+              applied_context_version: contextVersion,
+              undo_snapshot: result.undoSnapshot
+            }),
+            appliedResourceId: result.appliedResourceId,
             decidedAt: now
           });
           touchAssistantSession(db, auth.accountId, proposalRow.session_id, now);
-
           recordAudit(db, request, {
             action: "assistant.proposal.approve",
             resourceType: "assistant_proposal",
@@ -1328,17 +834,95 @@ export function registerAssistantRoutes(
             statusCode: 200,
             details: {
               action_type: proposalRow.action_type,
-              applied_resource_id: appliedResourceId
+              applied_resource_id: result.appliedResourceId,
+              context_version: contextVersion
             }
           });
+          const applied = { proposal: updated, appliedResourceId: result.appliedResourceId, contextVersion };
 
-          const nextContextVersion = getPlanningContextVersion(db, auth.accountId);
           return {
             statusCode: 200,
             body: approveAssistantProposalResponseSchema.parse({
-              proposal: toAssistantProposal(updatedProposal),
-              applied_resource_id: appliedResourceId,
-              context_version: nextContextVersion
+              proposal: toAssistantProposal(applied.proposal),
+              applied_resource_id: applied.appliedResourceId,
+              context_version: applied.contextVersion
+            })
+          };
+        }
+      );
+
+      return sendOutcome(reply, outcome);
+    }
+  );
+
+  app.post(
+    "/v1/assistant/proposals/:proposalId/undo",
+    { preHandler: requireAuth },
+    async (request, reply) => {
+      const auth = authOf(request);
+      const params = request.params as { proposalId: string };
+      const outcome = executeIdempotent(
+        db,
+        request,
+        {
+          method: "POST",
+          path: `/v1/assistant/proposals/${params.proposalId}/undo`,
+          payload: {},
+          required: true
+        },
+        () => {
+          const proposalRow = getAssistantProposal(db, auth.accountId, params.proposalId);
+          if (!proposalRow) throw notFound("Usulan asisten tidak ditemukan.");
+          if (proposalRow.status !== "approved") {
+            throw constraintViolation("Hanya perubahan yang masih diterapkan yang bisa di-Undo.", {
+              status: proposalRow.status
+            });
+          }
+          const payload = JSON.parse(proposalRow.payload_json) as Record<string, unknown>;
+          const snapshot = parseUndoSnapshot(payload);
+          if (!snapshot) {
+            throw constraintViolation("Perubahan ini tidak menyediakan snapshot Undo.");
+          }
+          const appliedContextVersion = payload.applied_context_version;
+          const currentContextVersion = getPlanningContextVersion(db, auth.accountId);
+          if (
+            typeof appliedContextVersion !== "number" ||
+            appliedContextVersion !== currentContextVersion
+          ) {
+            throw contextVersionConflict(
+              "Data sudah berubah setelah perubahan ini diterapkan. Muat ulang jadwal sebelum membatalkan.",
+              {
+                expected_context_version: appliedContextVersion,
+                current_context_version: currentContextVersion
+              }
+            );
+          }
+
+          const now = clock().toISOString().replace(/\.\d{3}Z$/, "Z");
+          undoProposalActionInTx({ db, accountId: auth.accountId, snapshot, now });
+          const contextVersion = getPlanningContextVersion(db, auth.accountId);
+          const proposal = updateAssistantProposalStatus(db, {
+            id: proposalRow.id,
+            accountId: auth.accountId,
+            status: "reverted",
+            appliedResourceId: proposalRow.applied_resource_id,
+            decidedAt: now
+          });
+          touchAssistantSession(db, auth.accountId, proposalRow.session_id, now);
+          recordAudit(db, request, {
+            action: "assistant.proposal.undo",
+            resourceType: "assistant_proposal",
+            resourceId: proposalRow.id,
+            statusCode: 200,
+            details: { action_type: proposalRow.action_type, context_version: contextVersion }
+          });
+          const updated = { proposal, contextVersion };
+
+          return {
+            statusCode: 200,
+            body: undoAssistantProposalResponseSchema.parse({
+              proposal: toAssistantProposal(updated.proposal),
+              context_version: updated.contextVersion
             })
           };
         }

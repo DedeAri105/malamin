@@ -8,7 +8,15 @@ import {
 import { builtinModels } from "@earendil-works/pi-ai/providers/all";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DpapiCredentialStore } from "./ai/credential-store";
-import { buildWorkspaceSnapshot } from "./ai/assistant-agent";
+import {
+  buildWorkspaceSnapshot,
+  computeCalendarFreeSlotsReport,
+  computeRescheduleProposal
+} from "./ai/assistant-agent";
+import {
+  MALAMIN_ASSISTANT_SKILL,
+  buildMalaminAssistantSystemPrompt
+} from "./ai/skills/malamin-assistant.skill";
 import { listAuditEvents } from "./repositories/platform";
 import {
   bearer,
@@ -374,7 +382,7 @@ describe("M4.5 Phase B Assistant Sessions & Diff Approval Cards", () => {
       headers: { ...bearer(token), "idempotency-key": idempotencyKey("app-avl") },
       payload: { proposal_hash: avlProp!.proposal_hash }
     });
-    expect(appAvlRes.statusCode).toBe(200);
+    expect(appAvlRes.statusCode, appAvlRes.body).toBe(200);
     expect(appAvlRes.json().proposal.status).toBe("approved");
     expect(appAvlRes.json().context_version).toBe(2);
 
@@ -677,7 +685,8 @@ describe("M4.5 Phase B Assistant Sessions & Diff Approval Cards", () => {
       headers: { ...bearer(token), "idempotency-key": idempotencyKey("rs-msg") },
       payload: {
         content: "Jadwal hari ini penuh, bantu jadwalkan ulang Presentasi SPK",
-        timezone: TEST_TIMEZONE
+        timezone: TEST_TIMEZONE,
+        execution_mode: "confirm_all"
       }
     });
     expect(msgRes.statusCode).toBe(200);
@@ -930,7 +939,11 @@ describe("M4.5 Phase B Assistant Sessions & Diff Approval Cards", () => {
       method: "POST",
       url: `/v1/assistant/sessions/${sessionId}/messages`,
       headers: { ...bearer(token), "idempotency-key": idempotencyKey("ret-m1") },
-      payload: { content: "Buatkan draf tugas audit", timezone: TEST_TIMEZONE }
+      payload: {
+        content: "Buatkan draf tugas audit",
+        timezone: TEST_TIMEZONE,
+        execution_mode: "confirm_all"
+      }
     });
     expect(m1.statusCode).toBe(200);
     const m1Body = m1.json();
@@ -945,6 +958,7 @@ describe("M4.5 Phase B Assistant Sessions & Diff Approval Cards", () => {
       payload: {
         content: "Teks ini harus diabaikan saat retry",
         timezone: TEST_TIMEZONE,
+        execution_mode: "confirm_all",
         retry_of_message_id: firstAssistantId
       }
     });
@@ -1259,7 +1273,11 @@ describe("M4.5 Phase B Assistant Sessions & Diff Approval Cards", () => {
       method: "POST",
       url: `/v1/assistant/sessions/${sessionId}/messages`,
       headers: { ...bearer(token), "idempotency-key": idempotencyKey("rev-msg") },
-      payload: { content: "Tolong atur ulang jadwal presentasi", timezone: TEST_TIMEZONE }
+      payload: {
+        content: "Tolong atur ulang jadwal presentasi",
+        timezone: TEST_TIMEZONE,
+        execution_mode: "confirm_all"
+      }
     });
     expect(msgRes.statusCode).toBe(200);
     const oldProp = msgRes.json().proposals[0];
@@ -1520,7 +1538,8 @@ describe("M4.5 Phase B Assistant Sessions & Diff Approval Cards", () => {
       headers: { ...bearer(token), "idempotency-key": idempotencyKey("prs-msg") },
       payload: {
         content: "Jadwalkan Review Makalah besok pagi tanpa mengubah jadwal Belajar Matematika",
-        timezone: TEST_TIMEZONE
+        timezone: TEST_TIMEZONE,
+        execution_mode: "confirm_all"
       }
     });
     expect(msgRes.statusCode).toBe(200);
@@ -1603,5 +1622,770 @@ describe("M4.5 Phase B Assistant Sessions & Diff Approval Cards", () => {
         end_at: cB.after!.end_at
       });
     }
+  });
+
+  it("exposes MalamIn skill prompt, today context, preparation_steps, get_calendar_free_slots tool, and reschedules into empty calendar hours when evening routine is full", async () => {
+    const promptText = buildMalaminAssistantSystemPrompt();
+    expect(promptText).toContain(MALAMIN_ASSISTANT_SKILL.id);
+    for (const toolName of MALAMIN_ASSISTANT_SKILL.allowlistedTools) {
+      expect(promptText).toContain(toolName);
+    }
+    expect(promptText.toLowerCase()).toContain("weekly_windows");
+    expect(promptText.toLowerCase()).toContain("slot kalender kosong");
+
+    const tempBase = await createTestApp();
+    const { credentials, faux, models } = createFauxRuntime(tempBase.credentialsDir);
+    await tempBase.close();
+
+    context = await createTestApp({
+      credentials,
+      models,
+      clock: () => new Date("2026-11-27T04:00:00Z") // Fri 27 Nov 11:00 WIB
+    });
+    const { app } = context;
+    const { token, body: regBody } = await registerAccount(app);
+    const accountId = regBody.account.id as string;
+
+    // Configure narrow evening availability (20:00-22:00, Mon 20:00-21:00; sleep 22:00-07:00)
+    const availRes = await app.inject({
+      method: "PUT",
+      url: "/v1/availability",
+      headers: {
+        ...bearer(token),
+        "idempotency-key": idempotencyKey("skl-avl"),
+        "if-none-match": "*"
+      },
+      payload: {
+        timezone: TEST_TIMEZONE,
+        sleep_start: "22:00",
+        sleep_end: "07:00",
+        quiet_hours_start: "22:00",
+        quiet_hours_end: "07:00",
+        weekly_windows: [
+          { day: 0, start: "20:00", end: "22:00" },
+          { day: 1, start: "20:00", end: "21:00" },
+          { day: 2, start: "20:00", end: "22:00" },
+          { day: 3, start: "20:00", end: "22:00" },
+          { day: 4, start: "20:00", end: "22:00" },
+          { day: 5, start: "20:00", end: "22:00" },
+          { day: 6, start: "20:00", end: "22:00" }
+        ]
+      }
+    });
+    expect(availRes.statusCode).toBe(200);
+
+    // Seed an existing scheduled task occupying Fri & Sat & Mon evenings
+    const draftARes = await app.inject({
+      method: "POST",
+      url: "/v1/task-drafts",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("skl-tdr-a") },
+      payload: {
+        title: "Tugas SPK",
+        estimate_minutes: 90,
+        deadline: "2026-12-03T10:00:00Z"
+      }
+    });
+    const taskARes = await app.inject({
+      method: "POST",
+      url: `/v1/task-drafts/${draftARes.json().id}/stage`,
+      headers: {
+        ...bearer(token),
+        "if-match": `"${draftARes.json().version}"`,
+        "idempotency-key": idempotencyKey("skl-stg-a")
+      }
+    });
+    const taskAId = taskARes.json().id as string;
+
+    const plnARes = await app.inject({
+      method: "POST",
+      url: "/v1/plans/drafts",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("skl-pln-a") },
+      payload: {
+        task_ids: [taskAId],
+        preparation_steps: [],
+        window: {
+          start_at: "2026-11-27T04:00:00Z",
+          end_at: "2026-11-29T16:00:00Z",
+          timezone: TEST_TIMEZONE
+        }
+      }
+    });
+    expect(plnARes.statusCode).toBe(201);
+    const decARes = await app.inject({
+      method: "POST",
+      url: `/v1/plans/drafts/${plnARes.json().id}/decision`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("skl-dec-a") },
+      payload: {
+        decision: "approve",
+        plan_hash: plnARes.json().plan_hash,
+        expected_context_version: plnARes.json().expected_context_version
+      }
+    });
+    const applyARes = await app.inject({
+      method: "POST",
+      url: `/v1/plans/drafts/${plnARes.json().id}/apply`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("skl-app-a") },
+      payload: {
+        draft_id: plnARes.json().id,
+        plan_hash: plnARes.json().plan_hash,
+        expected_context_version: plnARes.json().expected_context_version,
+        approval_token: decARes.json().approval.approval_token
+      }
+    });
+    expect(applyARes.statusCode).toBe(201);
+
+    // Block Sat 20:00-22:00 & Mon 20:00-21:00 with commitments so evening slots before Tue are mostly full
+    await app.inject({
+      method: "POST",
+      url: "/v1/commitments",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("skl-cmt-sat") },
+      payload: {
+        title: "Acara Sabtu Malam",
+        start_at: "2026-11-28T13:00:00Z",
+        end_at: "2026-11-28T15:00:00Z"
+      }
+    });
+    await app.inject({
+      method: "POST",
+      url: "/v1/commitments",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("skl-cmt-mon") },
+      payload: {
+        title: "Rapat Senin Malam",
+        start_at: "2026-11-30T13:00:00Z",
+        end_at: "2026-11-30T14:00:00Z"
+      }
+    });
+
+    // Seed Target Task B: 120m across 3 steps, deadline Tue 1 Dec 13:00 WIB
+    const draftBRes = await app.inject({
+      method: "POST",
+      url: "/v1/task-drafts",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("skl-tdr-b") },
+      payload: {
+        title: "Tugas mata kuliah basis data",
+        estimate_minutes: 120,
+        priority: "high",
+        deadline: "2026-12-01T06:00:00Z"
+      }
+    });
+    const taskBRes = await app.inject({
+      method: "POST",
+      url: `/v1/task-drafts/${draftBRes.json().id}/stage`,
+      headers: {
+        ...bearer(token),
+        "if-match": `"${draftBRes.json().version}"`,
+        "idempotency-key": idempotencyKey("skl-stg-b")
+      }
+    });
+    const taskBId = taskBRes.json().id as string;
+
+    const prepBRes = await app.inject({
+      method: "POST",
+      url: "/v1/preparation-proposals",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("skl-prp-b") },
+      payload: {
+        task_id: taskBId,
+        source: "template",
+        steps: [
+          { title: "Kumpulkan bahan", estimated_minutes: 30, order: 1 },
+          { title: "Kerjakan inti", estimated_minutes: 60, order: 2 },
+          { title: "Tinjau dan rapikan", estimated_minutes: 30, order: 3 }
+        ]
+      }
+    });
+    expect(prepBRes.statusCode).toBe(201);
+    await app.inject({
+      method: "POST",
+      url: `/v1/preparation-proposals/${prepBRes.json().id}/confirm`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("skl-prp-conf") },
+      payload: { steps: prepBRes.json().steps }
+    });
+
+    // 1. Check buildWorkspaceSnapshot includes today & preparation_steps
+    const snapshot = buildWorkspaceSnapshot(app.db, accountId, "2026-11-27T04:00:00Z");
+    expect(snapshot.today).toMatchObject({
+      local_date: "2026-11-27",
+      timezone: TEST_TIMEZONE
+    });
+    expect(snapshot.today.sessions.length).toBeGreaterThanOrEqual(1);
+    const snapTaskB = snapshot.tasks.find((t) => t.id === taskBId)!;
+    expect(snapTaskB.preparation_steps).toHaveLength(3);
+
+    // 2. Check computeCalendarFreeSlotsReport exposes both free_routine_slots and free_calendar_slots
+    const report = computeCalendarFreeSlotsReport({
+      db: app.db,
+      accountId,
+      timezone: TEST_TIMEZONE,
+      nowIso: "2026-11-27T04:00:00Z",
+      days: 5
+    });
+    expect(report.days).toHaveLength(5);
+    const saturday = report.days.find((d) => d.date === "2026-11-28")!;
+    expect(saturday.free_routine_slots).toHaveLength(0);
+    expect(saturday.free_calendar_slots.some((s) => s.minutes >= 60)).toBe(true);
+
+    // 3. Check computeRescheduleProposal succeeds for Task B & preserves Task A
+    const computed = computeRescheduleProposal({
+      db: app.db,
+      accountId,
+      timezone: TEST_TIMEZONE,
+      nowIso: "2026-11-27T04:00:00Z",
+      tasks: [
+        {
+          id: taskBId,
+          title: "Tugas mata kuliah basis data",
+          deadline: "2026-12-01T06:00:00Z",
+          estimate_minutes: 120,
+          progress: 0,
+          priority: "high"
+        }
+      ],
+      preparationSteps: snapTaskB.preparation_steps.map((s) => ({
+        id: s.id,
+        task_id: taskBId,
+        title: s.title,
+        estimated_minutes: s.estimated_minutes,
+        order: s.order,
+        energy_requirement: "medium" as const
+      })),
+      windowStartAt: "2026-11-27T04:00:00Z",
+      windowEndAt: "2026-12-01T06:00:00Z",
+      distribution: "auto"
+    });
+    expect(computed.ok).toBe(true);
+    if (computed.ok) {
+      expect(computed.sessionCount).toBeGreaterThanOrEqual(3);
+      const diff = computed.proposal.payload.schedule_diff as {
+        changes: Array<{ task_id: string; change: string }>;
+      };
+      expect(diff.changes.some((c) => c.task_id === taskAId && c.change === "unchanged")).toBe(true);
+    }
+
+    // 4. Verify assistant tool call flow can invoke get_calendar_free_slots + propose_plan_reschedule
+    await app.inject({
+      method: "PUT",
+      url: "/v1/ai/credentials/faux-ai",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("skl-cred") },
+      payload: { api_key: "sk-faux-skl-1234567890" }
+    });
+    await app.inject({
+      method: "PUT",
+      url: "/v1/ai/selection",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("skl-sel") },
+      payload: { provider: "faux-ai", model: "faux-chat-1" }
+    });
+
+    faux.setResponses([
+      fauxAssistantMessage(
+        [
+          fauxToolCall("get_workspace_snapshot", {}, { id: "tc_skl_snap" }),
+          fauxToolCall("get_calendar_free_slots", { days: 5 }, { id: "tc_skl_free" })
+        ],
+        { stopReason: "toolUse" }
+      ),
+      fauxAssistantMessage(
+        [
+          fauxToolCall(
+            "propose_plan_reschedule",
+            {
+              task_ids: [taskBId],
+              window_start_at: "2026-11-27T04:00:00Z",
+              window_end_at: "2026-12-01T06:00:00Z",
+              distribution: "auto",
+              reason: "Jadwalkan Tugas Basis Data ke slot kalender kosong sebelum tenggat"
+            },
+            { id: "tc_skl_resched" }
+          )
+        ],
+        { stopReason: "toolUse" }
+      ),
+      fauxAssistantMessage("Kartu usulan jadwal untuk Tugas mata kuliah basis data sudah siap.")
+    ]);
+
+    const sesRes = await app.inject({
+      method: "POST",
+      url: "/v1/assistant/sessions",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("skl-ses") },
+      payload: {}
+    });
+    const sessionId = sesRes.json().id as string;
+
+    const msgRes = await app.inject({
+      method: "POST",
+      url: `/v1/assistant/sessions/${sessionId}/messages`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("skl-msg") },
+      payload: {
+        content: "Tolong buatkan planning untuk Tugas mata kuliah basis data",
+        timezone: TEST_TIMEZONE
+      }
+    });
+    expect(msgRes.statusCode).toBe(200);
+    expect(msgRes.json().proposals).toHaveLength(1);
+    expect(msgRes.json().proposals[0].action_type).toBe("reschedule_plan");
+  });
+
+  it("includes few-shot examples and priority stacking rubric in skill prompt, and allows high tasks to stack over low preserved sessions", async () => {
+    const promptText = buildMalaminAssistantSystemPrompt();
+    expect(promptText).toContain("CONTOH TRAJEKTORI TOOL (FEW-SHOT)");
+    expect(promptText).toContain("RUBRIK PRIORITAS & PENUMPUKAN FLEKSIBEL");
+    expect(promptText).toContain("Main game");
+
+    context = await createTestApp({
+      clock: () => new Date("2026-11-27T00:00:00Z")
+    });
+    const { app } = context;
+    const { token, body: regBody } = await registerAccount(app);
+    const accountId = regBody.account.id as string;
+
+    await app.inject({
+      method: "PUT",
+      url: "/v1/availability",
+      headers: {
+        ...bearer(token),
+        "idempotency-key": idempotencyKey("ovr-avl"),
+        "if-none-match": "*"
+      },
+      payload: {
+        timezone: TEST_TIMEZONE,
+        sleep_start: "22:00",
+        sleep_end: "07:00",
+        quiet_hours_start: "22:00",
+        quiet_hours_end: "07:00",
+        weekly_windows: [{ day: 5, start: "09:00", end: "15:00" }]
+      }
+    });
+
+    // Block 07:00-10:00 and 11:00-15:00 WIB so only 10:00-11:00 is left
+    await app.inject({
+      method: "POST",
+      url: "/v1/commitments",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("ovr-cmt-1") },
+      payload: {
+        title: "Blok Pagi",
+        start_at: "2026-11-27T00:00:00Z",
+        end_at: "2026-11-27T03:00:00Z"
+      }
+    });
+    await app.inject({
+      method: "POST",
+      url: "/v1/commitments",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("ovr-cmt-2") },
+      payload: {
+        title: "Blok Siang",
+        start_at: "2026-11-27T04:00:00Z",
+        end_at: "2026-11-27T08:00:00Z"
+      }
+    });
+
+    // Create & schedule low-priority "Main game" at 10:00-10:50 WIB
+    const draftLowRes = await app.inject({
+      method: "POST",
+      url: "/v1/task-drafts",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("ovr-tdr-low") },
+      payload: {
+        title: "Main game",
+        estimate_minutes: 50,
+        priority: "low",
+        deadline: "2026-11-27T08:00:00Z"
+      }
+    });
+    const taskLowRes = await app.inject({
+      method: "POST",
+      url: `/v1/task-drafts/${draftLowRes.json().id}/stage`,
+      headers: {
+        ...bearer(token),
+        "if-match": `"${draftLowRes.json().version}"`,
+        "idempotency-key": idempotencyKey("ovr-stg-low")
+      }
+    });
+    const lowTaskId = taskLowRes.json().id as string;
+
+    const plnLowRes = await app.inject({
+      method: "POST",
+      url: "/v1/plans/drafts",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("ovr-pln-low") },
+      payload: {
+        task_ids: [lowTaskId],
+        preparation_steps: [],
+        window: {
+          start_at: "2026-11-27T00:00:00Z",
+          end_at: "2026-11-27T08:00:00Z",
+          timezone: TEST_TIMEZONE
+        }
+      }
+    });
+    expect(plnLowRes.statusCode).toBe(201);
+    expect(plnLowRes.json().sessions).toHaveLength(1);
+    const decLowRes = await app.inject({
+      method: "POST",
+      url: `/v1/plans/drafts/${plnLowRes.json().id}/decision`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("ovr-dec-low") },
+      payload: {
+        decision: "approve",
+        plan_hash: plnLowRes.json().plan_hash,
+        expected_context_version: plnLowRes.json().expected_context_version
+      }
+    });
+    expect(decLowRes.statusCode).toBe(200);
+    await app.inject({
+      method: "POST",
+      url: `/v1/plans/drafts/${plnLowRes.json().id}/apply`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("ovr-app-low") },
+      payload: {
+        draft_id: plnLowRes.json().id,
+        plan_hash: plnLowRes.json().plan_hash,
+        expected_context_version: plnLowRes.json().expected_context_version,
+        approval_token: decLowRes.json().approval.approval_token
+      }
+    });
+
+    // Stage high-priority task -> computeRescheduleProposal stacks over Main game and emits warning
+    const draftHighRes = await app.inject({
+      method: "POST",
+      url: "/v1/task-drafts",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("ovr-tdr-high") },
+      payload: {
+        title: "Laporan Basis Data",
+        estimate_minutes: 45,
+        priority: "high",
+        deadline: "2026-11-27T05:00:00Z"
+      }
+    });
+    const taskHighRes = await app.inject({
+      method: "POST",
+      url: `/v1/task-drafts/${draftHighRes.json().id}/stage`,
+      headers: {
+        ...bearer(token),
+        "if-match": `"${draftHighRes.json().version}"`,
+        "idempotency-key": idempotencyKey("ovr-stg-high")
+      }
+    });
+    const highTaskId = taskHighRes.json().id as string;
+
+    const computed = computeRescheduleProposal({
+      db: app.db,
+      accountId,
+      timezone: TEST_TIMEZONE,
+      nowIso: "2026-11-27T00:00:00Z",
+      tasks: [
+        {
+          id: highTaskId,
+          title: "Laporan Basis Data",
+          deadline: "2026-11-27T05:00:00Z",
+          estimate_minutes: 45,
+          progress: 0,
+          priority: "high"
+        }
+      ],
+      preparationSteps: [],
+      windowStartAt: "2026-11-27T00:00:00Z",
+      windowEndAt: "2026-11-27T08:00:00Z",
+      distribution: "auto"
+    });
+    expect(computed.ok).toBe(true);
+    if (computed.ok) {
+      expect(computed.warnings.some((w) => w.includes("Main game"))).toBe(true);
+      expect(computed.proposedSessions[0]!.title).toBe("Laporan Basis Data");
+    }
+  });
+});
+
+describe("M4.5 Smart Auto + Undo", () => {
+  async function createAssistantSession(token: string, prefix: string): Promise<string> {
+    const response = await context!.app.inject({
+      method: "POST",
+      url: "/v1/assistant/sessions",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey(`${prefix}-session`) },
+      payload: {}
+    });
+    expect(response.statusCode).toBe(201);
+    return response.json().id as string;
+  }
+
+  it("auto-applies an explicit free Sunday block without a deadline and supports Undo", async () => {
+    context = await createTestApp({ clock: () => new Date("2026-11-27T03:00:00Z") });
+    const { app } = context;
+    const { token } = await registerAccount(app);
+    const sessionId = await createAssistantSession(token, "smart-direct");
+
+    const messageRes = await app.inject({
+      method: "POST",
+      url: `/v1/assistant/sessions/${sessionId}/messages`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("smart-direct-msg") },
+      payload: {
+        content: "Saya ingin bermain game hari Minggu jam 10 sampai jam 1 siang",
+        timezone: TEST_TIMEZONE,
+        execution_mode: "smart_auto"
+      }
+    });
+    expect(messageRes.statusCode).toBe(200);
+    const proposal = messageRes.json().proposals[0] as {
+      id: string;
+      action_type: string;
+      status: string;
+      auto_applied: boolean;
+      can_undo: boolean;
+      applied_resource_id: string;
+    };
+    expect(proposal.action_type).toBe("schedule_direct_block");
+    expect(proposal.status).toBe("approved");
+    expect(proposal.auto_applied).toBe(true);
+    expect(proposal.can_undo).toBe(true);
+
+    const calendarRes = await app.inject({
+      method: "GET",
+      url: "/v1/calendar?start_at=2026-11-29T00:00:00Z&end_at=2026-11-30T00:00:00Z&timezone=Asia/Jakarta&view=day",
+      headers: bearer(token)
+    });
+    expect(calendarRes.statusCode).toBe(200);
+    expect(calendarRes.json().sessions).toEqual([
+      expect.objectContaining({
+        title: "Bermain game",
+        start_at: "2026-11-29T03:00:00Z",
+        end_at: "2026-11-29T06:00:00Z"
+      })
+    ]);
+    const taskRow = app.db
+      .query("SELECT deadline, status FROM tasks WHERE account_id = (SELECT id FROM users LIMIT 1) AND title = 'Bermain game'")
+      .get() as { deadline: string | null; status: string };
+    expect(taskRow).toMatchObject({ deadline: null, status: "scheduled" });
+
+    const undoRes = await app.inject({
+      method: "POST",
+      url: `/v1/assistant/proposals/${proposal.id}/undo`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("smart-direct-undo") },
+      payload: {}
+    });
+    expect(undoRes.statusCode).toBe(200);
+    expect(undoRes.json().proposal.status).toBe("reverted");
+    expect(undoRes.json().proposal.can_undo).toBe(false);
+
+    const calendarAfterUndo = await app.inject({
+      method: "GET",
+      url: "/v1/calendar?start_at=2026-11-29T00:00:00Z&end_at=2026-11-30T00:00:00Z&timezone=Asia/Jakarta&view=day",
+      headers: bearer(token)
+    });
+    expect(calendarAfterUndo.json().sessions).toEqual([]);
+  });
+
+  it("removes a newly created routine when its approved proposal is undone", async () => {
+    context = await createTestApp({ clock: () => new Date("2026-11-27T03:00:00Z") });
+    const { app } = context;
+    const { token } = await registerAccount(app);
+    const sessionId = await createAssistantSession(token, "undo-routine");
+    const response = await app.inject({
+      method: "POST",
+      url: `/v1/assistant/sessions/${sessionId}/messages`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("undo-routine-msg") },
+      payload: {
+        content: "Atur tidur 23:00 bangun 06:30 jam tenang 22:00-07:00",
+        timezone: TEST_TIMEZONE,
+        execution_mode: "confirm_all"
+      }
+    });
+    const proposal = response.json().proposals[0] as { id: string; proposal_hash: string };
+    const approve = await app.inject({
+      method: "POST",
+      url: `/v1/assistant/proposals/${proposal.id}/approve`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("undo-routine-approve") },
+      payload: { proposal_hash: proposal.proposal_hash }
+    });
+    expect(approve.statusCode).toBe(200);
+    const undo = await app.inject({
+      method: "POST",
+      url: `/v1/assistant/proposals/${proposal.id}/undo`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("undo-routine-undo") },
+      payload: {}
+    });
+    expect(undo.statusCode).toBe(200);
+    const availability = await app.inject({
+      method: "GET",
+      url: "/v1/availability",
+      headers: bearer(token)
+    });
+    expect(availability.json()).toBeNull();
+  });
+
+  it("keeps direct blocks pending in confirm_all mode and rejects duplicate approval", async () => {
+    context = await createTestApp({ clock: () => new Date("2026-11-27T03:00:00Z") });
+    const { app } = context;
+    const { token } = await registerAccount(app);
+    const sessionId = await createAssistantSession(token, "confirm-direct");
+
+    const messageRes = await app.inject({
+      method: "POST",
+      url: `/v1/assistant/sessions/${sessionId}/messages`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("confirm-direct-msg") },
+      payload: {
+        content: "Main game hari Minggu jam 10 sampai jam 1 siang",
+        timezone: TEST_TIMEZONE,
+        execution_mode: "confirm_all"
+      }
+    });
+    const proposal = messageRes.json().proposals[0] as {
+      id: string;
+      status: string;
+      auto_applied: boolean;
+      proposal_hash: string;
+    };
+    expect(proposal.status).toBe("pending");
+    expect(proposal.auto_applied).toBe(false);
+
+    const approveRes = await app.inject({
+      method: "POST",
+      url: `/v1/assistant/proposals/${proposal.id}/approve`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("confirm-direct-approve") },
+      payload: { proposal_hash: proposal.proposal_hash }
+    });
+    expect(approveRes.statusCode).toBe(200);
+    expect(approveRes.json().proposal.status).toBe("approved");
+
+    const duplicate = await app.inject({
+      method: "POST",
+      url: `/v1/assistant/proposals/${proposal.id}/approve`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("confirm-direct-approve-again") },
+      payload: { proposal_hash: proposal.proposal_hash }
+    });
+    expect(duplicate.statusCode).toBe(409);
+  });
+
+  it("keeps an entire batch pending when two staged blocks overlap each other", async () => {
+    const tempBase = await createTestApp();
+    const { credentials, faux, models } = createFauxRuntime(tempBase.credentialsDir);
+    await tempBase.close();
+    faux.setResponses([
+      fauxAssistantMessage(
+        [
+          fauxToolCall(
+            "schedule_direct_block",
+            {
+              title: "Main game",
+              start_at: "2026-11-29T03:00:00Z",
+              end_at: "2026-11-29T06:00:00Z",
+              priority: "low"
+            },
+            { id: "tc_batch_direct_1" }
+          ),
+          fauxToolCall(
+            "schedule_direct_block",
+            {
+              title: "Nonton film",
+              start_at: "2026-11-29T04:00:00Z",
+              end_at: "2026-11-29T05:00:00Z",
+              priority: "low"
+            },
+            { id: "tc_batch_direct_2" }
+          )
+        ],
+        { stopReason: "toolUse" }
+      ),
+      fauxAssistantMessage("Ada dua blok yang bertabrakan dalam satu giliran.")
+    ]);
+    context = await createTestApp({
+      credentials,
+      models,
+      clock: () => new Date("2026-11-27T03:00:00Z")
+    });
+    const { app } = context;
+    const { token } = await registerAccount(app);
+    await app.inject({
+      method: "PUT",
+      url: "/v1/ai/credentials/faux-ai",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("batch-cred") },
+      payload: { api_key: "sk-faux-batch-1234567890" }
+    });
+    await app.inject({
+      method: "PUT",
+      url: "/v1/ai/selection",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("batch-sel") },
+      payload: { provider: "faux-ai", model: "faux-chat-1" }
+    });
+    const sessionId = await createAssistantSession(token, "batch-overlap");
+    const response = await app.inject({
+      method: "POST",
+      url: `/v1/assistant/sessions/${sessionId}/messages`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("batch-overlap-msg") },
+      payload: {
+        content: "Main game dan nonton film hari Minggu sore",
+        timezone: TEST_TIMEZONE,
+        execution_mode: "smart_auto"
+      }
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.json().proposals).toHaveLength(2);
+    for (const proposal of response.json().proposals as Array<{ status: string; auto_applied: boolean }>) {
+      expect(proposal.status).toBe("pending");
+      expect(proposal.auto_applied).toBe(false);
+    }
+    const calendar = await app.inject({
+      method: "GET",
+      url: "/v1/calendar?start_at=2026-11-29T00:00:00Z&end_at=2026-11-30T00:00:00Z&timezone=Asia/Jakarta&view=day",
+      headers: bearer(token)
+    });
+    expect(calendar.json().sessions).toEqual([]);
+  });
+
+  it("requires approval for a conflicting direct block and refuses stale Undo", async () => {
+    context = await createTestApp({ clock: () => new Date("2026-11-27T03:00:00Z") });
+    const { app } = context;
+    const { token } = await registerAccount(app);
+
+    await app.inject({
+      method: "POST",
+      url: "/v1/commitments",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("smart-conflict-cmt") },
+      payload: {
+        title: "Kompit",
+        start_at: "2026-11-29T03:30:00Z",
+        end_at: "2026-11-29T05:00:00Z"
+      }
+    });
+    const sessionId = await createAssistantSession(token, "smart-conflict");
+    const conflictRes = await app.inject({
+      method: "POST",
+      url: `/v1/assistant/sessions/${sessionId}/messages`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("smart-conflict-msg") },
+      payload: {
+        content: "Main game hari Minggu jam 10 sampai jam 1 siang",
+        timezone: TEST_TIMEZONE,
+        execution_mode: "smart_auto"
+      }
+    });
+    const conflictProposal = conflictRes.json().proposals[0] as { status: string; auto_applied: boolean };
+    expect(conflictProposal.status).toBe("pending");
+    expect(conflictProposal.auto_applied).toBe(false);
+
+    const freeSessionId = await createAssistantSession(token, "smart-stale-undo");
+    const freeRes = await app.inject({
+      method: "POST",
+      url: `/v1/assistant/sessions/${freeSessionId}/messages`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("smart-free-msg") },
+      payload: {
+        content: "Olahraga hari Minggu jam 7 sampai jam 8 pagi",
+        timezone: TEST_TIMEZONE,
+        execution_mode: "smart_auto"
+      }
+    });
+    const freeProposal = freeRes.json().proposals[0] as { id: string; status: string };
+    expect(freeProposal.status).toBe("approved");
+
+    await app.inject({
+      method: "POST",
+      url: "/v1/commitments",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("smart-stale-commitment") },
+      payload: {
+        title: "Rapat setelah auto-apply",
+        start_at: "2026-11-30T01:00:00Z",
+        end_at: "2026-11-30T02:00:00Z"
+      }
+    });
+    const staleUndo = await app.inject({
+      method: "POST",
+      url: `/v1/assistant/proposals/${freeProposal.id}/undo`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("smart-stale-undo") },
+      payload: {}
+    });
+    expect(staleUndo.statusCode).toBe(409);
+    expect(staleUndo.json().code).toBe("CONTEXT_VERSION_CONFLICT");
   });
 });

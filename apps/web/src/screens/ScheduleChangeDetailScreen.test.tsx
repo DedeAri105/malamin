@@ -54,6 +54,8 @@ function makeRescheduleProposal(
         }
       ]
     },
+    auto_applied: false,
+    can_undo: false,
     proposal_hash: "sha256:detail_hash_1",
     expected_context_version: 5,
     status: "pending",

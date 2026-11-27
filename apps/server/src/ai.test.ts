@@ -298,9 +298,7 @@ describe("M4 POST /v1/captures pipeline", () => {
       source: "capture"
     });
     expect(body.draft.deadline).toBe("2026-12-03T10:00:00Z");
-    expect(body.proposal).not.toBeNull();
-    expect(body.proposal.source).toBe("template");
-    expect(body.proposal.steps.length).toBe(2);
+    expect(body.proposal).toBeNull();
 
     // Must not create an active Task automatically
     const tasksRes = await app.inject({
@@ -730,24 +728,27 @@ describe("M4 POST /v1/captures pipeline", () => {
     );
   });
 
-  it("returns 429 RATE_LIMITED (not a partial draft) when agent step/tool limits are exhausted", async () => {
+  it("falls back to a deterministic draft when the provider loops on resolve_time_window", async () => {
     const tempBase = await createTestApp();
     const { credentials, faux, models } = createFauxRuntime(tempBase.credentialsDir);
     await tempBase.close();
 
+    const repeatedCall = () =>
+      fauxToolCall(
+        "resolve_time_window",
+        { expression: "3 Des 2026", timezone: TEST_TIMEZONE },
+        { id: `tc_loop_${crypto.randomUUID()}` }
+      );
     faux.setResponses([
-      fauxAssistantMessage([fauxToolCall("get_planning_context", {}, { id: "tc_1" })], {
-        stopReason: "toolUse"
-      }),
-      fauxAssistantMessage([fauxToolCall("get_planning_context", {}, { id: "tc_2" })], {
-        stopReason: "toolUse"
-      })
+      fauxAssistantMessage([repeatedCall()], { stopReason: "toolUse" }),
+      fauxAssistantMessage([repeatedCall()], { stopReason: "toolUse" }),
+      fauxAssistantMessage([repeatedCall()], { stopReason: "toolUse" })
     ]);
 
     context = await createTestApp({
       credentials,
       models,
-      agentLimits: { maxSteps: 1, maxToolCalls: 1 }
+      clock: () => new Date("2026-11-27T03:00:00Z")
     });
     const { app } = context;
     const { token } = await registerAccount(app);
@@ -755,38 +756,194 @@ describe("M4 POST /v1/captures pipeline", () => {
     await app.inject({
       method: "PUT",
       url: "/v1/ai/credentials/faux-ai",
-      headers: { ...bearer(token), "idempotency-key": idempotencyKey("cred") },
-      payload: { api_key: "sk-faux-limit-1234567890" }
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("loop-cred") },
+      payload: { api_key: "sk-faux-loop-1234567890" }
     });
     await app.inject({
       method: "PUT",
       url: "/v1/ai/selection",
-      headers: { ...bearer(token), "idempotency-key": idempotencyKey("sel") },
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("loop-sel") },
       payload: { provider: "faux-ai", model: "faux-chat-1" }
     });
 
     const res = await app.inject({
       method: "POST",
       url: "/v1/captures",
-      headers: { ...bearer(token), "idempotency-key": idempotencyKey("cap-limit") },
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("loop-cap") },
       payload: {
-        text: "Susun jadwal belajar ujian",
+        text: 'Besok sore saya ada tugas bikin website Malamin untuk pengumpulan lomba deadline nya "3 Des 2026: Tutup Pendaftaran"',
         timezone: TEST_TIMEZONE
       }
     });
 
-    expect(res.statusCode).toBe(429);
+    expect(res.statusCode).toBe(200);
     const body = res.json();
-    expect(body.code).toBe("RATE_LIMITED");
-    expect(body.draft).toBeUndefined();
+    expect(body.disposition).toBe("draft_created");
+    expect(body.provider_status).toBe("partial");
+    expect(body.provider_error.code).toBe("rate_limited");
+    expect(body.draft.title).toContain("website Malamin");
+    expect(body.draft.deadline).toBe("2026-12-03T10:00:00Z");
+    expect(body.draft.priority).toBe("high");
+    expect(body.tools_used).toEqual(["resolve_time_window"]);
 
-    // Ensure no partial TaskDraft was persisted
-    const draftsRes = await app.inject({
-      method: "GET",
-      url: "/v1/task-drafts",
-      headers: bearer(token)
+    const audits = listAuditEvents(app.db, 50);
+    const limitAudit = audits.find((a) => a.action === "capture.limit_exhausted");
+    expect(limitAudit).toBeDefined();
+    expect(limitAudit!.details).toContain("resolve_time_window:repeated");
+    expect(limitAudit!.details).toContain('"fallback":"deterministic"');
+  });
+
+  it("captures the quoted lomba deadline once and asks only for missing blocking details", async () => {
+    const tempBase = await createTestApp();
+    const { credentials, faux, models } = createFauxRuntime(tempBase.credentialsDir);
+    await tempBase.close();
+
+    faux.setResponses([
+      fauxAssistantMessage(
+        [
+          fauxToolCall(
+            "resolve_time_window",
+            { expression: "3 Des 2026", timezone: TEST_TIMEZONE },
+            { id: "tc_lomba_resolve" }
+          )
+        ],
+        { stopReason: "toolUse" }
+      ),
+      fauxAssistantMessage(
+        [
+          fauxToolCall(
+            "stage_task",
+            {
+              title: "Website MalamIn",
+              priority: "high",
+              notes: "Pengumpulan lomba; Tutup Pendaftaran 3 Des 2026.",
+              clarification_questions: [
+                {
+                  question: "Deadline 3 Des jam berapa?",
+                  options: ["Siang (12:00)", "Sore (17:00)", "Malam (20:00)"]
+                }
+              ]
+            },
+            { id: "tc_lomba_stage" }
+          )
+        ],
+        { stopReason: "toolUse" }
+      )
+    ]);
+
+    context = await createTestApp({
+      credentials,
+      models,
+      clock: () => new Date("2026-11-27T03:00:00Z")
     });
-    expect(draftsRes.json().items).toEqual([]);
+    const { app } = context;
+    const { token } = await registerAccount(app);
+
+    await app.inject({
+      method: "PUT",
+      url: "/v1/ai/credentials/faux-ai",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("lomba-cred") },
+      payload: { api_key: "sk-faux-lomba-1234567890" }
+    });
+    await app.inject({
+      method: "PUT",
+      url: "/v1/ai/selection",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("lomba-sel") },
+      payload: { provider: "faux-ai", model: "faux-chat-1" }
+    });
+
+    const res = await app.inject({
+      method: "POST",
+      url: "/v1/captures",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("lomba-cap") },
+      payload: {
+        text: 'Besok sore saya ada tugas bikin website Malamin untuk pengumpulan lomba deadline nya "3 Des 2026: Tutup Pendaftaran"',
+        timezone: TEST_TIMEZONE
+      }
+    });
+
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.disposition).toBe("needs_clarification");
+    expect(body.provider_status).toBe("used");
+    expect(body.tools_used).toEqual(["resolve_time_window", "stage_task"]);
+    expect(body.questions).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ question: expect.stringContaining("Deadline 3 Des jam berapa") })
+      ])
+    );
+    expect(faux.state.callCount).toBe(2);
+  });
+
+  it("preserves a valid AI draft when the agent tries another tool after stage_task", async () => {
+    const tempBase = await createTestApp();
+    const { credentials, faux, models } = createFauxRuntime(tempBase.credentialsDir);
+    await tempBase.close();
+
+    faux.setResponses([
+      fauxAssistantMessage(
+        [
+          fauxToolCall(
+            "stage_task",
+            {
+              title: "Bayar tagihan internet",
+              deadline: "2026-11-28T10:00:00Z",
+              estimate_minutes: 90,
+              priority: "medium"
+            },
+            { id: "tc_after_draft_stage" }
+          )
+        ],
+        { stopReason: "toolUse" }
+      ),
+      fauxAssistantMessage(
+        [
+          fauxToolCall(
+            "resolve_time_window",
+            { expression: "besok", timezone: TEST_TIMEZONE },
+            { id: "tc_after_draft_resolve" }
+          )
+        ],
+        { stopReason: "toolUse" }
+      )
+    ]);
+
+    context = await createTestApp({
+      credentials,
+      models,
+      clock: () => new Date("2026-11-27T03:00:00Z")
+    });
+    const { app } = context;
+    const { token } = await registerAccount(app);
+
+    await app.inject({
+      method: "PUT",
+      url: "/v1/ai/credentials/faux-ai",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("after-draft-cred") },
+      payload: { api_key: "sk-faux-after-draft-1234567890" }
+    });
+    await app.inject({
+      method: "PUT",
+      url: "/v1/ai/selection",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("after-draft-sel") },
+      payload: { provider: "faux-ai", model: "faux-chat-1" }
+    });
+
+    const res = await app.inject({
+      method: "POST",
+      url: "/v1/captures",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("after-draft-cap") },
+      payload: { text: "Bayar tagihan internet besok 90 menit", timezone: TEST_TIMEZONE }
+    });
+
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.disposition).toBe("draft_created");
+    expect(body.provider_status).toBe("partial");
+    expect(body.draft.title).toBe("Bayar tagihan internet");
+    expect(body.tools_used).toEqual(["stage_task"]);
+    const audits = listAuditEvents(app.db, 50);
+    expect(JSON.stringify(audits)).toContain("resolve_time_window:after_draft");
   });
 
   it("completes a 2-turn clarification round-trip into draft_created without fabricating unasked fields", async () => {
@@ -1653,63 +1810,37 @@ describe("M4 Capture Agent harness normalization, tolerance, and early terminati
     expect(streamSpy).toHaveBeenCalledTimes(1);
   });
 
-  it("generates AI preparation steps on Round 2 clarification follow-up when AI is configured", async () => {
+  it("keeps fixed events at zero steps after clarification without another agent run", async () => {
     const tempBase = await createTestApp();
     const { credentials, faux, models } = createFauxRuntime(tempBase.credentialsDir);
     await tempBase.close();
     faux.setResponses([
-      // Round 1: stage_task asks deadline & estimate clarification without steps yet
       fauxAssistantMessage(
         [
           fauxToolCall(
             "stage_task",
             {
-              title: "Belanja kebutuhan bulanan",
+              title: "Ujian Arsitektur Enterprise",
+              deadline: "2026-11-28T07:30:00Z",
+              estimate_minutes: 90,
+              priority: "high",
               clarification_questions: [
-                {
-                  question: "Kapan target belanjanya?",
-                  options: ["Besok Selasa", "Akhir pekan"]
-                }
+                { question: "Jam berapa ujiannya?" },
+                { question: "Bagaimana pelaksanaannya?" }
               ]
             },
-            { id: "tc_r1_stage" }
+            { id: "tc_exam_stage" }
           )
         ],
         { stopReason: "toolUse" }
       ),
-      // Round 2: AI runs propose_preparation_plan with ordered steps
-      fauxAssistantMessage(
-        [
-          fauxToolCall(
-            "propose_preparation_plan",
-            {
-              steps: [
-                {
-                  title: "Cek stok di rumah terlebih dahulu",
-                  estimated_minutes: 25,
-                  order: 1,
-                  energy_requirement: "low"
-                },
-                {
-                  title: "Susun daftar belanja dan tentukan anggaran",
-                  estimated_minutes: 30,
-                  order: 2,
-                  energy_requirement: "medium"
-                }
-              ]
-            },
-            { id: "tc_r2_prep" }
-          )
-        ],
-        { stopReason: "toolUse" }
-      ),
-      fauxAssistantMessage("Langkah persiapan belanja disusun berurutan.")
+      fauxAssistantMessage("Draf ujian tersimpan tanpa langkah persiapan otomatis.")
     ]);
 
     context = await createTestApp({
       credentials,
       models,
-      clock: () => new Date("2026-11-26T03:00:00Z")
+      clock: () => new Date("2026-11-27T03:00:00Z")
     });
     const { app } = context;
     const { token } = await registerAccount(app);
@@ -1717,51 +1848,55 @@ describe("M4 Capture Agent harness normalization, tolerance, and early terminati
     await app.inject({
       method: "PUT",
       url: "/v1/ai/credentials/faux-ai",
-      headers: { ...bearer(token), "idempotency-key": idempotencyKey("r2prep-cred") },
-      payload: { api_key: "sk-faux-r2prep-1234567890" }
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("exam-clar-cred") },
+      payload: { api_key: "sk-faux-exam-clar-1234567890" }
     });
     await app.inject({
       method: "PUT",
       url: "/v1/ai/selection",
-      headers: { ...bearer(token), "idempotency-key": idempotencyKey("r2prep-sel") },
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("exam-clar-sel") },
       payload: { provider: "faux-ai", model: "faux-chat-1" }
     });
 
-    const originalText = "Mau belanja kebutuhan bulanan";
+    const originalText =
+      "Ujian Arsitektur Enterprise Sabtu 28 November 2026 jam 14.30–16.00 WIB, offline di kampus";
     const r1 = await app.inject({
       method: "POST",
       url: "/v1/captures",
-      headers: { ...bearer(token), "idempotency-key": idempotencyKey("r2prep-1") },
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("exam-clar-1") },
       payload: { text: originalText, timezone: TEST_TIMEZONE }
     });
     expect(r1.statusCode).toBe(200);
     const body1 = r1.json();
     expect(body1.disposition).toBe("needs_clarification");
-    const deadlineQ = body1.questions.find((q: { field: string }) => q.field === "deadline");
-    const estimateQ = body1.questions.find((q: { field: string }) => q.field === "estimate_minutes");
-    const answers: Record<string, string> = {};
-    if (deadlineQ) answers[deadlineQ.id] = "besok selasa jam 10";
-    if (estimateQ) answers[estimateQ.id] = "60 menit";
+    const timeQ = body1.questions.find((q: { field: string }) => q.field === "time_window");
+    const notesQ = body1.questions.find((q: { field: string }) => q.field === "notes");
+    expect(timeQ).toBeDefined();
+    expect(notesQ).toBeDefined();
+    const callsAfterRound1 = faux.state.callCount;
 
     const r2 = await app.inject({
       method: "POST",
       url: "/v1/captures",
-      headers: { ...bearer(token), "idempotency-key": idempotencyKey("r2prep-2") },
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("exam-clar-2") },
       payload: {
         text: originalText,
         timezone: TEST_TIMEZONE,
         clarification_id: body1.clarification_id,
-        answers
+        answers: {
+          [timeQ.id]: "Offline di kampus",
+          [notesQ.id]: "Ya, buatkan"
+        }
       }
     });
     expect(r2.statusCode).toBe(200);
     const body2 = r2.json();
     expect(body2.disposition).toBe("draft_created");
-    expect(body2.provider_error).toBeNull();
-    expect(body2.provider_status).toBe("used");
-    expect(body2.proposal).not.toBeNull();
-    expect(body2.proposal.source).toBe("ai_proposal");
-    expect(body2.proposal.steps[0].title).toContain("Cek stok di rumah");
+    expect(body2.draft.title).toBe("Ujian Arsitektur Enterprise");
+    expect(body2.draft.deadline).toBe("2026-11-28T07:30:00.000Z");
+    expect(body2.draft.notes ?? "").toBe("");
+    expect(body2.proposal).toBeNull();
+    expect(faux.state.callCount).toBe(callsAfterRound1);
   });
 
   it("keeps 0 preparation steps (does not inject deterministic template) when active AI calls only stage_task for a simple todo with deadline", async () => {

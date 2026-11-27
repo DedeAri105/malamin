@@ -1,6 +1,6 @@
 # MalamIn project instructions
 
-> **Status repositori:** M1–M4 dan **M4.5 Phase A** delivered serta terverifikasi lokal (212 Vitest, build, 14/14 Playwright pada baseline Phase A). **M4.5 Phase B** dan penyempurnaan **Phase C (UX agentik & penjadwalan adaptif)** telah diimplementasikan dan menunggu verifikasi penuh sebelum **M5**; Mobile/Flutter tetap M6.
+> **Status repositori:** M1–M4.5 Phase A/B/C + **Smart Auto + Undo** delivered serta terverifikasi lokal (293 Vitest, typecheck/build, 20/20 Playwright desktop + mobile). Fase berikutnya adalah **M5 — Daily Lifecycle** setelah review user; Mobile/Flutter tetap M6.
 >
 > **Aturan kerja:** lanjutkan hanya fase yang disetujui user. Jangan menambah M5/M6, MCP, atau integrasi live sebelum exit criteria fase aktif terpenuhi.
 
@@ -63,7 +63,7 @@ Jangan menyalin seluruh isi dokumen ke tempat baru. Tautkan dokumen dan tambahka
 
 ## 3. Current milestone
 
-M1–M4 dan **M4.5 Phase A** sudah diimplementasikan dan diverifikasi lokal (baseline Phase A: 212 Vitest, typecheck/build, 14/14 Playwright desktop + mobile): auth/session, planner deterministik + approval + reminder, tiga kanvas Web, capture/agent/BYOK, hardening idempotency/plan preservation, simplifikasi UX, first-run ringkas, serta migrasi Area → Tag. **M4.5 Phase B** (Panel `'Asisten'` konsultasi persisten + diff approval cards + opsi klarifikasi capture) dan **M4.5 Phase C** (penghapusan energi di UX/agen, penjadwalan otomatis `"auto"` dengan edit langsung `session_overrides`, langkah persiapan adaptif `0..N`, stream proses berpikir SSE `thinking`/`text`/`step`, tombol Retry, kartu `schedule_diff` + halaman `ScheduleChangeDetail`, shortcut `Enter` kirim / `Shift+Enter` baris baru, serta viewport-locked chat) adalah penyempurnaan M4.5 aktif sebelum **M5 — Daily Lifecycle**; Mobile/Flutter tetap ditunda ke M6.
+M1–M4.5 Phase A/B/C + Smart Auto sudah diimplementasikan dan diverifikasi lokal (293 Vitest, typecheck/build, 20/20 Playwright desktop + mobile): auth/session, planner deterministik + approval + reminder, tiga kanvas Web, capture/agent/BYOK, hardening idempotency/plan preservation, simplifikasi UX, first-run ringkas, migrasi Area → Tag, panel `'Asisten'` persisten, diff approval cards, penjadwalan adaptif `"auto"`, `session_overrides`, langkah persiapan `0..N`, SSE `thinking`/`text`/`step`, Retry, `schedule_diff`, `ScheduleChangeDetail`, serta Smart Auto + Undo. Fase berikutnya adalah **M5 — Daily Lifecycle** setelah review user; Mobile/Flutter tetap M6.
 
 Vertical slice M1:
 
@@ -103,7 +103,7 @@ Jangan mengerjakan semua fase sekaligus. Selesaikan exit criteria fase aktif (M4
 9. **Hari Ini, Kalender, dan Tugas adalah tiga view dari domain yang sama.**
 10. **Deadline dapat menghasilkan proposal preparation steps yang editable.**
 11. **Import dan konten eksternal selalu masuk sebagai draft.**
-12. **Perubahan rencana memerlukan preview dan approval eksplisit.**
+12. **Perubahan rencana berisiko memerlukan preview dan approval eksplisit; penambahan aman tanpa konflik dapat auto-apply dengan Undo.**
 13. **Approval terikat pada draft, hash, dan context version tertentu.**
 14. **Reminder berasal dari rencana yang sudah disetujui dan tidak mengubah jadwal diam-diam.**
 15. **Pembelajaran jangka panjang harus bounded, terlihat, bisa diedit, dan bisa dihapus.**
@@ -288,7 +288,7 @@ Aturan konsistensi:
 
 1. Task draft memiliki deadline/target atau kebutuhan persiapan.
 2. Sistem membaca konteks minimum.
-3. AI/template menghasilkan proposal `PreparationStep[]` adaptif `0..N` langkah sesuai kompleksitas tugas (todo sederhana atau tugas singkat dapat memiliki `0` langkah dan dikerjakan sebagai satu blok; tidak ada jumlah default wajib seperti 3 langkah).
+3. AI menghasilkan proposal `PreparationStep[]` adaptif `0..N` langkah sesuai kompleksitas tugas (todo sederhana atau tugas singkat dapat memiliki `0` langkah dan dikerjakan sebagai satu blok; tidak ada jumlah default wajib seperti 3 langkah). Template deterministik hanya dipakai bila user memintanya secara eksplisit.
 4. User dapat edit/add/remove/reorder (termasuk menyisakan `0` langkah).
 5. Planner deterministik menjadwalkan.
 6. Preview menampilkan langkah, sesi, alasan, asumsi, konflik, alternatif, dan diff.
@@ -296,6 +296,15 @@ Aturan konsistensi:
 8. Reminder diturunkan dari revision aktif.
 
 AI proposal bukan active data. AI tidak menentukan slot waktu final. Langkah persiapan dan jadwalnya memakai satu approval terpadu; active plan tidak berubah tanpa approval user yang valid.
+
+### Smart Auto + Undo
+
+- Mode default `smart_auto`: blok baru di slot bebas, komitmen baru tanpa bentrok, draf baru, edit non-jadwal, dan reschedule tanpa geser/hapus dapat diterapkan server secara atomik setelah validasi deterministik.
+- Konflik, pemindahan/penghapusan jadwal, arsip, perubahan rutinitas/komitmen lama, dan perubahan tenggat/estimasi/prioritas selalu memerlukan approval.
+- Mode `confirm_all` memaksa semua perubahan menunggu approval.
+- Beberapa task dijadwalkan dalam satu `reschedule_plan` dan satu `schedule_diff`; bila satu item berisiko, seluruh batch menunggu approval.
+- `POST /v1/assistant/proposals/:proposalId/undo` hanya boleh membatalkan proposal `approved` bila context version masih sama dengan saat apply. Undo stale ditolak, bukan menimpa data baru.
+- Aktivitas tunggal dengan rentang eksplisit memakai `schedule_direct_block`, tampil di Kalender tanpa deadline/preparation steps, dan tidak memaksa navigasi ke Tugas.
 
 ### Reminder
 
@@ -563,6 +572,8 @@ Approval:
 - Approval lama tidak berlaku untuk hash/revision baru.
 - Apply revalidate sebelum commit.
 - Commit revision + audit atomik.
+- Smart Auto hanya berlaku untuk aksi aman yang ditentukan server; agent tidak dapat memberi permission sendiri.
+- Auto-apply dan Undo memakai transaksi + audit; Undo stale ditolak dengan `CONTEXT_VERSION_CONFLICT`.
 
 Reminder:
 
@@ -607,6 +618,7 @@ Internal tools:
 | Tool | Tanggung jawab |
 |---|---|
 | `resolve_time_window` | Window eksplisit atau clarification |
+| `schedule_direct_block` | Blok Kalender tunggal dari rentang eksplisit; aman hanya bila bebas konflik |
 | `stage_task` | Buat/edit `TaskDraft` |
 | `get_planning_context` | Konteks planning minimum |
 | `propose_preparation_plan` | Proposal langkah, bukan active data |
@@ -620,7 +632,7 @@ Internal tools:
 | `update_preference` | Proposal/update sesuai approval |
 | `export_data` | Export tanpa secret |
 
-Untuk panel `Asisten` (M4.5 Phase B & Phase C), tool pengaturan bersifat sempit (`propose_*` untuk usulan perubahan rutinitas, komitmen, tugas, atau preferensi serta `propose_plan_reschedule` untuk penjadwalan ulang): tool hanya menghasilkan diff approval card (`Menunggu Persetujuan`) dan **tidak pernah** menulis mutasi langsung sebelum user menekan *Setujui* (out-of-scope tetap nol tool call; aturan deterministik dan approval tidak berubah). Panel `Asisten` juga mendukung SSE stream `thinking` (sementara, tidak disimpan ke DB/audit; hanya `thinking_chars` yang diaudit), `text` (`delta`, `reset?`), dan `step` (`tool`, `label`, `status`), tombol Retry (`retry_of_message_id` pada pesan asisten terakhir tanpa proposal `approved`), kartu perubahan jadwal `schedule_diff` + halaman detail `ScheduleChangeDetail` dengan revisi manual (`POST /v1/assistant/proposals/:proposalId/revise`), shortcut `Enter` kirim / `Shift+Enter` baris baru, dan viewport-locked chat.
+Untuk panel `Asisten`, tool membaca konteks (`get_workspace_snapshot`, `get_calendar_free_slots`, `resolve_time_window`) dan tool tulis sempit (`schedule_direct_block`, `propose_*`). Server menentukan `will_auto_apply` hanya untuk aksi aman; aksi berisiko menghasilkan diff approval card dan tidak berubah sebelum *Setujui*. Beberapa task harus dikirim dalam satu `propose_plan_reschedule` agar menghasilkan satu `schedule_diff` terpadu. Out-of-scope tetap nol tool call. Panel juga mendukung Undo (`POST /v1/assistant/proposals/:proposalId/undo`, stale context ditolak), SSE `thinking`/`text`/`step` dengan `thinking` transient, Retry, `ScheduleChangeDetail`, shortcut `Enter`/`Shift+Enter`, dan viewport-locked chat.
 
 Error contract:
 
@@ -893,7 +905,7 @@ bun --bun run test:e2e
 
 `bun --bun run check` menjalankan `typecheck`, `test`, dan `build`. Script JavaScript/TypeScript harus dipaksa memakai Bun, bukan fallback ke Node melalui shebang. Flutter memerlukan analisis/test tersendiri saat fase Mobile dimulai.
 
-Baseline lokal yang telah diverifikasi penuh pada M4.5 Phase A: 212 Vitest dan 14/14 Playwright lulus; verifikasi lanjutan diperlukan untuk penyempurnaan M4.5 Phase B/C sebelum membuka M5. Untuk perubahan dokumentasi, verifikasi:
+Baseline lokal terverifikasi untuk M4.5 Phase A/B/C + Smart Auto: 293 Vitest dan 20/20 Playwright desktop + mobile lulus. Untuk perubahan dokumentasi, verifikasi:
 
 - Markdown link lokal valid.
 - Code fence seimbang.
@@ -1005,6 +1017,14 @@ Keputusan M4 yang sudah disetujui user pada 26 November 2026:
 - Pesan error user memakai copy actionable; kode teknis dan request ID tetap tersedia untuk diagnostik tanpa menjadi pesan utama.
 - Kotak capture bahasa alami berada di layar utama Hari Ini; setelah capture berhasil user tetap di Hari Ini dan melihat konfirmasi draft yang belum dijadwalkan, dengan aksi `Buka Draft` atau `Siapkan Rencana`.
 - Round-trip klarifikasi dibatasi 3 giliran dengan `clarification_id` terikat akun + teks asli.
+- Capture memakai skill adaptif `malamin-capture` yang mengklasifikasikan acara/task sederhana/task kompleks, prioritas, dan kebutuhan preparation steps. `resolve_time_window` dibatasi dua kali, tool berulang/after-draft diblokir, dan limit internal tanpa draft AI jatuh ke parser deterministik dengan `provider_status: "partial"`; draft AI valid tetap dipertahankan. Preparation steps hanya tersimpan bila agent mengajukannya secara eksplisit; capture, klarifikasi, dan Planning Plan tidak menyuntikkan template otomatis.
+
+Keputusan M4.5 Smart Auto yang sudah disetujui user pada 27 November 2026:
+
+- Mode default `smart_auto` dengan Undo; aksi aman tanpa konflik auto-apply, aksi berisiko selalu approval.
+- Beberapa task memakai satu proposal `reschedule_plan` dan satu `schedule_diff`; satu item berisiko membuat seluruh batch menunggu approval.
+- Aktivitas berrentang eksplisit memakai `schedule_direct_block` dan tampil langsung di Kalender tanpa deadline/preparation steps.
+- Undo hanya berlaku bila context version belum berubah; stale Undo ditolak agar data baru tidak tertimpa.
 
 Keputusan yang masih terbuka:
 

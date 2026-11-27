@@ -592,6 +592,15 @@ export function App() {
       await loadAllData(false);
       isCaptureBackgroundSuccessRef.current = false;
       setGlobalSuccess("Perubahan disetujui dan diterapkan.");
+    },
+    onProposalsAutoApplied: async () => {
+      await loadAllData(false);
+      isCaptureBackgroundSuccessRef.current = false;
+      setGlobalSuccess("Perubahan aman diterapkan otomatis. Gunakan Undo pada kartu Asisten untuk membatalkannya.");
+    },
+    onProposalUndone: async () => {
+      await loadAllData(false);
+      setGlobalSuccess("Perubahan Asisten berhasil dibatalkan.");
     }
   });
   assistantResetRef.current = assistantController.reset;

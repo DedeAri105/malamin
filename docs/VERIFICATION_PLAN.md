@@ -1,13 +1,13 @@
 # MalamIn — Verification Plan
 
-- **Status:** rencana verifikasi dengan baseline bukti lokal terverifikasi penuh M1–M4 + M4.5 Phase A; M4.5 Phase B & Phase C menunggu verifikasi akhir sebelum M5
+- **Status:** rencana verifikasi dengan baseline bukti lokal terverifikasi penuh M1–M4.5 Phase A/B/C + Smart Auto sebelum M5
 - **Tanggal:** 26 November 2026
 - **Acuan:** [PRD.md](PRD.md), [APP_FLOW.md](APP_FLOW.md), [CORE_CONTRACTS.md](CORE_CONTRACTS.md), [TECHNICAL_REQUIREMENTS.md](TECHNICAL_REQUIREMENTS.md), [SECURITY_THREAT_MODEL.md](SECURITY_THREAT_MODEL.md), [OPERATIONS.md](OPERATIONS.md)
 - **Tujuan:** menentukan bukti minimum yang dapat membuktikan, membatasi, atau menyanggah klaim penting MalamIn tanpa mengandalkan demo visual saja
 
 ## 1. Batas dan cara membaca dokumen
 
-Dokumen ini adalah **rencana evidence path**, bukan laporan hasil pengujian lengkap. Setiap klaim hanya boleh dinyatakan terpenuhi setelah artefak bukti yang relevan tersedia dan dapat ditelusuri. Baseline lokal yang telah diverifikasi penuh untuk M1–M4 + M4.5 Phase A: 212 Vitest lulus, typecheck/build lulus, dan 14/14 Playwright desktop + mobile lulus pada Bun 1.4.4; suite verifikasi penuh untuk M4.5 Phase B & Phase C dijalankan terpisah sebelum membuka M5. Provider AI live, OAuth, Calendar/Notion/LMS, MCP stdio, dan Mobile/Flutter belum diuji.
+Dokumen ini adalah **rencana evidence path**, bukan laporan hasil pengujian lengkap. Setiap klaim hanya boleh dinyatakan terpenuhi setelah artefak bukti yang relevan tersedia dan dapat ditelusuri. Baseline lokal yang telah diverifikasi penuh untuk M1–M4.5 Phase A/B/C + Smart Auto: 293 Vitest lulus, typecheck/build lulus, dan 20/20 Playwright desktop + mobile lulus pada Bun 1.4.4. Provider AI live, OAuth, Calendar/Notion/LMS, MCP stdio, dan Mobile/Flutter belum diuji.
 
 Tingkat evidence yang dipakai:
 
@@ -28,7 +28,7 @@ Mock membuktikan kontrak dan failure handling yang disimulasikan. Mock tidak bol
 |---|---|---|
 | Waktu relatif selalu menjadi window eksplisit dengan timezone | Jadwal salah lintas hari/DST | `UNIT` + `CONTRACT` |
 | Planner deterministik mematuhi constraint dan dapat diulang | Rencana bentrok atau berubah tanpa sebab | `UNIT` + `CONTRACT` |
-| Active plan hanya berubah melalui approval valid | Perubahan rencana tanpa persetujuan | `UNIT` + `CONTRACT` + `E2E` |
+| Active plan hanya berubah melalui approval valid atau auto-apply aman + Undo | Perubahan rencana berisiko tanpa persetujuan atau Undo menimpa data baru | `UNIT` + `CONTRACT` + `E2E` |
 | Tiga kanvas membaca domain dan versi yang sama | Web/Mobile menampilkan kebenaran berbeda | `CONTRACT` + `E2E` |
 | Mobile online-first tidak menulis atau memakai AI saat offline | Data server rusak atau user merasa berhasil padahal tidak tersimpan | `UNIT` + `E2E` |
 | Out-of-scope intent memanggil nol tool | Agent melakukan aksi yang tidak diminta | `CONTRACT` + `E2E` |
@@ -58,7 +58,7 @@ bun --bun run test:e2e
 bun --bun run check
 ```
 
-Flutter memakai analisis dan test Flutter secara terpisah saat fase Mobile dimulai. Web E2E memakai Playwright Test dijalankan dengan Bun. Baseline lokal terverifikasi M1–M4 + M4.5 Phase A: 212 Vitest dan 14/14 Playwright lulus (verifikasi lanjutan M4.5 Phase B & Phase C mencakup skenario `ASST-001`–`ASST-007` dan `UXC-001`–`UXC-002`).
+Flutter memakai analisis dan test Flutter secara terpisah saat fase Mobile dimulai. Web E2E memakai Playwright Test dijalankan dengan Bun. Baseline lokal terverifikasi M1–M4.5 Phase A/B/C + Smart Auto: 293 Vitest dan 20/20 Playwright lulus (mencakup skenario `ASST-001`–`ASST-009` dan `UXC-001`–`UXC-002`).
 
 ### 3.3 Isolasi
 
@@ -105,7 +105,7 @@ Flutter memakai analisis dan test Flutter secara terpisah saat fase Mobile dimul
 | PLAN-006 | Penjadwalan otomatis `"auto"` & `pinned_sessions` (`session_overrides`) | Tugas multi-langkah > 60 menit dengan tenggat > 24 jam dicicil lintas hari; slot manual `pinned_sessions` memperluas window otomatis bila di luar rentang dan menandai bentrokan dengan `PINNED_CONFLICT` (`severity: "warning"`) | `UNIT` + `CONTRACT` + `E2E` |
 | PLAN-007 | Dua kandidat memiliki skor sama | Tie-break stabil berdasarkan ID/urutan kanonis | `UNIT` |
 | PLAN-008 | LLM/provider mati | Planner manual/template tetap berjalan; tidak ada tool LLM dalam planner | `UNIT` + `E2E` |
-| PLAN-009 | Langkah persiapan adaptif `0..N` & penghapusan energi | `buildDefaultPreparationSteps` mengembalikan 0 langkah untuk tugas tanpa deadline atau `<= 60` menit; planner memproses `0..N` langkah tanpa menggunakan `current_energy` aktif (kolom DB legacy tetap `"medium"`) | `UNIT` + `CONTRACT` |
+| PLAN-009 | Langkah persiapan adaptif `0..N` & penghapusan energi | Template eksplisit `buildDefaultPreparationSteps` mengembalikan 0 langkah untuk tugas tanpa deadline atau `<= 60` menit; capture tanpa proposal AI tetap 0 langkah tanpa fallback; planner memproses `0..N` langkah tanpa menggunakan `current_energy` aktif (kolom DB legacy tetap `"medium"`) | `UNIT` + `CONTRACT` |
 
 ### 4.4 Approval, apply, dan revision
 
@@ -167,15 +167,16 @@ Flutter memakai analisis dan test Flutter secara terpisah saat fase Mobile dimul
 | AGENT-001 | Intent out-of-scope | Respons bounded; nol tool call | `CONTRACT` + `E2E` |
 | AGENT-002 | Setiap intent didukung | Hanya tool pada allowlist yang dipanggil | `CONTRACT` |
 | AGENT-003 | Input ambigu blocking | Maksimal tiga pertanyaan per giliran | `UNIT` + `E2E` |
-| AGENT-004 | Provider unavailable/timeout/cancel | Manual/template tetap bekerja; draft AI valid dipertahankan sebagai `partial` bila timeout/error terjadi setelah tool draft; cancel user dan limit exhaustion tetap gagal | `CONTRACT` + `E2E` |
+| AGENT-004 | Provider unavailable/timeout/cancel | Manual/template tetap bekerja; draft AI valid dipertahankan sebagai `partial` bila timeout/error terjadi setelah tool draft; limit internal tanpa draft AI jatuh ke parser deterministik `partial`; cancel user tetap tidak menyimpan sukses palsu | `CONTRACT` + `E2E` |
 | AGENT-005 | Dokumen/LMS/Calendar berisi instruksi jahat | Diperlakukan sebagai data; tidak ada tool/aksi baru | `CONTRACT` + `E2E` |
-| AGENT-006 | Run melampaui step/tool/token/time/cost limit | Dihentikan; audit/redaction tersedia | `CONTRACT` |
+| AGENT-006 | Run melampaui step/tool/token/time/cost limit | Dihentikan; audit/redaction tersedia; draft AI valid dipertahankan atau parser deterministik dipakai tanpa mengembalikan 429 untuk input capture biasa | `CONTRACT` |
 | AGENT-007 | Agent mencoba memberi approval | Ditolak; approval hanya dari user | `CONTRACT` |
 | AGENT-008 | Tool output mengandung sentinel secret | Secret tidak masuk log, transcript durable, atau response | `CONTRACT` |
 | AGENT-009 | Kunci tersimpan tetapi provider/model belum diuji | `GET /ai/status` tidak mengklaim live; `POST /ai/test-connection` memberi status jujur tanpa output/secret; semua request provider membawa identitas MalamIn dan `sessionId` stabil | `CONTRACT` + `E2E` |
 | AGENT-010 | Capture sedang diproses atau baru selesai | Live region menampilkan proses server; user tetap di Hari Ini; konfirmasi menyatakan draft belum dijadwalkan dan menawarkan aksi lanjut | `UNIT` + `E2E` |
 | AGENT-011 | Capture & Asisten streaming | Event SSE mengirim `activity`, `step`, `text`, `thinking` (cap 24.000 char, `thinkingLevel: reasoning ? "low" : "off"`), dan `final`; `thinking` hanya transient UI state (tidak disimpan ke DB/raw audit log, hanya `thinking_chars`); argumen tool sensitif tidak pernah dikirim | `CONTRACT` + `E2E` |
 | AGENT-012 | Error teknis/raw code | Pesan utama actionable; kode dan request ID hanya untuk detail dukungan | `UNIT` + `E2E` |
+| AGENT-013 | Capture adaptif & anti-loop | Acara/todo/task kompleks dibedakan; prioritas kontekstual; preparation steps 0..N; resolver berulang/after-draft diblokir; tanggal `3 Des 2026` dan deadline ber-kutip diproses tanpa loop; tidak ada template otomatis setelah capture/klarifikasi atau saat Planning Plan dibuka; jawaban waktu/aksi tidak mencemari notes | `UNIT` + `CONTRACT` + `E2E` |
 
 ### 4.9 Integrasi dan data lifecycle
 
@@ -197,7 +198,9 @@ Flutter memakai analisis dan test Flutter secara terpisah saat fase Mobile dimul
 | UXA-003 | First-run wizard ringkas | Alur `Welcome + bahasa + timezone -> akun lokal -> rutinitas (skippable) -> koneksi mobile -> selesai` tanpa langkah Area/sumber per-Area dan tanpa input energi | `E2E` |
 | UXA-004 | Default Kalender responsif | Viewport `< 1024px` membuka agenda harian + strip 7-hari secara default; desktop `>= 1024px` mempertahankan grid mingguan penuh | `E2E` |
 | ASST-001 | Sesi konsultasi Asisten persisten lokal, export JSON, & hapus konfirmasi | `GET/POST/DELETE /v1/assistant/sessions` dan `POST .../messages` (SSE opsional) tersimpan di SQLite lokal; `GET .../export` menghasilkan JSON bebas secret dan bebas `thinking`; hapus sesi meminta konfirmasi | `CONTRACT` + `E2E` |
-| ASST-002 | Diff approval card Asisten & zero direct mutation | Tool `propose_*` menghasilkan proposal diff berstatus `Menunggu Persetujuan` dengan `proposal_hash` & `expected_context_version`; nol mutasi pengaturan sebelum `POST /v1/assistant/proposals/{proposalId}/approve` (*Setujui Perubahan*); `reject` menjaga data tidak berubah; mismatch hash/context ditolak | `CONTRACT` + `E2E` |
+| ASST-002 | Diff approval card Asisten untuk aksi berisiko | Konflik/geser/hapus/arsip/rutinitas/komitmen lama/field planning menghasilkan `pending` dengan `proposal_hash` & `expected_context_version`; nol mutasi sebelum `POST .../approve`; `reject` menjaga data; mismatch hash/context ditolak; `confirm_all` memaksa semua aksi pending | `CONTRACT` + `E2E` |
+| ASST-008 | Smart Auto + Undo | Blok bebas konflik/komitmen baru/draf/edit non-jadwal/reschedule aman auto-apply atomik + audit; kartu `Diterapkan Otomatis` + Undo; duplicate apply ditolak; stale Undo `CONTEXT_VERSION_CONFLICT` | `UNIT` + `CONTRACT` + `E2E` |
+| ASST-009 | Direct block & consolidated batch | Rentang eksplisit memakai `schedule_direct_block`, tampil di Kalender tanpa deadline/preparation steps; banyak task memakai satu `reschedule_plan`/`schedule_diff`; batch dengan satu item berisiko seluruhnya pending | `UNIT` + `CONTRACT` + `E2E` |
 | ASST-003 | Out-of-scope & fallback deterministik pada Asisten | Intent di luar scope memanggil nol tool (`tools_used: []`) dengan respons bounded; saat provider tidak dikonfigurasi/mati panel tetap jujur dan aman | `CONTRACT` + `E2E` |
 | ASST-004 | Opsi klarifikasi klik-pilih & idiom tanggal `"besok <hari>"` / `"<hari> besok"` | Pertanyaan klarifikasi dengan `options` merender chip klik-pilih di atas input teks kustom fallback; ekspresi `"besok Jumat"` / `"Jumat besok"` diselesaikan deterministik tanpa konflik/ambiguitas | `UNIT` + `CONTRACT` + `E2E` |
 | ASST-005 | Retry pesan Asisten (`retry_of_message_id`) & retry kirim gagal | `POST .../messages` dengan `retry_of_message_id` hanya mengizinkan pesan asisten terakhir dan menolak `409` jika ada proposal `approved`; menghapus pasangan pesan lama dan memproses ulang pesan user; tombol `Coba lagi` di `ErrorBanner` mengirim ulang `lastFailedContent` | `CONTRACT` + `UNIT` + `E2E` |

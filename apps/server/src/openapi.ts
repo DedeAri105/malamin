@@ -76,6 +76,7 @@ import {
   updatePreparationStepSchema,
   updateTaskDraftSchema,
   updateTaskSchema,
+  undoAssistantProposalResponseSchema,
   type AnyZodType
 } from "@malamin/core";
 import {
@@ -213,6 +214,7 @@ export function buildOpenApiDocument() {
     SendAssistantMessageResponse: sendAssistantMessageResponseSchema,
     ApproveAssistantProposalRequest: approveAssistantProposalRequestSchema,
     ApproveAssistantProposalResponse: approveAssistantProposalResponseSchema,
+    UndoAssistantProposalResponse: undoAssistantProposalResponseSchema,
     RejectAssistantProposalResponse: rejectAssistantProposalResponseSchema,
     ReviseAssistantProposalRequest: reviseAssistantProposalRequestSchema,
     ReviseAssistantProposalResponse: reviseAssistantProposalResponseSchema,
@@ -990,6 +992,21 @@ export function buildOpenApiDocument() {
 
   registry.registerPath({
     method: "post",
+    path: "/v1/assistant/proposals/{proposalId}/undo",
+    tags: ["Assistant"],
+    summary: "Membatalkan perubahan aman yang masih berlaku dengan Undo",
+    security: bearer,
+    request: {
+      params: params("proposalId")
+    },
+    responses: {
+      200: { description: "Perubahan dibatalkan", ...json(undoAssistantProposalResponseSchema) },
+      ...errorResponses
+    }
+  });
+
+  registry.registerPath({
+    method: "post",
     path: "/v1/assistant/proposals/{proposalId}/reject",
     tags: ["Assistant"],
     summary: "Menolak kartu usulan asisten tanpa mengubah data",
@@ -1007,7 +1024,7 @@ export function buildOpenApiDocument() {
     method: "post",
     path: "/v1/assistant/proposals/{proposalId}/revise",
     tags: ["Assistant"],
-    summary: "Merevisi waktu sesi pada kartu usulan jadwal ulang dengan pinned_sessions",
+    summary: "Merevisi waktu jadwal pada kartu usulan jadwal ulang dengan pinned_sessions",
     security: bearer,
     request: {
       params: params("proposalId"),

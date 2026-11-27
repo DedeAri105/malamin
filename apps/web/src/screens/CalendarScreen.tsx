@@ -28,7 +28,7 @@ import {
   StatusPill,
   trapFocusKeyDown
 } from "../components/ui";
-import { TASK_STATUS_LABELS } from "../utils/labels";
+import { TASK_STATUS_LABELS, formatSessionStepLabel } from "../utils/labels";
 import {
   formatDateTimeInZone,
   formatTimeInZone,
@@ -58,10 +58,120 @@ export interface CalendarScreenProps {
 
 const GRID_START_HOUR = 6;
 const GRID_END_HOUR = 23;
+export const HOUR_HEIGHT_PX = 60;
+const TIMELINE_HEIGHT_PX = (GRID_END_HOUR - GRID_START_HOUR) * HOUR_HEIGHT_PX;
+const MIN_TIMELINE_BLOCK_MINUTES = 24;
 const HOURS = Array.from(
   { length: GRID_END_HOUR - GRID_START_HOUR },
   (_, idx) => GRID_START_HOUR + idx
 );
+
+export interface TimelineInputItem<T = unknown> {
+  id: string;
+  startMin: number;
+  endMin: number;
+  payload: T;
+}
+
+export interface TimelinePositionedBlock<T = unknown> {
+  id: string;
+  startMin: number;
+  endMin: number;
+  topPx: number;
+  heightPx: number;
+  colIndex: number;
+  totalCols: number;
+  payload: T;
+}
+
+export function layoutDayTimelineBlocks<T>(
+  items: ReadonlyArray<TimelineInputItem<T>>
+): TimelinePositionedBlock<T>[] {
+  const startGridMin = GRID_START_HOUR * 60;
+  const endGridMin = GRID_END_HOUR * 60;
+  const pxPerMin = HOUR_HEIGHT_PX / 60;
+
+  const normalized = items
+    .map((item) => {
+      const clampedStart = Math.max(startGridMin, Math.min(endGridMin, item.startMin));
+      const clampedEnd = Math.max(startGridMin, Math.min(endGridMin, item.endMin));
+      const visualEnd = Math.max(clampedStart + MIN_TIMELINE_BLOCK_MINUTES, clampedEnd);
+      return {
+        ...item,
+        clampedStart,
+        clampedEnd,
+        visualEnd
+      };
+    })
+    .filter((item) => item.clampedEnd > item.clampedStart)
+    .sort(
+      (a, b) =>
+        a.clampedStart - b.clampedStart ||
+        b.clampedEnd - a.clampedEnd ||
+        a.id.localeCompare(b.id)
+    );
+
+  const clusters: Array<typeof normalized> = [];
+  let currentCluster: typeof normalized = [];
+  let clusterMaxEnd = -1;
+
+  for (const item of normalized) {
+    if (currentCluster.length === 0) {
+      currentCluster = [item];
+      clusterMaxEnd = item.visualEnd;
+    } else if (item.clampedStart < clusterMaxEnd) {
+      currentCluster.push(item);
+      if (item.visualEnd > clusterMaxEnd) {
+        clusterMaxEnd = item.visualEnd;
+      }
+    } else {
+      clusters.push(currentCluster);
+      currentCluster = [item];
+      clusterMaxEnd = item.visualEnd;
+    }
+  }
+  if (currentCluster.length > 0) {
+    clusters.push(currentCluster);
+  }
+
+  const placed: TimelinePositionedBlock<T>[] = [];
+  for (const cluster of clusters) {
+    const colEnds: number[] = [];
+    const assigned: Array<{ item: (typeof normalized)[number]; colIndex: number }> = [];
+
+    for (const item of cluster) {
+      let colIndex = colEnds.findIndex((endMin) => endMin <= item.clampedStart);
+      if (colIndex === -1) {
+        colIndex = colEnds.length;
+        colEnds.push(item.visualEnd);
+      } else {
+        colEnds[colIndex] = item.visualEnd;
+      }
+      assigned.push({ item, colIndex });
+    }
+
+    const totalCols = Math.max(1, colEnds.length);
+    for (const { item, colIndex } of assigned) {
+      const durationMin = Math.max(MIN_TIMELINE_BLOCK_MINUTES, item.clampedEnd - item.clampedStart);
+      placed.push({
+        id: item.id,
+        startMin: item.clampedStart,
+        endMin: item.clampedEnd,
+        topPx: Math.round((item.clampedStart - startGridMin) * pxPerMin),
+        heightPx: Math.round(durationMin * pxPerMin),
+        colIndex,
+        totalCols,
+        payload: item.payload
+      });
+    }
+  }
+
+  return placed;
+}
+
+type DayTimelinePayload =
+  | { kind: "commitment"; item: Commitment }
+  | { kind: "session"; item: CalendarSessionItem };
 
 type SelectedCalendarItem =
   | { kind: "commitment"; item: Commitment }
@@ -192,33 +302,51 @@ export function CalendarScreen({
     };
   }, [selectedItem]);
 
-  const commitmentsByDayHour = useMemo(() => {
-    const map = new Map<string, Commitment[]>();
-    for (const c of calendar?.commitments ?? []) {
-      const dateKey = getLocalDateKeyInZone(c.start_at, timezone);
-      const { hour } = getLocalHourMinuteInZone(c.start_at, timezone);
-      const clampedHour = Math.min(Math.max(hour, GRID_START_HOUR), GRID_END_HOUR - 1);
-      const key = `${dateKey}:${clampedHour}`;
-      const list = map.get(key) ?? [];
-      list.push(c);
-      map.set(key, list);
-    }
-    return map;
-  }, [calendar, timezone]);
+  const timelineBlocksByDay = useMemo(() => {
+    const map = new Map<string, TimelinePositionedBlock<DayTimelinePayload>[]>();
+    const gridStartMin = GRID_START_HOUR * 60;
+    const gridEndMin = GRID_END_HOUR * 60;
 
-  const sessionsByDayHour = useMemo(() => {
-    const map = new Map<string, CalendarSessionItem[]>();
-    for (const s of calendar?.sessions ?? []) {
-      const dateKey = getLocalDateKeyInZone(s.start_at, timezone);
-      const { hour } = getLocalHourMinuteInZone(s.start_at, timezone);
-      const clampedHour = Math.min(Math.max(hour, GRID_START_HOUR), GRID_END_HOUR - 1);
-      const key = `${dateKey}:${clampedHour}`;
-      const list = map.get(key) ?? [];
-      list.push(s);
-      map.set(key, list);
+    for (const day of days) {
+      const items: TimelineInputItem<DayTimelinePayload>[] = [];
+
+      for (const c of calendar?.commitments ?? []) {
+        const sDate = getLocalDateKeyInZone(c.start_at, timezone);
+        const eDate = getLocalDateKeyInZone(c.end_at, timezone);
+        if (day.isoDate < sDate || day.isoDate > eDate) continue;
+        const sHm = getLocalHourMinuteInZone(c.start_at, timezone);
+        const eHm = getLocalHourMinuteInZone(c.end_at, timezone);
+        const startMin = sDate < day.isoDate ? gridStartMin : sHm.hour * 60 + sHm.minute;
+        const endMin = eDate > day.isoDate ? gridEndMin : eHm.hour * 60 + eHm.minute;
+        items.push({
+          id: `cmt_${c.id}`,
+          startMin,
+          endMin,
+          payload: { kind: "commitment", item: c }
+        });
+      }
+
+      for (const s of calendar?.sessions ?? []) {
+        const sDate = getLocalDateKeyInZone(s.start_at, timezone);
+        const eDate = getLocalDateKeyInZone(s.end_at, timezone);
+        if (day.isoDate < sDate || day.isoDate > eDate) continue;
+        const sHm = getLocalHourMinuteInZone(s.start_at, timezone);
+        const eHm = getLocalHourMinuteInZone(s.end_at, timezone);
+        const startMin = sDate < day.isoDate ? gridStartMin : sHm.hour * 60 + sHm.minute;
+        const endMin = eDate > day.isoDate ? gridEndMin : eHm.hour * 60 + eHm.minute;
+        items.push({
+          id: `ses_${s.id}`,
+          startMin,
+          endMin,
+          payload: { kind: "session", item: s }
+        });
+      }
+
+      map.set(day.isoDate, layoutDayTimelineBlocks(items));
     }
+
     return map;
-  }, [calendar, timezone]);
+  }, [days, calendar, timezone]);
 
   const deadlinesByDay = useMemo(() => {
     const map = new Map<string, CalendarDeadlineItem[]>();
@@ -230,6 +358,42 @@ export function CalendarScreen({
     }
     return map;
   }, [calendar, timezone]);
+
+  const timelineDeadlinesByDay = useMemo(() => {
+    const timed = new Map<string, Array<{ dl: CalendarDeadlineItem; topPx: number }>>();
+    const offGrid = new Map<string, CalendarDeadlineItem[]>();
+    const startGridMin = GRID_START_HOUR * 60;
+    const endGridMin = GRID_END_HOUR * 60;
+    const pxPerMin = HOUR_HEIGHT_PX / 60;
+
+    for (const [dateKey, list] of deadlinesByDay.entries()) {
+      const sorted = list.slice().sort((a, b) => Date.parse(a.deadline) - Date.parse(b.deadline));
+      const inRange: Array<{ dl: CalendarDeadlineItem; topPx: number }> = [];
+      const outRange: CalendarDeadlineItem[] = [];
+      let lastTop = -999;
+
+      for (const dl of sorted) {
+        const { hour, minute } = getLocalHourMinuteInZone(dl.deadline, timezone);
+        const dlMin = hour * 60 + minute;
+        if (dlMin >= startGridMin && dlMin <= endGridMin) {
+          const rawTop = Math.round((dlMin - startGridMin) * pxPerMin);
+          const clampedTop = Math.min(
+            TIMELINE_HEIGHT_PX - 24,
+            Math.max(0, Math.max(rawTop, lastTop + 24))
+          );
+          inRange.push({ dl, topPx: clampedTop });
+          lastTop = clampedTop;
+        } else {
+          outRange.push(dl);
+        }
+      }
+
+      timed.set(dateKey, inRange);
+      offGrid.set(dateKey, outRange);
+    }
+
+    return { timed, offGrid };
+  }, [deadlinesByDay, timezone]);
 
   const activeDay = days[0] ?? null;
 
@@ -479,6 +643,7 @@ export function CalendarScreen({
 
                 if (entry.kind === "session") {
                   const s = entry.item;
+                  const stepLabel = formatSessionStepLabel(s.title, s.task_title);
                   return (
                     <li key={entry.id}>
                       <button
@@ -499,9 +664,9 @@ export function CalendarScreen({
                           <p className="text-sm font-semibold text-ink break-words">
                             {s.task_title}
                           </p>
-                          {s.title.trim().toLowerCase() !== s.task_title.trim().toLowerCase() && (
+                          {stepLabel && (
                             <p className="text-xs font-medium text-ink-teal break-words">
-                              Langkah: {s.title}
+                              Langkah: {stepLabel}
                             </p>
                           )}
                         </div>
@@ -545,7 +710,7 @@ export function CalendarScreen({
           className="rounded-xl border border-border bg-surface overflow-x-auto"
         >
           <div className="min-w-[780px]">
-            {/* Day Header Row + Deadline Markers */}
+            {/* Day Header Row (+ off-grid deadlines outside 06:00-23:00) */}
             <div
               className="grid border-b border-border bg-sand/70"
               style={{
@@ -556,7 +721,7 @@ export function CalendarScreen({
                 Jam
               </div>
               {days.map((day) => {
-                const dayDeadlines = deadlinesByDay.get(day.isoDate) ?? [];
+                const offGridDeadlines = timelineDeadlinesByDay.offGrid.get(day.isoDate) ?? [];
                 return (
                   <div
                     key={day.isoDate}
@@ -576,9 +741,9 @@ export function CalendarScreen({
                       )}
                     </div>
 
-                    {dayDeadlines.length > 0 && (
+                    {offGridDeadlines.length > 0 && (
                       <div className="space-y-1">
-                        {dayDeadlines.map((dl) => (
+                        {offGridDeadlines.map((dl) => (
                           <button
                             key={dl.task_id}
                             type="button"
@@ -586,6 +751,9 @@ export function CalendarScreen({
                             className="flex w-full items-center gap-1 rounded-full border border-coral bg-coral-soft px-2 py-0.5 text-left text-[11px] font-semibold text-ink-coral hover:opacity-90 cursor-pointer"
                           >
                             <FlagIcon size={11} className="shrink-0" />
+                            <span className="tabular-time shrink-0">
+                              {formatTimeInZone(dl.deadline, timezone)}
+                            </span>
                             <span className="truncate">{dl.title}</span>
                           </button>
                         ))}
@@ -596,85 +764,170 @@ export function CalendarScreen({
               })}
             </div>
 
-            {/* Hourly Time Grid */}
-            <div className="divide-y divide-border">
-              {HOURS.map((hour) => (
-                <div
-                  key={hour}
-                  className="grid"
-                  style={{
-                    gridTemplateColumns: `64px repeat(${days.length}, minmax(0, 1fr))`
-                  }}
-                >
-                  <div className="tabular-time border-r border-border px-2 py-2 text-[11px] font-medium text-muted">
+            {/* Proportional Continuous Hourly Timeline (Google Calendar style) */}
+            <div
+              className="grid"
+              style={{
+                gridTemplateColumns: `64px repeat(${days.length}, minmax(0, 1fr))`,
+                height: `${TIMELINE_HEIGHT_PX}px`
+              }}
+            >
+              {/* Time Gutter */}
+              <div className="border-r border-border divide-y divide-border">
+                {HOURS.map((hour) => (
+                  <div
+                    key={hour}
+                    style={{ height: `${HOUR_HEIGHT_PX}px` }}
+                    className="tabular-time px-2 py-1 text-[11px] font-medium text-muted"
+                  >
                     {pad(hour)}:00
                   </div>
-                  {days.map((day) => {
-                    const key = `${day.isoDate}:${hour}`;
-                    const slotCommitments = commitmentsByDayHour.get(key) ?? [];
-                    const slotSessions = sessionsByDayHour.get(key) ?? [];
-                    const slotValue = `${day.isoDate}T${pad(hour)}:00`;
-                    const hasItems = slotCommitments.length > 0 || slotSessions.length > 0;
+                ))}
+              </div>
 
-                    return (
-                      <div
-                        key={key}
-                        className="group relative min-h-[52px] border-r border-border last:border-r-0 p-1 space-y-1 hover:bg-canvas/70"
-                      >
-                        {slotCommitments.map((c) => (
+              {/* Day Columns */}
+              {days.map((day) => {
+                const dayBlocks = timelineBlocksByDay.get(day.isoDate) ?? [];
+                const timedDeadlines = timelineDeadlinesByDay.timed.get(day.isoDate) ?? [];
+
+                return (
+                  <div
+                    key={day.isoDate}
+                    style={{ height: `${TIMELINE_HEIGHT_PX}px` }}
+                    className={`relative border-r border-border last:border-r-0 ${
+                      day.isToday ? "bg-primary-soft/15" : ""
+                    }`}
+                  >
+                    {/* Background Hour Rows for click-to-create */}
+                    <div className="divide-y divide-border">
+                      {HOURS.map((hour) => {
+                        const slotValue = `${day.isoDate}T${pad(hour)}:00`;
+                        return (
+                          <div
+                            key={`${day.isoDate}:${hour}`}
+                            style={{ height: `${HOUR_HEIGHT_PX}px` }}
+                            className="group relative"
+                          >
+                            <button
+                              type="button"
+                              onClick={() => onCreateAtSlot(slotValue)}
+                              aria-label={`Tambah kegiatan pada ${day.isoDate} jam ${pad(hour)}:00`}
+                              className="flex h-full w-full items-center justify-center text-[11px] font-semibold text-transparent hover:bg-canvas/70 group-hover:text-primary focus-visible:text-primary focus-visible:bg-primary-soft/50 cursor-pointer"
+                            >
+                              <PlusIcon size={13} />
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {/* Proportional Side-by-Side Timed Blocks */}
+                    {dayBlocks.map((block) => {
+                      const compact = block.heightPx < 40;
+                      const showStepSubtitle = block.heightPx >= 56;
+                      const blockStyle = {
+                        top: `${block.topPx}px`,
+                        height: `${block.heightPx}px`,
+                        left: `calc(${(block.colIndex / block.totalCols) * 100}% + 2px)`,
+                        width: `calc(${100 / block.totalCols}% - 4px)`
+                      };
+
+                      if (block.payload.kind === "commitment") {
+                        const c = block.payload.item;
+                        return (
                           <button
-                            key={c.id}
+                            key={block.id}
                             type="button"
+                            style={blockStyle}
                             onClick={() => setSelectedItem({ kind: "commitment", item: c })}
-                            className="block w-full rounded-lg border border-border bg-sand px-2 py-1.5 text-left text-xs text-ink hover:border-muted cursor-pointer"
+                            className="absolute z-10 overflow-hidden rounded-lg border border-border bg-sand/95 px-2 py-1 text-left text-xs text-ink shadow-xs hover:border-muted cursor-pointer flex flex-col justify-start"
                           >
-                            <div className="flex items-center gap-1 text-[10px] font-semibold text-muted">
-                              <CalendarClockIcon size={11} className="shrink-0" />
-                              <span className="tabular-time">
-                                {formatTimeInZone(c.start_at, timezone)}–
-                                {formatTimeInZone(c.end_at, timezone)}
-                              </span>
-                            </div>
-                            <p className="truncate font-semibold">{c.title}</p>
+                            {compact ? (
+                              <div className="flex items-center gap-1 truncate text-[11px]">
+                                <CalendarClockIcon size={10} className="shrink-0 text-muted" />
+                                <span className="tabular-time shrink-0 text-[10px] font-semibold text-muted">
+                                  {formatTimeInZone(c.start_at, timezone)}–
+                                  {formatTimeInZone(c.end_at, timezone)}
+                                </span>
+                                <span className="truncate font-semibold">{c.title}</span>
+                              </div>
+                            ) : (
+                              <>
+                                <div className="flex items-center gap-1 text-[10px] font-semibold text-muted">
+                                  <CalendarClockIcon size={11} className="shrink-0" />
+                                  <span className="tabular-time truncate">
+                                    {formatTimeInZone(c.start_at, timezone)}–
+                                    {formatTimeInZone(c.end_at, timezone)}
+                                  </span>
+                                </div>
+                                <p className="truncate font-semibold leading-tight">{c.title}</p>
+                              </>
+                            )}
                           </button>
-                        ))}
+                        );
+                      }
 
-                        {slotSessions.map((s) => (
-                          <button
-                            key={s.id}
-                            type="button"
-                            onClick={() => setSelectedItem({ kind: "session", item: s })}
-                            className="block w-full rounded-lg border border-primary bg-primary-soft px-2 py-1.5 text-left text-xs text-ink-teal hover:opacity-90 cursor-pointer"
-                          >
-                            <div className="flex items-center gap-1 text-[10px] font-semibold text-ink-teal">
-                              <CheckCircleIcon size={11} className="shrink-0" />
-                              <span className="tabular-time">
+                      const s = block.payload.item;
+                      const stepLabel = formatSessionStepLabel(s.title, s.task_title);
+                      return (
+                        <button
+                          key={block.id}
+                          type="button"
+                          style={blockStyle}
+                          onClick={() => setSelectedItem({ kind: "session", item: s })}
+                          className="absolute z-10 overflow-hidden rounded-lg border border-primary bg-primary-soft/95 px-2 py-1 text-left text-xs text-ink-teal shadow-xs hover:opacity-95 cursor-pointer flex flex-col justify-start"
+                        >
+                          {compact ? (
+                            <div className="flex items-center gap-1 truncate text-[11px]">
+                              <CheckCircleIcon size={10} className="shrink-0" />
+                              <span className="tabular-time shrink-0 text-[10px] font-semibold">
                                 {formatTimeInZone(s.start_at, timezone)}–
                                 {formatTimeInZone(s.end_at, timezone)}
                               </span>
+                              <span className="truncate font-semibold">{s.task_title}</span>
                             </div>
-                            <p className="truncate font-semibold">{s.task_title}</p>
-                            {s.title.trim().toLowerCase() !== s.task_title.trim().toLowerCase() && (
-                              <p className="truncate text-[11px] opacity-85">{s.title}</p>
-                            )}
-                          </button>
-                        ))}
+                          ) : (
+                            <>
+                              <div className="flex items-center gap-1 text-[10px] font-semibold text-ink-teal">
+                                <CheckCircleIcon size={11} className="shrink-0" />
+                                <span className="tabular-time truncate">
+                                  {formatTimeInZone(s.start_at, timezone)}–
+                                  {formatTimeInZone(s.end_at, timezone)}
+                                </span>
+                              </div>
+                              <p className="truncate font-semibold leading-tight">{s.task_title}</p>
+                              {showStepSubtitle && stepLabel && (
+                                <p className="truncate text-[10px] opacity-85 leading-tight">{stepLabel}</p>
+                              )}
+                            </>
+                          )}
+                        </button>
+                      );
+                    })}
 
-                        {!hasItems && (
-                          <button
-                            type="button"
-                            onClick={() => onCreateAtSlot(slotValue)}
-                            aria-label={`Tambah kegiatan pada ${day.isoDate} jam ${pad(hour)}:00`}
-                            className="flex h-full min-h-[40px] w-full items-center justify-center rounded-md text-[11px] font-semibold text-transparent group-hover:text-primary focus-visible:text-primary focus-visible:bg-primary-soft/50 cursor-pointer"
-                          >
-                            <PlusIcon size={13} />
-                          </button>
-                        )}
+                    {/* Target / Deadline Markers positioned at their deadline hour */}
+                    {timedDeadlines.map(({ dl, topPx }) => (
+                      <div
+                        key={`dl_${dl.task_id}`}
+                        style={{ top: `${topPx}px` }}
+                        className="pointer-events-none absolute inset-x-0.5 z-20 border-t-2 border-coral"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setSelectedItem({ kind: "deadline", item: dl })}
+                          className="pointer-events-auto mt-0.5 flex max-w-full items-center gap-1 rounded-full border border-coral bg-coral-soft px-2 py-0.5 text-left text-[10px] font-semibold text-ink-coral shadow-xs hover:opacity-95 cursor-pointer"
+                        >
+                          <FlagIcon size={10} className="shrink-0" />
+                          <span className="tabular-time shrink-0">
+                            {formatTimeInZone(dl.deadline, timezone)}
+                          </span>
+                          <span className="truncate">{dl.title}</span>
+                        </button>
                       </div>
-                    );
-                  })}
-                </div>
-              ))}
+                    ))}
+                  </div>
+                );
+              })}
             </div>
           </div>
         </section>
@@ -769,27 +1022,36 @@ export function CalendarScreen({
               </div>
             )}
 
-            {selectedItem.kind === "session" && (
-              <div className="space-y-3">
-                <p className="text-sm text-primary font-medium break-words">
-                  Langkah: {selectedItem.item.title}
-                </p>
-                <p className="tabular-time text-xs text-muted">
-                  {formatDateTimeInZone(selectedItem.item.start_at, timezone)} –{" "}
-                  {formatTimeInZone(selectedItem.item.end_at, timezone)} ·{" "}
-                  {selectedItem.item.duration_minutes} menit
-                  {selectedItem.item.chunk_count > 1
-                    ? ` (Bagian ${selectedItem.item.chunk_index}/${selectedItem.item.chunk_count})`
-                    : ""}
-                </p>
-                <TagChips tags={selectedItem.item.tags} />
-                <p className="rounded-lg bg-sand p-3 text-xs leading-5 text-ink">
-                  {selectedItem.item.reason}
-                </p>
-                <div className="flex flex-wrap gap-2 pt-1">
-                  {(() => {
-                    const task = tasks.find((t) => t.id === selectedItem.item.task_id);
-                    return task ? (
+            {selectedItem.kind === "session" && (() => {
+              const s = selectedItem.item;
+              const task = tasks.find((t) => t.id === s.task_id);
+              const stepLabel = formatSessionStepLabel(s.title, s.task_title);
+              return (
+                <div className="space-y-3">
+                  {stepLabel && (
+                    <p className="text-sm text-primary font-medium break-words">
+                      Langkah: {stepLabel}
+                    </p>
+                  )}
+                  <p className="tabular-time text-xs text-muted">
+                    {formatDateTimeInZone(s.start_at, timezone)} –{" "}
+                    {formatTimeInZone(s.end_at, timezone)} ·{" "}
+                    {s.duration_minutes} menit
+                    {s.chunk_count > 1 ? ` (Bagian ${s.chunk_index}/${s.chunk_count})` : ""}
+                  </p>
+                  <TagChips tags={s.tags} />
+                  {task?.notes?.trim() && (
+                    <p className="rounded-lg bg-sand p-3 text-xs leading-5 text-ink">
+                      <span className="font-semibold">Catatan kegiatan: </span>
+                      {task.notes}
+                    </p>
+                  )}
+                  <p className="rounded-lg border border-border bg-canvas p-3 text-xs leading-5 text-muted">
+                    <span className="font-semibold text-ink">Info penjadwalan: </span>
+                    {s.reason}
+                  </p>
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    {task && (
                       <Button
                         variant="secondary"
                         size="sm"
@@ -799,29 +1061,28 @@ export function CalendarScreen({
                         }}
                       >
                         <LayersIcon size={14} />
-                        <span>Susun Ulang Rencana</span>
+                        <span>Planning Plan & Pratinjau</span>
                       </Button>
-                    ) : null;
-                  })()}
-                  {onAskAssistant && (
-                    <Button
-                      variant="primary"
-                      size="sm"
-                      onClick={() => {
-                        const s = selectedItem.item;
-                        setSelectedItem(null);
-                        onAskAssistant(
-                          `Jadwalkan ulang kegiatan "${s.task_title}" ke slot lain yang lebih longgar (saat ini di ${formatDateTimeInZone(s.start_at, timezone)}–${formatTimeInZone(s.end_at, timezone)}).`
-                        );
-                      }}
-                    >
-                      <RefreshIcon size={14} />
-                      <span>Minta Asisten Reschedule</span>
-                    </Button>
-                  )}
+                    )}
+                    {onAskAssistant && (
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        onClick={() => {
+                          setSelectedItem(null);
+                          onAskAssistant(
+                            `Jadwalkan ulang kegiatan "${s.task_title}" ke slot lain yang lebih longgar (saat ini di ${formatDateTimeInZone(s.start_at, timezone)}–${formatTimeInZone(s.end_at, timezone)}).`
+                          );
+                        }}
+                      >
+                        <RefreshIcon size={14} />
+                        <span>Minta Asisten Reschedule</span>
+                      </Button>
+                    )}
+                  </div>
                 </div>
-              </div>
-            )}
+              );
+            })()}
 
             {selectedItem.kind === "deadline" && (
               <div className="space-y-3">

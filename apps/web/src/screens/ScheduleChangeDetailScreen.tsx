@@ -46,7 +46,8 @@ const STATUS_META: Record<
   pending: { tone: "warning", label: "Menunggu Persetujuan" },
   approved: { tone: "sage", label: "Disetujui & Diterapkan" },
   rejected: { tone: "neutral", label: "Ditolak" },
-  expired: { tone: "neutral", label: "Kedaluwarsa" }
+  expired: { tone: "neutral", label: "Kedaluwarsa" },
+  reverted: { tone: "neutral", label: "Dibatalkan (Undo)" }
 };
 
 const CHANGE_BADGE: Record<

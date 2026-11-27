@@ -45,6 +45,7 @@ const STARTER_PROMPTS = [
   "Atur jam tidur 23:00–06:30 dan jam tenang 22:00–07:00",
   "Tambah komitmen kuliah SPK besok jam 10:00–12:00",
   "Jadwalku penuh hari ini, bantu jadwalkan ulang tugas yang ada",
+  "Main game hari Minggu jam 10:00–13:00",
   "Ringkas tugas & jadwal saya minggu ini"
 ] as const;
 
@@ -96,6 +97,8 @@ export function AssistantScreen({
     clearError,
     draftInput,
     setDraftInput,
+    executionMode,
+    setExecutionMode,
     decidingProposalId,
     deletingSessionId,
     exportingSessionId,
@@ -107,6 +110,7 @@ export function AssistantScreen({
     retryLastMessage,
     retryFailedSend,
     approveProposal,
+    undoProposal,
     rejectProposal
   } = controller;
 
@@ -429,7 +433,9 @@ export function AssistantScreen({
                       AI: {activeSelection.provider} · {activeSelection.model}
                     </StatusPill>
                     <span className="hidden sm:inline text-muted">
-                      Perubahan data tetap memerlukan persetujuanmu.
+                      {executionMode === "smart_auto"
+                        ? "Perubahan aman diterapkan otomatis dengan Undo."
+                        : "Semua perubahan menunggu persetujuanmu."}
                     </span>
                   </div>
                   <button
@@ -485,8 +491,8 @@ export function AssistantScreen({
                           Konsultasikan jadwal, rutinitas, atau tugas sebelum mengubah apa pun
                         </h3>
                         <p className="text-xs leading-5 text-muted">
-                          Asisten membaca jadwal dan komitmenmu, lalu menyiapkan kartu persetujuan
-                          berisi perbandingan sebelum dan sesudah sebelum perubahan disimpan.
+                          Asisten membaca jadwal dan komitmenmu. Perubahan aman langsung diterapkan
+                          dengan Undo; perubahan berisiko menampilkan satu kartu persetujuan.
                         </p>
                       </div>
                     </div>
@@ -599,6 +605,7 @@ export function AssistantScreen({
                                 proposal={proposal}
                                 deciding={decidingProposalId === proposal.id}
                                 onApprove={(p) => void approveProposal(p)}
+                                onUndo={(p) => void undoProposal(p)}
                                 onReject={(p) => void rejectProposal(p)}
                                 onOpenDetail={onOpenProposalDetail}
                               />
@@ -617,6 +624,7 @@ export function AssistantScreen({
                           proposal={proposal}
                           deciding={decidingProposalId === proposal.id}
                           onApprove={(p) => void approveProposal(p)}
+                          onUndo={(p) => void undoProposal(p)}
                           onReject={(p) => void rejectProposal(p)}
                           onOpenDetail={onOpenProposalDetail}
                         />
@@ -665,6 +673,25 @@ export function AssistantScreen({
             />
 
             <form onSubmit={handleSubmit} className="space-y-2" noValidate>
+              <label className="flex flex-wrap items-center gap-2 text-xs text-muted">
+                <span className="font-semibold text-ink">Mode eksekusi</span>
+                <select
+                  value={executionMode}
+                  onChange={(event) =>
+                    setExecutionMode(event.target.value as "smart_auto" | "confirm_all")
+                  }
+                  disabled={sending}
+                  className="rounded-lg border border-border bg-canvas px-2.5 py-1.5 text-xs font-medium text-ink focus:border-primary disabled:opacity-60"
+                >
+                  <option value="smart_auto">Smart Auto + Undo</option>
+                  <option value="confirm_all">Konfirmasi Semua</option>
+                </select>
+                <span>
+                  {executionMode === "smart_auto"
+                    ? "Slot bebas dan draft aman langsung diterapkan."
+                    : "Setiap perubahan menunggu tombol Setujui."}
+                </span>
+              </label>
               <textarea
                 ref={textareaRef}
                 rows={2}

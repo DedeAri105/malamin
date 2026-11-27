@@ -26,6 +26,8 @@ function makeProposal(overrides: Partial<AssistantProposal> = {}): AssistantProp
       }
     ],
     schedule_diff: null,
+    auto_applied: false,
+    can_undo: false,
     proposal_hash: "hash_abc123",
     expected_context_version: 4,
     status: "pending",
@@ -77,6 +79,34 @@ describe("AssistantProposalCard", () => {
     expect(html).toContain("cmt_99");
     expect(html).not.toContain("Setujui Perubahan");
     expect(html).not.toContain(">Tolak<");
+  });
+
+  it("renders auto-applied state with Undo and no approval buttons", () => {
+    const html = renderToStaticMarkup(
+      <AssistantProposalCard
+        proposal={makeProposal({
+          status: "approved",
+          auto_applied: true,
+          can_undo: true,
+          action_type: "schedule_direct_block"
+        })}
+        onUndo={() => undefined}
+      />
+    );
+
+    expect(html).toContain("Diterapkan Otomatis");
+    expect(html).toContain("Jadwal Langsung");
+    expect(html).toContain("Batalkan (Undo)");
+    expect(html).not.toContain("Setujui Perubahan");
+  });
+
+  it("renders reverted state after Undo", () => {
+    const html = renderToStaticMarkup(
+      <AssistantProposalCard proposal={makeProposal({ status: "reverted" })} />
+    );
+
+    expect(html).toContain("Dibatalkan (Undo)");
+    expect(html).not.toContain("Setujui Perubahan");
   });
 
   it("renders rejected state with Ditolak and hides decision buttons", () => {

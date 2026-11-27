@@ -7528,7 +7528,7 @@ export interface paths {
                             assumptions: string[];
                             conflicts: {
                                 /** @enum {string} */
-                                code: "WINDOW_TOO_SHORT" | "DEADLINE_VIOLATION" | "INSUFFICIENT_CAPACITY" | "NO_AVAILABLE_SLOTS" | "COMMITMENT_CONFLICT" | "PINNED_CONFLICT";
+                                code: "WINDOW_TOO_SHORT" | "DEADLINE_VIOLATION" | "INSUFFICIENT_CAPACITY" | "NO_AVAILABLE_SLOTS" | "COMMITMENT_CONFLICT" | "PINNED_CONFLICT" | "PRIORITY_OVERRIDE";
                                 message: string;
                                 task_id: string | null;
                                 preparation_step_id: string | null;
@@ -7854,7 +7854,7 @@ export interface paths {
                             assumptions: string[];
                             conflicts: {
                                 /** @enum {string} */
-                                code: "WINDOW_TOO_SHORT" | "DEADLINE_VIOLATION" | "INSUFFICIENT_CAPACITY" | "NO_AVAILABLE_SLOTS" | "COMMITMENT_CONFLICT" | "PINNED_CONFLICT";
+                                code: "WINDOW_TOO_SHORT" | "DEADLINE_VIOLATION" | "INSUFFICIENT_CAPACITY" | "NO_AVAILABLE_SLOTS" | "COMMITMENT_CONFLICT" | "PINNED_CONFLICT" | "PRIORITY_OVERRIDE";
                                 message: string;
                                 task_id: string | null;
                                 preparation_step_id: string | null;
@@ -8236,7 +8236,7 @@ export interface paths {
                                 assumptions: string[];
                                 conflicts: {
                                     /** @enum {string} */
-                                    code: "WINDOW_TOO_SHORT" | "DEADLINE_VIOLATION" | "INSUFFICIENT_CAPACITY" | "NO_AVAILABLE_SLOTS" | "COMMITMENT_CONFLICT" | "PINNED_CONFLICT";
+                                    code: "WINDOW_TOO_SHORT" | "DEADLINE_VIOLATION" | "INSUFFICIENT_CAPACITY" | "NO_AVAILABLE_SLOTS" | "COMMITMENT_CONFLICT" | "PINNED_CONFLICT" | "PRIORITY_OVERRIDE";
                                     message: string;
                                     task_id: string | null;
                                     preparation_step_id: string | null;
@@ -8953,7 +8953,7 @@ export interface paths {
                             assumptions: string[];
                             conflicts: {
                                 /** @enum {string} */
-                                code: "WINDOW_TOO_SHORT" | "DEADLINE_VIOLATION" | "INSUFFICIENT_CAPACITY" | "NO_AVAILABLE_SLOTS" | "COMMITMENT_CONFLICT" | "PINNED_CONFLICT";
+                                code: "WINDOW_TOO_SHORT" | "DEADLINE_VIOLATION" | "INSUFFICIENT_CAPACITY" | "NO_AVAILABLE_SLOTS" | "COMMITMENT_CONFLICT" | "PINNED_CONFLICT" | "PRIORITY_OVERRIDE";
                                 message: string;
                                 task_id: string | null;
                                 preparation_step_id: string | null;
@@ -13000,7 +13000,7 @@ export interface paths {
                             } | null;
                             proposal: {
                                 /** @enum {string} */
-                                source: "ai_proposal" | "template";
+                                source: "ai_proposal";
                                 /** @enum {string} */
                                 status: "proposed";
                                 steps: {
@@ -13014,7 +13014,7 @@ export interface paths {
                                      */
                                     energy_requirement: "low" | "medium" | "high";
                                     /** @enum {string} */
-                                    source: "ai_proposal" | "template";
+                                    source: "ai_proposal";
                                     /** @enum {boolean} */
                                     needs_confirmation: true;
                                 }[];
@@ -13751,7 +13751,7 @@ export interface paths {
                                 session_id: string;
                                 message_id: string;
                                 /** @enum {string} */
-                                action_type: "update_availability" | "create_commitment" | "update_commitment" | "cancel_commitment" | "create_task_draft" | "update_task" | "archive_task" | "reschedule_plan";
+                                action_type: "update_availability" | "create_commitment" | "update_commitment" | "cancel_commitment" | "create_task_draft" | "update_task" | "archive_task" | "reschedule_plan" | "schedule_direct_block";
                                 title: string;
                                 summary: string;
                                 diff: {
@@ -13784,10 +13784,14 @@ export interface paths {
                                         } | null;
                                     }[];
                                 } | null;
+                                /** @default false */
+                                auto_applied: boolean;
+                                /** @default false */
+                                can_undo: boolean;
                                 proposal_hash: string;
                                 expected_context_version: number;
                                 /** @enum {string} */
-                                status: "pending" | "approved" | "rejected" | "expired";
+                                status: "pending" | "approved" | "rejected" | "expired" | "reverted";
                                 applied_resource_id: string | null;
                                 /** Format: date-time */
                                 decided_at: string | null;
@@ -14269,7 +14273,7 @@ export interface paths {
                                 session_id: string;
                                 message_id: string;
                                 /** @enum {string} */
-                                action_type: "update_availability" | "create_commitment" | "update_commitment" | "cancel_commitment" | "create_task_draft" | "update_task" | "archive_task" | "reschedule_plan";
+                                action_type: "update_availability" | "create_commitment" | "update_commitment" | "cancel_commitment" | "create_task_draft" | "update_task" | "archive_task" | "reschedule_plan" | "schedule_direct_block";
                                 title: string;
                                 summary: string;
                                 diff: {
@@ -14302,10 +14306,14 @@ export interface paths {
                                         } | null;
                                     }[];
                                 } | null;
+                                /** @default false */
+                                auto_applied: boolean;
+                                /** @default false */
+                                can_undo: boolean;
                                 proposal_hash: string;
                                 expected_context_version: number;
                                 /** @enum {string} */
-                                status: "pending" | "approved" | "rejected" | "expired";
+                                status: "pending" | "approved" | "rejected" | "expired" | "reverted";
                                 applied_resource_id: string | null;
                                 /** Format: date-time */
                                 decided_at: string | null;
@@ -14544,6 +14552,11 @@ export interface paths {
                         /** Format: date-time */
                         now?: string;
                         retry_of_message_id?: string;
+                        /**
+                         * @default smart_auto
+                         * @enum {string}
+                         */
+                        execution_mode?: "smart_auto" | "confirm_all";
                     };
                 };
             };
@@ -14598,7 +14611,7 @@ export interface paths {
                                 session_id: string;
                                 message_id: string;
                                 /** @enum {string} */
-                                action_type: "update_availability" | "create_commitment" | "update_commitment" | "cancel_commitment" | "create_task_draft" | "update_task" | "archive_task" | "reschedule_plan";
+                                action_type: "update_availability" | "create_commitment" | "update_commitment" | "cancel_commitment" | "create_task_draft" | "update_task" | "archive_task" | "reschedule_plan" | "schedule_direct_block";
                                 title: string;
                                 summary: string;
                                 diff: {
@@ -14631,10 +14644,14 @@ export interface paths {
                                         } | null;
                                     }[];
                                 } | null;
+                                /** @default false */
+                                auto_applied: boolean;
+                                /** @default false */
+                                can_undo: boolean;
                                 proposal_hash: string;
                                 expected_context_version: number;
                                 /** @enum {string} */
-                                status: "pending" | "approved" | "rejected" | "expired";
+                                status: "pending" | "approved" | "rejected" | "expired" | "reverted";
                                 applied_resource_id: string | null;
                                 /** Format: date-time */
                                 decided_at: string | null;
@@ -14895,7 +14912,7 @@ export interface paths {
                                 session_id: string;
                                 message_id: string;
                                 /** @enum {string} */
-                                action_type: "update_availability" | "create_commitment" | "update_commitment" | "cancel_commitment" | "create_task_draft" | "update_task" | "archive_task" | "reschedule_plan";
+                                action_type: "update_availability" | "create_commitment" | "update_commitment" | "cancel_commitment" | "create_task_draft" | "update_task" | "archive_task" | "reschedule_plan" | "schedule_direct_block";
                                 title: string;
                                 summary: string;
                                 diff: {
@@ -14928,10 +14945,14 @@ export interface paths {
                                         } | null;
                                     }[];
                                 } | null;
+                                /** @default false */
+                                auto_applied: boolean;
+                                /** @default false */
+                                can_undo: boolean;
                                 proposal_hash: string;
                                 expected_context_version: number;
                                 /** @enum {string} */
-                                status: "pending" | "approved" | "rejected" | "expired";
+                                status: "pending" | "approved" | "rejected" | "expired" | "reverted";
                                 applied_resource_id: string | null;
                                 /** Format: date-time */
                                 decided_at: string | null;
@@ -14939,6 +14960,294 @@ export interface paths {
                                 created_at: string;
                             };
                             applied_resource_id: string;
+                            context_version: number;
+                        };
+                    };
+                };
+                /** @description Permintaan tidak valid */
+                400: {
+                    headers: {
+                        /** @description Request ID untuk tracing. */
+                        "X-Request-Id"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            message: string;
+                            retryable: boolean;
+                            /** @default {} */
+                            details: {
+                                [key: string]: unknown;
+                            };
+                            requestId: string;
+                        };
+                    };
+                };
+                /** @description Autentikasi diperlukan atau sesi berakhir */
+                401: {
+                    headers: {
+                        /** @description Request ID untuk tracing. */
+                        "X-Request-Id"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            message: string;
+                            retryable: boolean;
+                            /** @default {} */
+                            details: {
+                                [key: string]: unknown;
+                            };
+                            requestId: string;
+                        };
+                    };
+                };
+                /** @description Resource tidak ditemukan */
+                404: {
+                    headers: {
+                        /** @description Request ID untuk tracing. */
+                        "X-Request-Id"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            message: string;
+                            retryable: boolean;
+                            /** @default {} */
+                            details: {
+                                [key: string]: unknown;
+                            };
+                            requestId: string;
+                        };
+                    };
+                };
+                /** @description Konflik domain atau idempotensi */
+                409: {
+                    headers: {
+                        /** @description Request ID untuk tracing. */
+                        "X-Request-Id"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            message: string;
+                            retryable: boolean;
+                            /** @default {} */
+                            details: {
+                                [key: string]: unknown;
+                            };
+                            requestId: string;
+                        };
+                    };
+                };
+                /** @description Draft rencana kedaluwarsa */
+                410: {
+                    headers: {
+                        /** @description Request ID untuk tracing. */
+                        "X-Request-Id"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            message: string;
+                            retryable: boolean;
+                            /** @default {} */
+                            details: {
+                                [key: string]: unknown;
+                            };
+                            requestId: string;
+                        };
+                    };
+                };
+                /** @description Versi resource tidak cocok */
+                412: {
+                    headers: {
+                        /** @description Request ID untuk tracing. */
+                        "X-Request-Id"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            message: string;
+                            retryable: boolean;
+                            /** @default {} */
+                            details: {
+                                [key: string]: unknown;
+                            };
+                            requestId: string;
+                        };
+                    };
+                };
+                /** @description Validasi gagal */
+                422: {
+                    headers: {
+                        /** @description Request ID untuk tracing. */
+                        "X-Request-Id"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            message: string;
+                            retryable: boolean;
+                            /** @default {} */
+                            details: {
+                                [key: string]: unknown;
+                            };
+                            requestId: string;
+                        };
+                    };
+                };
+                /** @description Terlalu banyak percobaan */
+                429: {
+                    headers: {
+                        /** @description Request ID untuk tracing. */
+                        "X-Request-Id"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            message: string;
+                            retryable: boolean;
+                            /** @default {} */
+                            details: {
+                                [key: string]: unknown;
+                            };
+                            requestId: string;
+                        };
+                    };
+                };
+                /** @description Kesalahan internal atau penyimpanan */
+                500: {
+                    headers: {
+                        /** @description Request ID untuk tracing. */
+                        "X-Request-Id"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                            message: string;
+                            retryable: boolean;
+                            /** @default {} */
+                            details: {
+                                [key: string]: unknown;
+                            };
+                            requestId: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/assistant/proposals/{proposalId}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Membatalkan perubahan aman yang masih berlaku dengan Undo */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description Kunci idempotensi unik untuk replay aman pada mutasi. */
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    proposalId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Perubahan dibatalkan */
+                200: {
+                    headers: {
+                        /** @description Request ID untuk tracing. */
+                        "X-Request-Id"?: string;
+                        /** @description Versi resource terbaru. */
+                        ETag?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            proposal: {
+                                id: string;
+                                session_id: string;
+                                message_id: string;
+                                /** @enum {string} */
+                                action_type: "update_availability" | "create_commitment" | "update_commitment" | "cancel_commitment" | "create_task_draft" | "update_task" | "archive_task" | "reschedule_plan" | "schedule_direct_block";
+                                title: string;
+                                summary: string;
+                                diff: {
+                                    field: string;
+                                    label: string;
+                                    before: string | null;
+                                    after: string | null;
+                                }[];
+                                /** @default null */
+                                schedule_diff: {
+                                    timezone: string;
+                                    changes: {
+                                        key: string;
+                                        task_id: string;
+                                        preparation_step_id: string | null;
+                                        title: string;
+                                        /** @enum {string} */
+                                        change: "moved" | "added" | "removed" | "unchanged";
+                                        before: {
+                                            /** Format: date-time */
+                                            start_at: string;
+                                            /** Format: date-time */
+                                            end_at: string;
+                                        } | null;
+                                        after: {
+                                            /** Format: date-time */
+                                            start_at: string;
+                                            /** Format: date-time */
+                                            end_at: string;
+                                        } | null;
+                                    }[];
+                                } | null;
+                                /** @default false */
+                                auto_applied: boolean;
+                                /** @default false */
+                                can_undo: boolean;
+                                proposal_hash: string;
+                                expected_context_version: number;
+                                /** @enum {string} */
+                                status: "pending" | "approved" | "rejected" | "expired" | "reverted";
+                                applied_resource_id: string | null;
+                                /** Format: date-time */
+                                decided_at: string | null;
+                                /** Format: date-time */
+                                created_at: string;
+                            };
                             context_version: number;
                         };
                     };
@@ -15180,7 +15489,7 @@ export interface paths {
                                 session_id: string;
                                 message_id: string;
                                 /** @enum {string} */
-                                action_type: "update_availability" | "create_commitment" | "update_commitment" | "cancel_commitment" | "create_task_draft" | "update_task" | "archive_task" | "reschedule_plan";
+                                action_type: "update_availability" | "create_commitment" | "update_commitment" | "cancel_commitment" | "create_task_draft" | "update_task" | "archive_task" | "reschedule_plan" | "schedule_direct_block";
                                 title: string;
                                 summary: string;
                                 diff: {
@@ -15213,10 +15522,14 @@ export interface paths {
                                         } | null;
                                     }[];
                                 } | null;
+                                /** @default false */
+                                auto_applied: boolean;
+                                /** @default false */
+                                can_undo: boolean;
                                 proposal_hash: string;
                                 expected_context_version: number;
                                 /** @enum {string} */
-                                status: "pending" | "approved" | "rejected" | "expired";
+                                status: "pending" | "approved" | "rejected" | "expired" | "reverted";
                                 applied_resource_id: string | null;
                                 /** Format: date-time */
                                 decided_at: string | null;
@@ -15432,7 +15745,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Merevisi waktu sesi pada kartu usulan jadwal ulang dengan pinned_sessions */
+        /** Merevisi waktu jadwal pada kartu usulan jadwal ulang dengan pinned_sessions */
         post: {
             parameters: {
                 query?: never;
@@ -15475,7 +15788,7 @@ export interface paths {
                                 session_id: string;
                                 message_id: string;
                                 /** @enum {string} */
-                                action_type: "update_availability" | "create_commitment" | "update_commitment" | "cancel_commitment" | "create_task_draft" | "update_task" | "archive_task" | "reschedule_plan";
+                                action_type: "update_availability" | "create_commitment" | "update_commitment" | "cancel_commitment" | "create_task_draft" | "update_task" | "archive_task" | "reschedule_plan" | "schedule_direct_block";
                                 title: string;
                                 summary: string;
                                 diff: {
@@ -15508,10 +15821,14 @@ export interface paths {
                                         } | null;
                                     }[];
                                 } | null;
+                                /** @default false */
+                                auto_applied: boolean;
+                                /** @default false */
+                                can_undo: boolean;
                                 proposal_hash: string;
                                 expected_context_version: number;
                                 /** @enum {string} */
-                                status: "pending" | "approved" | "rejected" | "expired";
+                                status: "pending" | "approved" | "rejected" | "expired" | "reverted";
                                 applied_resource_id: string | null;
                                 /** Format: date-time */
                                 decided_at: string | null;
@@ -16193,7 +16510,7 @@ export interface components {
             assumptions: string[];
             conflicts: {
                 /** @enum {string} */
-                code: "WINDOW_TOO_SHORT" | "DEADLINE_VIOLATION" | "INSUFFICIENT_CAPACITY" | "NO_AVAILABLE_SLOTS" | "COMMITMENT_CONFLICT" | "PINNED_CONFLICT";
+                code: "WINDOW_TOO_SHORT" | "DEADLINE_VIOLATION" | "INSUFFICIENT_CAPACITY" | "NO_AVAILABLE_SLOTS" | "COMMITMENT_CONFLICT" | "PINNED_CONFLICT" | "PRIORITY_OVERRIDE";
                 message: string;
                 task_id: string | null;
                 preparation_step_id: string | null;
@@ -16398,7 +16715,7 @@ export interface components {
                 assumptions: string[];
                 conflicts: {
                     /** @enum {string} */
-                    code: "WINDOW_TOO_SHORT" | "DEADLINE_VIOLATION" | "INSUFFICIENT_CAPACITY" | "NO_AVAILABLE_SLOTS" | "COMMITMENT_CONFLICT" | "PINNED_CONFLICT";
+                    code: "WINDOW_TOO_SHORT" | "DEADLINE_VIOLATION" | "INSUFFICIENT_CAPACITY" | "NO_AVAILABLE_SLOTS" | "COMMITMENT_CONFLICT" | "PINNED_CONFLICT" | "PRIORITY_OVERRIDE";
                     message: string;
                     task_id: string | null;
                     preparation_step_id: string | null;
@@ -16979,13 +17296,13 @@ export interface components {
              */
             energy_requirement: "low" | "medium" | "high";
             /** @enum {string} */
-            source: "ai_proposal" | "template";
+            source: "ai_proposal";
             /** @enum {boolean} */
             needs_confirmation: true;
         };
         CapturePreparationProposal: {
             /** @enum {string} */
-            source: "ai_proposal" | "template";
+            source: "ai_proposal";
             /** @enum {string} */
             status: "proposed";
             steps: {
@@ -16999,7 +17316,7 @@ export interface components {
                  */
                 energy_requirement: "low" | "medium" | "high";
                 /** @enum {string} */
-                source: "ai_proposal" | "template";
+                source: "ai_proposal";
                 /** @enum {boolean} */
                 needs_confirmation: true;
             }[];
@@ -17059,7 +17376,7 @@ export interface components {
             } | null;
             proposal: {
                 /** @enum {string} */
-                source: "ai_proposal" | "template";
+                source: "ai_proposal";
                 /** @enum {string} */
                 status: "proposed";
                 steps: {
@@ -17073,7 +17390,7 @@ export interface components {
                      */
                     energy_requirement: "low" | "medium" | "high";
                     /** @enum {string} */
-                    source: "ai_proposal" | "template";
+                    source: "ai_proposal";
                     /** @enum {boolean} */
                     needs_confirmation: true;
                 }[];
@@ -17137,7 +17454,7 @@ export interface components {
             session_id: string;
             message_id: string;
             /** @enum {string} */
-            action_type: "update_availability" | "create_commitment" | "update_commitment" | "cancel_commitment" | "create_task_draft" | "update_task" | "archive_task" | "reschedule_plan";
+            action_type: "update_availability" | "create_commitment" | "update_commitment" | "cancel_commitment" | "create_task_draft" | "update_task" | "archive_task" | "reschedule_plan" | "schedule_direct_block";
             title: string;
             summary: string;
             diff: {
@@ -17170,10 +17487,14 @@ export interface components {
                     } | null;
                 }[];
             } | null;
+            /** @default false */
+            auto_applied: boolean;
+            /** @default false */
+            can_undo: boolean;
             proposal_hash: string;
             expected_context_version: number;
             /** @enum {string} */
-            status: "pending" | "approved" | "rejected" | "expired";
+            status: "pending" | "approved" | "rejected" | "expired" | "reverted";
             applied_resource_id: string | null;
             /** Format: date-time */
             decided_at: string | null;
@@ -17242,7 +17563,7 @@ export interface components {
                 session_id: string;
                 message_id: string;
                 /** @enum {string} */
-                action_type: "update_availability" | "create_commitment" | "update_commitment" | "cancel_commitment" | "create_task_draft" | "update_task" | "archive_task" | "reschedule_plan";
+                action_type: "update_availability" | "create_commitment" | "update_commitment" | "cancel_commitment" | "create_task_draft" | "update_task" | "archive_task" | "reschedule_plan" | "schedule_direct_block";
                 title: string;
                 summary: string;
                 diff: {
@@ -17275,10 +17596,14 @@ export interface components {
                         } | null;
                     }[];
                 } | null;
+                /** @default false */
+                auto_applied: boolean;
+                /** @default false */
+                can_undo: boolean;
                 proposal_hash: string;
                 expected_context_version: number;
                 /** @enum {string} */
-                status: "pending" | "approved" | "rejected" | "expired";
+                status: "pending" | "approved" | "rejected" | "expired" | "reverted";
                 applied_resource_id: string | null;
                 /** Format: date-time */
                 decided_at: string | null;
@@ -17295,6 +17620,11 @@ export interface components {
             /** Format: date-time */
             now?: string;
             retry_of_message_id?: string;
+            /**
+             * @default smart_auto
+             * @enum {string}
+             */
+            execution_mode: "smart_auto" | "confirm_all";
         };
         SendAssistantMessageResponse: {
             session: {
@@ -17336,7 +17666,7 @@ export interface components {
                 session_id: string;
                 message_id: string;
                 /** @enum {string} */
-                action_type: "update_availability" | "create_commitment" | "update_commitment" | "cancel_commitment" | "create_task_draft" | "update_task" | "archive_task" | "reschedule_plan";
+                action_type: "update_availability" | "create_commitment" | "update_commitment" | "cancel_commitment" | "create_task_draft" | "update_task" | "archive_task" | "reschedule_plan" | "schedule_direct_block";
                 title: string;
                 summary: string;
                 diff: {
@@ -17369,10 +17699,14 @@ export interface components {
                         } | null;
                     }[];
                 } | null;
+                /** @default false */
+                auto_applied: boolean;
+                /** @default false */
+                can_undo: boolean;
                 proposal_hash: string;
                 expected_context_version: number;
                 /** @enum {string} */
-                status: "pending" | "approved" | "rejected" | "expired";
+                status: "pending" | "approved" | "rejected" | "expired" | "reverted";
                 applied_resource_id: string | null;
                 /** Format: date-time */
                 decided_at: string | null;
@@ -17397,7 +17731,7 @@ export interface components {
                 session_id: string;
                 message_id: string;
                 /** @enum {string} */
-                action_type: "update_availability" | "create_commitment" | "update_commitment" | "cancel_commitment" | "create_task_draft" | "update_task" | "archive_task" | "reschedule_plan";
+                action_type: "update_availability" | "create_commitment" | "update_commitment" | "cancel_commitment" | "create_task_draft" | "update_task" | "archive_task" | "reschedule_plan" | "schedule_direct_block";
                 title: string;
                 summary: string;
                 diff: {
@@ -17430,10 +17764,14 @@ export interface components {
                         } | null;
                     }[];
                 } | null;
+                /** @default false */
+                auto_applied: boolean;
+                /** @default false */
+                can_undo: boolean;
                 proposal_hash: string;
                 expected_context_version: number;
                 /** @enum {string} */
-                status: "pending" | "approved" | "rejected" | "expired";
+                status: "pending" | "approved" | "rejected" | "expired" | "reverted";
                 applied_resource_id: string | null;
                 /** Format: date-time */
                 decided_at: string | null;
@@ -17443,13 +17781,13 @@ export interface components {
             applied_resource_id: string;
             context_version: number;
         };
-        RejectAssistantProposalResponse: {
+        UndoAssistantProposalResponse: {
             proposal: {
                 id: string;
                 session_id: string;
                 message_id: string;
                 /** @enum {string} */
-                action_type: "update_availability" | "create_commitment" | "update_commitment" | "cancel_commitment" | "create_task_draft" | "update_task" | "archive_task" | "reschedule_plan";
+                action_type: "update_availability" | "create_commitment" | "update_commitment" | "cancel_commitment" | "create_task_draft" | "update_task" | "archive_task" | "reschedule_plan" | "schedule_direct_block";
                 title: string;
                 summary: string;
                 diff: {
@@ -17482,10 +17820,69 @@ export interface components {
                         } | null;
                     }[];
                 } | null;
+                /** @default false */
+                auto_applied: boolean;
+                /** @default false */
+                can_undo: boolean;
                 proposal_hash: string;
                 expected_context_version: number;
                 /** @enum {string} */
-                status: "pending" | "approved" | "rejected" | "expired";
+                status: "pending" | "approved" | "rejected" | "expired" | "reverted";
+                applied_resource_id: string | null;
+                /** Format: date-time */
+                decided_at: string | null;
+                /** Format: date-time */
+                created_at: string;
+            };
+            context_version: number;
+        };
+        RejectAssistantProposalResponse: {
+            proposal: {
+                id: string;
+                session_id: string;
+                message_id: string;
+                /** @enum {string} */
+                action_type: "update_availability" | "create_commitment" | "update_commitment" | "cancel_commitment" | "create_task_draft" | "update_task" | "archive_task" | "reschedule_plan" | "schedule_direct_block";
+                title: string;
+                summary: string;
+                diff: {
+                    field: string;
+                    label: string;
+                    before: string | null;
+                    after: string | null;
+                }[];
+                /** @default null */
+                schedule_diff: {
+                    timezone: string;
+                    changes: {
+                        key: string;
+                        task_id: string;
+                        preparation_step_id: string | null;
+                        title: string;
+                        /** @enum {string} */
+                        change: "moved" | "added" | "removed" | "unchanged";
+                        before: {
+                            /** Format: date-time */
+                            start_at: string;
+                            /** Format: date-time */
+                            end_at: string;
+                        } | null;
+                        after: {
+                            /** Format: date-time */
+                            start_at: string;
+                            /** Format: date-time */
+                            end_at: string;
+                        } | null;
+                    }[];
+                } | null;
+                /** @default false */
+                auto_applied: boolean;
+                /** @default false */
+                can_undo: boolean;
+                proposal_hash: string;
+                expected_context_version: number;
+                /** @enum {string} */
+                status: "pending" | "approved" | "rejected" | "expired" | "reverted";
                 applied_resource_id: string | null;
                 /** Format: date-time */
                 decided_at: string | null;
@@ -17508,7 +17905,7 @@ export interface components {
                 session_id: string;
                 message_id: string;
                 /** @enum {string} */
-                action_type: "update_availability" | "create_commitment" | "update_commitment" | "cancel_commitment" | "create_task_draft" | "update_task" | "archive_task" | "reschedule_plan";
+                action_type: "update_availability" | "create_commitment" | "update_commitment" | "cancel_commitment" | "create_task_draft" | "update_task" | "archive_task" | "reschedule_plan" | "schedule_direct_block";
                 title: string;
                 summary: string;
                 diff: {
@@ -17541,10 +17938,14 @@ export interface components {
                         } | null;
                     }[];
                 } | null;
+                /** @default false */
+                auto_applied: boolean;
+                /** @default false */
+                can_undo: boolean;
                 proposal_hash: string;
                 expected_context_version: number;
                 /** @enum {string} */
-                status: "pending" | "approved" | "rejected" | "expired";
+                status: "pending" | "approved" | "rejected" | "expired" | "reverted";
                 applied_resource_id: string | null;
                 /** Format: date-time */
                 decided_at: string | null;
@@ -17582,7 +17983,7 @@ export interface components {
                 session_id: string;
                 message_id: string;
                 /** @enum {string} */
-                action_type: "update_availability" | "create_commitment" | "update_commitment" | "cancel_commitment" | "create_task_draft" | "update_task" | "archive_task" | "reschedule_plan";
+                action_type: "update_availability" | "create_commitment" | "update_commitment" | "cancel_commitment" | "create_task_draft" | "update_task" | "archive_task" | "reschedule_plan" | "schedule_direct_block";
                 title: string;
                 summary: string;
                 diff: {
@@ -17615,10 +18016,14 @@ export interface components {
                         } | null;
                     }[];
                 } | null;
+                /** @default false */
+                auto_applied: boolean;
+                /** @default false */
+                can_undo: boolean;
                 proposal_hash: string;
                 expected_context_version: number;
                 /** @enum {string} */
-                status: "pending" | "approved" | "rejected" | "expired";
+                status: "pending" | "approved" | "rejected" | "expired" | "reverted";
                 applied_resource_id: string | null;
                 /** Format: date-time */
                 decided_at: string | null;

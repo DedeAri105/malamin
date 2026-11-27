@@ -12,6 +12,7 @@ export interface AssistantProposalCardProps {
   proposal: AssistantProposal;
   deciding?: boolean;
   onApprove?: (proposal: AssistantProposal) => void;
+  onUndo?: (proposal: AssistantProposal) => void;
   onReject?: (proposal: AssistantProposal) => void;
   onOpenDetail?: (proposal: AssistantProposal) => void;
   showTechnicalDetails?: boolean;
@@ -25,7 +26,8 @@ const ACTION_CATEGORY_LABELS: Record<AssistantProposalActionType, string> = {
   create_task_draft: "Draft Kegiatan",
   update_task: "Ubah Kegiatan",
   archive_task: "Arsipkan Kegiatan",
-  reschedule_plan: "Jadwal Ulang Rencana"
+  reschedule_plan: "Jadwal Ulang Rencana",
+  schedule_direct_block: "Jadwal Langsung"
 };
 
 const STATUS_META: Record<
@@ -55,6 +57,11 @@ const STATUS_META: Record<
     containerClass: "rounded-xl border border-border bg-sand p-3.5 sm:p-4 space-y-3",
     pillTone: "neutral",
     pillLabel: "Kedaluwarsa"
+  },
+  reverted: {
+    containerClass: "rounded-xl border border-border bg-sand p-3.5 sm:p-4 space-y-3",
+    pillTone: "neutral",
+    pillLabel: "Dibatalkan (Undo)"
   }
 };
 
@@ -142,11 +149,19 @@ export function AssistantProposalCard({
   proposal,
   deciding = false,
   onApprove,
+  onUndo,
   onReject,
   onOpenDetail,
   showTechnicalDetails
 }: AssistantProposalCardProps) {
-  const statusMeta = STATUS_META[proposal.status];
+  const statusMeta =
+    proposal.status === "approved" && proposal.auto_applied
+      ? {
+          containerClass: "rounded-xl border border-sage bg-sage-soft p-3.5 sm:p-4 space-y-3 text-ink-sage",
+          pillTone: "sage" as const,
+          pillLabel: "Diterapkan Otomatis"
+        }
+      : STATUS_META[proposal.status];
   const categoryLabel = ACTION_CATEGORY_LABELS[proposal.action_type];
   const isApproved = proposal.status === "approved";
   const isScheduleDiffCard =
@@ -313,8 +328,20 @@ export function AssistantProposalCard({
         )
       )}
 
-      {(proposal.status === "pending" || (isScheduleDiffCard && onOpenDetail)) && (
+      {(proposal.status === "pending" || proposal.can_undo || (isScheduleDiffCard && onOpenDetail)) && (
         <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+          {proposal.can_undo && onUndo && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              loading={deciding}
+              disabled={deciding}
+              onClick={() => onUndo(proposal)}
+            >
+              Batalkan (Undo)
+            </Button>
+          )}
           {isScheduleDiffCard && (
             <Button
               type="button"
