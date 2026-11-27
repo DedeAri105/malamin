@@ -2,6 +2,7 @@ import type { Database } from "bun:sqlite";
 import { Agent, type AgentTool } from "@earendil-works/pi-agent-core";
 import type { Api, Model } from "@earendil-works/pi-ai";
 import type { CaptureResponse } from "@malamin/core";
+import { AppError } from "@malamin/core";
 import { MALAMIN_AI_IDENTITY, type AiRuntime } from "./catalog";
 import { makeToolResult } from "./agent-helpers";
 import type { AgentLimits } from "../config";
@@ -26,8 +27,9 @@ export async function runCaptureCommitAgent(input: {
   blockedTools: string[];
   estimatedCostUsd: number;
   thinkingChars: number;
-}): Promise<{ ok: true; response: CaptureResponse } | { ok: false; message: string }> {
+}): Promise<{ ok: true; response: CaptureResponse } | { ok: false; message: string; code?: string }> {
   let committed: CaptureResponse | null = null;
+  const commitState: { failure: { code: string; message: string } | null } = { failure: null };
 
   const commitTool: AgentTool = {
     name: "commit_capture_plan",
@@ -49,20 +51,33 @@ export async function runCaptureCommitAgent(input: {
       if (committed) {
         return makeToolResult({ status: "already_committed" }, input.limits.maxToolOutputChars);
       }
-      committed = commitAgentCaptureProposal({
-        db: input.db,
-        request: input.request,
-        accountId: input.accountId,
-        proposal: input.proposal,
-        providerStatus: input.providerStatus,
-        providerError: input.providerError,
-        provider: input.provider,
-        model: input.modelName,
-        toolsUsed: input.toolsUsed,
-        blockedTools: input.blockedTools,
-        estimatedCostUsd: input.estimatedCostUsd,
-        thinkingChars: input.thinkingChars
-      });
+      let response: CaptureResponse;
+      try {
+        response = commitAgentCaptureProposal({
+          db: input.db,
+          request: input.request,
+          accountId: input.accountId,
+          proposal: input.proposal,
+          providerStatus: input.providerStatus,
+          providerError: input.providerError,
+          provider: input.provider,
+          model: input.modelName,
+          toolsUsed: input.toolsUsed,
+          blockedTools: input.blockedTools,
+          estimatedCostUsd: input.estimatedCostUsd,
+          thinkingChars: input.thinkingChars
+        });
+      } catch (error) {
+        commitState.failure = {
+          code: error instanceof AppError ? error.code : "STORAGE_FAILURE",
+          message: error instanceof Error ? error.message : "Gagal menyimpan kegiatan."
+        };
+        return makeToolResult(
+          { status: "rejected", code: commitState.failure.code, message: commitState.failure.message },
+          input.limits.maxToolOutputChars
+        );
+      }
+      committed = response;
       return makeToolResult(
         {
           status: "committed",
@@ -84,7 +99,7 @@ export async function runCaptureCommitAgent(input: {
       tools: [commitTool]
     },
     toolExecution: "sequential",
-    finishTurn: () => (committed ? { action: "end" } : undefined),
+    finishTurn: () => (committed || commitState.failure ? { action: "end" } : undefined),
     streamFn: (model, context, options) =>
       input.ai.models.streamSimple(model, context, {
         ...options,
@@ -103,7 +118,7 @@ export async function runCaptureCommitAgent(input: {
           ? `Pengguna menyetujui rencana capture berikut:\n${JSON.stringify(input.proposal)}\n\nPanggil commit_capture_plan dengan approved=true.`
           : "Tool commit_capture_plan belum dipanggil. Jangan menjawab dengan teks. Panggil commit_capture_plan dengan approved=true sekarang."
       );
-      if (committed) break;
+      if (committed || commitState.failure) break;
     }
   } catch (error) {
     return {
@@ -114,6 +129,9 @@ export async function runCaptureCommitAgent(input: {
     clearTimeout(timeout);
   }
 
+  if (commitState.failure) {
+    return { ok: false, message: commitState.failure.message, code: commitState.failure.code };
+  }
   if (!committed) {
     return {
       ok: false,

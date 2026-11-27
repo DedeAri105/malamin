@@ -372,7 +372,7 @@ export function registerAgentCaptureRoutes(
           accountId: auth.accountId,
           sessionId: row.id,
           status: "failed",
-          error: { code: "provider_error", message: committed.message },
+          error: { code: committed.code ?? "provider_error", message: committed.message },
           updatedAt: clock().toISOString()
         });
         return responseBody(failed, proposal);

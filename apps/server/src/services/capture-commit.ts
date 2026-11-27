@@ -96,8 +96,14 @@ export function commitAgentCaptureProposal(input: {
       const conflicts = listActiveCommitmentsInRange(db, accountId, proposal.start_at, proposal.end_at);
       if (conflicts.length > 0) {
         const conflict = toCommitment(conflicts[0]!);
+        const duplicate =
+          conflict.title.trim().toLowerCase() === title.trim().toLowerCase() &&
+          Date.parse(conflict.start_at) === Date.parse(proposal.start_at) &&
+          Date.parse(conflict.end_at) === Date.parse(proposal.end_at);
         throw constraintViolation(
-          `Rentang waktu bertabrakan dengan “${conflict.title}”. Pilih waktu lain sebelum menyimpan.`,
+          duplicate
+            ? `Kegiatan “${conflict.title}” sudah ada di Kalender pada waktu yang sama.`
+            : `Rentang waktu bertabrakan dengan “${conflict.title}”. Pilih waktu lain sebelum menyimpan.`,
           {
             commitment_id: conflict.id,
             start_at: conflict.start_at,

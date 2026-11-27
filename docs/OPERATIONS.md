@@ -34,7 +34,7 @@ Scaffold memakai Bun **1.4.4** sesuai `packageManager` di root. Jalankan script 
 | Perintah root | Fungsi | Status/default |
 |---|---|---|
 | `bun run typecheck` | Pemeriksaan TypeScript tanpa emit | Tersedia pada scaffold |
-| `bun run test` | Menjalankan test suite | Tersedia; baseline 313 test |
+| `bun run test` | Menjalankan test suite | Tersedia; baseline 314 test |
 | `bun run build` | Build `packages/core`, `apps/server`, dan `apps/web` | Tersedia pada scaffold |
 | `bun run check` | Menjalankan `typecheck`, lalu `test`, lalu `build` | Tersedia pada scaffold |
 | `bun run dev:server` | Menjalankan API Fastify | Default `http://127.0.0.1:3040` |
@@ -180,7 +180,7 @@ Health/readiness harus memeriksa proses dan database, bukan mengklaim provider A
 M1–M4 backend dan Web sudah diverifikasi lokal pada 26 November 2026:
 
 - `bun --bun run typecheck` lulus.
-- `bun --bun run test` lulus: 313 test di 37 file.
+- `bun --bun run test` lulus: 314 test di 37 file.
 - `bun --bun run build` lulus untuk core, server, Web, dan PWA assets.
 - `bun --bun run test:e2e` lulus: 22/22 Playwright desktop + mobile Web.
 - Fastify, SQLite migration/WAL/foreign key/transaksi/rollback, OpenAPI 3.1, auth/session, AI-led Planning Plan + validator/fallback planner, approval/reminder, tiga kanvas, capture Pi, dan BYOK DPAPI diuji pada alur lokal.

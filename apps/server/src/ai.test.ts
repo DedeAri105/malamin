@@ -2523,6 +2523,90 @@ describe("AI agent capture sessions", () => {
     expect(confirmedBody.result.draft.deadline).toBe("2026-12-04T09:30:00.000Z");
     expect(faux.state.callCount).toBe(callsBeforeConfirm + 2);
   });
+
+  it("reports the real conflict instead of a missing tool call when the range is already saved", async () => {
+    const tempBase = await createTestApp();
+    const { credentials, faux, models } = createFauxRuntime(tempBase.credentialsDir);
+    await tempBase.close();
+
+    faux.setResponses([
+      fauxAssistantMessage(
+        [
+          fauxToolCall(
+            "stage_task",
+            {
+              title: "Ujian SPK",
+              start_at: "2026-12-04T09:30:00Z",
+              end_at: "2026-12-04T11:00:00Z",
+              priority: "high"
+            },
+            { id: "tc_agent_dup_capture" }
+          )
+        ],
+        { stopReason: "toolUse" }
+      ),
+      fauxAssistantMessage("Tidak ada langkah persiapan tambahan."),
+      fauxAssistantMessage(
+        [fauxToolCall("commit_capture_plan", { approved: true }, { id: "tc_agent_dup_commit" })],
+        { stopReason: "toolUse" }
+      )
+    ]);
+
+    context = await createTestApp({
+      credentials,
+      models,
+      clock: () => new Date("2026-11-27T03:00:00Z")
+    });
+    const { app } = context;
+    const { token } = await registerAccount(app);
+
+    await app.inject({
+      method: "PUT",
+      url: "/v1/ai/credentials/faux-ai",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("agent-dup-cred") },
+      payload: { api_key: "sk-faux-agent-dup-1234567890" }
+    });
+    await app.inject({
+      method: "PUT",
+      url: "/v1/ai/selection",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("agent-dup-sel") },
+      payload: { provider: "faux-ai", model: "faux-chat-1" }
+    });
+
+    const created = await app.inject({
+      method: "POST",
+      url: "/v1/agent/capture-sessions",
+      headers: bearer(token),
+      payload: { text: "Ujian SPK 4 Des jam 16.30 - 18.00", timezone: TEST_TIMEZONE }
+    });
+    const createdBody = created.json();
+    expect(createdBody.status).toBe("waiting_for_confirmation");
+    expect(createdBody.proposal.start_at).toBe("2026-12-04T09:30:00.000Z");
+
+    await app.inject({
+      method: "POST",
+      url: "/v1/commitments",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("agent-dup-cmt") },
+      payload: {
+        title: "Ujian SPK",
+        start_at: "2026-12-04T09:30:00Z",
+        end_at: "2026-12-04T11:00:00Z"
+      }
+    });
+
+    const callsBeforeConfirm = faux.state.callCount;
+    const confirmed = await app.inject({
+      method: "POST",
+      url: `/v1/agent/capture-sessions/${createdBody.session_id}/confirm`,
+      headers: bearer(token),
+      payload: { approved: true }
+    });
+    const confirmedBody = confirmed.json();
+    expect(confirmedBody.status).toBe("failed");
+    expect(confirmedBody.error.code).toBe("CONSTRAINT_VIOLATION");
+    expect(confirmedBody.error.message).toContain("sudah ada di Kalender");
+    expect(faux.state.callCount).toBe(callsBeforeConfirm + 1);
+  });
 });
 
 describe("AI agent capture answers", () => {
