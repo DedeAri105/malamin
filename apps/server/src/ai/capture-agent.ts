@@ -702,7 +702,9 @@ export async function runCaptureAgent(input: {
         sessionId: input.sessionId,
         // pi-agent-core injects Pi attribution; MalamIn must remain the visible client.
         identity: MALAMIN_AI_IDENTITY,
-        maxTokens: input.limits.maxOutputTokens
+        maxTokens: model.reasoning
+          ? Math.max(input.limits.maxOutputTokens, 4_096)
+          : input.limits.maxOutputTokens
       }),
     beforeToolCall: async (ctx: BeforeToolCallContext) => {
       const toolName = ctx.toolCall.name;

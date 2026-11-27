@@ -388,6 +388,8 @@ export function registerAssistantRoutes(
             let selectedProvider: string | null = null;
             let selectedModel: string | null = null;
             let estimatedCostUsd = 0;
+            let stepsExecuted = 0;
+            let stopReason: string | null = null;
 
             const selection = getAiSelection(db, auth.accountId);
             if (selection) {
@@ -426,6 +428,8 @@ export function registerAssistantRoutes(
                   toolsUsed = agentResult.toolsUsed;
                   blockedTools = agentResult.blockedTools;
                   estimatedCostUsd = agentResult.estimatedCostUsd;
+                  stepsExecuted = agentResult.stepsExecuted;
+                  stopReason = agentResult.stopReason ?? null;
 
                   if (!agentResult.ok) {
                     if (agentResult.reason === "limit_exhausted") {
@@ -564,6 +568,8 @@ export function registerAssistantRoutes(
                   tools_used: toolsUsed,
                   blocked_tools: blockedTools,
                   proposals_created: proposalRows.length,
+                  steps_executed: stepsExecuted,
+                  stop_reason: stopReason,
                   estimated_cost_usd: estimatedCostUsd
                 }
               });

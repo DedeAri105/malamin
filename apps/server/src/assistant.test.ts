@@ -6,6 +6,7 @@ import {
 import { builtinModels } from "@earendil-works/pi-ai/providers/all";
 import { afterEach, describe, expect, it } from "vitest";
 import { DpapiCredentialStore } from "./ai/credential-store";
+import { buildWorkspaceSnapshot } from "./ai/assistant-agent";
 import { listAuditEvents } from "./repositories/platform";
 import {
   bearer,
@@ -704,5 +705,156 @@ describe("M4.5 Phase B Assistant Sessions & Diff Approval Cards", () => {
     });
     expect(revAfter.json().items).toHaveLength(1);
     expect(revAfter.json().items[0].sessions.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("exposes scheduled sessions in buildWorkspaceSnapshot, nudges once on empty text, and falls back honestly if text remains empty", async () => {
+    const tempBase = await createTestApp();
+    const { credentials, faux, models } = createFauxRuntime(tempBase.credentialsDir);
+    await tempBase.close();
+
+    faux.setResponses([
+      // Run 1: Turn 1 inspects snapshot -> Turn 2 hits length with empty text -> Turn 3 nudge succeeds!
+      fauxAssistantMessage([fauxToolCall("get_workspace_snapshot", {}, { id: "tc_emp_snap" })], {
+        stopReason: "toolUse"
+      }),
+      fauxAssistantMessage("", { stopReason: "length" }),
+      fauxAssistantMessage("Jadwal SPK kamu Jumat malam bentrok dengan agenda makan; saya sarankan menggesernya ke Sabtu pagi."),
+      // Run 2: Turn 1 returns empty text with stopReason "length" -> Turn 2 nudge STILL returns empty text -> honest fallback!
+      fauxAssistantMessage("", { stopReason: "length" }),
+      fauxAssistantMessage("", { stopReason: "length" })
+    ]);
+
+    context = await createTestApp({
+      credentials,
+      models,
+      clock: () => new Date("2026-11-27T01:00:00Z")
+    });
+    const { app } = context;
+    const { token, body: regBody } = await registerAccount(app);
+    const accountId = regBody.account.id;
+
+    await app.inject({
+      method: "PUT",
+      url: "/v1/ai/credentials/faux-ai",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("emp-cred") },
+      payload: { api_key: "sk-faux-emp-1234567890" }
+    });
+    await app.inject({
+      method: "PUT",
+      url: "/v1/ai/selection",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("emp-sel") },
+      payload: { provider: "faux-ai", model: "faux-chat-1" }
+    });
+
+    // Seed task + active plan revision so buildWorkspaceSnapshot has scheduled sessions
+    const draftRes = await app.inject({
+      method: "POST",
+      url: "/v1/task-drafts",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("emp-tdr") },
+      payload: {
+        title: "Tugas SPK",
+        estimate_minutes: 60,
+        deadline: "2026-11-28T10:00:00Z"
+      }
+    });
+    const draft = draftRes.json();
+    const stageRes = await app.inject({
+      method: "POST",
+      url: `/v1/task-drafts/${draft.id}/stage`,
+      headers: {
+        ...bearer(token),
+        "if-match": `"${draft.version}"`,
+        "idempotency-key": idempotencyKey("emp-stage")
+      }
+    });
+    const taskId = stageRes.json().id as string;
+
+    const planDraftRes = await app.inject({
+      method: "POST",
+      url: "/v1/plans/drafts",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("emp-pln") },
+      payload: {
+        task_ids: [taskId],
+        window: {
+          start_at: "2026-11-27T12:00:00Z",
+          end_at: "2026-11-27T15:00:00Z",
+          timezone: TEST_TIMEZONE
+        },
+        current_energy: "medium"
+      }
+    });
+    const planDraft = planDraftRes.json();
+    const approvePlanRes = await app.inject({
+      method: "POST",
+      url: `/v1/plans/drafts/${planDraft.id}/decision`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("emp-dec") },
+      payload: {
+        decision: "approve",
+        plan_hash: planDraft.plan_hash,
+        expected_context_version: planDraft.expected_context_version
+      }
+    });
+    await app.inject({
+      method: "POST",
+      url: `/v1/plans/drafts/${planDraft.id}/apply`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("emp-apply") },
+      payload: {
+        draft_id: planDraft.id,
+        plan_hash: planDraft.plan_hash,
+        expected_context_version: planDraft.expected_context_version,
+        approval_token: approvePlanRes.json().approval.approval_token
+      }
+    });
+
+    const snapshot = buildWorkspaceSnapshot(app.db, accountId, "2026-11-27T01:00:00Z");
+    expect(snapshot.active_plan_revision).not.toBeNull();
+    expect(snapshot.active_plan_revision!.sessions.length).toBeGreaterThanOrEqual(1);
+    expect(snapshot.active_plan_revision!.sessions[0]).toMatchObject({
+      task_id: taskId,
+      title: expect.stringContaining("Tugas SPK"),
+      start_at: expect.any(String),
+      end_at: expect.any(String)
+    });
+
+    const sesRes = await app.inject({
+      method: "POST",
+      url: "/v1/assistant/sessions",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("emp-ses") },
+      payload: {}
+    });
+    const sessionId = sesRes.json().id as string;
+
+    // Run 1: Empty text after tool use recovers cleanly via single follow-up nudge
+    const run1Res = await app.inject({
+      method: "POST",
+      url: `/v1/assistant/sessions/${sessionId}/messages`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("emp-msg1") },
+      payload: {
+        content: "Cek jadwal SPK hari Jumat dong",
+        timezone: TEST_TIMEZONE
+      }
+    });
+    expect(run1Res.statusCode).toBe(200);
+    expect(run1Res.json().provider_status).toBe("used");
+    expect(run1Res.json().assistant_message.content).toContain("Sabtu pagi");
+
+    // Run 2: Repeated empty/truncated text never returns generic filler with provider_status="used"
+    const run2Res = await app.inject({
+      method: "POST",
+      url: `/v1/assistant/sessions/${sessionId}/messages`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("emp-msg2") },
+      payload: {
+        content: "Apa ringkasan jadwal saya?",
+        timezone: TEST_TIMEZONE
+      }
+    });
+    expect(run2Res.statusCode).toBe(200);
+    const body2 = run2Res.json();
+    expect(body2.provider_status).toBe("unavailable");
+    expect(body2.provider_error).toMatchObject({ code: "provider_error" });
+    expect(body2.assistant_message.content).not.toBe(
+      "Ada hal lain dalam jadwal atau kegiatanmu yang ingin kita bahas?"
+    );
+    expect(body2.assistant_message.content).toContain("Ringkasan ruang kerjamu");
   });
 });
