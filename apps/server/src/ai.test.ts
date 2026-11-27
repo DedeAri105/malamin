@@ -1810,6 +1810,88 @@ describe("M4 Capture Agent harness normalization, tolerance, and early terminati
     expect(streamSpy).toHaveBeenCalledTimes(1);
   });
 
+  it("lets a scheduled event propose preparation steps in a second turn", async () => {
+    const tempBase = await createTestApp();
+    const { credentials, faux, models } = createFauxRuntime(tempBase.credentialsDir);
+    await tempBase.close();
+
+    faux.setResponses([
+      fauxAssistantMessage(
+        [
+          fauxToolCall(
+            "stage_task",
+            {
+              title: "Ujian Matematika",
+              start_at: "2026-11-30T09:30:00Z",
+              end_at: "2026-11-30T11:00:00Z",
+              estimate_minutes: 90,
+              priority: "high",
+              tags: ["ujian"],
+              notes: "Ujian Matematika Senin minggu depan pukul 16.30-18.00 WIB."
+            },
+            { id: "tc_split_stage" }
+          )
+        ],
+        { stopReason: "toolUse" }
+      ),
+      fauxAssistantMessage(
+        [
+          fauxToolCall(
+            "propose_preparation_plan",
+            {
+              steps: [
+                { title: "Kumpulkan materi ujian", estimated_minutes: 45, order: 1 },
+                { title: "Latihan soal", estimated_minutes: 45, order: 2 }
+              ]
+            },
+            { id: "tc_split_prep" }
+          )
+        ],
+        { stopReason: "toolUse" }
+      )
+    ]);
+
+    context = await createTestApp({
+      credentials,
+      models,
+      clock: () => new Date("2026-11-27T03:00:00Z")
+    });
+    const { app } = context;
+    const { token } = await registerAccount(app);
+
+    await app.inject({
+      method: "PUT",
+      url: "/v1/ai/credentials/faux-ai",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("split-turn-cred") },
+      payload: { api_key: "sk-faux-split-turn-1234567890" }
+    });
+    await app.inject({
+      method: "PUT",
+      url: "/v1/ai/selection",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("split-turn-sel") },
+      payload: { provider: "faux-ai", model: "faux-chat-1" }
+    });
+
+    const res = await app.inject({
+      method: "POST",
+      url: "/v1/captures",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("split-turn-cap") },
+      payload: {
+        text: "Ok saya ada ujian Matematika Senin minggu depan jam 16.30 - 18.00",
+        timezone: TEST_TIMEZONE
+      }
+    });
+
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.disposition).toBe("draft_created");
+    expect(body.applied_commitment.start_at).toBe("2026-11-30T09:30:00.000Z");
+    expect(body.draft.deadline).toBe("2026-11-30T09:30:00.000Z");
+    expect(body.proposal.steps).toHaveLength(2);
+    expect(body.tools_used).toEqual(["stage_task", "propose_preparation_plan"]);
+    expect(faux.state.callCount).toBe(2);
+  });
+
   it("keeps fixed events at zero steps after clarification without another agent run", async () => {
     const tempBase = await createTestApp();
     const { credentials, faux, models } = createFauxRuntime(tempBase.credentialsDir);
@@ -2380,7 +2462,8 @@ describe("AI agent capture sessions", () => {
           )
         ],
         { stopReason: "toolUse" }
-      )
+      ),
+      fauxAssistantMessage("Tidak ada langkah persiapan tambahan.")
     ]);
 
     context = await createTestApp({
@@ -2515,7 +2598,8 @@ describe("AI agent capture answers", () => {
           )
         ],
         { stopReason: "toolUse" }
-      )
+      ),
+      fauxAssistantMessage("Tidak ada langkah persiapan tambahan.")
     ]);
 
     const answered = await app.inject({

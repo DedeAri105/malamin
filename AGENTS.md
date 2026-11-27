@@ -1,6 +1,6 @@
 # MalamIn project instructions
 
-> **Status repositori:** M1–M4.5 Phase A/B/C + **Smart Auto + Undo + AI-led Planning Plan** delivered serta terverifikasi lokal (312 Vitest, typecheck/build, 22/22 Playwright desktop + mobile). Fase berikutnya adalah **M5 — Daily Lifecycle** setelah review user; Mobile/Flutter tetap M6.
+> **Status repositori:** M1–M4.5 Phase A/B/C + **Smart Auto + Undo + AI-led Planning Plan** delivered serta terverifikasi lokal (313 Vitest, typecheck/build, 22/22 Playwright desktop + mobile). Fase berikutnya adalah **M5 — Daily Lifecycle** setelah review user; Mobile/Flutter tetap M6.
 >
 > **Aturan kerja:** lanjutkan hanya fase yang disetujui user. Jangan menambah M5/M6, MCP, atau integrasi live sebelum exit criteria fase aktif terpenuhi.
 
@@ -63,7 +63,7 @@ Jangan menyalin seluruh isi dokumen ke tempat baru. Tautkan dokumen dan tambahka
 
 ## 3. Current milestone
 
-M1–M4.5 Phase A/B/C + Smart Auto + AI-led Planning Plan sudah diimplementasikan dan diverifikasi lokal (312 Vitest, typecheck/build, 22/22 Playwright desktop + mobile): auth/session, planner deterministik fallback + validator reject-only + approval + reminder, tiga kanvas Web, capture/agent/BYOK, hardening idempotency/plan preservation, simplifikasi UX, first-run ringkas, migrasi Area → Tag, panel `'Asisten'` persisten, diff approval cards, penjadwalan adaptif `"auto"`, `session_overrides`, langkah persiapan `0..N`, SSE `thinking`/`text`/`step`, Retry, `schedule_diff`, `ScheduleChangeDetail`, Smart Auto + Undo, serta AI schedule author dengan maksimal tiga kandidat. Fase berikutnya adalah **M5 — Daily Lifecycle** setelah review user; Mobile/Flutter tetap M6.
+M1–M4.5 Phase A/B/C + Smart Auto + AI-led Planning Plan sudah diimplementasikan dan diverifikasi lokal (313 Vitest, typecheck/build, 22/22 Playwright desktop + mobile): auth/session, planner deterministik fallback + validator reject-only + approval + reminder, tiga kanvas Web, capture/agent/BYOK, hardening idempotency/plan preservation, simplifikasi UX, first-run ringkas, migrasi Area → Tag, panel `'Asisten'` persisten, diff approval cards, penjadwalan adaptif `"auto"`, `session_overrides`, langkah persiapan `0..N`, SSE `thinking`/`text`/`step`, Retry, `schedule_diff`, `ScheduleChangeDetail`, Smart Auto + Undo, serta AI schedule author dengan maksimal tiga kandidat. Fase berikutnya adalah **M5 — Daily Lifecycle** setelah review user; Mobile/Flutter tetap M6.
 
 Vertical slice M1:
 
@@ -917,7 +917,7 @@ bun --bun run test:e2e
 
 `bun --bun run check` menjalankan `typecheck`, `test`, dan `build`. Script JavaScript/TypeScript harus dipaksa memakai Bun, bukan fallback ke Node melalui shebang. Flutter memerlukan analisis/test tersendiri saat fase Mobile dimulai.
 
-Baseline lokal terverifikasi untuk M4.5 Phase A/B/C + Smart Auto: 312 Vitest dan 22/22 Playwright desktop + mobile lulus. Untuk perubahan dokumentasi, verifikasi:
+Baseline lokal terverifikasi untuk M4.5 Phase A/B/C + Smart Auto: 313 Vitest dan 22/22 Playwright desktop + mobile lulus. Untuk perubahan dokumentasi, verifikasi:
 
 - Markdown link lokal valid.
 - Code fence seimbang.

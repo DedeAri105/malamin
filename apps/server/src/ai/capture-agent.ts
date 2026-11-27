@@ -816,7 +816,7 @@ export async function runCaptureAgent(input: {
         ((input.intent === "propose_preparation" && proposedSteps !== null) ||
           (proposedDraft &&
             (proposedSteps !== null ||
-              !proposedDraft.deadline ||
+              (!proposedDraft.deadline && !proposedDraft.start_at) ||
               (input.intent !== "capture_task" && input.intent !== "propose_preparation"))))
       ) {
         return { action: "end" };
