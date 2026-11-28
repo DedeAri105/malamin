@@ -119,7 +119,7 @@ Untuk PIN publik, gunakan 12 digit acak, bukan tanggal lahir atau pola.
 
 ## 7. Caddy
 
-Gunakan [`deploy/Caddyfile.example`](../deploy/Caddyfile.example). Poin penting:
+Caddy disiapkan terpisah dan tidak disimpan di repo ini. Poin penting:
 
 - TLS otomatis.
 - `/v1/*`, `/openapi.json`, `/healthz` diproxy ke `127.0.0.1:3040`.
@@ -132,7 +132,7 @@ Jika API docs diaktifkan sementara, tambahkan `/docs*` ke matcher `/v1` atau rou
 
 ## 8. systemd
 
-Gunakan [`deploy/malamin.service.example`](../deploy/malamin.service.example). Sesuaikan user, `WorkingDirectory`, `EnvironmentFile`, dan path `bun`.
+Buat unit systemd sendiri; sesuaikan user, `WorkingDirectory`, `EnvironmentFile`, dan path `bun`. Template service tidak disimpan di repo ini.
 
 ```sh
 sudo systemctl daemon-reload

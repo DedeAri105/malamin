@@ -59,7 +59,7 @@ Konfigurasi minimum yang harus dikunci saat implementasi:
 | Host/Origin | `MALAMIN_ALLOWED_HOSTS`, `MALAMIN_ALLOWED_ORIGINS`; wildcard ditolak |
 | Proxy | Default `MALAMIN_TRUST_PROXY=127.0.0.1,::1`; isi CIDR proxy untuk NPM/Docker; jangan `true` pada API yang langsung terekspos |
 | Data | Path SQLite (`MALAMIN_DB_PATH`, default `malamin.sqlite`), WAL/SHM, backup, dan migration; permission `0600`/`0700`; container memakai `/data` |
-| Docker | Image API+Web, Compose + Caddy, volume `/data`; lihat [DOCKER.md](DOCKER.md) |
+| Docker | Image API+Web, Compose, port loopback `3040`, volume `/data`; lihat [DOCKER.md](DOCKER.md) |
 | Logs | Path, level, rotasi, dan redaction |
 | Timezone | Default profile dan IANA timezone |
 | Security | Session expiry, pairing expiry, credential store, `MALAMIN_SECURE_COOKIES` |

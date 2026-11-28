@@ -23,7 +23,7 @@ packages/*/tests
 .env
 .env.*
 !.env.example
-deploy/docker.env
+docker.env
 .malamin-credentials
 **/*.cred.json
 .tmp-*

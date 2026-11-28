@@ -1,6 +1,6 @@
 # MalamIn Docker
 
-Satu image berisi Fastify API dan Web PWA hasil build. Container menulis SQLite dan credential BYOK ke volume `/data`. TLS tetap diterminasi Caddy di depan container.
+Satu image berisi Fastify API dan Web PWA hasil build. Container menulis SQLite dan credential BYOK ke volume `/data`. TLS dan reverse proxy disiapkan terpisah di luar repo ini.
 
 Status: konfigurasi ini disiapkan dan belum dijalankan di mesin developer. Image belum dibangun atau diuji di sini; validasi pertama tetap `docker compose up --build` oleh operator.
 
@@ -18,24 +18,25 @@ Image berjalan sebagai user non-root `malamin` (UID 10001). Port default `3040`.
 ## 2. Compose
 
 ```sh
-cp deploy/docker.env.example deploy/docker.env
-# edit MALAMIN_DOMAIN, MALAMIN_PUBLIC_ORIGIN, MALAMIN_MASTER_KEY
+cp docker.env.example docker.env
+# edit MALAMIN_PUBLIC_ORIGIN dan MALAMIN_MASTER_KEY
 docker compose up -d --build
 ```
 
-Compose menjalankan:
+Compose hanya menjalankan service `malamin`. Port dipublikasikan ke loopback host:
 
-- `malamin`: image aplikasi, hanya `expose: 3040` di network internal;
-- `caddy`: port 80/443, TLS otomatis, reverse proxy ke `malamin:3040`.
+```text
+127.0.0.1:3040 -> container:3040
+```
 
-Jaringan Compose memakai subnet `172.28.0.0/16`; `MALAMIN_TRUST_PROXY` di `deploy/docker.env` sudah diset ke subnet itu agar rate limit memakai IP asli. Jika subnet diubah, ubah keduanya.
+Tidak ada Caddy, nginx, atau sertifikat di Compose. Pasang reverse proxy/TLS di setup terpisah, lalu arahkan ke `127.0.0.1:3040` atau ke network container sesuai kebutuhan.
 
 ## 3. Sebelum public
 
-Buat akun pertama sebelum Caddy menerima traffic:
+Buat akun pertama sebelum reverse proxy menerima traffic:
 
 ```sh
-docker compose up -d malamin
+docker compose up -d
 read -rsp 'PIN: ' MALAMIN_PIN; echo
 docker compose exec -e PIN="$MALAMIN_PIN" malamin bun -e '
 (async () => {
@@ -52,20 +53,17 @@ docker compose exec -e PIN="$MALAMIN_PIN" malamin bun -e '
 })();
 '
 unset MALAMIN_PIN
-docker compose up -d
 ```
 
 Gunakan PIN 12 digit acak. Registrasi berikutnya ditolak `409 account_exists`.
 
 ## 4. Environment
 
-`deploy/docker.env` minimal:
+`docker.env` minimal:
 
 ```env
-MALAMIN_DOMAIN=malamin.example.com
 MALAMIN_PUBLIC_ORIGIN=https://malamin.example.com
 MALAMIN_MASTER_KEY=<32-byte-base64>
-MALAMIN_TRUST_PROXY=172.28.0.0/16
 MALAMIN_SECURE_COOKIES=true
 MALAMIN_ENABLE_API_DOCS=false
 ```
@@ -76,21 +74,23 @@ MALAMIN_ENABLE_API_DOCS=false
 openssl rand -base64 32
 ```
 
-Jangan commit `deploy/docker.env`. Simpan master key terpisah dari backup credentials.
+Jangan commit `docker.env`. Simpan master key terpisah dari backup credentials.
 
-## 5. Tanpa Caddy (lokal saja)
+Jika reverse proxy berjalan di host dan masuk melalui Docker bridge, set `MALAMIN_TRUST_PROXY` ke gateway/CIDR proxy, misalnya `172.17.0.0/16`. Jangan set `true` pada API yang langsung terekspos.
+
+## 5. Akses lokal tanpa proxy
 
 Image dapat dijalankan langsung untuk uji lokal:
 
 ```sh
 docker run --rm \
   -p 127.0.0.1:3040:3040 \
-  --env-file deploy/docker.env \
+  --env-file docker.env \
   -v malamin-data:/data \
   ghcr.io/OWNER/malamin:latest
 ```
 
-Jangan buka `3040` ke internet tanpa TLS. Untuk public, gunakan Compose/Caddy atau reverse proxy lain dan set `MALAMIN_PUBLIC_ORIGIN` ke origin HTTPS.
+Jangan buka `3040` ke internet tanpa TLS. Untuk public, gunakan reverse proxy terpisah dan set `MALAMIN_PUBLIC_ORIGIN` ke origin HTTPS.
 
 ## 6. Backup dan restore
 
@@ -131,5 +131,6 @@ Workflow hanya berjalan di GitHub Actions; image belum dibangun atau dipublikasi
 - Satu akun/single-tenant; bukan SaaS multi-tenant.
 - Satu instance API; rate limit masih in-memory.
 - SQLite single-writer; jangan jalankan dua container API pada volume yang sama.
+- TLS, reverse proxy, dan sertifikat dikelola terpisah dari repo ini.
 - Belum ada healthcheck database terpisah; `/healthz` hanya menandakan proses Fastify hidup.
 - Backup volume harus dilakukan saat write berhenti atau memakai mekanisme SQLite yang konsisten.

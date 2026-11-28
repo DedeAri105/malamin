@@ -20,7 +20,7 @@
 | [SECURITY_THREAT_MODEL.md](SECURITY_THREAT_MODEL.md) | Aset, aktor, trust boundary, ancaman, mitigasi, dan residual risk | Engineer, reviewer keamanan |
 | [OPERATIONS.md](OPERATIONS.md) | Deploy lokal, data/backup/restore, update, demo seed/reset, packaging, troubleshooting | Operator, developer, tim demo |
 | [SELF_HOSTING.md](SELF_HOSTING.md) | Deploy public single-tenant dengan Caddy, TLS, systemd, env, backup, dan checklist keamanan | Operator, self-hoster |
-| [DOCKER.md](DOCKER.md) | Image API+Web, Docker Compose + Caddy, volume data, backup, dan publish GHCR | Operator, maintainer image |
+| [DOCKER.md](DOCKER.md) | Image API+Web, Docker Compose, volume data, backup, dan publish GHCR | Operator, maintainer image |
 | [SECURITY_REVIEW.md](SECURITY_REVIEW.md) | Temuan keamanan public deployment, perbaikan, blocker, dan residual risk | Engineer, reviewer keamanan |
 | [mobile/README.md](mobile/README.md) | Handoff M6: scope, kontrak API, pairing QR, SSE, sync/offline, dan test plan Mobile | Engineer Mobile, QA |
 | [TECH_STACK.md](TECH_STACK.md) | Stack Web/Flutter/server, repository layout, dan dependency policy | Engineer |

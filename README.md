@@ -32,7 +32,7 @@ MalamIn merencanakan; aplikasi ini tidak menulis, mengerjakan, mengumpulkan, ata
 11. [`docs/ROADMAP.md`](docs/ROADMAP.md) — urutan delivery dan cut line.
 12. [`docs/RESEARCH.md`](docs/RESEARCH.md) — riset Pi, Immich, MCP, integrasi, dan LMS.
 13. [`docs/SELF_HOSTING.md`](docs/SELF_HOSTING.md) — deploy public single-tenant dengan Caddy, TLS, dan systemd.
-14. [`docs/DOCKER.md`](docs/DOCKER.md) — image API+Web, Docker Compose + Caddy, volume data, dan publish GHCR.
+14. [`docs/DOCKER.md`](docs/DOCKER.md) — image API+Web, Docker Compose, volume data, dan publish GHCR.
 15. [`docs/SECURITY_REVIEW.md`](docs/SECURITY_REVIEW.md) — hasil review keamanan public deployment.
 16. [`docs/mobile/README.md`](docs/mobile/README.md) — handoff M6 Mobile Flutter.
 

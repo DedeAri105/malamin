@@ -27,7 +27,7 @@
 | Test Mobile | Flutter test + integration test | Client behavior, bukan planner ulang |
 | Package manager Web/server | Bun workspaces | Satu repository |
 | Package manager Mobile | Flutter pub | Toolchain Flutter terpisah |
-| Container | Docker + Docker Compose + Caddy | Satu image API+Web; data di volume `/data` |
+| Container | Docker + Docker Compose | Satu image API+Web; data di volume `/data`; TLS/proxy terpisah |
 
 ## 2. Arsitektur client-server
 
@@ -61,7 +61,6 @@ apps/
 packages/
   core/         Pure TypeScript domain contracts, time, planner, validation; tests/ untuk Vitest
 e2e/            Playwright desktop + mobile Web
-deploy/         Caddy/systemd/Docker templates
 docs/
 Dockerfile      Image API+Web
 docker-compose.yml

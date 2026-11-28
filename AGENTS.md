@@ -1,6 +1,6 @@
 # MalamIn project instructions
 
-> **Status repositori:** M1–M5 backend + Web delivered serta terverifikasi lokal (382 Vitest, typecheck/build, 24/24 Playwright desktop + mobile). Public single-tenant hardening (Host/Origin, Secure cookie, trust proxy, security header, BYOK master key, Swagger dev-only), dokumentasi self-host/Mobile, serta setup Docker image + Compose + Caddy juga tersedia. Mobile/Flutter tetap M6.
+> **Status repositori:** M1–M5 backend + Web delivered serta terverifikasi lokal (382 Vitest, typecheck/build, 24/24 Playwright desktop + mobile). Public single-tenant hardening (Host/Origin, Secure cookie, trust proxy, security header, BYOK master key, Swagger dev-only), dokumentasi self-host/Mobile, serta setup Docker image + Compose juga tersedia. Mobile/Flutter tetap M6.
 >
 > **Aturan kerja:** lanjutkan hanya fase yang disetujui user. Jangan menambah implementasi M6, MCP, atau integrasi live sebelum rencana dan exit criteria fase aktif disetujui.
 
@@ -384,7 +384,6 @@ apps/
 packages/
   core/      Pure TypeScript domain contracts, time, planner, validation; tests/ untuk Vitest
 e2e/         Playwright desktop + mobile Web
-deploy/      Caddy, systemd, Docker templates
 docs/
 Dockerfile   Image API+Web
 docker-compose.yml
