@@ -18,7 +18,7 @@ Image berjalan sebagai user non-root `malamin` (UID 10001). Port default `3040`.
 ## 2. Compose
 
 ```sh
-cp docker.env.example docker.env
+cp .env.example .env
 # edit MALAMIN_PUBLIC_ORIGIN dan MALAMIN_MASTER_KEY
 docker compose up -d --build
 ```
@@ -59,7 +59,7 @@ Gunakan PIN 12 digit acak. Registrasi berikutnya ditolak `409 account_exists`.
 
 ## 4. Environment
 
-`docker.env` minimal:
+`.env` minimal:
 
 ```env
 MALAMIN_PUBLIC_ORIGIN=https://malamin.example.com
@@ -74,7 +74,7 @@ MALAMIN_ENABLE_API_DOCS=false
 openssl rand -base64 32
 ```
 
-Jangan commit `docker.env`. Simpan master key terpisah dari backup credentials.
+Jangan commit `.env`. Simpan master key terpisah dari backup credentials.
 
 Jika reverse proxy berjalan di host dan masuk melalui Docker bridge, set `MALAMIN_TRUST_PROXY` ke gateway/CIDR proxy, misalnya `172.17.0.0/16`. Jangan set `true` pada API yang langsung terekspos.
 
@@ -85,7 +85,7 @@ Image dapat dijalankan langsung untuk uji lokal:
 ```sh
 docker run --rm \
   -p 127.0.0.1:3040:3040 \
-  --env-file docker.env \
+  --env-file .env \
   -v malamin-data:/data \
   ghcr.io/OWNER/malamin:latest
 ```
