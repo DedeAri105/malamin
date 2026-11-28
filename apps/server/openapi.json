@@ -1924,6 +1924,47 @@
               "high"
             ]
           },
+          "distribution": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "same_day",
+              "spread_days"
+            ],
+            "default": "auto"
+          },
+          "session_overrides": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "task_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "preparation_step_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "start_at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "task_id",
+                "preparation_step_id",
+                "start_at"
+              ]
+            },
+            "maxItems": 100,
+            "default": []
+          },
           "task_ids": {
             "type": "array",
             "items": {
@@ -2804,6 +2845,47 @@
                   "medium",
                   "high"
                 ]
+              },
+              "distribution": {
+                "type": "string",
+                "enum": [
+                  "auto",
+                  "same_day",
+                  "spread_days"
+                ],
+                "default": "auto"
+              },
+              "session_overrides": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "task_id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "preparation_step_id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "start_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "task_id",
+                    "preparation_step_id",
+                    "start_at"
+                  ]
+                },
+                "maxItems": 100,
+                "default": []
               },
               "task_ids": {
                 "type": "array",
@@ -6106,6 +6188,45 @@
           "tools_used"
         ]
       },
+      "CaptureUndoRequest": {
+        "type": "object",
+        "properties": {
+          "expected_context_version": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          }
+        },
+        "required": [
+          "expected_context_version"
+        ]
+      },
+      "CaptureUndoResponse": {
+        "type": "object",
+        "properties": {
+          "draft_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "commitment_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "context_version": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          }
+        },
+        "required": [
+          "draft_id",
+          "commitment_id",
+          "context_version"
+        ]
+      },
       "AssistantProposalDiffItem": {
         "type": "object",
         "properties": {
@@ -6583,6 +6704,20 @@
               "type": "string"
             }
           },
+          "input_tokens": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "context_window": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
           "created_at": {
             "type": "string",
             "format": "date-time"
@@ -6595,6 +6730,8 @@
           "content",
           "provider_status",
           "tools_used",
+          "input_tokens",
+          "context_window",
           "created_at"
         ]
       },
@@ -6764,6 +6901,20 @@
                     "type": "string"
                   }
                 },
+                "input_tokens": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0
+                },
+                "context_window": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0
+                },
                 "created_at": {
                   "type": "string",
                   "format": "date-time"
@@ -6776,6 +6927,8 @@
                 "content",
                 "provider_status",
                 "tools_used",
+                "input_tokens",
+                "context_window",
                 "created_at"
               ]
             }
@@ -7145,6 +7298,20 @@
                   "type": "string"
                 }
               },
+              "input_tokens": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "context_window": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
               "created_at": {
                 "type": "string",
                 "format": "date-time"
@@ -7157,6 +7324,8 @@
               "content",
               "provider_status",
               "tools_used",
+              "input_tokens",
+              "context_window",
               "created_at"
             ]
           },
@@ -7199,6 +7368,20 @@
                   "type": "string"
                 }
               },
+              "input_tokens": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "context_window": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
               "created_at": {
                 "type": "string",
                 "format": "date-time"
@@ -7211,6 +7394,8 @@
               "content",
               "provider_status",
               "tools_used",
+              "input_tokens",
+              "context_window",
               "created_at"
             ]
           },
@@ -8609,6 +8794,20 @@
                     "type": "string"
                   }
                 },
+                "input_tokens": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0
+                },
+                "context_window": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0
+                },
                 "created_at": {
                   "type": "string",
                   "format": "date-time"
@@ -8621,6 +8820,8 @@
                 "content",
                 "provider_status",
                 "tools_used",
+                "input_tokens",
+                "context_window",
                 "created_at"
               ]
             }
@@ -30615,6 +30816,47 @@
                         "high"
                       ]
                     },
+                    "distribution": {
+                      "type": "string",
+                      "enum": [
+                        "auto",
+                        "same_day",
+                        "spread_days"
+                      ],
+                      "default": "auto"
+                    },
+                    "session_overrides": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "task_id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 128
+                          },
+                          "preparation_step_id": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "minLength": 1,
+                            "maxLength": 128
+                          },
+                          "start_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        },
+                        "required": [
+                          "task_id",
+                          "preparation_step_id",
+                          "start_at"
+                        ]
+                      },
+                      "maxItems": 100,
+                      "default": []
+                    },
                     "task_ids": {
                       "type": "array",
                       "items": {
@@ -31679,6 +31921,47 @@
                         "medium",
                         "high"
                       ]
+                    },
+                    "distribution": {
+                      "type": "string",
+                      "enum": [
+                        "auto",
+                        "same_day",
+                        "spread_days"
+                      ],
+                      "default": "auto"
+                    },
+                    "session_overrides": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "task_id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 128
+                          },
+                          "preparation_step_id": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "minLength": 1,
+                            "maxLength": 128
+                          },
+                          "start_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        },
+                        "required": [
+                          "task_id",
+                          "preparation_step_id",
+                          "start_at"
+                        ]
+                      },
+                      "maxItems": 100,
+                      "default": []
                     },
                     "task_ids": {
                       "type": "array",
@@ -32934,6 +33217,47 @@
                             "medium",
                             "high"
                           ]
+                        },
+                        "distribution": {
+                          "type": "string",
+                          "enum": [
+                            "auto",
+                            "same_day",
+                            "spread_days"
+                          ],
+                          "default": "auto"
+                        },
+                        "session_overrides": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "task_id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128
+                              },
+                              "preparation_step_id": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "minLength": 1,
+                                "maxLength": 128
+                              },
+                              "start_at": {
+                                "type": "string",
+                                "format": "date-time"
+                              }
+                            },
+                            "required": [
+                              "task_id",
+                              "preparation_step_id",
+                              "start_at"
+                            ]
+                          },
+                          "maxItems": 100,
+                          "default": []
                         },
                         "task_ids": {
                           "type": "array",
@@ -35285,6 +35609,47 @@
                         "medium",
                         "high"
                       ]
+                    },
+                    "distribution": {
+                      "type": "string",
+                      "enum": [
+                        "auto",
+                        "same_day",
+                        "spread_days"
+                      ],
+                      "default": "auto"
+                    },
+                    "session_overrides": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "task_id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 128
+                          },
+                          "preparation_step_id": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "minLength": 1,
+                            "maxLength": 128
+                          },
+                          "start_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        },
+                        "required": [
+                          "task_id",
+                          "preparation_step_id",
+                          "start_at"
+                        ]
+                      },
+                      "maxItems": 100,
+                      "default": []
                     },
                     "task_ids": {
                       "type": "array",
@@ -52233,6 +52598,683 @@
         }
       }
     },
+    "/v1/captures/{draftId}/undo": {
+      "post": {
+        "tags": [
+          "Captures"
+        ],
+        "summary": "Membatalkan blok kalender yang dibuat oleh draft capture",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "draftId",
+            "in": "path"
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "Kunci idempotensi unik untuk replay aman pada mutasi.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "expected_context_version": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0
+                  }
+                },
+                "required": [
+                  "expected_context_version"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Blok kalender capture dibatalkan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "draft_id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "commitment_id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "context_version": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "draft_id",
+                    "commitment_id",
+                    "context_version"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "description": "Versi resource terbaru.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Permintaan tidak valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autentikasi diperlukan atau sesi berakhir",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource tidak ditemukan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflik domain atau idempotensi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Draft rencana kedaluwarsa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Versi resource tidak cocok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validasi gagal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Terlalu banyak percobaan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan internal atau penyimpanan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/assistant/sessions": {
       "get": {
         "tags": [
@@ -53675,6 +54717,20 @@
                               "type": "string"
                             }
                           },
+                          "input_tokens": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "minimum": 0
+                          },
+                          "context_window": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "minimum": 0
+                          },
                           "created_at": {
                             "type": "string",
                             "format": "date-time"
@@ -53687,6 +54743,8 @@
                           "content",
                           "provider_status",
                           "tools_used",
+                          "input_tokens",
+                          "context_window",
                           "created_at"
                         ]
                       }
@@ -55259,6 +56317,20 @@
                               "type": "string"
                             }
                           },
+                          "input_tokens": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "minimum": 0
+                          },
+                          "context_window": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "minimum": 0
+                          },
                           "created_at": {
                             "type": "string",
                             "format": "date-time"
@@ -55271,6 +56343,8 @@
                           "content",
                           "provider_status",
                           "tools_used",
+                          "input_tokens",
+                          "context_window",
                           "created_at"
                         ]
                       }
@@ -56269,6 +57343,20 @@
                             "type": "string"
                           }
                         },
+                        "input_tokens": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 0
+                        },
+                        "context_window": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 0
+                        },
                         "created_at": {
                           "type": "string",
                           "format": "date-time"
@@ -56281,6 +57369,8 @@
                         "content",
                         "provider_status",
                         "tools_used",
+                        "input_tokens",
+                        "context_window",
                         "created_at"
                       ]
                     },
@@ -56323,6 +57413,20 @@
                             "type": "string"
                           }
                         },
+                        "input_tokens": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 0
+                        },
+                        "context_window": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 0
+                        },
                         "created_at": {
                           "type": "string",
                           "format": "date-time"
@@ -56335,6 +57439,8 @@
                         "content",
                         "provider_status",
                         "tools_used",
+                        "input_tokens",
+                        "context_window",
                         "created_at"
                       ]
                     },

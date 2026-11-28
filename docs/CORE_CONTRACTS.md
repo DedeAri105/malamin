@@ -127,7 +127,7 @@ Endpoint action dipakai hanya ketika operasi tidak dinyatakan dengan aman sebaga
 
 Web M1 memakai PIN lokal 6–12 digit, hash Argon2id melalui `Bun.password`, dan opaque Bearer token yang hanya disimpan sebagai hash. Pairing Mobile M1 memakai URL server + PIN lokal tanpa QR; detail QR/pairing final tetap terbuka. API tidak pernah mengembalikan token pada response list device selain metadata aman.
 
-**Transport sesi Web (M4).** `POST /auth/register` dan `POST /auth/sessions` mengembalikan token di body **dan** menyetel cookie `malamin_session` (`HttpOnly`, `SameSite=Strict`, `Path=/`, `Max-Age` = sisa umur sesi; `Secure` ditambahkan sebelum eksposur non-loopback). `requireAuth` menerima `Authorization: Bearer` **atau** cookie tersebut, sehingga Mobile/CLI/tests tetap memakai Bearer sementara browser bertahan setelah reload tanpa menyimpan token di `localStorage`/`sessionStorage`. Mutasi yang terautentikasi lewat cookie dengan `Sec-Fetch-Site: cross-site` ditolak `401 AUTH_REQUIRED`. `DELETE /auth/sessions/current` mencabut sesi dan mengosongkan cookie (`Max-Age=0`).
+**Transport sesi Web (M4).** `POST /auth/register` dan `POST /auth/sessions` mengembalikan token di body **dan** menyetel cookie `malamin_session` (`HttpOnly`, `SameSite=Strict`, `Path=/`, `Max-Age` = sisa umur sesi). Cookie tetap tanpa `Secure` untuk LAN HTTP; TLS dan `Secure` wajib sebelum jaringan tidak tepercaya. `requireAuth` menerima `Authorization: Bearer` **atau** cookie tersebut, sehingga Mobile/CLI/tests tetap memakai Bearer sementara browser bertahan setelah reload tanpa menyimpan token di `localStorage`/`sessionStorage`. Host/Origin hanya menerima loopback atau IP interface host. Mutasi yang terautentikasi lewat cookie dengan `Sec-Fetch-Site: cross-site` ditolak `401 AUTH_REQUIRED`. `DELETE /auth/sessions/current` mencabut sesi dan mengosongkan cookie (`Max-Age=0`).
 
 ### 3.2 Tag, draft, dan time
 
@@ -175,7 +175,7 @@ Response `POST /captures` (`200`) membawa:
 - `expected_context_version`: versi context setelah komitmen otomatis dibuat, dipakai untuk `POST /captures/{draftId}/undo`;
 - `assumptions`, `requires_confirmation`, `clarification_questions` (maksimal 3), dan `tools_used`.
 
-`POST /captures/{draftId}/undo` membatalkan komitmen yang dibuat oleh capture. Request `{ expected_context_version }`. Server menolak stale undo dengan `409 CONTEXT_VERSION_CONFLICT`, dan task persiapan yang sudah di-stage tetap tersedia.
+`POST /captures/{draftId}/undo` membatalkan komitmen yang dibuat oleh capture dan tercatat dengan provenance draft. Request `{ expected_context_version }`. Server menolak stale undo dengan `409 CONTEXT_VERSION_CONFLICT`, menolak commitment manual/terkait yang bukan milik capture, dan task persiapan yang sudah di-stage tetap tersedia.
 
 #### Alur capture AI-first
 
@@ -271,6 +271,8 @@ Response PlanDraft minimum:
   "id": "pln_...",
   "status": "awaiting_approval",
   "planning_source": "ai",
+  "distribution": "auto",
+  "session_overrides": [],
   "version": 1,
   "plan_hash": "sha256:...",
   "expected_context_version": 12,
@@ -288,7 +290,9 @@ Nilai `expires_at` wajib dikembalikan server; default durasi expiry masih terbuk
 
 `POST .../decision` menerima `decision`, `plan_hash`, `expected_context_version`, `approval_token` bila diterbitkan, serta `changes?` (untuk `request_changes`: `window?`, `distribution?`, `session_overrides?`, `preparation_steps?`, `policy?`, `current_energy?`). `approve` menerbitkan/mengonfirmasi satu Approval untuk preparation steps **dan** jadwal (ditolak `409 CONSTRAINT_VIOLATION` bila masih ada konflik ber-`severity: "blocking"`; `PINNED_CONFLICT` ber-`severity: "warning"` tidak memblokir). `request_changes` atau edit mengubah PlanDraft menjadi versi baru; approval lama menjadi tidak berlaku. `POST /replans` juga mendukung `distribution?`, `session_overrides?`, dan `current_energy?` (default `"medium"`).
 
-`POST .../apply` menerima `draft_id`, `plan_hash`, `expected_context_version`, dan `approval_token`. Server memeriksa ulang hash, context version, expiry, constraints, dan authorization sebelum transaksi. Response `201` membawa `PlanRevision` aktif, reminder yang diturunkan, dan audit reference.
+Pada `request_changes`, field dalam `changes` yang tidak dikirim diwarisi dari PlanDraft sebelumnya. `distribution` dan `session_overrides` disimpan sebagai opsi authoring draft. Jika `session_overrides` dikirim, daftar tersebut menggantikan pin sebelumnya; `session_overrides: []` secara eksplisit menghapus semua pin.
+
+`POST .../apply` menerima `draft_id`, `plan_hash`, `expected_context_version`, dan `approval_token`. Server memeriksa ulang hash, context version, expiry, constraints, dan authorization sebelum transaksi. Apply sukses menaikkan `context_version` atomik sehingga draft atau Undo lama menjadi stale. Response `201` membawa `PlanRevision` aktif, reminder yang diturunkan, dan audit reference.
 
 ### 3.4 Hari Ini, Kalender, Tugas, focus, outcome, reminder
 
@@ -336,7 +340,7 @@ Kontrak diff approval, revisi, retry, & keamanan Asisten (`/v1/assistant/*`):
 - **Diff proposal fields & `schedule_diff`:** Setiap `AssistantProposal` membawa `id`, `session_id`, `message_id`, `action_type` (`update_availability`, `create_commitment`, `update_commitment`, `cancel_commitment`, `create_task_draft`, `update_task`, `archive_task`, `reschedule_plan`, `schedule_direct_block`), `title`, `summary`, `diff` (ringkasan `before` / `after`), `schedule_diff` (`AssistantScheduleDiff | null`, default `null`: `{ timezone, changes: [{ key, task_id, preparation_step_id, title, change: "moved" | "added" | "removed" | "unchanged", before: { start_at, end_at } | null, after: { start_at, end_at } | null }] }`), `auto_applied`, `can_undo`, `proposal_hash`, `expected_context_version`, `status` (`pending`, `approved`, `rejected`, `expired`, `reverted`), `applied_resource_id`, `decided_at`, dan `created_at`.
 - **Revisi jadwal ulang (`POST /v1/assistant/proposals/{proposalId}/revise`):** Request `ReviseAssistantProposalRequest` menerima `{ proposal_hash, session_overrides }` (`session_overrides` minimal 1 dan maksimal 100 item `sessionOverrideSchema`, header `Idempotency-Key` wajib). Hanya berlaku untuk proposal berstatus `pending` dengan `action_type: "reschedule_plan"` dan `proposal_hash` cocok (`409 CONSTRAINT_VIOLATION` bila tidak); server memvalidasi `session_overrides`, menghitung ulang rencana lewat `computeRescheduleProposal` dengan `pinnedSessions`, menandai proposal lama sebagai `expired`, dan mengembalikan `ReviseAssistantProposalResponse` (`{ proposal: AssistantProposal }`) berisi kartu `pending` baru.
 - **Retry pesan (`retry_of_message_id`):** `SendAssistantMessageRequest` (`POST /v1/assistant/sessions/{sessionId}/messages`) menerima `{ content, timezone, now?, retry_of_message_id?, execution_mode? }` dengan `execution_mode` default `"smart_auto"`. Bila `retry_of_message_id` diisi, server memverifikasi target ada (`404 NOT_FOUND`), merupakan pesan `role: "assistant"` terakhir di sesi dan didahului pesan `role: "user"` (`409 CONSTRAINT_VIOLATION`), serta tidak memiliki proposal berstatus `approved` (`409 CONSTRAINT_VIOLATION`). Jika valid, server menghapus pasangan pesan user+assistant terakhir lalu menjalankan ulang pesan user sebelumnya (audit `assistant.message.retry`).
-- **Smart Auto + Undo:** Server menentukan aksi aman secara deterministik. `smart_auto` mengizinkan blok baru bebas konflik, komitmen baru bebas konflik, draf baru, edit non-jadwal, dan reschedule tanpa geser/hapus untuk auto-apply atomik + audit. Konflik, geser/hapus, arsip, rutinitas/komitmen lama, dan field planning selalu `pending`. `confirm_all` memaksa semua proposal `pending`. Beberapa task wajib memakai satu `propose_plan_reschedule`/`schedule_diff`; bila batch mengandung aksi berisiko, seluruh batch menunggu approval. Undo hanya berlaku pada proposal `approved` dengan context version yang masih sama.
+- **Smart Auto + Undo:** Server menentukan aksi aman secara deterministik. `smart_auto` mengizinkan blok baru bebas konflik dan jam tidur, komitmen baru bebas konflik, draf baru, edit non-jadwal, dan reschedule tanpa geser/hapus untuk auto-apply atomik + audit. Semua conflict, termasuk warning `PINNED_CONFLICT`, memaksa kartu approval; overlap commitment/sesi dan jam tidur divalidasi kembali saat apply. `confirm_all` memaksa semua proposal `pending`. Beberapa task wajib memakai satu `propose_plan_reschedule`/`schedule_diff`; bila batch mengandung aksi berisiko, seluruh batch menunggu approval. Undo memeriksa context, active revision, dan versi resource yang terpengaruh.
 - **Zero risky mutations before *Setujui*:** Tool agent tidak dapat memberi approval sendiri. Proposal berisiko tidak mengubah domain sebelum `POST /v1/assistant/proposals/{proposalId}/approve` dan revalidasi `proposal_hash`/`expected_context_version`; proposal aman hanya diapply oleh server setelah validasi deterministik.
 - **Out-of-scope zero tool calls:** Intent router berjalan sebelum model/tool; intent di luar scope menghasilkan respons bounded dengan `tools_used: []` dan nol tool call.
 - **Secret-free export:** `GET /v1/assistant/sessions/{sessionId}/export` mengembalikan JSON human-readable yang bersih dari API key, token sesi, cookie, header auth, payload sensitif, maupun stream `thinking`.
@@ -426,9 +430,9 @@ Bobot numeric akhir boleh ditambahkan nanti sebagai keputusan domain, tetapi uru
 2. User melihat preview berisi steps, sessions, alasan, asumsi, konflik, alternatives, dan diff.
 3. `approve` mengikat Approval pada `draft_id`, `plan_hash`, `expected_context_version`, account, scope aksi, dan `expires_at`.
 4. Edit/request changes membuat PlanDraft versi baru dan hash baru; Approval lama menjadi tidak berlaku.
-5. Apply memeriksa ulang semua binding serta constraint. Jika valid, server melakukan satu transaksi: membuat PlanRevision, menandai PlanDraft applied, mengonsumsi Approval, supersede revision lama, membatalkan/memperbarui reminder lama, membuat reminder baru, dan menulis AuditEvent.
+5. Apply memeriksa ulang semua binding serta constraint. Jika valid, server melakukan satu transaksi: menaikkan context version, membuat PlanRevision, menandai PlanDraft applied, mengonsumsi Approval, supersede revision lama, membatalkan/memperbarui reminder lama, membuat reminder baru, dan menulis AuditEvent.
 6. Kegagalan satu langkah me-rollback seluruh transaksi. Client tidak menampilkan sukses.
-7. Request concurrent dengan key sama di-coalesce sebelum awaited work. `reject`/`request_changes` memakai replay idempotency biasa. Karena response `approve` berisi token plaintext dan tidak dicache, retry sequential dapat menerbitkan token approval baru dan membatalkan token lama; client harus memakai token dari response terakhir. Apply tetap idempotent terhadap revision yang sudah diterapkan.
+7. Request concurrent dengan key sama di-coalesce sebelum awaited work. Untuk route async, persistence akhir dan record idempotency berada dalam satu transaksi; kegagalan commit melakukan rollback keduanya. `reject`/`request_changes` memakai replay idempotency biasa. Karena response `approve` berisi token plaintext dan tidak dicache, retry sequential dapat menerbitkan token approval baru dan membatalkan token lama; client harus memakai token dari response terakhir. Apply tetap idempotent terhadap revision yang sudah diterapkan.
 8. Reject/expired tidak mengubah PlanRevision aktif. Replan selalu membuat draft baru.
 
 ## 7. Reminder workflow

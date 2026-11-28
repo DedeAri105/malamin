@@ -403,8 +403,8 @@ Tidak ada tool call.
 2. AI mengusulkan preparation steps adaptif `0..N` hanya bila memang diperlukan dan secara eksplisit. Tanpa usulan AI, langkah dimulai dari `0`; template deterministik tidak dimuat otomatis.
 3. User melihat urutan langkah dan alasan (pada tahap persiapan preview, langkah dapat dibiarkan kosong `"Tanpa langkah persiapan — dijadwalkan sebagai satu blok"`, ditambah/diedit, atau diisi lewat aksi eksplisit `Gunakan template standar`).
 4. User dapat edit/tambah/hapus/reorder.
-5. Planning Plan meminta AI author kandidat jadwal (`planning_mode: "auto"`); bila provider/kandidat gagal, server memakai planner deterministik dan menampilkan asumsi fallback. Mode manual `"deterministic"` tetap tersedia. UI memakai satu halaman `Usulan Rencana` dengan linimasa padat, langkah persiapan yang bisa dilipat, serta `Minta AI ubah` (chip atau instruksi bebas via `planning_note`). Revisi eksplisit memakai `planning_mode: "ai"` dan memperluas jendela sampai tenggat (maksimal 7 hari) agar sesi bisa tersebar; kegagalan AI tampil sebagai error actionable, bukan draft deterministik yang penuh konflik. Badge membedakan `Direncanakan AI` dan `Fallback deterministik`, dan proses penyusunan menampilkan status bertahap. Bila task baru berprioritas tinggi dan task aktif lain punya tenggat lebih longgar, server ikut menjadwalkan ulang maksimal satu task tersebut dalam draft yang sama agar task mendesak tetap mendapat slot; approval/hash/context/apply/Undo tidak berubah.
-6. Preview menampilkan jadwal, sumber planning (`Direncanakan AI`/`Mode deterministik`), asumsi, konflik, alternatif, dan kontrol edit manual jam per jadwal.
+5. Planning Plan meminta AI author kandidat jadwal (`planning_mode: "auto"`); bila provider/kandidat gagal, server memakai planner deterministik dan menampilkan asumsi fallback. Mode manual `"deterministic"` tetap tersedia. UI memakai satu halaman `Usulan Rencana` dengan linimasa padat, langkah persiapan yang bisa dilipat, serta `Minta AI ubah` (chip atau instruksi bebas via `planning_note`). Revisi eksplisit memakai `planning_mode: "ai"` dan memperluas jendela sampai tenggat (maksimal 7 hari) agar sesi bisa tersebar; kegagalan AI tampil sebagai error actionable, bukan draft deterministik yang penuh konflik. Badge membedakan `Direncanakan AI` dan `Fallback deterministik`, dan proses penyusunan menampilkan status bertahap. Revisi AI dari UI mengirim ulang distribusi dan pin yang sedang dipilih; `request_changes` API mewarisi field yang tidak dikirim. Bila task baru berprioritas tinggi dan task aktif lain punya tenggat lebih longgar, server ikut menjadwalkan ulang maksimal satu task tersebut dalam draft yang sama agar task mendesak tetap mendapat slot; approval/hash/context/apply/Undo tidak berubah.
+6. Preview menampilkan jadwal, sumber planning (`Direncanakan AI`/`Mode deterministik`), asumsi, konflik, alternatif, pilihan distribusi dengan aksi `Sebar ulang`, dan kontrol edit manual jam per jadwal.
 7. User approve atau menolak.
 8. Jika disetujui, plan revision aktif dan reminder diturunkan.
 
@@ -458,7 +458,7 @@ Isi minimum:
 - Task dan tag terkait.
 - Preparation steps (`0..N` langkah).
 - Window (otomatis diperluas bila user memilih jadwal manual di luar rentang awal).
-- Ringkasan rencana netral (`"Rencana: dicicil di N hari"` atau `"Rencana: sekaligus di 1 hari"`) karena sumber dapat AI atau deterministik; tanpa kontrol Pola Penjadwalan manual atau Energi.
+- Ringkasan rencana netral (`"Rencana: dicicil di N hari"` atau `"Rencana: sekaligus di 1 hari"`) dan kontrol `Distribusi jadwal`: `Otomatis`, `Hari yang sama`, atau `Sebar beberapa hari`. Energi tetap tidak ditampilkan.
 - Daftar sesi beserta kontrol edit tanggal/jam mulai langsung per jadwal (`session_overrides` / `pinned_sessions`):
   - Sesi yang diubah manual mendapat lencana `"Diatur manual"` dan tombol `"Kembalikan otomatis"` untuk melepaskan pin.
   - Bentrokan pada jadwal pilihan manual memunculkan peringatan non-blocking `PINNED_CONFLICT`.
@@ -472,6 +472,7 @@ Aksi:
 
 - `Ubah`.
 - `Terapkan perubahan jam` (ketika ada suntingan manual `session_overrides` yang belum dihitung ulang).
+- `Sebar ulang` setelah memilih `Distribusi jadwal` (`Otomatis`, `Hari yang sama`, atau `Sebar beberapa hari`); pin yang ada dipertahankan.
 - `Tolak`.
 - `Setujui Rencana`.
 

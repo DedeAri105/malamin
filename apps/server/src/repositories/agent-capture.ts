@@ -19,6 +19,7 @@ export type AgentCaptureSessionRow = {
   proposal_json: string | null;
   result_json: string | null;
   error_json: string | null;
+  commit_token: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -78,30 +79,58 @@ export function updateAgentCaptureSession(
     proposal?: unknown;
     result?: unknown;
     error?: unknown;
+    commitToken?: string | null;
+    expectedStatus?: AgentCaptureStatus;
+    expectedRound?: number;
+    expectedCommitToken?: string | null;
     updatedAt: string;
   }
-): AgentCaptureSessionRow {
-  db.query(
-    `UPDATE agent_capture_sessions
-     SET status = ?, answers_json = COALESCE(?, answers_json),
-         round = COALESCE(?, round),
-         proposal_json = COALESCE(?, proposal_json),
-         result_json = COALESCE(?, result_json),
-         error_json = COALESCE(?, error_json),
-         updated_at = ?
-     WHERE id = ? AND account_id = ?`
-  ).run(
+): AgentCaptureSessionRow | null {
+  const assignments = [
+    "status = ?",
+    "answers_json = COALESCE(?, answers_json)",
+    "round = COALESCE(?, round)",
+    "proposal_json = COALESCE(?, proposal_json)",
+    "result_json = COALESCE(?, result_json)",
+    "error_json = ?",
+    "updated_at = ?"
+  ];
+  const parameters: Array<string | number | null> = [
     values.status,
     values.answers === undefined ? null : JSON.stringify(values.answers),
     values.round ?? null,
     values.proposal === undefined ? null : JSON.stringify(values.proposal),
     values.result === undefined ? null : JSON.stringify(values.result),
     values.error === undefined ? null : JSON.stringify(values.error),
-    values.updatedAt,
-    values.sessionId,
-    values.accountId
-  );
-  return getAgentCaptureSession(db, values.accountId, values.sessionId)!;
+    values.updatedAt
+  ];
+  if (values.commitToken !== undefined) {
+    assignments.push("commit_token = ?");
+    parameters.push(values.commitToken);
+  }
+
+  const conditions = ["id = ?", "account_id = ?"];
+  parameters.push(values.sessionId, values.accountId);
+  if (values.expectedStatus !== undefined) {
+    conditions.push("status = ?");
+    parameters.push(values.expectedStatus);
+  }
+  if (values.expectedRound !== undefined) {
+    conditions.push("round = ?");
+    parameters.push(values.expectedRound);
+  }
+  if (values.expectedCommitToken !== undefined) {
+    conditions.push("commit_token IS ?");
+    parameters.push(values.expectedCommitToken);
+  }
+
+  const result = db
+    .query(
+      `UPDATE agent_capture_sessions SET ${assignments.join(", ")} WHERE ${conditions.join(" AND ")}`
+    )
+    .run(...parameters);
+  if (result.changes === 0) return null;
+  return getAgentCaptureSession(db, values.accountId, values.sessionId);
 }
 
 export function parseAgentCaptureAnswers(row: AgentCaptureSessionRow): Record<string, string> {

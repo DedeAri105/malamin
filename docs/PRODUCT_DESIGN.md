@@ -348,7 +348,7 @@ Perubahan tanggal/timezone memerlukan konfirmasi.
 
 - Window (otomatis diperluas bila user memilih jadwal manual di luar rentang).
 - Preparation steps (`0..N` langkah; bila kosong menampilkan `"Tanpa langkah persiapan — dijadwalkan sebagai satu blok"`; template hanya dimuat lewat aksi eksplisit `Gunakan template standar`).
-- Ringkasan rencana netral (`"Rencana: dicicil di N hari"` / `"Rencana: sekaligus di 1 hari"`, tanpa kontrol Pola Penjadwalan manual atau kontrol Energi).
+- Ringkasan rencana netral (`"Rencana: dicicil di N hari"` / `"Rencana: sekaligus di 1 hari"`) dan kontrol `Distribusi jadwal`: `Otomatis`, `Hari yang sama`, atau `Sebar beberapa hari`.
 - Sesi dengan input tanggal/jam mulai langsung (`datetime-local`), lencana `"Diatur manual"` dan tombol `"Kembalikan otomatis"` untuk override per jadwal.
 - Sumber planning: `Direncanakan AI` atau `Mode deterministik`; fallback mode `auto` selalu dijelaskan lewat asumsi server.
 - Alasan prioritas.
@@ -361,6 +361,7 @@ Perubahan tanggal/timezone memerlukan konfirmasi.
 
 - `Ubah`.
 - `Terapkan perubahan jam` (bila ada edit manual yang belum dihitung ulang).
+- `Sebar ulang` untuk menerapkan pilihan distribusi; pin waktu yang sudah dipertahankan tetap berlaku.
 - `Tolak`.
 - `Setujui Rencana`.
 

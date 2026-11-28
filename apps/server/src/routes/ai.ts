@@ -144,18 +144,22 @@ export function registerAiRoutes(
             checked_at: checkedAt
           });
 
-          recordAudit(db, request, {
-            action: "ai.connection.test",
-            resourceType: "ai_provider",
-            resourceId: input.provider,
-            statusCode: 200,
-            details: { provider: input.provider, model: input.model, status }
-          });
-
           return {
-            statusCode: 200,
-            body,
-            headers: { "Cache-Control": "no-store" }
+            commit: () => {
+              recordAudit(db, request, {
+                action: "ai.connection.test",
+                resourceType: "ai_provider",
+                resourceId: input.provider,
+                statusCode: 200,
+                details: { provider: input.provider, model: input.model, status }
+              });
+
+              return {
+                statusCode: 200,
+                body,
+                headers: { "Cache-Control": "no-store" }
+              };
+            }
           };
         }
       );
@@ -196,19 +200,23 @@ export function registerAiRoutes(
             configured: true
           });
 
-          recordAudit(db, request, {
-            action: "ai.credential.set",
-            resourceType: "ai_credential",
-            resourceId: providerId,
-            statusCode: 200,
-            details: { provider: providerId, type: "api_key", configured: true },
-            extraSecrets: [input.api_key]
-          });
-
           return {
-            statusCode: 200,
-            body: statusBody,
-            headers: { "Cache-Control": "no-store" }
+            commit: () => {
+              recordAudit(db, request, {
+                action: "ai.credential.set",
+                resourceType: "ai_credential",
+                resourceId: providerId,
+                statusCode: 200,
+                details: { provider: providerId, type: "api_key", configured: true },
+                extraSecrets: [input.api_key]
+              });
+
+              return {
+                statusCode: 200,
+                body: statusBody,
+                headers: { "Cache-Control": "no-store" }
+              };
+            }
           };
         }
       );
@@ -244,18 +252,22 @@ export function registerAiRoutes(
             configured: false
           });
 
-          recordAudit(db, request, {
-            action: "ai.credential.delete",
-            resourceType: "ai_credential",
-            resourceId: providerId,
-            statusCode: 200,
-            details: { provider: providerId, configured: false }
-          });
-
           return {
-            statusCode: 200,
-            body,
-            headers: { "Cache-Control": "no-store" }
+            commit: () => {
+              recordAudit(db, request, {
+                action: "ai.credential.delete",
+                resourceType: "ai_credential",
+                resourceId: providerId,
+                statusCode: 200,
+                details: { provider: providerId, configured: false }
+              });
+
+              return {
+                statusCode: 200,
+                body,
+                headers: { "Cache-Control": "no-store" }
+              };
+            }
           };
         }
       );

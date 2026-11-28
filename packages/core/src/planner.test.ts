@@ -154,6 +154,42 @@ describe("deterministic planner", () => {
     expect(result.sessions.reduce((acc, s) => acc + s.duration_minutes, 0)).toBe(120);
   });
 
+  it("keeps 25/30 minute work exact and reports 31 minutes as unschedulable", () => {
+    const policy = { ...DEFAULT_POLICY, max_session_minutes: 30 };
+    for (const minutes of [25, 30, 31]) {
+      const plan = computeDeterministicPlan(
+        baseInput({
+          policy,
+          preparation_steps: [
+            {
+              id: "step_chunk_boundary",
+              task_id: "tsk_alpha",
+              title: "Sesi batas durasi",
+              estimated_minutes: minutes,
+              energy_requirement: "medium",
+              order: 1
+            }
+          ]
+        })
+      );
+
+      if (minutes <= 30) {
+        expect(plan.conflicts).toHaveLength(0);
+        expect(plan.sessions).toHaveLength(1);
+        expect(plan.sessions[0]!.duration_minutes).toBe(minutes);
+      } else {
+        expect(plan.sessions).toHaveLength(0);
+        expect(plan.conflicts).toContainEqual(
+          expect.objectContaining({
+            code: "INSUFFICIENT_CAPACITY",
+            severity: "blocking",
+            details: expect.objectContaining({ required_minutes: 31 })
+          })
+        );
+      }
+    }
+  });
+
   it("returns conflicts and alternatives when window is shorter than min_session_minutes", () => {
     const result = computeDeterministicPlan(
       baseInput({
@@ -192,6 +228,34 @@ describe("deterministic planner", () => {
       true
     );
     expect(result.alternatives.length).toBeGreaterThan(0);
+  });
+
+  it("treats an already-missed deadline as a warning during recovery", () => {
+    const input = baseInput({
+      tasks: [
+        {
+          id: "tsk_overdue",
+          title: "Pulihkan tugas terlewat",
+          deadline: "2026-11-26T08:00:00Z",
+          estimate_minutes: 60,
+          progress: 0,
+          priority: "high"
+        }
+      ],
+      preparation_steps: []
+    });
+    const plan = computeDeterministicPlan(input);
+    const deadlineConflicts = plan.conflicts.filter(
+      (conflict) => conflict.code === "DEADLINE_VIOLATION"
+    );
+
+    expect(plan.sessions).toHaveLength(2);
+    expect(deadlineConflicts.length).toBeGreaterThan(0);
+    expect(deadlineConflicts.every((conflict) => conflict.severity === "warning")).toBe(true);
+    const validatedDeadlineConflicts = validatePlanSessions({ ...input, sessions: plan.sessions })
+      .filter((conflict) => conflict.code === "DEADLINE_VIOLATION");
+    expect(validatedDeadlineConflicts.length).toBeGreaterThan(0);
+    expect(validatedDeadlineConflicts.every((conflict) => conflict.severity === "warning")).toBe(true);
   });
 
   it("ignores current_energy and energy_requirement so low energy emits no energy reasons or chunk caps", () => {
@@ -329,7 +393,8 @@ describe("reject-only plan session validation", () => {
     ).toBe(true);
     expect(
       validatePlanSessions({ ...urgentInput, sessions }).some(
-        (conflict) => conflict.code === "DEADLINE_VIOLATION"
+        (conflict) =>
+          conflict.code === "DEADLINE_VIOLATION" && conflict.severity === "blocking"
       )
     ).toBe(true);
   });

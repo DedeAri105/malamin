@@ -728,6 +728,8 @@ export const planDraftSchema = z.object({
   expected_context_version: z.number().int().positive(),
   window: planningWindowSchema,
   current_energy: energySchema,
+  distribution: planDistributionModeSchema.default("auto"),
+  session_overrides: z.array(sessionOverrideSchema).max(100).default([]),
   task_ids: z.array(idSchema),
   preparation_steps: z.array(planDraftInputStepSchema),
   sessions: z.array(planSessionSchema),

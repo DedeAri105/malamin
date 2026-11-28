@@ -1,5 +1,6 @@
 import type { Database } from "bun:sqlite";
 import {
+  approvalRequired,
   computeDeterministicPlan,
   computePlanHash,
   constraintViolation,
@@ -10,6 +11,7 @@ import {
   deriveDraftReadiness,
   deriveRemindersFromRevision,
   energySchema,
+  expandAwakeSlots,
   isEndAfterStart,
   isValidIanaZone,
   notFound,
@@ -31,6 +33,8 @@ import {
   type PlanSession,
   type PlannerTaskInput,
   type Priority,
+  type PreparationStepStatus,
+  type ReminderStatus,
   type SessionOverride,
   type TaskStatus
 } from "@malamin/core";
@@ -58,6 +62,8 @@ import {
   cancelActiveRemindersForTask,
   getActivePlanRevision,
   getPlanningContextVersion,
+  getPreparationStep,
+  getReminder,
   insertApproval,
   insertPlanDraft,
   insertPlanRevision,
@@ -67,7 +73,9 @@ import {
   nextPlanRevisionNumber,
   reactivatePlanRevision,
   supersedeActivePlanRevision,
-  toPlanRevision
+  toPlanRevision,
+  updatePreparationStepRow,
+  updateReminderRow
 } from "../repositories/planning";
 import {
   deleteAvailability,
@@ -104,6 +112,18 @@ const directSchedulePayloadSchema = z.object({
   notes: z.string().max(1000).optional()
 });
 
+type UndoPreparationStepState = {
+  step_id: string;
+  status: PreparationStepStatus;
+  needs_confirmation: boolean;
+};
+
+type UndoReminderState = {
+  id: string;
+  status: ReminderStatus;
+  retry_count: number;
+};
+
 export type AssistantUndoSnapshot =
   | {
       kind: "update_availability";
@@ -117,7 +137,12 @@ export type AssistantUndoSnapshot =
       } | null;
     }
   | { kind: "create_commitment"; commitment_id: string }
-  | { kind: "create_task_draft"; draft_id: string }
+  | {
+      kind: "create_task_draft";
+      draft_id: string;
+      resource_version: number;
+      resource_updated_at: string;
+    }
   | {
       kind: "update_task";
       task_id: string;
@@ -130,12 +155,16 @@ export type AssistantUndoSnapshot =
         notes: string;
       };
       planning_relevant: boolean;
+      resource_version: number;
+      resource_updated_at: string;
     }
   | {
       kind: "reschedule_plan";
       created_revision_id: string;
       previous_revision_id: string | null;
       newly_scheduled_task_ids: string[];
+      preparation_steps: UndoPreparationStepState[];
+      reminders: UndoReminderState[];
     }
   | {
       kind: "schedule_direct_block";
@@ -143,6 +172,8 @@ export type AssistantUndoSnapshot =
       created_draft_id: string;
       created_revision_id: string;
       previous_revision_id: string | null;
+      preparation_steps: UndoPreparationStepState[];
+      reminders: UndoReminderState[];
     };
 
 const UNDO_KINDS = new Set([
@@ -160,6 +191,165 @@ export function parseUndoSnapshot(payload: Record<string, unknown>): AssistantUn
   const kind = (snap as { kind?: unknown }).kind;
   if (typeof kind !== "string" || !UNDO_KINDS.has(kind)) return null;
   return snap as AssistantUndoSnapshot;
+}
+
+function formatClockInZone(iso: string, timezone: string): string {
+  try {
+    return new Intl.DateTimeFormat("id-ID", {
+      timeZone: isValidIanaZone(timezone) ? timezone : "UTC",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false
+    }).format(new Date(iso));
+  } catch {
+    return iso;
+  }
+}
+
+function scheduleConflicts(params: {
+  db: Database;
+  accountId: string;
+  startAt: string;
+  endAt: string;
+  timezone: string;
+  excludeCommitmentId?: string;
+  includeSleep?: boolean;
+  detailed?: boolean;
+}): string[] {
+  const startMs = Date.parse(params.startAt);
+  const endMs = Date.parse(params.endAt);
+  const conflicts: string[] = [];
+  if (params.includeSleep) {
+    const availabilityRow = getAvailability(params.db, params.accountId);
+    if (availabilityRow) {
+      const availability = toAvailability(availabilityRow);
+      const awakeSlots = expandAwakeSlots(
+        startMs,
+        endMs,
+        params.timezone,
+        availability
+      );
+      if (
+        awakeSlots.length !== 1 ||
+        awakeSlots[0]?.startMs !== startMs ||
+        awakeSlots[0]?.endMs !== endMs
+      ) {
+        conflicts.push(
+          `Bentrok dengan jam tidur ${availability.sleep_start}–${availability.sleep_end} (${availability.timezone})`
+        );
+      }
+    }
+  }
+  for (const commitment of listActiveCommitmentsInRange(
+    params.db,
+    params.accountId,
+    params.startAt,
+    params.endAt
+  )) {
+    if (commitment.id === params.excludeCommitmentId) continue;
+    conflicts.push(
+      params.detailed
+        ? `Bentrok dengan komitmen "${commitment.title}" (${formatClockInZone(commitment.start_at, params.timezone)}–${formatClockInZone(commitment.end_at, params.timezone)})`
+        : `Bentrok dengan komitmen "${commitment.title}"`
+    );
+  }
+  const activeRevision = getActivePlanRevision(params.db, params.accountId);
+  for (const session of activeRevision ? toPlanRevision(activeRevision).sessions : []) {
+    if (Date.parse(session.start_at) < endMs && Date.parse(session.end_at) > startMs) {
+      conflicts.push(
+        params.detailed
+          ? `Bentrok dengan jadwal "${session.title}" (${formatClockInZone(session.start_at, params.timezone)}–${formatClockInZone(session.end_at, params.timezone)})`
+          : `Bentrok dengan jadwal "${session.title}"`
+      );
+    }
+  }
+  return conflicts;
+}
+
+function requireApprovedConflicts(
+  payload: Record<string, unknown>,
+  conflicts: readonly string[],
+  allowApprovedConflicts: boolean
+): void {
+  if (conflicts.length === 0) return;
+  const approved = Array.isArray(payload.conflicts)
+    ? payload.conflicts.filter((value): value is string => typeof value === "string")
+    : [];
+  if (!allowApprovedConflicts || conflicts.some((conflict) => !approved.includes(conflict))) {
+    throw approvalRequired(
+      "Jadwal bertabrakan dengan data terbaru. Tinjau ulang usulan sebelum menyetujui.",
+      { conflicts }
+    );
+  }
+}
+
+function snapshotPreparationSteps(
+  db: Database,
+  accountId: string,
+  stepIds: readonly string[]
+): UndoPreparationStepState[] {
+  const states: UndoPreparationStepState[] = [];
+  for (const stepId of new Set(stepIds)) {
+    const row = getPreparationStep(db, accountId, stepId);
+    if (!row) continue;
+    states.push({
+      step_id: row.id,
+      status: row.status as PreparationStepStatus,
+      needs_confirmation: row.needs_confirmation === 1
+    });
+  }
+  return states;
+}
+
+function snapshotActiveReminders(db: Database, accountId: string): UndoReminderState[] {
+  const rows = db
+    .query(
+      `SELECT id, status, retry_count FROM reminders
+       WHERE account_id = ? AND status IN ('scheduled', 'snoozed')`
+    )
+    .all(accountId) as Array<{ id: string; status: string; retry_count: number }>;
+  return rows.map((row) => ({
+    id: row.id,
+    status: row.status as ReminderStatus,
+    retry_count: row.retry_count
+  }));
+}
+
+function assertResourceVersion(
+  resource: { id: string; version: number; updated_at: string },
+  snapshot: { resource_version: number; resource_updated_at: string },
+  label: string
+): void {
+  if (
+    resource.version !== snapshot.resource_version ||
+    resource.updated_at !== snapshot.resource_updated_at
+  ) {
+    throw contextVersionConflict(
+      `${label} sudah berubah setelah perubahan ini diterapkan. Muat ulang data sebelum membatalkan.`,
+      {
+        resource_id: resource.id,
+        expected_version: snapshot.resource_version,
+        current_version: resource.version
+      }
+    );
+  }
+}
+
+function assertCreatedRevisionIsActive(
+  db: Database,
+  accountId: string,
+  createdRevisionId: string
+): void {
+  const activeRevision = getActivePlanRevision(db, accountId);
+  if (activeRevision?.id !== createdRevisionId) {
+    throw contextVersionConflict(
+      "Revisi jadwal sudah berubah setelah perubahan ini diterapkan. Muat ulang jadwal sebelum membatalkan.",
+      {
+        expected_revision_id: createdRevisionId,
+        current_revision_id: activeRevision?.id ?? null
+      }
+    );
+  }
 }
 
 function taskPlanningFieldsChanged(
@@ -285,6 +475,7 @@ export function applyProposalActionInTx(params: {
   payload: Record<string, unknown>;
   now: string;
   expectedContextVersion?: number;
+  allowApprovedConflicts?: boolean;
 }): { appliedResourceId: string; undoSnapshot: AssistantUndoSnapshot | null } {
   const { db, accountId, proposalRow, payload, now } = params;
   let appliedResourceId = "";
@@ -365,6 +556,18 @@ export function applyProposalActionInTx(params: {
     }
     case "create_commitment": {
       const parsed = createCommitmentSchema.parse(payload);
+      requireApprovedConflicts(
+        payload,
+        scheduleConflicts({
+          db,
+          accountId,
+          startAt: parsed.start_at,
+          endAt: parsed.end_at,
+          timezone: "UTC",
+          includeSleep: true
+        }),
+        params.allowApprovedConflicts === true
+      );
       const row = insertCommitment(db, {
         id: createId("cmt"),
         accountId,
@@ -392,6 +595,19 @@ export function applyProposalActionInTx(params: {
       if (!isEndAfterStart(startAt, endAt)) {
         throw validationFailed("end_at harus setelah start_at.", { field: "end_at" });
       }
+      requireApprovedConflicts(
+        payload,
+        scheduleConflicts({
+          db,
+          accountId,
+          startAt,
+          endAt,
+          timezone: "UTC",
+          includeSleep: true,
+          excludeCommitmentId: row.id
+        }),
+        params.allowApprovedConflicts === true
+      );
       const updated = updateCommitmentRow(db, {
         id: row.id,
         accountId: row.account_id,
@@ -454,7 +670,12 @@ export function applyProposalActionInTx(params: {
         updated_at: now
       });
       appliedResourceId = row.id;
-      undoSnapshot = { kind: "create_task_draft", draft_id: row.id };
+      undoSnapshot = {
+        kind: "create_task_draft",
+        draft_id: row.id,
+        resource_version: row.version,
+        resource_updated_at: row.updated_at
+      };
       break;
     }
     case "update_task": {
@@ -502,7 +723,9 @@ export function applyProposalActionInTx(params: {
         kind: "update_task",
         task_id: updated.id,
         previous,
-        planning_relevant: planningRelevant
+        planning_relevant: planningRelevant,
+        resource_version: updated.version,
+        resource_updated_at: updated.updated_at
       };
       break;
     }
@@ -667,6 +890,8 @@ export function applyProposalActionInTx(params: {
         account_id: accountId,
         status: "applied",
         planning_source: "deterministic",
+        distribution: parsed.distribution ?? "auto",
+        session_overrides_json: JSON.stringify(parsed.session_overrides ?? []),
         version: 1,
         plan_hash: finalPlanHash,
         expected_context_version: currentContextVersion,
@@ -726,19 +951,17 @@ export function applyProposalActionInTx(params: {
         superseded_at: null
       });
 
-      markTasksScheduled(db, accountId, Array.from(new Set(finalSessions.map((s) => s.task_id))), now);
-      markPreparationStepsScheduled(
-        db,
-        accountId,
-        Array.from(
-          new Set(
-            finalSessions
-              .map((s) => s.preparation_step_id)
-              .filter((id): id is string => id !== null)
-          )
-        ),
-        now
+      const scheduledStepIds = Array.from(
+        new Set(
+          finalSessions
+            .map((s) => s.preparation_step_id)
+            .filter((id): id is string => id !== null)
+        )
       );
+      const preparationSteps = snapshotPreparationSteps(db, accountId, scheduledStepIds);
+      const reminders = snapshotActiveReminders(db, accountId);
+      markTasksScheduled(db, accountId, Array.from(new Set(finalSessions.map((s) => s.task_id))), now);
+      markPreparationStepsScheduled(db, accountId, scheduledStepIds, now);
       cancelActiveRemindersForAccount(db, accountId, now);
       deriveRemindersForRevision(db, accountId, toPlanRevision(insertedRev), now);
       bumpPlanningContextVersion(db, accountId, now);
@@ -748,7 +971,9 @@ export function applyProposalActionInTx(params: {
         kind: "reschedule_plan",
         created_revision_id: revisionId,
         previous_revision_id: prevRev?.id ?? null,
-        newly_scheduled_task_ids: newlyScheduledTaskIds
+        newly_scheduled_task_ids: newlyScheduledTaskIds,
+        preparation_steps: preparationSteps,
+        reminders
       };
       break;
     }
@@ -769,6 +994,19 @@ export function applyProposalActionInTx(params: {
         });
       }
 
+      requireApprovedConflicts(
+        payload,
+        scheduleConflicts({
+          db,
+          accountId,
+          startAt: parsed.start_at,
+          endAt: parsed.end_at,
+          timezone: parsed.timezone,
+          includeSleep: true,
+          detailed: true
+        }),
+        params.allowApprovedConflicts === true
+      );
       const areaId = getOrCreateDefaultAreaId(db, accountId);
       const draftId = createId("tdr");
       const taskId = createId("tsk");
@@ -901,6 +1139,8 @@ export function applyProposalActionInTx(params: {
         account_id: accountId,
         status: "applied",
         planning_source: "deterministic",
+        distribution: "auto",
+        session_overrides_json: JSON.stringify([]),
         version: 1,
         plan_hash: finalPlanHash,
         expected_context_version: nextContextVersion,
@@ -975,6 +1215,7 @@ export function applyProposalActionInTx(params: {
         superseded_at: null
       });
 
+      const reminders = snapshotActiveReminders(db, accountId);
       cancelActiveRemindersForAccount(db, accountId, now);
       deriveRemindersForRevision(db, accountId, toPlanRevision(insertedRev), now);
 
@@ -984,7 +1225,9 @@ export function applyProposalActionInTx(params: {
         created_task_id: taskId,
         created_draft_id: draftId,
         created_revision_id: revisionId,
-        previous_revision_id: prevRev?.id ?? null
+        previous_revision_id: prevRev?.id ?? null,
+        preparation_steps: [],
+        reminders
       };
       break;
     }
@@ -997,20 +1240,55 @@ function restorePreviousRevision(
   db: Database,
   accountId: string,
   previousRevisionId: string | null,
+  preparationSteps: readonly UndoPreparationStepState[],
+  reminders: readonly UndoReminderState[],
   now: string
 ): void {
   supersedeActivePlanRevision(db, accountId, now);
   cancelActiveRemindersForAccount(db, accountId, now);
-  if (!previousRevisionId) return;
-  const restoredRow = reactivatePlanRevision(db, accountId, previousRevisionId);
-  if (!restoredRow) return;
-  const restored = toPlanRevision(restoredRow);
-  const validTaskIds = restored.task_ids.filter((id) => {
-    const t = getTask(db, accountId, id);
-    return t !== null && t.status !== "archived" && t.status !== "completed";
-  });
-  if (validTaskIds.length > 0) markTasksScheduled(db, accountId, validTaskIds, now);
-  deriveRemindersForRevision(db, accountId, restored, now);
+  if (previousRevisionId) {
+    const restored = reactivatePlanRevision(db, accountId, previousRevisionId);
+    if (!restored) {
+      throw contextVersionConflict("Revisi jadwal sebelumnya tidak tersedia lagi.", {
+        previous_revision_id: previousRevisionId
+      });
+    }
+  }
+  for (const step of preparationSteps) {
+    const row = getPreparationStep(db, accountId, step.step_id);
+    if (!row) continue;
+    updatePreparationStepRow(db, {
+      ...row,
+      status: step.status,
+      needs_confirmation: step.needs_confirmation ? 1 : 0,
+      version: row.version + 1,
+      updated_at: now
+    });
+  }
+  for (const reminder of reminders) {
+    const row = getReminder(db, accountId, reminder.id);
+    if (!row) continue;
+    updateReminderRow(db, {
+      ...row,
+      status: reminder.status,
+      retry_count: reminder.retry_count,
+      version: row.version + 1,
+      updated_at: now
+    });
+  }
+}
+
+function cancelRemindersForRevision(
+  db: Database,
+  accountId: string,
+  revisionId: string,
+  now: string
+): void {
+  db.prepare(
+    `UPDATE reminders
+     SET status = 'cancelled', version = version + 1, updated_at = ?
+     WHERE account_id = ? AND revision_id = ? AND status != 'cancelled'`
+  ).run(now, accountId, revisionId);
 }
 
 /** Reverts an auto-applied/approved assistant proposal using its stored undo snapshot. */
@@ -1058,7 +1336,13 @@ export function undoProposalActionInTx(params: {
     }
     case "create_task_draft": {
       const draftRow = getTaskDraft(db, accountId, snapshot.draft_id);
-      if (draftRow && draftRow.staged_task_id) {
+      if (!draftRow) {
+        throw contextVersionConflict("Draf sudah berubah atau dihapus sebelum Undo.", {
+          draft_id: snapshot.draft_id
+        });
+      }
+      assertResourceVersion(draftRow, snapshot, "Draf");
+      if (draftRow.staged_task_id) {
         throw constraintViolation(
           "Draf ini sudah dijadikan kegiatan, jadi tidak bisa dibatalkan lewat Undo.",
           { draft_id: draftRow.id }
@@ -1069,7 +1353,13 @@ export function undoProposalActionInTx(params: {
     }
     case "update_task": {
       const row = getTask(db, accountId, snapshot.task_id);
-      if (row && row.status !== "archived" && row.status !== "completed") {
+      if (!row) {
+        throw contextVersionConflict("Kegiatan sudah berubah atau dihapus sebelum Undo.", {
+          task_id: snapshot.task_id
+        });
+      }
+      assertResourceVersion(row, snapshot, "Kegiatan");
+      if (row.status !== "archived" && row.status !== "completed") {
         updateTask(db, {
           id: row.id,
           account_id: row.account_id,
@@ -1095,19 +1385,51 @@ export function undoProposalActionInTx(params: {
       break;
     }
     case "reschedule_plan": {
+      if (
+        !Array.isArray(snapshot.newly_scheduled_task_ids) ||
+        !Array.isArray(snapshot.preparation_steps) ||
+        !Array.isArray(snapshot.reminders)
+      ) {
+        throw contextVersionConflict("Snapshot Undo jadwal belum lengkap. Muat ulang data terbaru.", {
+          created_revision_id: snapshot.created_revision_id
+        });
+      }
+      assertCreatedRevisionIsActive(db, accountId, snapshot.created_revision_id);
       for (const taskId of snapshot.newly_scheduled_task_ids) {
         const taskRow = getTask(db, accountId, taskId);
         if (taskRow && taskRow.status === "scheduled") setTaskStatus(db, taskRow, "draft", now);
       }
-      restorePreviousRevision(db, accountId, snapshot.previous_revision_id, now);
+      cancelRemindersForRevision(db, accountId, snapshot.created_revision_id, now);
+      restorePreviousRevision(
+        db,
+        accountId,
+        snapshot.previous_revision_id,
+        snapshot.preparation_steps,
+        snapshot.reminders,
+        now
+      );
       bumpPlanningContextVersion(db, accountId, now);
       break;
     }
     case "schedule_direct_block": {
+      if (!Array.isArray(snapshot.preparation_steps) || !Array.isArray(snapshot.reminders)) {
+        throw contextVersionConflict("Snapshot Undo jadwal belum lengkap. Muat ulang data terbaru.", {
+          created_revision_id: snapshot.created_revision_id
+        });
+      }
+      assertCreatedRevisionIsActive(db, accountId, snapshot.created_revision_id);
       const taskRow = getTask(db, accountId, snapshot.created_task_id);
       if (taskRow && taskRow.status !== "archived") setTaskStatus(db, taskRow, "archived", now);
       discardTaskDraft(db, accountId, snapshot.created_draft_id, now);
-      restorePreviousRevision(db, accountId, snapshot.previous_revision_id, now);
+      cancelRemindersForRevision(db, accountId, snapshot.created_revision_id, now);
+      restorePreviousRevision(
+        db,
+        accountId,
+        snapshot.previous_revision_id,
+        snapshot.preparation_steps,
+        snapshot.reminders,
+        now
+      );
       bumpPlanningContextVersion(db, accountId, now);
       break;
     }

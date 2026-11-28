@@ -34,19 +34,19 @@ Scaffold memakai Bun **1.4.4** sesuai `packageManager` di root. Jalankan script 
 | Perintah root | Fungsi | Status/default |
 |---|---|---|
 | `bun run typecheck` | Pemeriksaan TypeScript tanpa emit | Tersedia pada scaffold |
-| `bun run test` | Menjalankan test suite | Tersedia; baseline 318 test |
+| `bun run test` | Menjalankan test suite | Tersedia; baseline 358 test |
 | `bun run build` | Build `packages/core`, `apps/server`, dan `apps/web` | Tersedia pada scaffold |
 | `bun run check` | Menjalankan `typecheck`, lalu `test`, lalu `build` | Tersedia pada scaffold |
-| `bun run dev:server` | Menjalankan API Fastify | Default `http://127.0.0.1:3040` |
-| `bun run dev:web` | Menjalankan Web React/Vite | Default `http://127.0.0.1:5173` |
+| `bun run dev:server` | Menjalankan API Fastify | Bind `0.0.0.0:3040`; akses lewat IP LAN host |
+| `bun run dev:web` | Menjalankan Web React/Vite | Bind `0.0.0.0:5173`; akses lewat IP LAN host |
 
-Untuk development lokal, jalankan `dev:server` dan `dev:web` di terminal terpisah. Default bind API dan Web adalah `127.0.0.1` (loopback); jangan mengubahnya menjadi `0.0.0.0` atau mengekspos server ke internet tanpa keputusan operasional yang eksplisit. URL API yang dipakai client harus sesuai host/port server yang benar-benar dijalankan.
+Untuk development lokal, jalankan `dev:server` dan `dev:web` di terminal terpisah. Keduanya bind ke `0.0.0.0` agar dapat diakses dari perangkat lain di LAN pribadi melalui IP interface host, misalnya `http://192.168.1.20:5173`. Server hanya menerima Host/Origin loopback atau IP interface host; jangan mengekspos layanan ke internet.
 
 Belum ada root script khusus start/stop production atau operasi Mobile. Hentikan proses development melalui terminal/prosesnya masing-masing; jangan mengarang perintah untuk operasi yang belum tersedia. `openDatabase()` menjalankan migration SQL terurut dan tabel `schema_migrations` secara otomatis saat database dibuka. Path data, backup, dan restore tetap mengikuti §4–§6.
 
 Root script `bun run generate:api` sudah siap: script mengekspor OpenAPI 3.1 ke `apps/server/openapi.json` dan membangkitkan tipe client TypeScript Web. Generation Dart menunggu scope Mobile.
 
-Startup dan migration diuji pada database sementara, termasuk transaksi dan rollback. Kegagalan migration harus menghasilkan exit nonzero dan tidak boleh menerima traffic dengan schema parsial; jalur kegagalan tersebut tetap perlu diverifikasi ulang saat packaging production disiapkan.
+Startup dan migration diuji pada database sementara, termasuk transaksi dan rollback. Build server menyalin direktori migration SQL ke `dist/migrations`; kegagalan migration harus menghasilkan exit nonzero dan tidak boleh menerima traffic dengan schema parsial.
 
 ## 4. Konfigurasi dan data directory
 
@@ -54,7 +54,7 @@ Konfigurasi minimum yang harus dikunci saat implementasi:
 
 | Kategori | Nilai yang harus diketahui operator |
 |---|---|
-| Bind | Host dan port API; default aman hanya loopback/LAN pribadi |
+| Bind | API/Web bind `0.0.0.0`; akses yang diizinkan hanya lewat loopback atau IP interface host |
 | Public URL | URL yang dipakai Web/Mobile, termasuk skema dan port |
 | Data | Path SQLite (`MALAMIN_DB_PATH`, default `malamin.sqlite`), WAL/SHM, backup, dan migration |
 | Logs | Path, level, rotasi, dan redaction |
@@ -66,7 +66,7 @@ Aturan:
 
 - Jangan menaruh database, kredensial, token, atau log sensitif di source control.
 - Jangan mengekspos server ke internet sebagai bagian MVP.
-- Binding host harus terlihat jelas bagi operator; jangan diam-diam mengubah loopback menjadi `0.0.0.0`.
+- Binding LAN harus terlihat jelas bagi operator. Cookie Web tetap HTTP-only tanpa `Secure` pada LAN HTTP; gunakan hanya jaringan tepercaya dan tambahkan TLS + `Secure` sebelum eksposur yang lebih luas.
 - UI hanya menerima status credential/provider, bukan secret.
 
 ## 5. Backup dan restore
@@ -180,7 +180,7 @@ Health/readiness harus memeriksa proses dan database, bukan mengklaim provider A
 M1–M4 backend dan Web sudah diverifikasi lokal pada 26 November 2026:
 
 - `bun --bun run typecheck` lulus.
-- `bun --bun run test` lulus: 318 test di 37 file.
+- `bun --bun run test` lulus: 358 test di 40 file.
 - `bun --bun run build` lulus untuk core, server, Web, dan PWA assets.
 - `bun --bun run test:e2e` lulus: 22/22 Playwright desktop + mobile Web.
 - Fastify, SQLite migration/WAL/foreign key/transaksi/rollback, OpenAPI 3.1, auth/session, AI-led Planning Plan + validator/fallback planner, approval/reminder, tiga kanvas, capture Pi, dan BYOK DPAPI diuji pada alur lokal.

@@ -33,6 +33,7 @@ export type CommitmentRow = {
   version: number;
   created_at: string;
   updated_at: string;
+  capture_origin_id: string | null;
 };
 
 export type AvailabilityValues = {
@@ -86,6 +87,10 @@ export function toCommitment(row: CommitmentRow): Commitment {
     created_at: row.created_at,
     updated_at: row.updated_at
   };
+}
+
+function normalizeStoredInstant(value: string): string {
+  return new Date(value).toISOString();
 }
 
 export function getAvailability(db: Database, accountId: string): AvailabilityRow | null {
@@ -169,20 +174,22 @@ export function insertCommitment(
     endAt: string;
     source: Commitment["source"];
     createdAt: string;
+    captureOriginId?: string | null;
   }
 ): CommitmentRow {
   db.prepare(
-    `INSERT INTO commitments (id, account_id, title, start_at, end_at, source, status, version, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, 'active', 1, ?, ?)`
+    `INSERT INTO commitments (id, account_id, title, start_at, end_at, source, status, version, created_at, updated_at, capture_origin_id)
+     VALUES (?, ?, ?, ?, ?, ?, 'active', 1, ?, ?, ?)`
   ).run(
     values.id,
     values.accountId,
     values.title,
-    values.startAt,
-    values.endAt,
+    normalizeStoredInstant(values.startAt),
+    normalizeStoredInstant(values.endAt),
     values.source,
     values.createdAt,
-    values.createdAt
+    values.createdAt,
+    values.captureOriginId ?? null
   );
 
   const row = getCommitment(db, values.accountId, values.id);
@@ -209,8 +216,8 @@ export function updateCommitmentRow(
      WHERE account_id = ? AND id = ?`
   ).run(
     values.title,
-    values.startAt,
-    values.endAt,
+    normalizeStoredInstant(values.startAt),
+    normalizeStoredInstant(values.endAt),
     values.status,
     values.version,
     values.updatedAt,
@@ -238,8 +245,9 @@ export function listCommitments(
   if (options.cursor) {
     const cursor = decodeCursor(options.cursor);
     if (!cursor.start_at || !cursor.id) throw invalidRequest("Cursor tidak valid.");
+    const cursorStart = normalizeStoredInstant(cursor.start_at);
     where.push("(start_at > ? OR (start_at = ? AND id > ?))");
-    params.push(cursor.start_at, cursor.start_at, cursor.id);
+    params.push(cursorStart, cursorStart, cursor.id);
   }
 
   params.push(options.limit + 1);
@@ -263,5 +271,5 @@ export function listActiveCommitmentsInRange(
        WHERE account_id = ? AND status = 'active' AND start_at < ? AND end_at > ?
        ORDER BY start_at ASC`
     )
-    .all(accountId, toIso, fromIso) as CommitmentRow[];
+    .all(accountId, normalizeStoredInstant(toIso), normalizeStoredInstant(fromIso)) as CommitmentRow[];
 }

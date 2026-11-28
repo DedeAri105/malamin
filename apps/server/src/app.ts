@@ -5,6 +5,7 @@ import Fastify from "fastify";
 import { createAiRuntime } from "./ai/catalog";
 import { DpapiCredentialStore } from "./ai/credential-store";
 import { DEFAULT_AGENT_LIMITS, type AgentLimits } from "./config";
+import { localInterfaceHosts } from "./lib/network";
 import { openDatabase } from "./db";
 import { createRequireAuth } from "./http/auth";
 import { initializeRequestContext } from "./http/context";
@@ -64,9 +65,11 @@ export async function createApp(options: AppOptions = {}) {
   const app = Fastify({ logger: options.logger ?? false });
   app.decorate("db", db);
 
+  const allowedHosts = localInterfaceHosts();
+
   app.addHook("onRequest", async (request, reply) => {
     initializeRequestContext(request, reply);
-    enforceLocalRequest(request);
+    enforceLocalRequest(request, allowedHosts);
   });
 
   const requireAuth = createRequireAuth(db);

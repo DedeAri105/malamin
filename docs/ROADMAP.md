@@ -188,7 +188,7 @@ Pekerjaan lanjutan pada tahap ini hanya sinkronisasi dokumentasi dan kontrak wor
 
 ## 7B. Fase 4.5 Phase B — Asisten Konsultasi & Pengaturan Berbasis Approval (Terimplementasi Lokal)
 
-**Status:** Phase B + Phase C + Smart Auto terimplementasi dan terverifikasi lokal (318 Vitest, typecheck/build, 22/22 Playwright desktop + mobile).
+**Status:** Phase B + Phase C + Smart Auto terimplementasi dan terverifikasi lokal (358 Vitest, typecheck/build, 22/22 Playwright desktop + mobile).
 
 ### Pekerjaan
 
@@ -212,7 +212,7 @@ Pekerjaan lanjutan pada tahap ini hanya sinkronisasi dokumentasi dan kontrak wor
 
 - **Penghapusan konsep energi dari UX dan agen:** hapus kontrol/badge Energi dari Task Draft Editor, Plan Preview, Capture Confirmation, Pengaturan, dan argumen/prompt agen; kolom DB legacy tetap ada bernilai default `"medium"` tanpa migrasi.
 - **AI-led Planning Plan:** `POST /v1/plans/drafts` menerima `planning_mode: auto|ai|deterministic`; AI menulis kandidat sesi/alasan/asumsi, validator core reject-only memeriksa invariant, maksimal tiga kandidat, ID sesi milik server, `planning_source` tersisten, dan mode `auto` fallback deterministik dengan asumsi eksplisit. Approval/hash/context/apply/Undo tetap domain-owned.
-- **Penjadwalan otomatis (`"auto"`) + edit langsung:** jadikan `distribution: "auto"` sebagai default tanpa kontrol Pola Penjadwalan manual; dukung edit tanggal/jam mulai per jadwal pada `PlanPreviewModal` (`session_overrides` / `pinned_sessions`, lencana `"Diatur manual"`, tombol `"Kembalikan otomatis"`, perluasan window otomatis, serta peringatan non-blocking `PINNED_CONFLICT`).
+- **Penjadwalan otomatis (`"auto"`) + edit langsung:** pertahankan `distribution: "auto"` sebagai default, tambahkan pilihan `Otomatis` / `Hari yang sama` / `Sebar beberapa hari` serta aksi `Sebar ulang` di Plan Preview; `request_changes` mewarisi distribusi dan pin yang tidak dikirim. Dukung edit tanggal/jam mulai per jadwal (`session_overrides` / `pinned_sessions`, lencana `"Diatur manual"`, tombol `"Kembalikan otomatis"`, perluasan window otomatis, serta peringatan non-blocking `PINNED_CONFLICT`).
 - **Langkah persiapan adaptif `0..N`:** capture AI menyesuaikan jumlah langkah hanya bila diperlukan (`0` langkah untuk acara tetap/todo sederhana; `1..20` langkah untuk task kompleks). `buildDefaultPreparationSteps` tetap tersedia untuk template eksplisit lewat `/preparation-proposals`/Planning Plan dan tidak lagi menjadi fallback capture.
 - **Streaming proses berpikir & kontrol chat Asisten:** event SSE `thinking` (cap 24.000 char, `thinkingLevel: reasoning ? "low" : "off"`, transient in-memory UI only — tidak disimpan ke DB/raw audit log), `text` (`delta`, `reset?`), dan `step` (`tool`, `label`, `status`); komponen `AgentThinkingPanel` (`"Lihat proses"` tersembunyi default, timer, timeline langkah, catatan jujur model non-reasoning) dengan animasi yang menghormati `prefers-reduced-motion`.
 - **Retry, `schedule_diff`, & `ScheduleChangeDetailScreen`:** tombol `Coba lagi` (`retry_of_message_id` pada pesan asisten terakhir tanpa proposal `approved`, serta retry kirim gagal), kartu `schedule_diff` bebas kata `"sesi"` (`Digeser`/`Baru`/`Dihapus`), halaman detail `ScheduleChangeDetailScreen` untuk edit jam mulai manual + `Reset jam` + `Hitung ulang` (`POST /v1/assistant/proposals/:proposalId/revise`), shortcut `Enter` kirim / `Shift+Enter` baris baru, serta layout chat viewport-locked.

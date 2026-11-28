@@ -61,6 +61,17 @@ export interface CaptureController {
   reset: (options?: { keepText?: boolean }) => void;
 }
 
+type AgentActionKey = { identity: string; key: string };
+
+function nextAgentActionKey(current: AgentActionKey | null, identity: string): AgentActionKey {
+  if (current?.identity === identity) return current;
+  const suffix =
+    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+  return { identity, key: `agent-capture-${suffix}` };
+}
+
 /**
  * Manages the natural-language capture lifecycle at the App level so in-flight requests,
  * clarification prompts, errors, and drafts survive navigation away from Hari Ini.
@@ -79,6 +90,9 @@ export function useCaptureController(options: UseCaptureControllerOptions): Capt
   const runGenerationRef = useRef(0);
   const latestOptionsRef = useRef(options);
   latestOptionsRef.current = options;
+  const createActionKeyRef = useRef<AgentActionKey | null>(null);
+  const answerActionKeyRef = useRef<AgentActionKey | null>(null);
+  const confirmActionKeyRef = useRef<AgentActionKey | null>(null);
 
   const stateRef = useRef({ text, clarification, answers });
   stateRef.current = { text, clarification, answers };
@@ -136,22 +150,35 @@ export function useCaptureController(options: UseCaptureControllerOptions): Capt
       setError(session.error?.message ?? "AI gagal menyusun kegiatan.");
       return;
     }
+    if (session.error) {
+      setError(session.error.message ?? "AI belum selesai menyimpan kegiatan. Coba lagi.");
+    }
     setAgentCapture((prev) => ({ session, answers: prev?.answers ?? {} }));
   }, []);
 
   const submitAgentAnswers = useCallback(async () => {
     const current = agentCapture;
     if (!current || submittingRef.current) return;
+    const identity = `${current.session.session_id}:${JSON.stringify(
+      Object.entries(current.answers).sort(([left], [right]) => left.localeCompare(right))
+    )}`;
+    const action = nextAgentActionKey(answerActionKeyRef.current, identity);
+    answerActionKeyRef.current = action;
     submittingRef.current = true;
     setSubmitting(true);
     setError(null);
     try {
       const session = await api.answerAgentCaptureSession(
         current.session.session_id,
-        current.answers
+        current.answers,
+        action.key
       );
+      if (answerActionKeyRef.current?.key === action.key) answerActionKeyRef.current = null;
       await applyAgentSession(session);
     } catch (err) {
+      if (err instanceof ApiError && !err.retryable && answerActionKeyRef.current?.key === action.key) {
+        answerActionKeyRef.current = null;
+      }
       setError(err instanceof ApiError ? err : "Gagal mengirim jawaban ke AI.");
     } finally {
       submittingRef.current = false;
@@ -163,16 +190,26 @@ export function useCaptureController(options: UseCaptureControllerOptions): Capt
     async (approved: boolean) => {
       const current = agentCapture;
       if (!current || submittingRef.current) return;
+      const action = nextAgentActionKey(
+        confirmActionKeyRef.current,
+        `${current.session.session_id}:${approved}`
+      );
+      confirmActionKeyRef.current = action;
       submittingRef.current = true;
       setSubmitting(true);
       setError(null);
       try {
         const session = await api.confirmAgentCaptureSession(
           current.session.session_id,
-          approved
+          approved,
+          action.key
         );
+        if (confirmActionKeyRef.current?.key === action.key) confirmActionKeyRef.current = null;
         await applyAgentSession(session);
       } catch (err) {
+        if (err instanceof ApiError && !err.retryable && confirmActionKeyRef.current?.key === action.key) {
+          confirmActionKeyRef.current = null;
+        }
         setError(err instanceof ApiError ? err : "Gagal memproses persetujuan AI.");
       } finally {
         submittingRef.current = false;
@@ -185,6 +222,9 @@ export function useCaptureController(options: UseCaptureControllerOptions): Capt
   const reset = useCallback((resetOptions?: { keepText?: boolean }) => {
     runGenerationRef.current += 1;
     submittingRef.current = false;
+    createActionKeyRef.current = null;
+    answerActionKeyRef.current = null;
+    confirmActionKeyRef.current = null;
     setSubmitting(false);
     setActivity(null);
     setClarification(null);
@@ -225,12 +265,33 @@ export function useCaptureController(options: UseCaptureControllerOptions): Capt
       }
 
       if (!currentClarification) {
+        const timezone = latestOptionsRef.current.timezone;
+        const action = nextAgentActionKey(
+          createActionKeyRef.current,
+          JSON.stringify({ text: trimmedText, timezone })
+        );
+        createActionKeyRef.current = action;
         try {
-          const agentSession = await api.createAgentCaptureSession({
-            text: trimmedText,
-            timezone: latestOptionsRef.current.timezone
-          });
+          const agentSession = await api.createAgentCaptureSession(
+            { text: trimmedText, timezone },
+            action.key
+          );
+          if (createActionKeyRef.current?.key === action.key) createActionKeyRef.current = null;
           if (runGenerationRef.current !== runId) return;
+          if ("disposition" in agentSession) {
+            const response = agentSession as unknown as CaptureResponse;
+            setAgentCapture(null);
+            setClarification(null);
+            setAnswers({});
+            setOutOfScope({
+              explanation:
+                response.explanation ??
+                "Permintaan ini berada di luar batas MalamIn sebagai perencana aktivitas.",
+              nearestAction: response.nearest_action
+            });
+            latestOptionsRef.current.onSettled?.({ kind: "out_of_scope", response });
+            return;
+          }
           if (agentSession.status === "completed" && agentSession.result) {
             setTextState("");
             setAgentCapture(null);
@@ -247,6 +308,13 @@ export function useCaptureController(options: UseCaptureControllerOptions): Capt
           setAgentCapture({ session: agentSession, answers: {} });
           return;
         } catch (agentError) {
+          if (
+            agentError instanceof ApiError &&
+            !agentError.retryable &&
+            createActionKeyRef.current?.key === action.key
+          ) {
+            createActionKeyRef.current = null;
+          }
           if (
             !(agentError instanceof ApiError) ||
             agentError.code !== "PROVIDER_NOT_CONFIGURED"

@@ -2,17 +2,25 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CaptureResponse, TaskDraft } from "@malamin/core";
 
-const { harness, createCaptureMock, createAgentCaptureMock } = vi.hoisted(() => ({
-  harness: {
-    active: false,
-    hookIndex: 0,
-    states: [] as unknown[],
-    refs: [] as Array<{ current: unknown }>,
-    callbacks: [] as Array<{ deps: unknown[] | undefined; fn: unknown }>
-  },
-  createCaptureMock: vi.fn(),
-  createAgentCaptureMock: vi.fn()
-}));
+const {
+  harness,
+  createCaptureMock,
+  createAgentCaptureMock,
+  answerAgentCaptureMock,
+  confirmAgentCaptureMock
+} = vi.hoisted(() => ({
+    harness: {
+      active: false,
+      hookIndex: 0,
+      states: [] as unknown[],
+      refs: [] as Array<{ current: unknown }>,
+      callbacks: [] as Array<{ deps: unknown[] | undefined; fn: unknown }>
+    },
+    createCaptureMock: vi.fn(),
+    createAgentCaptureMock: vi.fn(),
+    answerAgentCaptureMock: vi.fn(),
+    confirmAgentCaptureMock: vi.fn()
+  }));
 
 vi.mock("react", async () => {
   const actual = await vi.importActual<typeof import("react")>("react");
@@ -73,7 +81,9 @@ vi.mock("../api/client", async () => {
     api: {
       ...actual.api,
       createCapture: createCaptureMock,
-      createAgentCaptureSession: createAgentCaptureMock
+      createAgentCaptureSession: createAgentCaptureMock,
+      answerAgentCaptureSession: answerAgentCaptureMock,
+      confirmAgentCaptureSession: confirmAgentCaptureMock
     }
   };
 });
@@ -167,6 +177,8 @@ describe("CaptureComposer + useCaptureController navigation persistence", () => 
     resetHookHarness();
     createCaptureMock.mockReset();
     createAgentCaptureMock.mockReset();
+    answerAgentCaptureMock.mockReset();
+    confirmAgentCaptureMock.mockReset();
     createAgentCaptureMock.mockRejectedValue(
       new ApiError({
         status: 412,
@@ -513,5 +525,138 @@ describe("CaptureComposer + useCaptureController navigation persistence", () => 
     });
     expect(escPrevent).toHaveBeenCalledTimes(1);
     expect(blur).toHaveBeenCalledTimes(1);
+  });
+
+  it("reuses agent action keys across network retries and rotates them after definitive results", async () => {
+    const onDraftCreated = vi.fn();
+    const renderParent = () =>
+      renderControllerHook(() =>
+        useCaptureController({ timezone: "Asia/Jakarta", onDraftCreated })
+      );
+    const waitingForAnswers = {
+      session_id: "ags_keys",
+      status: "waiting_for_user",
+      questions: [
+        {
+          id: "q_deadline",
+          code: "MISSING_DEADLINE",
+          field: "deadline",
+          question: "Kapan target selesainya?"
+        }
+      ],
+      proposal: null,
+      result: null,
+      error: null
+    };
+    const waitingForConfirmation = {
+      ...waitingForAnswers,
+      status: "waiting_for_confirmation",
+      questions: [],
+      proposal: {
+        title: "Presentasi Etika Profesi",
+        tags: [],
+        deadline: "2026-11-28T09:00:00Z",
+        start_at: null,
+        end_at: null,
+        estimate_minutes: 45,
+        priority: "medium",
+        notes: "",
+        assumptions: [],
+        steps: []
+      }
+    };
+
+    createAgentCaptureMock
+      .mockRejectedValueOnce(new TypeError("Network request failed"))
+      .mockResolvedValueOnce(waitingForAnswers);
+    let controller = renderParent();
+    controller.setText("Presentasi Etika Profesi besok");
+    controller = renderParent();
+    await controller.submitCapture();
+    controller = renderParent();
+    await controller.submitCapture();
+    const createKeys = createAgentCaptureMock.mock.calls.map((call) => call[1]);
+    expect(createKeys).toHaveLength(2);
+    expect(createKeys[0]).toBeTruthy();
+    expect(createKeys[1]).toBe(createKeys[0]);
+
+    controller.setAgentAnswer("q_deadline", "17.00");
+    controller = renderParent();
+    answerAgentCaptureMock
+      .mockRejectedValueOnce(new TypeError("Network request failed"))
+      .mockResolvedValueOnce(waitingForConfirmation);
+    await controller.submitAgentAnswers();
+    controller = renderParent();
+    await controller.submitAgentAnswers();
+    const answerKeys = answerAgentCaptureMock.mock.calls.map((call) => call[2]);
+    expect(answerKeys).toHaveLength(2);
+    expect(answerKeys[0]).toBeTruthy();
+    expect(answerKeys[1]).toBe(answerKeys[0]);
+
+    controller = renderParent();
+    confirmAgentCaptureMock
+      .mockRejectedValueOnce(
+        new ApiError({
+          status: 500,
+          code: "INTERNAL_ERROR",
+          message: "Server lokal gagal memproses persetujuan.",
+          retryable: true,
+          requestId: "req_confirm_retry"
+        })
+      )
+      .mockResolvedValueOnce({
+        ...waitingForConfirmation,
+        error: { code: "provider_error", message: "Coba setujui lagi untuk menyimpan ulang." }
+      })
+      .mockResolvedValueOnce({
+        session_id: "ags_keys",
+        status: "completed",
+        questions: [],
+        proposal: null,
+        result: makeCaptureResponse({ disposition: "draft_created", draft: sampleDraft }),
+        error: null
+      });
+    await controller.confirmAgentCapture(true);
+    controller = renderParent();
+    await controller.confirmAgentCapture(true);
+    controller = renderParent();
+    expect(controller.error).toContain("Coba setujui lagi");
+    await controller.confirmAgentCapture(true);
+
+    const confirmKeys = confirmAgentCaptureMock.mock.calls.map((call) => call[2]);
+    expect(confirmKeys).toHaveLength(3);
+    expect(confirmKeys.every(Boolean)).toBe(true);
+    expect(new Set(confirmKeys).size).toBe(2);
+    expect(confirmKeys[2]).not.toBe(confirmKeys[1]);
+    expect(onDraftCreated).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the server's bounded out-of-scope response without creating a session", async () => {
+    const onSettled = vi.fn();
+    const renderParent = () =>
+      renderControllerHook(() =>
+        useCaptureController({ timezone: "Asia/Jakarta", onDraftCreated: vi.fn(), onSettled })
+      );
+    const response = makeCaptureResponse({
+      disposition: "out_of_scope",
+      intent: "out_of_scope",
+      explanation: "MalamIn hanya membantu merencanakan kegiatan.",
+      nearest_action: "Tulis jawabanmu sendiri, lalu capture jadwal belajarnya."
+    });
+    createAgentCaptureMock.mockResolvedValueOnce(response);
+
+    let controller = renderParent();
+    controller.setText("Tulis seluruh jawabannya untuk soal kalkulus");
+    controller = renderParent();
+    await controller.submitCapture();
+    controller = renderParent();
+
+    expect(controller.agentCapture).toBeNull();
+    expect(controller.outOfScope).toEqual({
+      explanation: response.explanation,
+      nearestAction: response.nearest_action
+    });
+    expect(createAgentCaptureMock.mock.calls[0]?.[1]).toBeTruthy();
+    expect(onSettled).toHaveBeenCalledWith({ kind: "out_of_scope", response });
   });
 });

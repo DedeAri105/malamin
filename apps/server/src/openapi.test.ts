@@ -55,11 +55,16 @@ const REQUIRED_PATHS = [
   "/v1/ai/credentials/{provider}",
   "/v1/ai/selection",
   "/v1/captures",
+  "/v1/captures/{draftId}/undo",
+  "/v1/agent/capture-sessions",
+  "/v1/agent/capture-sessions/{sessionId}/answers",
+  "/v1/agent/capture-sessions/{sessionId}/confirm",
   "/v1/assistant/sessions",
   "/v1/assistant/sessions/{sessionId}",
   "/v1/assistant/sessions/{sessionId}/export",
   "/v1/assistant/sessions/{sessionId}/messages",
   "/v1/assistant/proposals/{proposalId}/approve",
+  "/v1/assistant/proposals/{proposalId}/undo",
   "/v1/assistant/proposals/{proposalId}/reject",
   "/v1/assistant/proposals/{proposalId}/revise"
 ];

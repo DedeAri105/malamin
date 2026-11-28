@@ -111,6 +111,8 @@ function makePlanDraft(overrides: Partial<PlanDraft> = {}): PlanDraft {
     },
     current_energy: "medium",
     task_ids: [sampleTask.id],
+    distribution: "auto",
+    session_overrides: [],
     preparation_steps: [],
     sessions: [
       {
@@ -194,6 +196,18 @@ function findElementWithClick(
   return null;
 }
 
+function collectLabelKeys(node: unknown): string[] {
+  if (Array.isArray(node)) return node.flatMap(collectLabelKeys);
+  if (!node || typeof node !== "object") return [];
+  const element = node as {
+    type?: unknown;
+    key?: string | null;
+    props?: { children?: unknown };
+  };
+  const own = element.type === "label" && element.key ? [element.key] : [];
+  return [...own, ...collectLabelKeys(element.props?.children)];
+}
+
 describe("PlanPreviewModal W2 planner simplification and direct overrides", () => {
   beforeEach(() => {
     harness.active = false;
@@ -254,7 +268,7 @@ describe("PlanPreviewModal W2 planner simplification and direct overrides", () =
     expect(html).toContain("#kuliah");
   });
 
-  it("allows 0 preparation steps and submits preparation_steps: [] without current_energy or distribution", async () => {
+  it("allows 0 preparation steps and submits the default auto distribution", async () => {
     harness.states[0] = "prepare";
     harness.states[1] = [];
     harness.states[2] = false;
@@ -319,11 +333,17 @@ describe("PlanPreviewModal W2 planner simplification and direct overrides", () =
     expect(payload.preparation_steps).toEqual([]);
     expect(payload.planning_mode).toBe("auto");
     expect(payload).not.toHaveProperty("current_energy");
-    expect(payload).not.toHaveProperty("distribution");
+    expect(payload.distribution).toBe("auto");
   });
 
   it("expands the window and uses AI mode for an explicit revision request", async () => {
     harness.states[0] = "preview";
+    const activePin = {
+      task_id: sampleTask.id,
+      preparation_step_id: "step_1",
+      start_at: "2026-11-27T02:00:00Z"
+    };
+    harness.states[8] = { [`${sampleTask.id}::step_1`]: activePin };
     harness.states[1] = [];
     harness.states[2] = false;
     harness.states[3] = "2026-11-27T09:00";
@@ -332,7 +352,9 @@ describe("PlanPreviewModal W2 planner simplification and direct overrides", () =
     harness.states[6] = makePlanDraft({ planning_source: "ai" });
     harness.states[14] = null;
     harness.states[15] = "";
-    createPlanDraftMock.mockResolvedValueOnce(makePlanDraft({ planning_source: "ai" }));
+    createPlanDraftMock.mockResolvedValueOnce(
+      makePlanDraft({ planning_source: "ai", session_overrides: [activePin] })
+    );
 
     harness.active = true;
     harness.hookIndex = 0;
@@ -354,11 +376,25 @@ describe("PlanPreviewModal W2 planner simplification and direct overrides", () =
     expect(payload.planning_mode).toBe("ai");
     expect(payload.planning_note).toBe("Bagi lebih merata");
     expect(Date.parse(payload.window.end_at)).toBeGreaterThan(Date.parse("2026-11-27T06:00:00Z"));
+    expect(payload.distribution).toBe("auto");
+    expect(payload.session_overrides).toEqual([activePin]);
   });
 
   it("renders auto-schedule multi-day summary, datetime-local inputs, manual override badge, and allows PINNED_CONFLICT approval", async () => {
     const overriddenDraft = makePlanDraft({
       planning_source: "ai",
+      session_overrides: [
+        {
+          task_id: sampleTask.id,
+          preparation_step_id: "step_1",
+          start_at: "2026-11-27T02:00:00Z"
+        },
+        {
+          task_id: sampleTask.id,
+          preparation_step_id: "step_2",
+          start_at: "2026-11-28T07:00:00Z"
+        }
+      ],
       conflicts: [
         {
           code: "PINNED_CONFLICT",
@@ -456,7 +492,14 @@ describe("PlanPreviewModal W2 planner simplification and direct overrides", () =
     // Clear pending edits and keep single override to test PINNED_CONFLICT approval + full revert to []
     const singleDayDraft = makePlanDraft({
       sessions: [overriddenDraft.sessions[0]!],
-      conflicts: overriddenDraft.conflicts
+      conflicts: overriddenDraft.conflicts,
+      session_overrides: [
+        {
+          task_id: sampleTask.id,
+          preparation_step_id: "step_1",
+          start_at: "2026-11-27T02:00:00Z"
+        }
+      ]
     });
     harness.states[6] = singleDayDraft;
     harness.states[8] = {
@@ -483,7 +526,10 @@ describe("PlanPreviewModal W2 planner simplification and direct overrides", () =
     expect(approveBtn).not.toBeNull();
     expect(approveBtn!.props.disabled).toBeFalsy();
 
-    decidePlanDraftMock.mockResolvedValueOnce({ draft: singleDayDraft, approval: null });
+    decidePlanDraftMock.mockResolvedValueOnce({
+      draft: { ...singleDayDraft, session_overrides: [] },
+      approval: null
+    });
     const revertBtn = findElementWithClick(treeApprove, "Kembalikan ke usulan AI");
     expect(revertBtn).not.toBeNull();
     await revertBtn!.props.onClick!();
@@ -510,5 +556,123 @@ describe("PlanPreviewModal W2 planner simplification and direct overrides", () =
     );
     harness.active = false;
     expect(singleDayHtml).toContain("Rencana: sekaligus di 1 hari");
+  });
+
+  it("redistributes with the selected mode without resending inherited pins", async () => {
+    harness.states[0] = "preview";
+    harness.states[1] = [];
+    harness.states[2] = false;
+    harness.states[3] = "2026-11-27T09:00";
+    harness.states[4] = "2026-11-28T17:00";
+    harness.states[5] = false;
+    harness.states[6] = makePlanDraft({ distribution: "auto" });
+    harness.states[7] = Date.parse("2026-11-27T01:00:00Z");
+    harness.states[8] = {
+      [`${sampleTask.id}::step_1`]: {
+        task_id: sampleTask.id,
+        preparation_step_id: "step_1",
+        start_at: "2026-11-27T02:00:00Z"
+      }
+    };
+    harness.states[17] = "same_day";
+    decidePlanDraftMock.mockResolvedValueOnce({
+      draft: makePlanDraft({
+        distribution: "same_day",
+        sessions: [makePlanDraft().sessions[0]!],
+        session_overrides: [
+          {
+            task_id: sampleTask.id,
+            preparation_step_id: "step_1",
+            start_at: "2026-11-27T02:00:00Z"
+          }
+        ]
+      }),
+      approval: null
+    });
+
+    harness.active = true;
+    harness.hookIndex = 0;
+    const html = renderToStaticMarkup(
+      <PlanPreviewModal
+        open
+        task={sampleTask}
+        timezone="Asia/Jakarta"
+        currentContextVersion={1}
+        onClose={() => undefined}
+        onPlanApplied={() => undefined}
+      />
+    );
+    harness.active = false;
+    expect(html).toContain("Distribusi jadwal");
+    expect(html).toContain("Hari yang sama");
+    expect(html).toContain("Sebar beberapa hari");
+
+    harness.active = true;
+    harness.hookIndex = 0;
+    const tree = PlanPreviewModal({
+      open: true,
+      task: sampleTask,
+      timezone: "Asia/Jakarta",
+      currentContextVersion: 1,
+      onClose: () => undefined,
+      onPlanApplied: () => undefined
+    });
+    harness.active = false;
+
+    const redistributeBtn = findElementWithClick(tree, "Sebar ulang");
+    expect(redistributeBtn).not.toBeNull();
+    await redistributeBtn!.props.onClick!();
+    expect(decidePlanDraftMock).toHaveBeenCalledWith(
+      makePlanDraft().id,
+      expect.objectContaining({
+        decision: "request_changes",
+        changes: { distribution: "same_day" }
+      })
+    );
+
+    harness.active = true;
+    harness.hookIndex = 0;
+    const appliedTree = PlanPreviewModal({
+      open: true,
+      task: sampleTask,
+      timezone: "Asia/Jakarta",
+      currentContextVersion: 1,
+      onClose: () => undefined,
+      onPlanApplied: () => undefined
+    });
+    harness.active = false;
+    const appliedBtn = findElementWithClick(appliedTree, "Sebar ulang");
+    expect(appliedBtn?.props.disabled).toBe(true);
+  });
+
+  it("uses unique React keys for chunked sessions without preparation steps", () => {
+    const base = makePlanDraft();
+    const chunkedDraft = makePlanDraft({
+      sessions: [1, 2, 3].map((chunk) => ({
+        ...base.sessions[0]!,
+        id: `ses_chunk_${chunk}`,
+        preparation_step_id: null,
+        chunk_index: chunk,
+        chunk_count: 3
+      }))
+    });
+    harness.states[0] = "preview";
+    harness.states[6] = chunkedDraft;
+
+    harness.active = true;
+    harness.hookIndex = 0;
+    const tree = PlanPreviewModal({
+      open: true,
+      task: sampleTask,
+      timezone: "Asia/Jakarta",
+      currentContextVersion: 1,
+      onClose: () => undefined,
+      onPlanApplied: () => undefined
+    });
+    harness.active = false;
+
+    const keys = collectLabelKeys(tree);
+    expect(keys).toHaveLength(3);
+    expect(new Set(keys).size).toBe(3);
   });
 });

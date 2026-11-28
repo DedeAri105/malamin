@@ -241,16 +241,16 @@ function splitIntoChunks(
   maxSession: number
 ): number[] {
   if (totalMinutes <= maxSession) {
-    return [Math.max(totalMinutes, minSession)];
+    return totalMinutes < minSession ? [] : [totalMinutes];
   }
   const chunkCount = Math.ceil(totalMinutes / maxSession);
+  if (totalMinutes < chunkCount * minSession) return [];
   const baseSize = Math.floor(totalMinutes / chunkCount);
   const remainder = totalMinutes - baseSize * chunkCount;
   const chunks: number[] = [];
 
   for (let i = 0; i < chunkCount; i++) {
-    const size = baseSize + (i < remainder ? 1 : 0);
-    chunks.push(Math.max(size, minSession));
+    chunks.push(baseSize + (i < remainder ? 1 : 0));
   }
 
   return chunks;
@@ -372,14 +372,15 @@ export function validatePlanSessions(
     code: PlanConflict["code"],
     message: string,
     session: PlanSession | null,
-    details: Record<string, unknown> = {}
+    details: Record<string, unknown> = {},
+    severity: PlanConflict["severity"] = "blocking"
   ) => {
     conflicts.push({
       code,
       message,
       task_id: session?.task_id ?? null,
       preparation_step_id: session?.preparation_step_id ?? null,
-      severity: "blocking",
+      severity,
       details
     });
   };
@@ -522,7 +523,7 @@ export function validatePlanSessions(
       pushConflict("DEADLINE_VIOLATION", "Sesi berakhir setelah deadline task.", session, {
         deadline: item.task.deadline,
         end_at: session.end_at
-      });
+      }, item.isOverdue ? "warning" : "blocking");
     }
     if (isPinned && startMs !== pinnedStarts.get(key)) {
       pushConflict("PINNED_CONFLICT", "Sesi tidak sesuai waktu yang dipinn.", session, {
@@ -1353,7 +1354,7 @@ export function computeDeterministicPlan(input: PlannerInput): PlannerOutput {
         const chunkCount = chunks.length;
         const targetDayKey = targetDayByItem.get(item);
 
-        let itemFailed = false;
+        let itemFailed = chunks.length === 0;
         for (let chunkIdx = 0; chunkIdx < chunkCount; chunkIdx++) {
           const durationMin = chunks[chunkIdx]!;
           const durationMs = durationMin * 60_000;
@@ -1609,7 +1610,7 @@ export function computeDeterministicPlan(input: PlannerInput): PlannerOutput {
         message: `Sesi "${violatingSession.title}" berakhir melewati deadline (${task.deadline}).`,
         task_id: task.id,
         preparation_step_id: violatingSession.preparation_step_id,
-        severity: "blocking",
+        severity: deadlineMs <= nowMs ? "warning" : "blocking",
         details: {
           deadline: task.deadline,
           session_end_at: violatingSession.end_at
@@ -1636,7 +1637,7 @@ export function computeDeterministicPlan(input: PlannerInput): PlannerOutput {
         message: `Tugas "${task.title}" belum dapat diselesaikan sebelum deadline (${task.deadline}).`,
         task_id: task.id,
         preparation_step_id: null,
-        severity: "blocking",
+        severity: deadlineMs <= nowMs ? "warning" : "blocking",
         details: {
           deadline: task.deadline
         }

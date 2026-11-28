@@ -30,6 +30,8 @@ import {
   captureClarificationQuestionSchema,
   capturePreparationProposalSchema,
   capturePreparationStepSchema,
+  captureUndoRequestSchema,
+  captureUndoResponseSchema,
   captureResponseSchema,
   commitmentSchema,
   createAssistantSessionRequestSchema,
@@ -201,6 +203,8 @@ export function buildOpenApiDocument() {
     CapturePreparationStep: capturePreparationStepSchema,
     CapturePreparationProposal: capturePreparationProposalSchema,
     CaptureResponse: captureResponseSchema,
+    CaptureUndoRequest: captureUndoRequestSchema,
+    CaptureUndoResponse: captureUndoResponseSchema,
     AssistantProposalDiffItem: assistantProposalDiffItemSchema,
     AssistantScheduleChangeItem: assistantScheduleChangeItemSchema,
     AssistantScheduleDiff: assistantScheduleDiffSchema,
@@ -990,6 +994,22 @@ export function buildOpenApiDocument() {
     },
     responses: {
       200: { description: "Hasil penyimpanan oleh agen", ...json(agentCaptureSessionSchema) },
+      ...errorResponses
+    }
+  });
+
+  registry.registerPath({
+    method: "post",
+    path: "/v1/captures/{draftId}/undo",
+    tags: ["Captures"],
+    summary: "Membatalkan blok kalender yang dibuat oleh draft capture",
+    security: bearer,
+    request: {
+      params: params("draftId"),
+      body: { content: { "application/json": { schema: captureUndoRequestSchema } } }
+    },
+    responses: {
+      200: { description: "Blok kalender capture dibatalkan", ...json(captureUndoResponseSchema) },
       ...errorResponses
     }
   });

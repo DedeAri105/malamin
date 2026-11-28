@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { isAllowedLocalHost } from "./lib/network";
 import {
   bearer,
   createTestApp,
@@ -67,7 +68,7 @@ describe("request context", () => {
 });
 
 describe("local-only request guard", () => {
-  it("rejects non-loopback Host headers", async () => {
+  it("rejects Host headers that are not a local interface", async () => {
     const { app } = await setup();
 
     const response = await app.inject({
@@ -96,6 +97,13 @@ describe("local-only request guard", () => {
       headers: { origin: "null" }
     });
     expect(opaque.statusCode).toBe(400);
+  });
+
+  it("accepts the host LAN IP for API and Web origins", () => {
+    const allowed = new Set(["127.0.0.1", "localhost", "192.168.1.20"]);
+    expect(isAllowedLocalHost("192.168.1.20:3040", allowed)).toBe(true);
+    expect(isAllowedLocalHost("192.168.1.20:5173", allowed)).toBe(true);
+    expect(isAllowedLocalHost("192.168.1.21:3040", allowed)).toBe(false);
   });
 
   it("allows the local web origin", async () => {

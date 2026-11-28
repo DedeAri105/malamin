@@ -27,7 +27,7 @@ describe("executeIdempotentAsync", () => {
     });
     const work = vi.fn(async () => {
       await gate;
-      return { statusCode: 201, body: { id: "created-once" } };
+      return { commit: () => ({ statusCode: 201, body: { id: "created-once" } }) };
     });
     const options = {
       method: "POST",
@@ -59,7 +59,7 @@ describe("executeIdempotentAsync", () => {
     });
     const work = vi.fn(async () => {
       await gate;
-      return { statusCode: 201, body: {} };
+      return { commit: () => ({ statusCode: 201, body: {} }) };
     });
 
     const first = executeIdempotentAsync(
@@ -80,5 +80,28 @@ describe("executeIdempotentAsync", () => {
     await expect(first).resolves.toMatchObject({ statusCode: 201 });
     await expect(second).rejects.toMatchObject({ code: "IDEMPOTENCY_CONFLICT" });
     expect(work).toHaveBeenCalledTimes(1);
+  });
+
+  it("rolls back business writes when the prepared commit fails", async () => {
+    db = openDatabase(":memory:");
+    db.exec("CREATE TABLE writes (id TEXT PRIMARY KEY)");
+    const options = {
+      method: "POST",
+      path: "/v1/test",
+      payload: { value: 1 },
+      required: true
+    };
+
+    await expect(
+      executeIdempotentAsync(db, request("idem_atomic_1"), options, async () => ({
+        commit: () => {
+          db!.prepare("INSERT INTO writes (id) VALUES (?)").run("one");
+          throw new Error("commit failed");
+        }
+      }))
+    ).rejects.toMatchObject({ code: "STORAGE_FAILURE" });
+
+    expect(db.query("SELECT COUNT(*) AS count FROM writes").get()).toEqual({ count: 0 });
+    expect(db.query("SELECT COUNT(*) AS count FROM idempotency_keys").get()).toEqual({ count: 0 });
   });
 });

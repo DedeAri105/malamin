@@ -78,6 +78,45 @@ describe("Web API idempotency keys", () => {
   });
 });
 
+describe("Optimistic concurrency", () => {
+  it("sends the caller's fresh version instead of a cached response ETag", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(draftResponse), {
+          status: 200,
+          headers: { "content-type": "application/json", etag: '"1"' }
+        })
+      )
+      .mockResolvedValueOnce(draftResponseObject())
+      .mockResolvedValueOnce(draftResponseObject());
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { api } = await import("./client");
+
+    await api.getTaskDraft("td_1");
+    await api.updateTaskDraft("td_1", 2, { title: "Versi kedua" });
+    await api.updateTaskDraft("td_1", 3, { title: "Versi ketiga" });
+
+    const firstHeaders = fetchMock.mock.calls[1]?.[1]?.headers as Record<string, string>;
+    const secondHeaders = fetchMock.mock.calls[2]?.[1]?.headers as Record<string, string>;
+    expect(firstHeaders["If-Match"]).toBe('"2"');
+    expect(secondHeaders["If-Match"]).toBe('"3"');
+  });
+});
+
+describe("Logout", () => {
+  it("keeps in-memory auth when server revocation fails", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("network unavailable")));
+    const { api, hasAuthToken, setAuthToken } = await import("./client");
+    setAuthToken("session-token");
+
+    await expect(api.logout()).rejects.toMatchObject({ status: 0 });
+
+    expect(hasAuthToken()).toBe(true);
+  });
+});
+
 describe("Tags API client", () => {
   it("fetches tag summaries from GET /v1/tags and passes tag filter on GET /v1/tasks", async () => {
     const fetchMock = vi

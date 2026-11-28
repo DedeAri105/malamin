@@ -34,7 +34,22 @@ export interface OnboardingWizardProps {
   onAvailabilitySaved: (availability: Availability) => void;
   onCompleted: (updatedAccount: Account) => void;
   onLogout: () => void;
+  logoutError: ApiError | string | null;
+  loggingOut: boolean;
+  onRetryLogout: () => void;
+  onDismissLogoutError: () => void;
 }
+
+const DEFAULT_ROUTINE = {
+  sleep_start: "22:30",
+  sleep_end: "06:00",
+  quiet_hours_start: "22:00",
+  quiet_hours_end: "06:00",
+  weekly_windows: [
+    { day: 1, start: "19:00", end: "21:30" },
+    { day: 3, start: "19:00", end: "21:30" }
+  ]
+};
 
 const STEPS: ReadonlyArray<{ index: OnboardingStep; label: string }> = [
   { index: 0, label: "1. Mulai" },
@@ -51,21 +66,26 @@ export function OnboardingWizard({
   onProgressChange,
   onAvailabilitySaved,
   onCompleted,
-  onLogout
+  onLogout,
+  logoutError,
+  loggingOut,
+  onRetryLogout,
+  onDismissLogoutError
 }: OnboardingWizardProps) {
   const [language] = useState<"id">("id");
   const [timezone, setTimezone] = useState(availability?.timezone ?? account.timezone);
-  const [sleepStart, setSleepStart] = useState(availability?.sleep_start ?? "22:30");
-  const [sleepEnd, setSleepEnd] = useState(availability?.sleep_end ?? "06:00");
-  const [quietHoursStart, setQuietHoursStart] = useState(
-    availability?.quiet_hours_start ?? "22:00"
+  const [sleepStart, setSleepStart] = useState(
+    availability?.sleep_start ?? DEFAULT_ROUTINE.sleep_start
   );
-  const [quietHoursEnd, setQuietHoursEnd] = useState(availability?.quiet_hours_end ?? "06:00");
+  const [sleepEnd, setSleepEnd] = useState(availability?.sleep_end ?? DEFAULT_ROUTINE.sleep_end);
+  const [quietHoursStart, setQuietHoursStart] = useState(
+    availability?.quiet_hours_start ?? DEFAULT_ROUTINE.quiet_hours_start
+  );
+  const [quietHoursEnd, setQuietHoursEnd] = useState(
+    availability?.quiet_hours_end ?? DEFAULT_ROUTINE.quiet_hours_end
+  );
   const [windows, setWindows] = useState<Array<{ day: number; start: string; end: string }>>(
-    availability?.weekly_windows ?? [
-      { day: 1, start: "19:00", end: "21:30" },
-      { day: 3, start: "19:00", end: "21:30" }
-    ]
+    availability?.weekly_windows ?? DEFAULT_ROUTINE.weekly_windows
   );
   const [savingRoutine, setSavingRoutine] = useState(false);
 
@@ -77,6 +97,36 @@ export function OnboardingWizard({
     setError(null);
     setFeedback(null);
     onProgressChange({ ...progress, step });
+  };
+
+  const persistTimezoneIfNeeded = async () => {
+    if (timezone === (availability?.timezone ?? account.timezone)) return;
+    const saved = await api.saveAvailability(
+      {
+        timezone,
+        sleep_start: availability?.sleep_start ?? DEFAULT_ROUTINE.sleep_start,
+        sleep_end: availability?.sleep_end ?? DEFAULT_ROUTINE.sleep_end,
+        quiet_hours_start: availability?.quiet_hours_start ?? DEFAULT_ROUTINE.quiet_hours_start,
+        quiet_hours_end: availability?.quiet_hours_end ?? DEFAULT_ROUTINE.quiet_hours_end,
+        weekly_windows: availability?.weekly_windows ?? DEFAULT_ROUTINE.weekly_windows
+      },
+      availability?.version
+    );
+    onAvailabilitySaved(saved);
+  };
+
+  const handleSkipRoutine = async () => {
+    setError(null);
+    setFeedback(null);
+    setSavingRoutine(true);
+    try {
+      await persistTimezoneIfNeeded();
+      onProgressChange({ ...progress, routineSkipped: true, step: 3 });
+    } catch (err) {
+      setError(err instanceof ApiError ? err : "Gagal menyimpan zona waktu. Coba lagi.");
+    } finally {
+      setSavingRoutine(false);
+    }
   };
 
   const handleSaveRoutineAndContinue = async (event: FormEvent) => {
@@ -118,6 +168,7 @@ export function OnboardingWizard({
     setError(null);
     setCompleting(true);
     try {
+      await persistTimezoneIfNeeded();
       const updated = await api.completeOnboarding(account.version);
       onCompleted(updated);
     } catch (err) {
@@ -151,7 +202,7 @@ export function OnboardingWizard({
               </p>
             </div>
           </div>
-          <Button variant="ghost" size="sm" onClick={onLogout}>
+          <Button variant="ghost" size="sm" onClick={onLogout} loading={loggingOut}>
             Keluar
           </Button>
         </header>
@@ -185,6 +236,12 @@ export function OnboardingWizard({
         </nav>
 
         <ErrorBanner error={error} onDismiss={() => setError(null)} />
+        <ErrorBanner
+          error={logoutError}
+          onRetry={onRetryLogout}
+          onDismiss={onDismissLogoutError}
+          retryLabel="Coba Keluar Lagi"
+        />
         <SuccessBanner message={feedback} onDismiss={() => setFeedback(null)} />
 
         {/* Step 0: Welcome + Bahasa + Timezone */}
@@ -473,9 +530,7 @@ export function OnboardingWizard({
                   <Button
                     variant="ghost"
                     disabled={savingRoutine || completing}
-                    onClick={() => {
-                      onProgressChange({ ...progress, routineSkipped: true, step: 3 });
-                    }}
+                    onClick={handleSkipRoutine}
                   >
                     Lewati
                   </Button>

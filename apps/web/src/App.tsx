@@ -139,6 +139,13 @@ export function App() {
   });
   const [restartingOnboarding, setRestartingOnboarding] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState<ApiError | string | null>(null);
+  const todayRequestRef = useRef(0);
+  const calendarRequestRef = useRef(0);
+  const draftsRequestRef = useRef(0);
+  const tasksRequestRef = useRef(0);
+  const taskPagesRequestRef = useRef(0);
+  const syncRequestRef = useRef(0);
 
   const activeTimezone = availability?.timezone ?? account?.timezone ?? "Asia/Jakarta";
 
@@ -167,6 +174,22 @@ export function App() {
       .sort((a, b) => a.tag.localeCompare(b.tag));
   }, [tags, allTasks, drafts]);
 
+  const invalidatePendingLoads = useCallback(() => {
+    todayRequestRef.current += 1;
+    calendarRequestRef.current += 1;
+    draftsRequestRef.current += 1;
+    tasksRequestRef.current += 1;
+    taskPagesRequestRef.current += 1;
+    syncRequestRef.current += 1;
+    setTodayLoading(false);
+    setCalendarLoading(false);
+    setDraftsLoading(false);
+    setTasksLoading(false);
+    setLoadingMoreTasks(false);
+    setBootstrapping(false);
+    setSyncing(false);
+  }, []);
+
   const resetClientState = useCallback(() => {
     setAuthenticated(false);
     setAccount(null);
@@ -188,6 +211,7 @@ export function App() {
     setTasksHasMore(false);
     setTaskTagFilter("all");
     setTaskStatusFilter("all");
+    setLogoutError(null);
     setGlobalError(null);
     setGlobalSuccess(null);
     isCaptureBackgroundSuccessRef.current = false;
@@ -203,8 +227,8 @@ export function App() {
     setPlanPreviewTask(null);
     setPlanPreviewInitialSteps(null);
     setOnboardingProgress({ step: 0, routineSkipped: false, mobileSkipped: false });
-  }, []);
-
+    invalidatePendingLoads();
+  }, [invalidatePendingLoads]);
   useEffect(() => {
     onSessionExpired((err) => {
       resetClientState();
@@ -214,21 +238,29 @@ export function App() {
   }, [resetClientState]);
 
   const loadToday = useCallback(async (tz: string) => {
+    const requestId = ++todayRequestRef.current;
+    setSyncing(false);
     setTodayLoading(true);
     setTodayError(null);
     try {
       const data = await api.getToday(tz);
+      if (requestId !== todayRequestRef.current) return;
       setTodayData(data);
     } catch (err) {
+      if (requestId !== todayRequestRef.current) return;
       if (err instanceof ApiError && err.status === 401) return;
       setTodayError(err instanceof ApiError ? err : "Gagal memuat ringkasan Hari Ini.");
     } finally {
-      setTodayLoading(false);
+      if (requestId === todayRequestRef.current) {
+        setTodayLoading(false);
+      }
     }
   }, []);
 
   const loadCalendar = useCallback(
     async (range: { startAtUtc: string; endAtUtc: string }, view: CalendarView, tz: string) => {
+      const requestId = ++calendarRequestRef.current;
+      setSyncing(false);
       setCalendarLoading(true);
       setCalendarError(null);
       try {
@@ -238,12 +270,16 @@ export function App() {
           timezone: tz,
           view
         });
+        if (requestId !== calendarRequestRef.current) return;
         setCalendarData(data);
       } catch (err) {
+        if (requestId !== calendarRequestRef.current) return;
         if (err instanceof ApiError && err.status === 401) return;
         setCalendarError(err instanceof ApiError ? err : "Gagal memuat data Kalender.");
       } finally {
-        setCalendarLoading(false);
+        if (requestId === calendarRequestRef.current) {
+          setCalendarLoading(false);
+        }
       }
     },
     []
@@ -251,19 +287,25 @@ export function App() {
 
   const loadDrafts = useCallback(
     async (statusOverride?: TaskDraftStatus | "all") => {
+      const requestId = ++draftsRequestRef.current;
       const activeStatus = statusOverride ?? draftStatusFilter;
+      setSyncing(false);
       setDraftsLoading(true);
       try {
         const page = await api.listTaskDrafts({
           status: activeStatus === "all" ? undefined : activeStatus,
           limit: 50
         });
+        if (requestId !== draftsRequestRef.current) return;
         setDrafts(page.items);
       } catch (err) {
+        if (requestId !== draftsRequestRef.current) return;
         if (err instanceof ApiError && err.status === 401) return;
         setGlobalError(err instanceof ApiError ? err : "Gagal memuat daftar draft kegiatan.");
       } finally {
-        setDraftsLoading(false);
+        if (requestId === draftsRequestRef.current) {
+          setDraftsLoading(false);
+        }
       }
     },
     [draftStatusFilter]
@@ -271,8 +313,12 @@ export function App() {
 
   const loadTasks = useCallback(
     async (overrides?: { tag?: string; status?: TaskStatus | "all" }) => {
+      const requestId = ++tasksRequestRef.current;
+      taskPagesRequestRef.current += 1;
       const activeTag = overrides?.tag ?? taskTagFilter;
       const activeStatus = overrides?.status ?? taskStatusFilter;
+      setSyncing(false);
+      setLoadingMoreTasks(false);
       setTasksLoading(true);
       try {
         const page = await api.listTasks({
@@ -280,14 +326,18 @@ export function App() {
           status: activeStatus === "all" ? undefined : activeStatus,
           limit: 50
         });
+        if (requestId !== tasksRequestRef.current) return;
         setTasks(page.items);
         setTasksCursor(page.next_cursor);
         setTasksHasMore(page.has_more);
       } catch (err) {
+        if (requestId !== tasksRequestRef.current) return;
         if (err instanceof ApiError && err.status === 401) return;
         setGlobalError(err instanceof ApiError ? err : "Gagal memuat daftar kegiatan.");
       } finally {
-        setTasksLoading(false);
+        if (requestId === tasksRequestRef.current) {
+          setTasksLoading(false);
+        }
       }
     },
     [taskTagFilter, taskStatusFilter]
@@ -298,9 +348,26 @@ export function App() {
       tzOverride?: string,
       options?: { draftStatus?: TaskDraftStatus | "all" }
     ) => {
+      const syncRequestId = ++syncRequestRef.current;
+      const todayRequestId = ++todayRequestRef.current;
+      const calendarRequestId = ++calendarRequestRef.current;
+      const tasksRequestId = ++tasksRequestRef.current;
+      const draftsRequestId = ++draftsRequestRef.current;
+      taskPagesRequestRef.current += 1;
+      const isCurrent = () =>
+        syncRequestRef.current === syncRequestId &&
+        todayRequestRef.current === todayRequestId &&
+        calendarRequestRef.current === calendarRequestId &&
+        tasksRequestRef.current === tasksRequestId &&
+        draftsRequestRef.current === draftsRequestId;
       const tz = tzOverride ?? activeTimezone;
       const effectiveDraftStatus = options?.draftStatus ?? draftStatusFilter;
       const range = buildCalendarRange(calendarAnchorDate, calendarView, tz);
+      setTodayLoading(false);
+      setCalendarLoading(false);
+      setTasksLoading(false);
+      setDraftsLoading(false);
+      setLoadingMoreTasks(false);
       setSyncing(true);
       try {
         const [todayRes, calendarRes, tasksPage, allTasksPage, draftsPage, revisionsPage, tagsRes] =
@@ -325,6 +392,7 @@ export function App() {
             api.listPlanRevisions({ status: "active", limit: 1 }),
             api.listTags()
           ]);
+        if (!isCurrent()) return;
         setTodayData(todayRes);
         setTodayError(null);
         setCalendarData(calendarRes);
@@ -338,12 +406,15 @@ export function App() {
         setTags(tagsRes.items);
         return todayRes;
       } catch (err) {
+        if (!isCurrent()) return;
         if (err instanceof ApiError && err.status === 401) return;
         setGlobalError(
           err instanceof ApiError ? err : "Gagal menyinkronkan data dari server lokal."
         );
       } finally {
-        setSyncing(false);
+        if (isCurrent()) {
+          setSyncing(false);
+        }
       }
     },
     [
@@ -358,11 +429,28 @@ export function App() {
 
   const loadAllData = useCallback(
     async (isInitial: boolean) => {
+      const syncRequestId = ++syncRequestRef.current;
+      const todayRequestId = ++todayRequestRef.current;
+      const calendarRequestId = ++calendarRequestRef.current;
+      const tasksRequestId = ++tasksRequestRef.current;
+      const draftsRequestId = ++draftsRequestRef.current;
+      taskPagesRequestRef.current += 1;
+      const isCurrent = () =>
+        syncRequestRef.current === syncRequestId &&
+        todayRequestRef.current === todayRequestId &&
+        calendarRequestRef.current === calendarRequestId &&
+        tasksRequestRef.current === tasksRequestId &&
+        draftsRequestRef.current === draftsRequestId;
       if (isInitial) {
         setBootstrapping(true);
       } else {
         setSyncing(true);
       }
+      setTodayLoading(false);
+      setCalendarLoading(false);
+      setTasksLoading(false);
+      setDraftsLoading(false);
+      setLoadingMoreTasks(false);
       setGlobalError(null);
 
       try {
@@ -383,6 +471,7 @@ export function App() {
             api.listTasks({ limit: 100 }),
             api.listPlanRevisions({ status: "active", limit: 1 })
           ]);
+        if (!isCurrent()) return;
 
         const resolvedTz = bootstrap.availability?.timezone ?? bootstrap.account.timezone;
         const initialAnchor =
@@ -404,6 +493,7 @@ export function App() {
             view: calendarView
           })
         ]);
+        if (!isCurrent()) return;
 
         if (isInitial) {
           setCalendarAnchorDate(initialAnchor);
@@ -425,13 +515,16 @@ export function App() {
         setCalendarData(calendarRes);
         setCalendarError(null);
       } catch (err) {
+        if (!isCurrent()) return;
         if (err instanceof ApiError && err.status === 401) return;
         setGlobalError(
           err instanceof ApiError ? err : "Gagal memuat data awal dari server lokal."
         );
       } finally {
-        setBootstrapping(false);
-        setSyncing(false);
+        if (isCurrent()) {
+          setBootstrapping(false);
+          setSyncing(false);
+        }
       }
     },
     [draftStatusFilter, taskTagFilter, taskStatusFilter, calendarAnchorDate, calendarView]
@@ -475,17 +568,20 @@ export function App() {
   );
 
   const handleLogout = useCallback(async () => {
+    if (loggingOut) return;
+    setLogoutError(null);
     setLoggingOut(true);
     try {
       await api.logout();
-    } catch {
       clearAuthToken();
-    } finally {
-      setLoggingOut(false);
       resetClientState();
       setSessionExpiredNotice(null);
+    } catch {
+      setLogoutError("Gagal keluar. Sesi server masih aktif; coba lagi.");
+    } finally {
+      setLoggingOut(false);
     }
-  }, [resetClientState]);
+  }, [loggingOut, resetClientState]);
 
   const handleRestartOnboarding = useCallback(async () => {
     if (!account) return;
@@ -521,6 +617,7 @@ export function App() {
 
   const handleLoadMoreTasks = useCallback(async () => {
     if (!tasksHasMore || !tasksCursor) return;
+    const requestId = ++taskPagesRequestRef.current;
     setLoadingMoreTasks(true);
     try {
       const page = await api.listTasks({
@@ -529,6 +626,7 @@ export function App() {
         limit: 50,
         cursor: tasksCursor
       });
+      if (requestId !== taskPagesRequestRef.current) return;
       setTasks((prev) => {
         const seen = new Set(prev.map((item) => item.id));
         return [...prev, ...page.items.filter((item) => !seen.has(item.id))];
@@ -536,10 +634,13 @@ export function App() {
       setTasksCursor(page.next_cursor);
       setTasksHasMore(page.has_more);
     } catch (err) {
+      if (requestId !== taskPagesRequestRef.current) return;
       if (err instanceof ApiError && err.status === 401) return;
       setGlobalError(err instanceof ApiError ? err : "Gagal memuat halaman kegiatan berikutnya.");
     } finally {
-      setLoadingMoreTasks(false);
+      if (requestId === taskPagesRequestRef.current) {
+        setLoadingMoreTasks(false);
+      }
     }
   }, [tasksHasMore, tasksCursor, taskTagFilter, taskStatusFilter]);
 
@@ -845,6 +946,10 @@ export function App() {
           void loadAllData(false);
         }}
         onLogout={() => void handleLogout()}
+        logoutError={logoutError}
+        loggingOut={loggingOut}
+        onRetryLogout={() => void handleLogout()}
+        onDismissLogoutError={() => setLogoutError(null)}
       />
     );
   }
@@ -866,6 +971,12 @@ export function App() {
         loggingOut={loggingOut}
       >
         <div className="space-y-5">
+          <ErrorBanner
+            error={logoutError}
+            onRetry={() => void handleLogout()}
+            onDismiss={() => setLogoutError(null)}
+            retryLabel="Coba Keluar Lagi"
+          />
           <ErrorBanner
             error={globalError}
             onRetry={() => void loadAllData(false)}

@@ -29,6 +29,7 @@ import {
   type CaptureActivity,
   type CaptureClarificationQuestion,
   type CapturePreparationProposal,
+  type Commitment,
   type CaptureProviderStatus,
   type Energy,
   type Priority
@@ -40,7 +41,7 @@ import { nowIso, withTransaction } from "../db";
 import { recordAudit } from "../http/audit";
 import { authOf } from "../http/context";
 import { resourceEtag } from "../http/etag";
-import { executeIdempotent, executeIdempotentAsync } from "../http/idempotency";
+import { executeIdempotent, executeIdempotentAsync, type IdempotentOutcome, type PreparedAsyncMutation } from "../http/idempotency";
 import { sendOutcome } from "../http/respond";
 import { sha256Hex } from "../http/security";
 import type { RateLimit } from "../http/security-controls";
@@ -107,7 +108,7 @@ export function registerCaptureRoutes(
     state: PendingCaptureState,
     clarificationId: string | null,
     clarificationRound = 1
-  ) {
+  ): PreparedAsyncMutation {
     const readiness = deriveDraftReadiness({
       estimate_minutes: state.estimate_minutes
     });
@@ -145,129 +146,132 @@ export function registerCaptureRoutes(
       throw invalidTimeWindow("end_at harus setelah start_at.");
     }
 
-    let appliedCommitment: ReturnType<typeof toCommitment> | null = null;
-    let expectedContextVersion: number | null = null;
-    const createdRow = withTransaction(db, () => {
-      const createdAt = nowIso();
-      if (clarificationId) {
-        const persistedRound = Math.max(1, Math.min(3, clarificationRound));
-        updateCaptureClarification(db, {
-          id: clarificationId,
-          account_id: accountId,
-          round: persistedRound,
-          state_json: JSON.stringify(state),
-          questions_json: "[]",
-          status: "resolved",
-          updated_at: createdAt
-        });
-      }
-
-      if (state.start_at && state.end_at) {
-        const conflicts = listActiveCommitmentsInRange(
-          db,
-          accountId,
-          state.start_at,
-          state.end_at
-        );
-        if (conflicts.length > 0) {
-          const conflict = toCommitment(conflicts[0]!);
-          throw constraintViolation(
-            `Rentang waktu bertabrakan dengan “${conflict.title}”. Pilih waktu lain sebelum menyimpan.`,
-            {
-              commitment_id: conflict.id,
-              start_at: conflict.start_at,
-              end_at: conflict.end_at
-            }
-          );
-        }
-        const commitment = insertCommitment(db, {
-          id: createId("cmt"),
-          accountId,
-          title: state.title,
-          startAt: state.start_at,
-          endAt: state.end_at,
-          source: "manual",
-          createdAt
-        });
-        appliedCommitment = toCommitment(commitment);
-        bumpPlanningContextVersion(db, accountId, createdAt);
-        expectedContextVersion = getPlanningContextVersion(db, accountId);
-      }
-
-      const defaultAreaId = getOrCreateDefaultAreaId(db, accountId);
-      const row = insertTaskDraft(db, {
-        id: createId("tdr"),
-        account_id: accountId,
-        title: state.title,
-        area_id: defaultAreaId,
-        tags: state.tags,
-        deadline: state.start_at ?? state.deadline,
-        estimate_minutes: state.estimate_minutes,
-        progress: 0,
-        priority: state.priority,
-        energy_requirement: state.energy_requirement,
-        commitment_id: appliedCommitment?.id ?? null,
-        notes: state.notes,
-        missing_fields: readiness.missing_fields,
-        assumed_fields: assumedFields,
-        source: "capture",
-        status: readiness.status,
-        staged_task_id: null,
-        version: 1,
-        created_at: createdAt,
-        updated_at: createdAt
-      });
-
-      recordAudit(db, request, {
-        action: "capture.create",
-        resourceType: "task_draft",
-        resourceId: row.id,
-        statusCode: 200,
-        details: {
-          intent,
-          clarification_id: clarificationId,
-          provider_status: state.provider_status,
-          provider_error: state.provider_error,
-          provider: state.selected_provider,
-          model: state.selected_model,
-          tools_used: state.tools_used,
-          blocked_tools: state.blocked_tools,
-          has_proposal: proposal !== null,
-          commitment_id: appliedCommitment?.id ?? null,
-          estimated_cost_usd: state.estimated_cost_usd,
-          thinking_chars: state.thinking_chars ?? 0
-        }
-      });
-
-      return row;
-    });
-
-    const body = captureResponseSchema.parse({
-      disposition: "draft_created",
-      intent,
-      provider_status: state.provider_status,
-      provider_error: state.provider_error,
-      clarification_id: clarificationId,
-      questions: [],
-      expires_at: null,
-      explanation: null,
-      nearest_action: null,
-      draft: taskDraftSchema.parse(toTaskDraft(createdRow)),
-      proposal,
-      applied_commitment: appliedCommitment
-        ? commitmentSchema.parse(appliedCommitment)
-        : null,
-      expected_context_version: expectedContextVersion,
-      assumptions: state.assumptions,
-      requires_confirmation: state.assumptions.length > 0 || readiness.missing_fields.length > 0,
-      clarification_questions: [],
-      tools_used: state.tools_used
-    });
-
     return {
-      statusCode: 200,
-      body,
-      headers: { ETag: resourceEtag(createdRow.version) }
+      commit: () => {
+        const createdAt = nowIso();
+        const draftId = createId("tdr");
+        let appliedCommitment: Commitment | null = null;
+        let expectedContextVersion: number | null = null;
+
+          if (clarificationId) {
+            const persistedRound = Math.max(1, Math.min(3, clarificationRound));
+            updateCaptureClarification(db, {
+              id: clarificationId,
+              account_id: accountId,
+              round: persistedRound,
+              state_json: JSON.stringify(state),
+              questions_json: "[]",
+              status: "resolved",
+              updated_at: createdAt
+            });
+          }
+
+          if (state.start_at && state.end_at) {
+            const conflicts = listActiveCommitmentsInRange(
+              db,
+              accountId,
+              state.start_at,
+              state.end_at
+            );
+            if (conflicts.length > 0) {
+              const conflict = toCommitment(conflicts[0]!);
+              throw constraintViolation(
+                `Rentang waktu bertabrakan dengan “${conflict.title}”. Pilih waktu lain sebelum menyimpan.`,
+                {
+                  commitment_id: conflict.id,
+                  start_at: conflict.start_at,
+                  end_at: conflict.end_at
+                }
+              );
+            }
+            const commitment = insertCommitment(db, {
+              id: createId("cmt"),
+              accountId,
+              title: state.title,
+              startAt: state.start_at,
+              endAt: state.end_at,
+              source: "manual",
+              captureOriginId: draftId,
+              createdAt
+            });
+            appliedCommitment = toCommitment(commitment);
+            bumpPlanningContextVersion(db, accountId, createdAt);
+            expectedContextVersion = getPlanningContextVersion(db, accountId);
+          }
+
+          const defaultAreaId = getOrCreateDefaultAreaId(db, accountId);
+          const row = insertTaskDraft(db, {
+            id: draftId,
+            account_id: accountId,
+            title: state.title,
+            area_id: defaultAreaId,
+            tags: state.tags,
+            deadline: state.start_at ?? state.deadline,
+            estimate_minutes: state.estimate_minutes,
+            progress: 0,
+            priority: state.priority,
+            energy_requirement: state.energy_requirement,
+            commitment_id: appliedCommitment?.id ?? null,
+            notes: state.notes,
+            missing_fields: readiness.missing_fields,
+            assumed_fields: assumedFields,
+            source: "capture",
+            status: readiness.status,
+            staged_task_id: null,
+            version: 1,
+            created_at: createdAt,
+            updated_at: createdAt
+          });
+
+          recordAudit(db, request, {
+            action: "capture.create",
+            resourceType: "task_draft",
+            resourceId: row.id,
+            statusCode: 200,
+            details: {
+              intent,
+              clarification_id: clarificationId,
+              provider_status: state.provider_status,
+              provider_error: state.provider_error,
+              provider: state.selected_provider,
+              model: state.selected_model,
+              tools_used: state.tools_used,
+              blocked_tools: state.blocked_tools,
+              has_proposal: proposal !== null,
+              commitment_id: appliedCommitment?.id ?? null,
+              estimated_cost_usd: state.estimated_cost_usd,
+              thinking_chars: state.thinking_chars ?? 0
+            }
+          });
+
+          const body = captureResponseSchema.parse({
+            disposition: "draft_created",
+            intent,
+            provider_status: state.provider_status,
+            provider_error: state.provider_error,
+            clarification_id: clarificationId,
+            questions: [],
+            expires_at: null,
+            explanation: null,
+            nearest_action: null,
+            draft: taskDraftSchema.parse(toTaskDraft(row)),
+            proposal,
+            applied_commitment: appliedCommitment
+              ? commitmentSchema.parse(appliedCommitment)
+              : null,
+            expected_context_version: expectedContextVersion,
+            assumptions: state.assumptions,
+            requires_confirmation: state.assumptions.length > 0 || readiness.missing_fields.length > 0,
+            clarification_questions: [],
+            tools_used: state.tools_used
+          });
+
+          return {
+            statusCode: 200,
+            body,
+            headers: { ETag: resourceEtag(row.version) }
+          };
+        }
     };
   }
 
@@ -300,7 +304,7 @@ export function registerCaptureRoutes(
         });
       }
 
-      let outcome: Awaited<ReturnType<typeof executeIdempotentAsync>>;
+      let outcome: IdempotentOutcome;
       try {
         outcome = await executeIdempotentAsync(
         db,
@@ -398,46 +402,50 @@ export function registerCaptureRoutes(
             );
             const cappedRemaining = remainingQuestions.slice(0, limits.maxClarificationQuestions);
             if (cappedRemaining.length > 0 && pending.round < limits.maxClarificationRounds) {
-              updateCaptureClarification(db, {
-                id: pending.id,
-                account_id: auth.accountId,
-                round: persistedRound,
-                state_json: JSON.stringify(state),
-                questions_json: JSON.stringify(cappedRemaining),
-                status: "pending",
-                updated_at: runNowIso
-              });
+              return {
+                commit: () => {
+                  updateCaptureClarification(db, {
+                    id: pending.id,
+                    account_id: auth.accountId,
+                    round: persistedRound,
+                    state_json: JSON.stringify(state),
+                    questions_json: JSON.stringify(cappedRemaining),
+                    status: "pending",
+                    updated_at: runNowIso
+                  });
 
-              recordAudit(db, request, {
-                action: "capture.needs_clarification",
-                resourceType: "capture_clarification",
-                resourceId: pending.id,
-                statusCode: 200,
-                details: {
-                  intent: pending.intent,
-                  round: persistedRound,
-                  question_count: cappedRemaining.length
+                  recordAudit(db, request, {
+                    action: "capture.needs_clarification",
+                    resourceType: "capture_clarification",
+                    resourceId: pending.id,
+                    statusCode: 200,
+                    details: {
+                      intent: pending.intent,
+                      round: persistedRound,
+                      question_count: cappedRemaining.length
+                    }
+                  });
+
+                  const body = captureResponseSchema.parse({
+                    disposition: "needs_clarification",
+                    intent: pending.intent as AiIntent,
+                    provider_status: state.provider_status,
+                    provider_error: state.provider_error,
+                    clarification_id: pending.id,
+                    questions: cappedRemaining,
+                    expires_at: pending.expires_at,
+                    explanation: null,
+                    nearest_action: null,
+                    draft: null,
+                    proposal: null,
+                    assumptions: state.assumptions,
+                    requires_confirmation: true,
+                    clarification_questions: cappedRemaining.map((q) => q.question),
+                    tools_used: state.tools_used
+                  });
+                  return { statusCode: 200, body };
                 }
-              });
-
-              const body = captureResponseSchema.parse({
-                disposition: "needs_clarification",
-                intent: pending.intent as AiIntent,
-                provider_status: state.provider_status,
-                provider_error: state.provider_error,
-                clarification_id: pending.id,
-                questions: cappedRemaining,
-                expires_at: pending.expires_at,
-                explanation: null,
-                nearest_action: null,
-                draft: null,
-                proposal: null,
-                assumptions: state.assumptions,
-                requires_confirmation: true,
-                clarification_questions: cappedRemaining.map((q) => q.question),
-                tools_used: state.tools_used
-              });
-              return { statusCode: 200, body };
+              };
             }
 
             // Finalize into TaskDraft
@@ -473,20 +481,23 @@ export function registerCaptureRoutes(
               tools_used: []
             });
 
-            recordAudit(db, request, {
-              action: "capture.out_of_scope",
-              resourceType: "capture",
-              resourceId: null,
-              statusCode: 200,
-              details: {
-                intent: "out_of_scope",
-                category: classification.out_of_scope.category,
-                tools_used: [],
-                provider_status: "not_used"
+            return {
+              commit: () => {
+                recordAudit(db, request, {
+                  action: "capture.out_of_scope",
+                  resourceType: "capture",
+                  resourceId: null,
+                  statusCode: 200,
+                  details: {
+                    intent: "out_of_scope",
+                    category: classification.out_of_scope.category,
+                    tools_used: [],
+                    provider_status: "not_used"
+                  }
+                });
+                return { statusCode: 200, body };
               }
-            });
-
-            return { statusCode: 200, body };
+            };
           }
 
           // Step 2: Deterministic extraction baseline (always available, zero LLM).
@@ -699,60 +710,62 @@ export function registerCaptureRoutes(
               .toISOString()
               .replace(/\.\d{3}Z$/, "Z");
 
-            withTransaction(db, () => {
-              insertCaptureClarification(db, {
-                id: clarificationId,
-                account_id: auth.accountId,
-                text_hash: sha256Hex(input.text.trim()),
-                original_text: input.text.trim(),
-                timezone: input.timezone,
-                area_id: null,
-                intent: classification.intent,
-                round: 1,
-                state_json: JSON.stringify(mergedState),
-                questions_json: JSON.stringify(blockingQuestions),
-                status: "pending",
-                expires_at: expiresAt,
-                created_at: runNowIso,
-                updated_at: runNowIso
-              });
-
-              recordAudit(db, request, {
-                action: "capture.needs_clarification",
-                resourceType: "capture_clarification",
-                resourceId: clarificationId,
-                statusCode: 200,
-                details: {
+            return {
+              commit: () => {
+                insertCaptureClarification(db, {
+                  id: clarificationId,
+                  account_id: auth.accountId,
+                  text_hash: sha256Hex(input.text.trim()),
+                  original_text: input.text.trim(),
+                  timezone: input.timezone,
+                  area_id: null,
                   intent: classification.intent,
                   round: 1,
-                  question_count: blockingQuestions.length,
+                  state_json: JSON.stringify(mergedState),
+                  questions_json: JSON.stringify(blockingQuestions),
+                  status: "pending",
+                  expires_at: expiresAt,
+                  created_at: runNowIso,
+                  updated_at: runNowIso
+                });
+
+                recordAudit(db, request, {
+                  action: "capture.needs_clarification",
+                  resourceType: "capture_clarification",
+                  resourceId: clarificationId,
+                  statusCode: 200,
+                  details: {
+                    intent: classification.intent,
+                    round: 1,
+                    question_count: blockingQuestions.length,
+                    provider_status: providerStatus,
+                    provider_error: providerError,
+                    tools_used: toolsUsed,
+                    thinking_chars: thinkingChars
+                  }
+                });
+
+                const body = captureResponseSchema.parse({
+                  disposition: "needs_clarification",
+                  intent: classification.intent,
                   provider_status: providerStatus,
                   provider_error: providerError,
-                  tools_used: toolsUsed,
-                  thinking_chars: thinkingChars
-                }
-              });
-            });
+                  clarification_id: clarificationId,
+                  questions: blockingQuestions,
+                  expires_at: expiresAt,
+                  explanation: null,
+                  nearest_action: null,
+                  draft: null,
+                  proposal: null,
+                  assumptions: mergedState.assumptions,
+                  requires_confirmation: true,
+                  clarification_questions: blockingQuestions.map((q) => q.question),
+                  tools_used: toolsUsed
+                });
 
-            const body = captureResponseSchema.parse({
-              disposition: "needs_clarification",
-              intent: classification.intent,
-              provider_status: providerStatus,
-              provider_error: providerError,
-              clarification_id: clarificationId,
-              questions: blockingQuestions,
-              expires_at: expiresAt,
-              explanation: null,
-              nearest_action: null,
-              draft: null,
-              proposal: null,
-              assumptions: mergedState.assumptions,
-              requires_confirmation: true,
-              clarification_questions: blockingQuestions.map((q) => q.question),
-              tools_used: toolsUsed
-            });
-
-            return { statusCode: 200, body };
+                return { statusCode: 200, body };
+              }
+            };
           }
 
           return finalizeDraft(request, auth.accountId, classification.intent, mergedState, null);
@@ -814,6 +827,9 @@ export function registerCaptureRoutes(
         const now = nowIso();
         const commitment = getCommitment(db, auth.accountId, draft.commitment_id);
         if (!commitment) throw notFound("Blok kalender tidak ditemukan.");
+        if (commitment.capture_origin_id !== draft.id) {
+          throw constraintViolation("Blok kalender ini bukan berasal dari draft capture tersebut.");
+        }
         if (commitment.status !== "cancelled") {
           updateCommitmentRow(db, {
             id: commitment.id,

@@ -31,6 +31,7 @@ import {
   updateTaskSchema,
   utcDateTimeSchema,
   z,
+  type Availability,
   type AssistantMessage,
   type AssistantProposalActionType,
   type AssistantProposalDiffItem,
@@ -705,6 +706,26 @@ function overlapsStagedSchedule(
   const startMs = Date.parse(startAt);
   const endMs = Date.parse(endAt);
   return proposals.some((proposal) => {
+    if (proposal.action_type === "reschedule_plan") {
+      const scheduleDiff = proposal.payload.schedule_diff;
+      if (!isPlainObject(scheduleDiff) || !("changes" in scheduleDiff)) return false;
+      const changes = scheduleDiff.changes;
+      return (
+        Array.isArray(changes) &&
+        changes.some((change) => {
+          if (!isPlainObject(change) || !("after" in change) || !isPlainObject(change.after)) {
+            return false;
+          }
+          const { start_at, end_at } = change.after;
+          return (
+            typeof start_at === "string" &&
+            typeof end_at === "string" &&
+            Date.parse(start_at) < endMs &&
+            Date.parse(end_at) > startMs
+          );
+        })
+      );
+    }
     if (
       proposal.action_type !== "schedule_direct_block" &&
       proposal.action_type !== "create_commitment"
@@ -715,6 +736,27 @@ function overlapsStagedSchedule(
     if (typeof payload.start_at !== "string" || typeof payload.end_at !== "string") return false;
     return Date.parse(payload.start_at) < endMs && Date.parse(payload.end_at) > startMs;
   });
+}
+
+function overlapsStoredSleep(params: {
+  availability: Availability;
+  timezone: string;
+  startAt: string;
+  endAt: string;
+}): boolean {
+  const startMs = Date.parse(params.startAt);
+  const endMs = Date.parse(params.endAt);
+  const awakeSlots = expandAwakeSlots(
+    startMs,
+    endMs,
+    params.timezone,
+    params.availability
+  );
+  return (
+    awakeSlots.length !== 1 ||
+    awakeSlots[0]?.startMs !== startMs ||
+    awakeSlots[0]?.endMs !== endMs
+  );
 }
 
 function stageDirectBlockProposal(params: {
@@ -759,6 +801,21 @@ function stageDirectBlockProposal(params: {
   ).map(toCommitment);
 
   const conflictMessages: string[] = [];
+  const availabilityRow = getAvailability(params.db, params.accountId);
+  const availability = availabilityRow ? toAvailability(availabilityRow) : null;
+  if (
+    availability &&
+    overlapsStoredSleep({
+      availability,
+      timezone: effectiveTimezone,
+      startAt: params.startAt,
+      endAt: params.endAt
+    })
+  ) {
+    conflictMessages.push(
+      `Bentrok dengan jam tidur ${availability.sleep_start}–${availability.sleep_end} (${availability.timezone})`
+    );
+  }
   for (const c of commitments) {
     const cStart = Date.parse(c.start_at);
     const cEnd = Date.parse(c.end_at);
@@ -1164,7 +1221,6 @@ export function computeRescheduleProposal(params: {
   const hasMovedOrRemoved = scheduleDiff.changes.some(
     (c) => c.change === "moved" || c.change === "removed"
   );
-  const hasPriorityOverrideWarning = plan.conflicts.some((c) => c.code === "PRIORITY_OVERRIDE");
 
   // Keep payload scoped to the target tasks/window; approve() and revise() re-merge against the latest activeRevision.
   const proposal: StagedAssistantProposal = {
@@ -1186,7 +1242,7 @@ export function computeRescheduleProposal(params: {
     },
     diff,
     expected_context_version: contextVersion,
-    autoApplyEligible: !hasMovedOrRemoved && !hasPriorityOverrideWarning
+    autoApplyEligible: !hasMovedOrRemoved && plan.conflicts.length === 0
   };
 
   return {
@@ -1822,6 +1878,21 @@ export async function runAssistantAgent(input: {
         const startMs = Date.parse(validated.start_at);
         const endMs = Date.parse(validated.end_at);
         const conflictMessages: string[] = [];
+        const availabilityRow = getAvailability(input.db, input.accountId);
+        const availability = availabilityRow ? toAvailability(availabilityRow) : null;
+        if (
+          availability &&
+          overlapsStoredSleep({
+            availability,
+            timezone: input.timezone,
+            startAt: validated.start_at,
+            endAt: validated.end_at
+          })
+        ) {
+          conflictMessages.push(
+            `Bentrok dengan jam tidur ${availability.sleep_start}–${availability.sleep_end} (${availability.timezone})`
+          );
+        }
         const overlappingCommitments = listActiveCommitmentsInRange(
           input.db,
           input.accountId,
@@ -1872,7 +1943,7 @@ export async function runAssistantAgent(input: {
           action_type: "create_commitment",
           title: `Tambah komitmen: ${validated.title}`,
           summary: `${formatIsoBrief(validated.start_at, input.timezone)} – ${formatIsoBrief(validated.end_at, input.timezone)}`,
-          payload: validated,
+          payload: { ...validated, has_conflict: hasConflict, conflicts: conflictMessages },
           diff,
           expected_context_version: contextVersion,
           autoApplyEligible: !hasConflict
@@ -1939,6 +2010,42 @@ export async function runAssistantAgent(input: {
           );
         }
 
+        const conflictMessages: string[] = [];
+        const availabilityRow = getAvailability(input.db, input.accountId);
+        const availability = availabilityRow ? toAvailability(availabilityRow) : null;
+        if (
+          availability &&
+          overlapsStoredSleep({
+            availability,
+            timezone: input.timezone,
+            startAt: nextStart,
+            endAt: nextEnd
+          })
+        ) {
+          conflictMessages.push(
+            `Bentrok dengan jam tidur ${availability.sleep_start}–${availability.sleep_end} (${availability.timezone})`
+          );
+        }
+        const startMs = Date.parse(nextStart);
+        const endMs = Date.parse(nextEnd);
+        for (const commitment of listActiveCommitmentsInRange(
+          input.db,
+          input.accountId,
+          nextStart,
+          nextEnd
+        )) {
+          if (commitment.id !== existing.id) {
+            conflictMessages.push(`Bentrok dengan komitmen "${commitment.title}"`);
+          }
+        }
+        const activeRevision = getActivePlanRevision(input.db, input.accountId);
+        for (const session of activeRevision ? toPlanRevision(activeRevision).sessions : []) {
+          if (Date.parse(session.start_at) < endMs && Date.parse(session.end_at) > startMs) {
+            conflictMessages.push(`Bentrok dengan jadwal "${session.title}"`);
+          }
+        }
+        const hasConflict = conflictMessages.length > 0;
+
         const diff: AssistantProposalDiffItem[] = [];
         if (parsed.title !== undefined && parsed.title !== existing.title) {
           diff.push({ field: "title", label: "Judul", before: existing.title, after: nextTitle });
@@ -1967,6 +2074,15 @@ export async function runAssistantAgent(input: {
           );
         }
 
+        if (hasConflict) {
+          diff.push({
+            field: "conflicts",
+            label: "Bentrok terdeteksi",
+            before: null,
+            after: conflictMessages.join("; ")
+          });
+        }
+
         const contextVersion = getPlanningContextVersion(input.db, input.accountId);
         stagedProposals.push({
           action_type: "update_commitment",
@@ -1976,14 +2092,16 @@ export async function runAssistantAgent(input: {
             commitment_id: existing.id,
             ...(parsed.title !== undefined ? { title: parsed.title } : {}),
             ...(parsed.start_at !== undefined ? { start_at: parsed.start_at } : {}),
-            ...(parsed.end_at !== undefined ? { end_at: parsed.end_at } : {})
+            ...(parsed.end_at !== undefined ? { end_at: parsed.end_at } : {}),
+            has_conflict: hasConflict,
+            conflicts: conflictMessages
           },
           diff,
           expected_context_version: contextVersion
         });
         toolsUsed.push("propose_commitment_update");
         return makeToolResult(
-          { status: "requires_approval", action_type: "update_commitment", commitment_id: existing.id },
+          { status: "requires_approval", action_type: "update_commitment", commitment_id: existing.id, has_conflict: hasConflict, conflicts: conflictMessages },
           input.limits.maxToolOutputChars
         );
       }

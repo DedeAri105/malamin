@@ -156,6 +156,69 @@ describe("availability", () => {
 });
 
 describe("commitments", () => {
+  it("stores mixed-precision timestamps in one comparable format", async () => {
+    const { app } = await setup();
+    const { token } = await registerAccount(app);
+
+    const created = await app.inject({
+      method: "POST",
+      url: "/v1/commitments",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("commitment-precision") },
+      payload: {
+        title: "Rapat Singkat",
+        start_at: "2026-11-26T09:00:00Z",
+        end_at: "2026-11-26T09:00:00.500Z"
+      }
+    });
+
+    expect(created.statusCode).toBe(201);
+    expect(created.json().start_at).toBe("2026-11-26T09:00:00.000Z");
+    expect(created.json().end_at).toBe("2026-11-26T09:00:00.500Z");
+  });
+
+  it("refuses capture Undo for a manually linked commitment", async () => {
+    const { app } = await setup();
+    const { token, body: account } = await registerAccount(app);
+
+    const commitment = await app.inject({
+      method: "POST",
+      url: "/v1/commitments",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("manual-commitment") },
+      payload: {
+        title: "Rapat Manual",
+        start_at: "2026-11-26T09:00:00Z",
+        end_at: "2026-11-26T10:00:00Z"
+      }
+    });
+    const draft = await app.inject({
+      method: "POST",
+      url: "/v1/task-drafts",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("manual-linked-draft") },
+      payload: { title: "Persiapan Rapat", commitment_id: commitment.json().id }
+    });
+    const contextVersion = app.db
+      .query("SELECT context_version FROM planning_contexts WHERE account_id = ?")
+      .get(account.account.id) as { context_version: number };
+
+    const undo = await app.inject({
+      method: "POST",
+      url: `/v1/captures/${draft.json().id}/undo`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("manual-undo") },
+      payload: { expected_context_version: contextVersion.context_version }
+    });
+
+    expect(undo.statusCode).toBe(409);
+    expect(undo.json().code).toBe("CONSTRAINT_VIOLATION");
+    const listed = await app.inject({
+      method: "GET",
+      url: "/v1/commitments?status=active",
+      headers: bearer(token)
+    });
+    expect(listed.json().items).toContainEqual(
+      expect.objectContaining({ id: commitment.json().id, status: "active" })
+    );
+  });
+
   it("creates, updates, cancels, and validates commitments", async () => {
     const { app } = await setup();
     const { token } = await registerAccount(app);

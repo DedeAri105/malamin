@@ -20,6 +20,7 @@ import {
   type PreparationProposalStatus,
   type PreparationStep,
   type PreparationStepSource,
+  type SessionOverride,
   type PreparationStepStatus,
   type Reminder,
   type ReminderKind,
@@ -273,6 +274,8 @@ export type PlanDraftRow = {
   account_id: string;
   status: string;
   planning_source: string;
+  distribution: string;
+  session_overrides_json: string;
   version: number;
   plan_hash: string;
   expected_context_version: number;
@@ -308,6 +311,8 @@ export function toPlanDraft(row: PlanDraftRow): PlanDraft {
     account_id: row.account_id,
     status: row.status as PlanDraftStatus,
     planning_source: row.planning_source as PlanDraft["planning_source"],
+    distribution: row.distribution as PlanDraft["distribution"],
+    session_overrides: parseJson<SessionOverride[]>(row.session_overrides_json),
     version: row.version,
     plan_hash: row.plan_hash,
     expected_context_version: row.expected_context_version,
@@ -335,19 +340,25 @@ export function getPlanDraftPolicy(row: PlanDraftRow): PlannerPolicy {
   return parseJson<PlannerPolicy>(row.policy_json);
 }
 
+export function getPlanDraftSessionOverrides(row: PlanDraftRow): SessionOverride[] {
+  return parseJson<SessionOverride[]>(row.session_overrides_json);
+}
+
 export function insertPlanDraft(db: Database, row: PlanDraftRow): PlanDraftRow {
   db.prepare(
     `INSERT INTO plan_drafts
-      (id, account_id, status, planning_source, version, plan_hash, expected_context_version,
+      (id, account_id, status, planning_source, distribution, session_overrides_json, version, plan_hash, expected_context_version,
        window_start_at, window_end_at, window_timezone, current_energy, policy_json,
        task_ids_json, preparation_steps_json, sessions_json, reasons_json, assumptions_json,
        conflicts_json, alternatives_json, diff_json, expires_at, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).run(
     row.id,
     row.account_id,
     row.status,
     row.planning_source,
+    row.distribution,
+    row.session_overrides_json,
     row.version,
     row.plan_hash,
     row.expected_context_version,
@@ -389,7 +400,7 @@ export function getPlanDraft(
 export function updatePlanDraftRow(db: Database, row: PlanDraftRow): PlanDraftRow {
   db.prepare(
     `UPDATE plan_drafts
-     SET status = ?, planning_source = ?, version = ?, plan_hash = ?, expected_context_version = ?,
+         SET status = ?, planning_source = ?, distribution = ?, session_overrides_json = ?, version = ?, plan_hash = ?, expected_context_version = ?,
          window_start_at = ?, window_end_at = ?, window_timezone = ?, current_energy = ?,
          policy_json = ?, task_ids_json = ?, preparation_steps_json = ?, sessions_json = ?,
          reasons_json = ?, assumptions_json = ?, conflicts_json = ?, alternatives_json = ?,
@@ -398,6 +409,8 @@ export function updatePlanDraftRow(db: Database, row: PlanDraftRow): PlanDraftRo
   ).run(
     row.status,
     row.planning_source,
+    row.distribution,
+    row.session_overrides_json,
     row.version,
     row.plan_hash,
     row.expected_context_version,

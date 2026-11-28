@@ -12,7 +12,7 @@ Dokumen ini mengidentifikasi aset, aktor, trust boundary, ancaman, kontrol wajib
 Batas produk yang memengaruhi model:
 
 - Local-first, single local account untuk MVP.
-- Server lokal untuk perangkat pribadi; remote exposure bukan scope MVP.
+- Server lokal/LAN pribadi untuk perangkat pribadi; Host/Origin dibatasi ke loopback atau IP interface host, dan remote exposure internet bukan scope MVP.
 - Mobile online-first; tidak ada write queue atau AI offline.
 - Backend/domain memiliki otoritas validasi jadwal, konflik, deadline, approval, dan reminder; AI hanya menulis kandidat jadwal, dengan resolver waktu deterministik dan fallback planner deterministik.
 - Agent/Pi bukan sandbox atau permission system.
@@ -101,7 +101,7 @@ Boundary penting:
 | SEC-009 | Agent mencoba shell/raw SQL/filesystem/tool di luar allowlist | Narrow tools, schema validation, tidak ada generic tool, audit, cancel | AGENT-002, AGENT-006 | Pi bukan sandbox; kontrol wajib di aplikasi |
 | SEC-010 | LLM mengarang waktu, constraint, atau mengubah jadwal authoritative | AI menulis kandidat draft; validator reject-only memeriksa seluruh invariant; maksimal tiga kandidat; ID sesi ditetapkan server; auto-fallback deterministik; approval user dan apply-time revalidation | TIME-*, PLAN-*, AGENT-007 | Output AI tetap editable/draft dan non-deterministik |
 | SEC-011 | Database rusak, transaksi parsial, atau restore salah | `bun:sqlite` transaction, WAL sesuai kebutuhan, backup konsisten, restore validation, migration | DB-001, DB-002, APR-008 | Retention/backup schedule final terbuka |
-| SEC-012 | Traffic LAN disadap/diubah atau server terekspos | Default bind lokal, transport protection untuk remote/pairing, dokumentasi firewall, remote exposure di luar MVP | SEC-001, MOB-001, runbook | Keputusan transport/auth final terbuka |
+| SEC-012 | Traffic LAN disadap/diubah atau server terekspos | Bind LAN eksplisit, allowlist Host/Origin IP interface host, PIN/session, dokumentasi jaringan tepercaya; TLS sebelum jaringan tidak tepercaya | SEC-001, MOB-001, runbook | LAN HTTP masih dapat disadap; TLS/`Secure` cookie wajib sebelum eksposur lebih luas |
 | SEC-013 | Token Mobile bocor atau user mengira write offline tersimpan | Secure storage, online-first, semua write/AI nonaktif offline, tanpa queue | MOB-003, MOB-004 | Flutter secure storage final terbuka |
 | SEC-014 | Reminder digunakan untuk spam atau mengubah plan diam-diam | Hanya approved plan/rule, quiet hours, frequency cap, snooze hanya reminder | REM-001–REM-006 | Channel/aggressiveness final terbuka |
 | SEC-015 | OAuth scope berlebihan atau integrasi melakukan mutation | Narrow read-only scope, pilih resource eksplisit, write hanya preview/approval | INT-001, INT-003 | Integrasi live pertama/LMS target terbuka |
@@ -120,7 +120,7 @@ Boundary penting:
 - `X-Request-Id` aman dan selalu tersedia untuk tracing.
 - Mutation memakai idempotency dan version/ETag sesuai `CORE_CONTRACTS.md`.
 - Error actionable tanpa stack trace, secret, atau payload sensitif.
-- Local API tidak boleh diasumsikan aman hanya karena bind ke localhost; Origin/Host dan browser threat tetap diperiksa.
+- Local/LAN API tidak boleh diasumsikan aman hanya karena bind ke interface host; Origin/Host dan browser threat tetap diperiksa.
 
 ### 6.2 Approval dan domain
 

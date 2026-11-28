@@ -11,6 +11,7 @@ import {
   taskDraftSchema,
   type CapturePreparationProposal,
   type CaptureProviderStatus,
+  type Commitment,
   type Energy,
   type Priority
 } from "@malamin/core";
@@ -87,8 +88,9 @@ export function commitAgentCaptureProposal(input: {
     throw invalidTimeWindow("end_at harus setelah start_at.");
   }
 
-  let appliedCommitment: ReturnType<typeof toCommitment> | null = null;
+  let appliedCommitment: Commitment | null = null;
   let expectedContextVersion: number | null = null;
+  const draftId = createId("tdr");
 
   const createdRow = withTransaction(db, () => {
     const createdAt = nowIso();
@@ -118,7 +120,8 @@ export function commitAgentCaptureProposal(input: {
         startAt: proposal.start_at,
         endAt: proposal.end_at,
         source: "manual",
-        createdAt
+        createdAt,
+        captureOriginId: draftId
       });
       appliedCommitment = toCommitment(commitment);
       bumpPlanningContextVersion(db, accountId, createdAt);
@@ -127,7 +130,7 @@ export function commitAgentCaptureProposal(input: {
 
     const defaultAreaId = getOrCreateDefaultAreaId(db, accountId);
     const row = insertTaskDraft(db, {
-      id: createId("tdr"),
+      id: draftId,
       account_id: accountId,
       title,
       area_id: defaultAreaId,

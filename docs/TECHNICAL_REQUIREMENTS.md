@@ -295,8 +295,9 @@ Input minimum:
 
 - task/preparation IDs (`0..N` langkah).
 - window.
-- `distribution` (default `"auto"`).
-- `pinned_sessions` opsional (dari `session_overrides`).
+- `distribution` (default `"auto"`), disimpan pada PlanDraft.
+- `session_overrides` opsional, disimpan sebagai `pinned_sessions` authoring pada PlanDraft.
+- `request_changes` mewarisi `distribution` dan `session_overrides` bila field tersebut tidak dikirim; daftar override yang dikirim menggantikan daftar lama, dan array kosong menghapus semua pin.
 - context version.
 - constraints tervalidasi.
 
@@ -316,7 +317,7 @@ Output minimum:
 Invariant:
 
 - Tidak ada sesi di luar window (bila ada `pinned_sessions` di luar rentang awal, `effectiveWindow` diperluas otomatis dengan asumsi eksplisit).
-- Tidak ada overlap dengan commitment pada penempatan otomatis; bentrokan `pinned_sessions` ditandai `PINNED_CONFLICT` (`severity: "warning"`).
+- Tidak ada overlap dengan commitment pada penempatan otomatis; bentrokan `pinned_sessions` ditandai `PINNED_CONFLICT` (`severity: "warning"`) dan tetap memerlukan approval manual.
 - Deadline diperiksa; pelanggaran ditandai.
 - Duration/min/max session dihormati.
 - Jeda dipertahankan.
@@ -426,7 +427,7 @@ Aturan capture adaptif (`malamin-capture.skill.ts`):
 - Agent mengklasifikasikan acara tetap, goal berjadwal, todo sederhana, task kompleks, prioritas, dan kebutuhan preparation steps sebelum memilih tool.
 - Input berentang eksplisit mengisi `start_at`/`end_at`; capture membuat komitmen Kalender otomatis bila bebas konflik, lalu TaskDraft persiapan terhubung memakai deadline = `start_at`. Bentrok menghasilkan `CONSTRAINT_VIOLATION` tanpa mutasi.
 - Goal berjadwal seperti ujian/interview/presentasi boleh memperoleh langkah persiapan adaptif; acara tetap tanpa persiapan dan todo sederhana boleh `0` langkah.
-- `POST /captures/{draftId}/undo` membatalkan komitmen capture dengan `expected_context_version`; undo stale ditolak.
+- `POST /captures/{draftId}/undo` membatalkan komitmen capture dengan `expected_context_version` dan provenance draft; undo stale atau commitment manual ditolak.
 - `resolve_time_window` maksimal dua kali; pemanggilan dengan argumen sama diblokir. Setelah `stage_task`, hanya `propose_preparation_plan` yang boleh dipanggil.
 - Jika pengaman internal tercapai sebelum draft AI valid, server memakai parser deterministik dan mengembalikan `provider_status: "partial"`; jika draft AI sudah valid, draft dipertahankan.
 - Parser deterministik memahami tanggal bernama Indonesia/Inggris seperti `3 Des 2026`, menandai jam yang diasumsikan, dan tidak mengarang estimasi.
@@ -481,9 +482,9 @@ Kontrak penting:
 
 - Panel/halaman khusus `'Asisten'` menyediakan sesi konsultasi persisten di SQLite lokal (`AssistantSession`, `AssistantMessage`, `AssistantProposal`) yang dapat dihapus dengan konfirmasi dan diekspor sebagai JSON bebas secret oleh user (lihat kontrak REST pada [CORE_CONTRACTS.md](CORE_CONTRACTS.md) §3.6).
 - Agent pada `'Asisten'` memakai tool baca (`get_workspace_snapshot`, `get_calendar_free_slots`, `resolve_time_window`) dan tool tulis sempit (`schedule_direct_block`, `propose_*`). Tool mengembalikan proposal ter-hash; server yang menentukan aman/berisiko.
-- Mode default `smart_auto`: blok baru bebas konflik, komitmen baru bebas konflik, draf baru, edit non-jadwal, dan reschedule tanpa geser/hapus dapat auto-apply atomik + audit. Konflik, geser/hapus, arsip, rutinitas/komitmen lama, dan field planning selalu approval. `confirm_all` memaksa semua proposal menunggu approval.
+- Mode default `smart_auto`: blok baru bebas konflik dan jam tidur, komitmen baru bebas konflik, draf baru, edit non-jadwal, dan reschedule tanpa geser/hapus dapat auto-apply atomik + audit. Semua conflict, termasuk warning, serta overlap commitment/sesi/jam tidur memerlukan approval. `confirm_all` memaksa semua proposal menunggu approval.
 - Beberapa task wajib memakai satu `propose_plan_reschedule` dan satu `schedule_diff`; batch dengan satu item berisiko seluruhnya menunggu approval.
-- `POST /v1/assistant/proposals/:proposalId/undo` hanya membatalkan proposal `approved` bila context version masih sama; stale Undo ditolak `CONTEXT_VERSION_CONFLICT`.
+- `POST /v1/assistant/proposals/:proposalId/undo` hanya membatalkan proposal `approved` bila context version, active revision, dan versi resource yang terpengaruh masih sama; stale Undo ditolak `CONTEXT_VERSION_CONFLICT`.
 - Perubahan berisiko diterapkan deterministik + audit hanya setelah *Setujui Perubahan* dan revalidasi `proposal_hash`/`expected_context_version`; out-of-scope tetap nol tool.
 - Untuk proposal `reschedule_plan` berstatus `pending`, `POST /v1/assistant/proposals/:proposalId/revise` memvalidasi `session_overrides` (`pinned_sessions`), menghitung ulang rencana deterministik melalui `computeRescheduleProposal`, menandai proposal lama `expired`, dan menerbitkan proposal baru.
 - `POST /v1/assistant/sessions/:sessionId/messages` mendukung `retry_of_message_id` untuk mengulang balasan asisten terakhir (ditolak `409` jika sudah ada proposal `approved`) serta SSE streaming `thinking`/`text`/`step` dengan aturan non-persisten untuk `thinking`.

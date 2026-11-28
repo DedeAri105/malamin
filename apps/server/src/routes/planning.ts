@@ -34,6 +34,7 @@ import {
   validationFailed,
   type Energy,
   type PlanDraftInputStep,
+  type PlanDistributionMode,
   type PlannerPolicy,
   type PlannerTaskInput,
   type PlanSession,
@@ -67,6 +68,7 @@ import {
   getActivePlanRevision,
   getPlanDraft,
   getPlanDraftPolicy,
+  getPlanDraftSessionOverrides,
   getPlanRevisionById,
   getPlanRevisionBySourceDraft,
   getPlanningContextVersion,
@@ -232,6 +234,7 @@ export function registerPlanningRoutes(
     explicitSteps: readonly PlanDraftInputStep[] | undefined
   ): PlanDraftInputStep[] {
     const taskIdSet = new Set(taskIds);
+    let steps: PlanDraftInputStep[];
     if (explicitSteps !== undefined) {
       for (const step of explicitSteps) {
         if (!taskIdSet.has(step.task_id)) {
@@ -241,18 +244,32 @@ export function registerPlanningRoutes(
           );
         }
       }
-      return [...explicitSteps];
+      steps = [...explicitSteps];
+    } else {
+      const dbSteps = listPreparationStepsForTasks(db, accountId, taskIds);
+      steps = dbSteps.map((s) => ({
+        id: s.id,
+        task_id: s.task_id,
+        title: s.title,
+        estimated_minutes: s.estimated_minutes,
+        order: s.step_order,
+        energy_requirement: s.energy_requirement as Energy
+      }));
     }
 
-    const dbSteps = listPreparationStepsForTasks(db, accountId, taskIds);
-    return dbSteps.map((s) => ({
-      id: s.id,
-      task_id: s.task_id,
-      title: s.title,
-      estimated_minutes: s.estimated_minutes,
-      order: s.step_order,
-      energy_requirement: s.energy_requirement as Energy
-    }));
+    const stepKeys = new Set<string>();
+    for (const step of steps) {
+      const key = `${step.task_id}::${step.id}`;
+      if (stepKeys.has(key)) {
+        throw validationFailed("Preparation step memiliki ID duplikat untuk task ini.", {
+          field: "preparation_steps",
+          task_id: step.task_id,
+          step_id: step.id
+        });
+      }
+      stepKeys.add(key);
+    }
+    return steps;
   }
 
   // --- POST /v1/preparation-proposals ---
@@ -430,11 +447,13 @@ export function registerPlanningRoutes(
         }
 
         const tasks = loadValidatedTasks(auth.accountId, input.task_ids);
+        const distribution = input.distribution ?? "auto";
+        const sessionOverrides = input.session_overrides ?? [];
         const steps = resolveStepsForPlanning(auth.accountId, input.task_ids, input.preparation_steps);
-        validateSessionOverrides(input.session_overrides, tasks, steps);
+        validateSessionOverrides(sessionOverrides, tasks, steps);
         const availabilityRow = getAvailability(db, auth.accountId);
         const availability = availabilityRow ? toAvailability(availabilityRow) : null;
-        const commitmentRange = commitmentRangeWithOverrides(input.window, input.session_overrides);
+        const commitmentRange = commitmentRangeWithOverrides(input.window, sessionOverrides);
         let commitments = listActiveCommitmentsInRange(
           db,
           auth.accountId,
@@ -544,8 +563,8 @@ export function registerPlanningRoutes(
           preparation_steps: planningSteps,
           window: planningWindow,
           current_energy: currentEnergy,
-          distribution: input.distribution ?? "auto",
-          pinned_sessions: input.session_overrides,
+          distribution,
+          pinned_sessions: sessionOverrides,
           commitments,
           availability,
           expected_context_version: currentContextVersion,
@@ -743,52 +762,69 @@ export function registerPlanningRoutes(
           expected_context_version: currentContextVersion
         });
 
-        const draftRow = insertPlanDraft(db, {
-          id: createId("pln"),
-          account_id: auth.accountId,
-          status: "awaiting_approval",
-          planning_source: planningSource,
-          version: 1,
-          plan_hash: finalPlanHash,
-          expected_context_version: currentContextVersion,
-          window_start_at: finalWindow.start_at,
-          window_end_at: finalWindow.end_at,
-          window_timezone: finalWindow.timezone,
-          current_energy: currentEnergy,
-          policy_json: JSON.stringify(policy),
-          task_ids_json: JSON.stringify(finalTaskIds),
-          preparation_steps_json: JSON.stringify(finalSteps),
-          sessions_json: JSON.stringify(finalSessions),
-          reasons_json: JSON.stringify(finalReasons),
-          assumptions_json: JSON.stringify(plan.assumptions),
-          conflicts_json: JSON.stringify(plan.conflicts),
-          alternatives_json: JSON.stringify(plan.alternatives),
-          diff_json: JSON.stringify(finalDiff),
-          expires_at: plan.expires_at,
-          created_at: now,
-          updated_at: now
-        });
-
-        recordAudit(db, request, {
-          action: "plan_draft.create",
-          resourceType: "plan_draft",
-          resourceId: draftRow.id,
-          statusCode: 201,
-          details: {
-            plan_hash: draftRow.plan_hash,
-            context_version: currentContextVersion,
-            session_count: finalSessions.length,
-            conflict_count: plan.conflicts.length,
-            planning_source: planningSource,
-            rescheduled_active_tasks: rescheduleAssumption !== null,
-            ...planningAudit
-          }
-        });
-
         return {
-          statusCode: 201,
-          body: planDraftSchema.parse(toPlanDraft(draftRow)),
-          headers: { ETag: resourceEtag(draftRow.version) }
+          commit: () => {
+            const committedContextVersion = getPlanningContextVersion(db, auth.accountId);
+            if (committedContextVersion !== currentContextVersion) {
+              throw contextVersionConflict(
+                "Konteks rencana berubah. Muat ulang pratinjau sebelum membuat draft.",
+                {
+                  expected_context_version: currentContextVersion,
+                  actual_context_version: committedContextVersion
+                }
+              );
+            }
+
+            const draftRow = insertPlanDraft(db, {
+              id: createId("pln"),
+              account_id: auth.accountId,
+              status: "awaiting_approval",
+              planning_source: planningSource,
+              distribution,
+              session_overrides_json: JSON.stringify(sessionOverrides),
+              version: 1,
+              plan_hash: finalPlanHash,
+              expected_context_version: currentContextVersion,
+              window_start_at: finalWindow.start_at,
+              window_end_at: finalWindow.end_at,
+              window_timezone: finalWindow.timezone,
+              current_energy: currentEnergy,
+              policy_json: JSON.stringify(policy),
+              task_ids_json: JSON.stringify(finalTaskIds),
+              preparation_steps_json: JSON.stringify(finalSteps),
+              sessions_json: JSON.stringify(finalSessions),
+              reasons_json: JSON.stringify(finalReasons),
+              assumptions_json: JSON.stringify(plan.assumptions),
+              conflicts_json: JSON.stringify(plan.conflicts),
+              alternatives_json: JSON.stringify(plan.alternatives),
+              diff_json: JSON.stringify(finalDiff),
+              expires_at: plan.expires_at,
+              created_at: now,
+              updated_at: now
+            });
+
+            recordAudit(db, request, {
+              action: "plan_draft.create",
+              resourceType: "plan_draft",
+              resourceId: draftRow.id,
+              statusCode: 201,
+              details: {
+                plan_hash: draftRow.plan_hash,
+                context_version: currentContextVersion,
+                session_count: finalSessions.length,
+                conflict_count: plan.conflicts.length,
+                planning_source: planningSource,
+                rescheduled_active_tasks: rescheduleAssumption !== null,
+                ...planningAudit
+              }
+            });
+
+            return {
+              statusCode: 201,
+              body: planDraftSchema.parse(toPlanDraft(draftRow)),
+              headers: { ETag: resourceEtag(draftRow.version) }
+            };
+          }
         };
       }
     );
@@ -970,15 +1006,18 @@ export function registerPlanningRoutes(
 
           const nextWindow = input.changes?.window ?? draft.window;
           const nextEnergy: Energy = input.changes?.current_energy ?? draft.current_energy ?? "medium";
-          const nextSteps = input.changes?.preparation_steps ?? draft.preparation_steps;
+          const nextSteps = resolveStepsForPlanning(auth.accountId, draft.task_ids, input.changes?.preparation_steps ?? draft.preparation_steps);
           const nextPolicy = resolvePolicy(input.changes?.policy, getPlanDraftPolicy(row));
+          const nextDistribution = (input.changes?.distribution ?? row.distribution) as PlanDistributionMode;
+          const nextSessionOverrides =
+            input.changes?.session_overrides ?? getPlanDraftSessionOverrides(row);
           const tasks = loadValidatedTasks(auth.accountId, draft.task_ids);
-          validateSessionOverrides(input.changes?.session_overrides, tasks, nextSteps);
+          validateSessionOverrides(nextSessionOverrides, tasks, nextSteps);
           const availabilityRow = getAvailability(db, auth.accountId);
           const availability = availabilityRow ? toAvailability(availabilityRow) : null;
           const commitmentRange = commitmentRangeWithOverrides(
             nextWindow,
-            input.changes?.session_overrides
+            nextSessionOverrides
           );
           const commitments = listActiveCommitmentsInRange(
             db,
@@ -994,8 +1033,8 @@ export function registerPlanningRoutes(
             preparation_steps: nextSteps,
             window: nextWindow,
             current_energy: nextEnergy,
-            distribution: input.changes?.distribution ?? "auto",
-            pinned_sessions: input.changes?.session_overrides,
+            distribution: nextDistribution,
+            pinned_sessions: nextSessionOverrides,
             commitments,
             availability,
             expected_context_version: currentContextVersion,
@@ -1005,11 +1044,12 @@ export function registerPlanningRoutes(
             previous_sessions: previousSessions
           });
 
-          const nextStatus = input.changes ? "awaiting_approval" : "draft";
           const updatedDraft = updatePlanDraftRow(db, {
             ...row,
-            status: nextStatus,
+            status: "awaiting_approval",
             planning_source: "deterministic",
+            distribution: nextDistribution,
+            session_overrides_json: JSON.stringify(nextSessionOverrides),
             version: row.version + 1,
             plan_hash: recomputed.plan_hash,
             expected_context_version: currentContextVersion,
@@ -1020,8 +1060,9 @@ export function registerPlanningRoutes(
             policy_json: JSON.stringify(nextPolicy),
             preparation_steps_json: JSON.stringify(nextSteps),
             sessions_json: JSON.stringify(recomputed.sessions),
-            reasons_json: JSON.stringify(recomputed.reasons),
-            assumptions_json: JSON.stringify(recomputed.assumptions),
+            reasons_json: JSON.stringify(
+              input.note ? [...recomputed.reasons, `Catatan perubahan: ${input.note}`] : recomputed.reasons
+            ),
             conflicts_json: JSON.stringify(recomputed.conflicts),
             alternatives_json: JSON.stringify(recomputed.alternatives),
             diff_json: JSON.stringify(recomputed.diff),
@@ -1194,8 +1235,9 @@ export function registerPlanningRoutes(
           // Revalidate that all tasks are still active/draft/scheduled
           loadValidatedTasks(auth.accountId, draft.task_ids);
 
-          // --- Atomic commit: supersede old revision, insert new revision, mark draft applied,
+          // --- Atomic commit: invalidate older drafts, supersede old revision, insert new revision,
           //     consume approval, schedule tasks/steps, cancel old reminders, derive new reminders, audit ---
+          const nextContextVersion = bumpPlanningContextVersion(db, auth.accountId, now);
           supersedeActivePlanRevision(db, auth.accountId, now);
 
           const revisionNumber = nextPlanRevisionNumber(db, auth.accountId);
@@ -1206,7 +1248,7 @@ export function registerPlanningRoutes(
             source_draft_id: draftRow.id,
             approval_id: approvalRow.id,
             plan_hash: draftRow.plan_hash,
-            context_version: currentContextVersion,
+            context_version: nextContextVersion,
             status: "active",
             planning_source: draftRow.planning_source,
             window_start_at: draftRow.window_start_at,
@@ -1348,10 +1390,11 @@ export function registerPlanningRoutes(
 
         const tasks = loadValidatedTasks(auth.accountId, taskIds);
         const steps = resolveStepsForPlanning(auth.accountId, taskIds, input.preparation_steps);
-        validateSessionOverrides(input.session_overrides, tasks, steps);
+        const sessionOverrides = input.session_overrides ?? [];
+        validateSessionOverrides(sessionOverrides, tasks, steps);
         const availabilityRow = getAvailability(db, auth.accountId);
         const availability = availabilityRow ? toAvailability(availabilityRow) : null;
-        const commitmentRange = commitmentRangeWithOverrides(input.window, input.session_overrides);
+        const commitmentRange = commitmentRangeWithOverrides(input.window, sessionOverrides);
         const commitments = listActiveCommitmentsInRange(
           db,
           auth.accountId,
@@ -1383,6 +1426,8 @@ export function registerPlanningRoutes(
           account_id: auth.accountId,
           status: "awaiting_approval",
           planning_source: "deterministic",
+          distribution: input.distribution ?? "auto",
+          session_overrides_json: JSON.stringify(sessionOverrides),
           version: 1,
           plan_hash: plan.plan_hash,
           expected_context_version: currentContextVersion,

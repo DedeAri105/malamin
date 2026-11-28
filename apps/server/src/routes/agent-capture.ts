@@ -3,11 +3,15 @@ import type { FastifyInstance, preHandlerHookHandler } from "fastify";
 import {
   AppError,
   buildBlockingClarificationQuestions,
+  captureResponseSchema,
+  classifyIntent,
+  createId,
   isValidIanaZone,
   notFound,
   sanitizeCaptureTitle,
   tagsSchema,
   validationFailed,
+  type AiIntent,
   type CaptureClarificationQuestion,
   type CaptureProviderStatus,
   type Energy,
@@ -17,7 +21,10 @@ import { runCaptureAgent, type ProposedCaptureDraft } from "../ai/capture-agent"
 import { runCaptureCommitAgent } from "../ai/capture-commit-agent";
 import { createAiSessionId, type AiRuntime } from "../ai/catalog";
 import { AI_RATE_LIMITS, type AgentLimits } from "../config";
+import { recordAudit } from "../http/audit";
 import { authOf } from "../http/context";
+import { executeIdempotentAsync } from "../http/idempotency";
+import { sendOutcome } from "../http/respond";
 import type { RateLimit } from "../http/security-controls";
 import { getAiSelection } from "../repositories/ai";
 import {
@@ -206,11 +213,22 @@ export function registerAgentCaptureRoutes(
     return { selection, model };
   };
 
+  const requireUpdatedSession = (row: AgentCaptureSessionRow | null): AgentCaptureSessionRow => {
+    if (!row) {
+      throw new AppError(
+        409,
+        "CONSTRAINT_VIOLATION",
+        "Sesi capture berubah atau sedang diproses. Muat ulang sebelum mencoba lagi."
+      );
+    }
+    return row;
+  };
+
   const runAgentTurn = async (input: {
     accountId: string;
     text: string;
     timezone: string;
-    selection: { provider: string; model: string };
+    intent: Exclude<AiIntent, "out_of_scope">;
     model: Parameters<typeof runCaptureAgent>[0]["model"];
   }) => {
     const nowIso = clock().toISOString().replace(/\.\d{3}Z$/, "Z");
@@ -218,7 +236,7 @@ export function registerAgentCaptureRoutes(
       db,
       ai,
       accountId: input.accountId,
-      intent: "capture_task",
+      intent: input.intent,
       model: input.model,
       sessionId: createAiSessionId(),
       text: input.text,
@@ -231,160 +249,334 @@ export function registerAgentCaptureRoutes(
   app.post(
     "/v1/agent/capture-sessions",
     { preHandler: [requireAuth, rateLimit(AI_RATE_LIMITS.capture)] },
-    async (request) => {
+    async (request, reply) => {
       const auth = authOf(request);
       const input = createAgentCaptureSchema.parse(request.body);
       if (!isValidIanaZone(input.timezone)) {
         throw validationFailed("Timezone IANA tidak valid.", { field: "timezone" });
       }
-      const { selection, model } = await resolveRuntime(auth.accountId);
-      const run = await runAgentTurn({
-        accountId: auth.accountId,
-        text: input.text,
-        timezone: input.timezone,
-        selection,
-        model
-      });
-      if (!run.ok || !run.proposedDraft) {
-        throw new AppError(
-          503,
-          "PROVIDER_UNAVAILABLE",
-          !run.ok ? run.errorMessage : "AI belum menghasilkan rancangan kegiatan."
-        );
-      }
-      const proposal = toProposal(run.proposedDraft, run, selection);
-      const questions = questionsFromDraft(run.proposedDraft);
-      const row = createAgentCaptureSession(db, {
-        accountId: auth.accountId,
-        status: questions.length > 0 ? "waiting_for_user" : "waiting_for_confirmation",
-        originalText: input.text,
-        timezone: input.timezone,
-        proposal,
-        createdAt: clock().toISOString()
-      });
-      return responseBody(row, proposal);
+
+      const outcome = await executeIdempotentAsync(
+        db,
+        request,
+        {
+          method: "POST",
+          path: "/v1/agent/capture-sessions",
+          payload: input,
+          required: true
+        },
+        async () => {
+          const classification = classifyIntent(input.text);
+          if (classification.intent === "out_of_scope") {
+            const body = captureResponseSchema.parse({
+              disposition: "out_of_scope",
+              intent: "out_of_scope",
+              provider_status: "not_used",
+              provider_error: null,
+              clarification_id: null,
+              questions: [],
+              expires_at: null,
+              explanation: classification.out_of_scope.explanation,
+              nearest_action: classification.out_of_scope.nearest_action,
+              draft: null,
+              proposal: null,
+              assumptions: [],
+              requires_confirmation: false,
+              clarification_questions: [],
+              tools_used: []
+            });
+            return {
+              commit: () => {
+                recordAudit(db, request, {
+                  action: "capture.out_of_scope",
+                  resourceType: "capture",
+                  resourceId: null,
+                  statusCode: 200,
+                  details: {
+                    intent: "out_of_scope",
+                    category: classification.out_of_scope.category,
+                    tools_used: [],
+                    provider_status: "not_used"
+                  }
+                });
+                return { statusCode: 200, body };
+              }
+            };
+          }
+
+          const { selection, model } = await resolveRuntime(auth.accountId);
+          const run = await runAgentTurn({
+            accountId: auth.accountId,
+            text: input.text,
+            timezone: input.timezone,
+            intent: classification.intent,
+            model
+          });
+          if (!run.ok || !run.proposedDraft) {
+            throw new AppError(
+              503,
+              "PROVIDER_UNAVAILABLE",
+              !run.ok ? run.errorMessage : "AI belum menghasilkan rancangan kegiatan."
+            );
+          }
+          const proposal = toProposal(run.proposedDraft, run, selection);
+          const questions = questionsFromDraft(run.proposedDraft);
+          return {
+            commit: () => {
+              const row = createAgentCaptureSession(db, {
+                accountId: auth.accountId,
+                status: questions.length > 0 ? "waiting_for_user" : "waiting_for_confirmation",
+                originalText: input.text,
+                timezone: input.timezone,
+                proposal,
+                createdAt: clock().toISOString()
+              });
+              return { statusCode: 200, body: responseBody(row, proposal) };
+            }
+          };
+        }
+      );
+      return sendOutcome(reply, outcome);
     }
   );
 
   app.post(
     "/v1/agent/capture-sessions/:sessionId/answers",
     { preHandler: [requireAuth, rateLimit(AI_RATE_LIMITS.capture)] },
-    async (request) => {
+    async (request, reply) => {
       const auth = authOf(request);
       const params = request.params as { sessionId: string };
       const input = answerAgentCaptureSchema.parse(request.body);
-      const row = getAgentCaptureSession(db, auth.accountId, params.sessionId);
-      if (!row) throw notFound("Sesi capture AI tidak ditemukan.");
-      if (row.status !== "waiting_for_user") {
-        throw new AppError(409, "CONSTRAINT_VIOLATION", "Sesi ini tidak sedang menunggu jawaban.");
-      }
-      if (row.round >= limits.maxClarificationRounds) {
-        throw new AppError(409, "CONSTRAINT_VIOLATION", "Batas klarifikasi tercapai. Mulai capture baru.");
-      }
-      const previous = parseStoredProposal(row);
-      const mergedAnswers = { ...parseAgentCaptureAnswers(row), ...input.answers };
-      const { selection, model } = await resolveRuntime(auth.accountId);
-      const run = await runAgentTurn({
-        accountId: auth.accountId,
-        text: `${row.original_text}\n\nJawaban pengguna untuk pertanyaan sebelumnya:\n${serializeAnswers(
-          mergedAnswers
-        )}\n\nLanjutkan dan susun rancangan final. Jangan mengulang pertanyaan yang sudah dijawab.`,
-        timezone: row.timezone,
-        selection,
-        model
-      });
-      if (!run.ok || !run.proposedDraft) {
-        const failed = updateAgentCaptureSession(db, {
-          accountId: auth.accountId,
-          sessionId: row.id,
-          status: "failed",
-          answers: mergedAnswers,
-          round: row.round + 1,
-          error: {
-            code: (!run.ok && run.errorCode) || "provider_error",
-            message: !run.ok ? run.errorMessage : "AI belum menghasilkan rancangan kegiatan."
-          },
-          updatedAt: clock().toISOString()
-        });
-        return responseBody(failed, previous);
-      }
-      const proposal = toProposal(run.proposedDraft, run, selection);
-      const questions = questionsFromDraft(run.proposedDraft);
-      const updated = updateAgentCaptureSession(db, {
-        accountId: auth.accountId,
-        sessionId: row.id,
-        status: questions.length > 0 ? "waiting_for_user" : "waiting_for_confirmation",
-        answers: mergedAnswers,
-        round: row.round + 1,
-        proposal,
-        updatedAt: clock().toISOString()
-      });
-      return responseBody(updated, proposal);
+      const outcome = await executeIdempotentAsync(
+        db,
+        request,
+        {
+          method: "POST",
+          path: `/v1/agent/capture-sessions/${params.sessionId}/answers`,
+          payload: input,
+          required: true
+        },
+        async () => {
+          const row = getAgentCaptureSession(db, auth.accountId, params.sessionId);
+          if (!row) throw notFound("Sesi capture AI tidak ditemukan.");
+          if (row.status !== "waiting_for_user") {
+            throw new AppError(409, "CONSTRAINT_VIOLATION", "Sesi ini tidak sedang menunggu jawaban.");
+          }
+          if (row.round >= limits.maxClarificationRounds) {
+            throw new AppError(409, "CONSTRAINT_VIOLATION", "Batas klarifikasi tercapai. Mulai capture baru.");
+          }
+          const previous = parseStoredProposal(row);
+          const mergedAnswers = { ...parseAgentCaptureAnswers(row), ...input.answers };
+          const { selection, model } = await resolveRuntime(auth.accountId);
+          const run = await runAgentTurn({
+            accountId: auth.accountId,
+            text: `${row.original_text}\n\nJawaban pengguna untuk pertanyaan sebelumnya:\n${serializeAnswers(
+              mergedAnswers
+            )}\n\nLanjutkan dan susun rancangan final. Jangan mengulang pertanyaan yang sudah dijawab.`,
+            timezone: row.timezone,
+            intent: "capture_task",
+            model
+          });
+          if (!run.ok || !run.proposedDraft) {
+            return {
+              commit: () => {
+                const failed = requireUpdatedSession(
+                  updateAgentCaptureSession(db, {
+                    accountId: auth.accountId,
+                    sessionId: row.id,
+                    status: "failed",
+                    answers: mergedAnswers,
+                    round: row.round + 1,
+                    error: {
+                      code: (!run.ok && run.errorCode) || "provider_error",
+                      message: !run.ok ? run.errorMessage : "AI belum menghasilkan rancangan kegiatan."
+                    },
+                    expectedStatus: "waiting_for_user",
+                    expectedRound: row.round,
+                    expectedCommitToken: null,
+                    updatedAt: clock().toISOString()
+                  })
+                );
+                return { statusCode: 200, body: responseBody(failed, previous) };
+              }
+            };
+          }
+          const proposal = toProposal(run.proposedDraft, run, selection);
+          const questions = questionsFromDraft(run.proposedDraft);
+          return {
+            commit: () => {
+              const updated = requireUpdatedSession(
+                updateAgentCaptureSession(db, {
+                  accountId: auth.accountId,
+                  sessionId: row.id,
+                  status: questions.length > 0 ? "waiting_for_user" : "waiting_for_confirmation",
+                  answers: mergedAnswers,
+                  round: row.round + 1,
+                  proposal,
+                  expectedStatus: "waiting_for_user",
+                  expectedRound: row.round,
+                  expectedCommitToken: null,
+                  updatedAt: clock().toISOString()
+                })
+              );
+              return { statusCode: 200, body: responseBody(updated, proposal) };
+            }
+          };
+        }
+      );
+      return sendOutcome(reply, outcome);
     }
   );
 
   app.post(
     "/v1/agent/capture-sessions/:sessionId/confirm",
     { preHandler: [requireAuth, rateLimit(AI_RATE_LIMITS.capture)] },
-    async (request) => {
+    async (request, reply) => {
       const auth = authOf(request);
       const params = request.params as { sessionId: string };
       const input = confirmAgentCaptureSchema.parse(request.body);
-      const row = getAgentCaptureSession(db, auth.accountId, params.sessionId);
-      if (!row) throw notFound("Sesi capture AI tidak ditemukan.");
-      if (row.status !== "waiting_for_confirmation") {
-        throw new AppError(409, "CONSTRAINT_VIOLATION", "Rencana ini tidak menunggu persetujuan.");
+      let claimToken: string | null = null;
+      try {
+        const outcome = await executeIdempotentAsync(
+          db,
+          request,
+          {
+            method: "POST",
+            path: `/v1/agent/capture-sessions/${params.sessionId}/confirm`,
+            payload: input,
+            required: true
+          },
+          async () => {
+            const row = getAgentCaptureSession(db, auth.accountId, params.sessionId);
+            if (!row) throw notFound("Sesi capture AI tidak ditemukan.");
+            if (row.status !== "waiting_for_confirmation") {
+              throw new AppError(409, "CONSTRAINT_VIOLATION", "Rencana ini tidak menunggu persetujuan.");
+            }
+            const proposal = parseStoredProposal(row);
+            if (!proposal) {
+              throw validationFailed("Rencana capture tidak tersedia.", { field: "proposal" });
+            }
+            if (!input.approved) {
+              return {
+                commit: () => {
+                  const rejected = requireUpdatedSession(
+                    updateAgentCaptureSession(db, {
+                      accountId: auth.accountId,
+                      sessionId: row.id,
+                      status: "cancelled",
+                      expectedStatus: "waiting_for_confirmation",
+                      expectedRound: row.round,
+                      expectedCommitToken: null,
+                      updatedAt: clock().toISOString()
+                    })
+                  );
+                  return { statusCode: 200, body: responseBody(rejected, null) };
+                }
+              };
+            }
+
+            const token = createId("agc");
+            requireUpdatedSession(
+              updateAgentCaptureSession(db, {
+                accountId: auth.accountId,
+                sessionId: row.id,
+                status: "waiting_for_confirmation",
+                commitToken: token,
+                error: null,
+                expectedStatus: "waiting_for_confirmation",
+                expectedRound: row.round,
+                expectedCommitToken: null,
+                updatedAt: clock().toISOString()
+              })
+            );
+            claimToken = token;
+
+            const { model } = await resolveRuntime(auth.accountId);
+            const committed = await runCaptureCommitAgent({
+              db,
+              ai,
+              model,
+              sessionId: createAiSessionId(),
+              limits,
+              request,
+              accountId: auth.accountId,
+              proposal,
+              providerStatus: proposal.provider.status === "partial" ? "partial" : "used",
+              providerError: proposal.provider.error,
+              provider: proposal.provider.provider,
+              modelName: proposal.provider.model,
+              toolsUsed: proposal.provider.tools_used,
+              blockedTools: proposal.provider.blocked_tools,
+              estimatedCostUsd: proposal.provider.estimated_cost_usd,
+              thinkingChars: proposal.provider.thinking_chars
+            });
+            if (!committed.ok) {
+              const retryable = !committed.code || committed.code === "STORAGE_FAILURE";
+              return {
+                commit: () => {
+                  const updated = requireUpdatedSession(
+                    updateAgentCaptureSession(db, {
+                      accountId: auth.accountId,
+                      sessionId: row.id,
+                      status: retryable ? "waiting_for_confirmation" : "failed",
+                      commitToken: null,
+                      error: {
+                        code: committed.code ?? "provider_error",
+                        message: retryable
+                          ? `Penyimpanan belum selesai. ${committed.message} Coba setujui lagi untuk mencoba penyimpanan ulang.`
+                          : committed.message
+                      },
+                      expectedStatus: "waiting_for_confirmation",
+                      expectedRound: row.round,
+                      expectedCommitToken: token,
+                      updatedAt: clock().toISOString()
+                    })
+                  );
+                  return { statusCode: 200, body: responseBody(updated, proposal) };
+                }
+              };
+            }
+            return {
+              commit: () => {
+                const completed = requireUpdatedSession(
+                  updateAgentCaptureSession(db, {
+                    accountId: auth.accountId,
+                    sessionId: row.id,
+                    status: "completed",
+                    result: committed.response,
+                    error: null,
+                    commitToken: null,
+                    expectedStatus: "waiting_for_confirmation",
+                    expectedRound: row.round,
+                    expectedCommitToken: token,
+                    updatedAt: clock().toISOString()
+                  })
+                );
+                return { statusCode: 200, body: responseBody(completed, null) };
+              }
+            };
+          }
+        );
+        return sendOutcome(reply, outcome);
+      } catch (error) {
+        if (claimToken) {
+          updateAgentCaptureSession(db, {
+            accountId: auth.accountId,
+            sessionId: params.sessionId,
+            status: "waiting_for_confirmation",
+            commitToken: null,
+            error: {
+              code: error instanceof AppError ? error.code : "provider_error",
+              message: `${error instanceof Error ? error.message : "Penyimpanan belum selesai."} Coba setujui lagi setelah masalah selesai.`
+            },
+            expectedStatus: "waiting_for_confirmation",
+            expectedCommitToken: claimToken,
+            updatedAt: clock().toISOString()
+          });
+        }
+        throw error;
       }
-      const proposal = parseStoredProposal(row);
-      if (!proposal) {
-        throw validationFailed("Rencana capture tidak tersedia.", { field: "proposal" });
-      }
-      if (!input.approved) {
-        const rejected = updateAgentCaptureSession(db, {
-          accountId: auth.accountId,
-          sessionId: row.id,
-          status: "cancelled",
-          updatedAt: clock().toISOString()
-        });
-        return responseBody(rejected, null);
-      }
-      const { selection, model } = await resolveRuntime(auth.accountId);
-      const committed = await runCaptureCommitAgent({
-        db,
-        ai,
-        model,
-        sessionId: createAiSessionId(),
-        limits,
-        request,
-        accountId: auth.accountId,
-        proposal,
-        providerStatus: proposal.provider.status === "partial" ? "partial" : "used",
-        providerError: proposal.provider.error,
-        provider: proposal.provider.provider,
-        modelName: proposal.provider.model,
-        toolsUsed: proposal.provider.tools_used,
-        blockedTools: proposal.provider.blocked_tools,
-        estimatedCostUsd: proposal.provider.estimated_cost_usd,
-        thinkingChars: proposal.provider.thinking_chars
-      });
-      if (!committed.ok) {
-        const failed = updateAgentCaptureSession(db, {
-          accountId: auth.accountId,
-          sessionId: row.id,
-          status: "failed",
-          error: { code: committed.code ?? "provider_error", message: committed.message },
-          updatedAt: clock().toISOString()
-        });
-        return responseBody(failed, proposal);
-      }
-      const completed = updateAgentCaptureSession(db, {
-        accountId: auth.accountId,
-        sessionId: row.id,
-        status: "completed",
-        result: committed.response,
-        updatedAt: clock().toISOString()
-      });
-      return responseBody(completed, null);
     }
   );
 }
+

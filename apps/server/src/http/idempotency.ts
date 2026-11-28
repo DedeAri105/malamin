@@ -19,6 +19,10 @@ export type MutationResult = {
   headers?: Record<string, string>;
 };
 
+export type PreparedAsyncMutation = {
+  commit: () => MutationResult;
+};
+
 export type IdempotentOutcome = MutationResult & { replayed: boolean };
 
 const IDEMPOTENCY_KEY_PATTERN = /^[A-Za-z0-9._:-]{8,200}$/;
@@ -129,7 +133,7 @@ export async function executeIdempotentAsync(
   db: Database,
   request: FastifyRequest,
   options: IdempotencyOptions,
-  work: () => Promise<MutationResult>
+  work: () => Promise<PreparedAsyncMutation>
 ): Promise<IdempotentOutcome> {
   const header = request.headers["idempotency-key"];
   const key = typeof header === "string" ? header.trim() : "";
@@ -139,8 +143,8 @@ export async function executeIdempotentAsync(
     if (options.required) {
       throw invalidRequest("Permintaan tidak lengkap. Coba kirim ulang dari aplikasi.");
     }
-    const result = await work();
-    return { ...result, replayed: false };
+    const prepared = await work();
+    return { ...withTransaction(db, prepared.commit), replayed: false };
   }
 
   if (!IDEMPOTENCY_KEY_PATTERN.test(key)) {
@@ -179,7 +183,7 @@ export async function executeIdempotentAsync(
   }
 
   const promise = Promise.resolve().then(async (): Promise<IdempotentOutcome> => {
-    const result = await work();
+    const prepared = await work();
 
     return withTransaction(db, () => {
       const existing = findIdempotency(db, scope, options.method, options.path, key);
@@ -197,6 +201,8 @@ export async function executeIdempotentAsync(
       if (existing) {
         deleteIdempotency(db, existing.id);
       }
+
+      const result = prepared.commit();
 
       if (options.cacheResponse === false) {
         return { ...result, replayed: false };

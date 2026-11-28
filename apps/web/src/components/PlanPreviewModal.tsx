@@ -3,6 +3,7 @@ import type {
   ApplyPlanResponse,
   Energy,
   PlanDraft,
+  PlanDistributionMode,
   PlanDraftInputStep,
   PreparationStep,
   SessionOverride,
@@ -57,6 +58,12 @@ const CONFLICT_LABELS: Record<string, string> = {
   PINNED_CONFLICT: "Jadwal pilihanmu bentrok"
 };
 
+const DISTRIBUTION_HELP: Record<PlanDistributionMode, string> = {
+  auto: "Planner memilih penyebaran sesi berdasarkan durasi dan tenggat.",
+  same_day: "Setiap kegiatan atau langkah diselesaikan dalam satu hari; kegiatan berbeda boleh di hari berbeda.",
+  spread_days: "Sesi diusahakan tersebar ke beberapa hari yang tersedia."
+};
+
 
 export interface PlanPreviewInitialStep {
   title: string;
@@ -89,6 +96,17 @@ interface EditableStep {
 
 function sessionOverrideKey(taskId: string, preparationStepId: string | null): string {
   return `${taskId}::${preparationStepId ?? "task"}`;
+}
+
+function toOverrideRecord(
+  overrides: readonly SessionOverride[]
+): Record<string, SessionOverride> {
+  return Object.fromEntries(
+    overrides.map((override) => [
+      sessionOverrideKey(override.task_id, override.preparation_step_id),
+      override
+    ])
+  );
 }
 
 function formatAutoScheduleSummary(
@@ -289,6 +307,8 @@ export function PlanPreviewModal({
   const [error, setError] = useState<ApiError | string | null>(null);
   const [revisionNote, setRevisionNote] = useState("");
   const [thinkingStep, setThinkingStep] = useState(0);
+  const [distributionChoice, setDistributionChoice] = useState<PlanDistributionMode>("auto");
+  const [updatingDistribution, setUpdatingDistribution] = useState(false);
 
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
@@ -404,7 +424,7 @@ export function PlanPreviewModal({
       window.removeEventListener("keydown", onKeyDown);
       previousFocusRef.current?.focus();
     };
-  }, [open, approving, rejecting, updatingOverrides, confirmRejectOpen, onClose]);
+  }, [open, approving, rejecting, updatingOverrides, updatingDistribution, confirmRejectOpen, onClose]);
 
   const isExpired = useMemo(() => {
     if (!planDraft) return false;
@@ -456,7 +476,9 @@ export function PlanPreviewModal({
     planDraft.status === "awaiting_approval" &&
     !isExpired &&
     !isContextStale &&
-    blockingConflicts.length === 0;
+    blockingConflicts.length === 0 &&
+    distributionChoice === planDraft.distribution &&
+    !updatingDistribution;
 
   if (!open || !task) return null;
 
@@ -543,10 +565,13 @@ export function PlanPreviewModal({
           timezone
         },
         planning_mode: isRevision ? "ai" : "auto",
-        planning_note: note.trim() || undefined
+        planning_note: note.trim() || undefined,
+        distribution: distributionChoice,
+        ...(isRevision ? { session_overrides: Object.values(appliedOverrides) } : {})
       });
       setPlanDraft(draft);
-      setAppliedOverrides({});
+      setDistributionChoice(draft.distribution);
+      setAppliedOverrides(toOverrideRecord(draft.session_overrides));
       setEditedSessionTimes({});
       setStage("preview");
       setNowTick(Date.now());
@@ -587,7 +612,8 @@ export function PlanPreviewModal({
         }
       });
       setPlanDraft(res.draft);
-      setAppliedOverrides(nextOverrides);
+      setDistributionChoice(res.draft.distribution);
+      setAppliedOverrides(toOverrideRecord(res.draft.session_overrides));
       if (clearEdits === "all") {
         setEditedSessionTimes({});
       } else {
@@ -615,6 +641,47 @@ export function PlanPreviewModal({
       }
     } finally {
       setUpdatingOverrides(false);
+    }
+  };
+
+  const handleRedistribute = async () => {
+    if (
+      !planDraft ||
+      updatingOverrides ||
+      updatingDistribution ||
+      distributionChoice === planDraft.distribution
+    ) {
+      return;
+    }
+    setError(null);
+    setUpdatingDistribution(true);
+    try {
+      const res = await api.decidePlanDraft(planDraft.id, {
+        decision: "request_changes",
+        plan_hash: planDraft.plan_hash,
+        expected_context_version: planDraft.expected_context_version,
+        changes: { distribution: distributionChoice }
+      });
+      setPlanDraft(res.draft);
+      setDistributionChoice(res.draft.distribution);
+      setAppliedOverrides(toOverrideRecord(res.draft.session_overrides));
+      setEditedSessionTimes({});
+      setNowTick(Date.now());
+    } catch (err) {
+      setError(
+        err instanceof ApiError
+          ? new ApiError({
+              status: err.status,
+              code: err.code,
+              message: getActionablePlanError(err),
+              retryable: err.retryable,
+              details: err.details,
+              requestId: err.requestId
+            })
+          : "Gagal menyebar ulang jadwal. Coba lagi atau ubah batas waktunya."
+      );
+    } finally {
+      setUpdatingDistribution(false);
     }
   };
 
@@ -947,6 +1014,48 @@ export function PlanPreviewModal({
                   </div>
                 ) : null}
 
+                <section aria-label="Distribusi jadwal" className="rounded-xl border border-border bg-surface p-3">
+                  <div className="flex flex-wrap items-end justify-between gap-3">
+                    <div className="min-w-0">
+                      <label htmlFor="plan-distribution" className={LABEL_CLASSES}>
+                        Distribusi jadwal
+                      </label>
+                      <p className="mt-1 text-xs text-muted">{DISTRIBUTION_HELP[distributionChoice]}</p>
+                      <p className="mt-1 text-xs text-muted">
+                        Pin waktu yang sudah diatur tetap dipertahankan.
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-end gap-2">
+                      <select
+                        id="plan-distribution"
+                        className={INPUT_CLASSES}
+                        value={distributionChoice}
+                        onChange={(event) =>
+                          setDistributionChoice(event.target.value as PlanDistributionMode)
+                        }
+                        disabled={computingDraft || updatingOverrides || updatingDistribution}
+                      >
+                        <option value="auto">Otomatis</option>
+                        <option value="same_day">Hari yang sama</option>
+                        <option value="spread_days">Sebar beberapa hari</option>
+                      </select>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => void handleRedistribute()}
+                        loading={updatingDistribution}
+                        disabled={
+                          distributionChoice === planDraft.distribution ||
+                          computingDraft ||
+                          updatingOverrides
+                        }
+                      >
+                        <RefreshIcon size={14} /> Sebar ulang
+                      </Button>
+                    </div>
+                  </div>
+                </section>
+
                 <section aria-label="Linimasa usulan rencana" className="space-y-3">
                   {sessionDays.length === 0 ? (
                     <p className="rounded-xl border border-dashed border-border p-3 text-sm text-muted">
@@ -1030,7 +1139,7 @@ export function PlanPreviewModal({
                             setRevisionNote(chip);
                             void handleComputePreview(chip);
                           }}
-                          disabled={computingDraft}
+                          disabled={computingDraft || updatingOverrides || updatingDistribution}
                         >
                           {chip}
                         </button>
@@ -1048,7 +1157,7 @@ export function PlanPreviewModal({
                     <Button
                       size="sm"
                       variant="secondary"
-                      onClick={() => void handleComputePreview()}
+                      disabled={computingDraft || updatingOverrides || updatingDistribution}
                       loading={computingDraft}
                     >
                       <RefreshIcon size={14} /> Minta AI ubah
@@ -1085,11 +1194,15 @@ export function PlanPreviewModal({
                   <div className="mt-2 space-y-2">
                     {planDraft.sessions.map((session) => {
                       const key = sessionOverrideKey(session.task_id, session.preparation_step_id);
+                      const sessionLabel =
+                        session.chunk_count > 1
+                          ? `${session.title} (${session.chunk_index}/${session.chunk_count})`
+                          : session.title;
                       const value =
                         editedSessionTimes[key] ??
                         utcIsoToLocalDateTimeInput(session.start_at, planDraft.window.timezone);
                       return (
-                        <label key={key} className="grid gap-1 text-xs text-muted sm:grid-cols-[1fr_auto] sm:items-center">
+                        <label key={session.id} className="grid gap-1 text-xs text-muted sm:grid-cols-[1fr_auto] sm:items-center">
                           <span className="truncate">{session.title}</span>
                           <input
                             type="datetime-local"
@@ -1098,7 +1211,7 @@ export function PlanPreviewModal({
                             onChange={(e) =>
                               setEditedSessionTimes((prev) => ({ ...prev, [key]: e.target.value }))
                             }
-                            aria-label={`Ubah waktu ${session.title}`}
+                            aria-label={`Ubah waktu ${sessionLabel}`}
                           />
                         </label>
                       );
@@ -1108,7 +1221,7 @@ export function PlanPreviewModal({
                         size="sm"
                         variant="secondary"
                         onClick={() => void handleApplySessionTimeEdits()}
-                        disabled={!hasPendingTimeEdits}
+                        disabled={!hasPendingTimeEdits || updatingDistribution}
                         loading={updatingOverrides}
                       >
                         Terapkan perubahan jam
@@ -1118,7 +1231,7 @@ export function PlanPreviewModal({
                           size="sm"
                           variant="ghost"
                           onClick={() => void applyOverridesRequest({}, "all")}
-                          disabled={updatingOverrides}
+                          disabled={updatingOverrides || updatingDistribution}
                         >
                           Kembalikan ke usulan AI
                         </Button>
@@ -1131,7 +1244,7 @@ export function PlanPreviewModal({
           </div>
 
           <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-5 py-3">
-            <Button variant="ghost" onClick={onClose} disabled={approving || computingDraft}>
+            <Button variant="ghost" onClick={onClose} disabled={approving || computingDraft || updatingDistribution}>
               Tutup
             </Button>
             <div className="flex flex-wrap gap-2">
@@ -1139,7 +1252,7 @@ export function PlanPreviewModal({
                 <Button
                   variant="danger-outline"
                   onClick={() => setConfirmRejectOpen(true)}
-                  disabled={approving || rejecting || updatingOverrides}
+                  disabled={approving || rejecting || updatingOverrides || updatingDistribution}
                 >
                   Tolak
                 </Button>
@@ -1149,7 +1262,7 @@ export function PlanPreviewModal({
                   variant="primary"
                   onClick={() => void handleApproveAndApply()}
                   loading={approving}
-                  disabled={!canApprove || rejecting || updatingOverrides || hasPendingTimeEdits}
+                  disabled={!canApprove || rejecting || updatingOverrides || updatingDistribution || hasPendingTimeEdits}
                 >
                   <CheckCircleIcon size={15} />
                   <span>Terapkan Perubahan</span>

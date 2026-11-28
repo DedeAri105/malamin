@@ -675,6 +675,9 @@ describe("M2 deterministic planning, approval, revision, and reminder API", () =
       headers: bearer(token)
     });
     expect(draftAfter.json().status).toBe("awaiting_approval");
+    expect(app.db.query("SELECT context_version FROM planning_contexts").get()).toEqual({
+      context_version: draft.expected_context_version
+    });
   });
 
   it("never derives reminders from a rejected draft and invalidates old approval on request_changes", async () => {
@@ -1204,6 +1207,100 @@ describe("M2 planning regression coverage", () => {
     });
     expect(staleApply.statusCode).toBe(409);
   });
+
+  it("inherits distribution and pins on request_changes unless explicitly replaced", async () => {
+    context = await createTestApp({ clock: () => new Date("2026-11-26T02:00:00Z") });
+    const { app } = context;
+    const { token } = await registerAccount(app);
+    const { task, proposal } = await seedTaskWithProposal(
+      app,
+      token,
+      "inherit-options",
+      "Proyek Riset",
+      [
+        { title: "Kumpulkan data", estimated_minutes: 50, order: 1 },
+        { title: "Analisis hasil", estimated_minutes: 50, order: 2 }
+      ]
+    );
+    const sessionOverrides = [
+      {
+        task_id: task.id,
+        preparation_step_id: proposal.steps[0].id,
+        start_at: "2026-11-26T04:00:00Z"
+      }
+    ];
+    const created = await app.inject({
+      method: "POST",
+      url: "/v1/plans/drafts",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("inherit-create") },
+      payload: {
+        task_ids: [task.id],
+        window: {
+          start_at: "2026-11-26T03:00:00Z",
+          end_at: "2026-11-28T14:00:00Z",
+          timezone: "Asia/Jakarta"
+        },
+        distribution: "same_day",
+        session_overrides: sessionOverrides
+      }
+    });
+    expect(created.statusCode).toBe(201);
+    const draft = created.json();
+    expect(draft.distribution).toBe("same_day");
+    expect(draft.session_overrides).toEqual(sessionOverrides);
+
+    const inherited = await app.inject({
+      method: "POST",
+      url: `/v1/plans/drafts/${draft.id}/decision`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("inherit-window") },
+      payload: {
+        decision: "request_changes",
+        plan_hash: draft.plan_hash,
+        expected_context_version: draft.expected_context_version,
+        changes: {
+          window: { ...draft.window, end_at: "2026-11-28T15:00:00Z" }
+        }
+      }
+    });
+    expect(inherited.statusCode).toBe(200);
+    const inheritedDraft = inherited.json().draft;
+    expect(inheritedDraft.distribution).toBe("same_day");
+    expect(inheritedDraft.session_overrides).toEqual(sessionOverrides);
+    expect(
+      inheritedDraft.sessions.find(
+        (session: { preparation_step_id: string }) =>
+          session.preparation_step_id === proposal.steps[0].id
+      ).start_at
+    ).toBe("2026-11-26T04:00:00Z");
+    expect(
+      new Set(
+        inheritedDraft.sessions.map((session: { start_at: string }) =>
+          new Intl.DateTimeFormat("sv-SE", {
+            timeZone: "Asia/Jakarta",
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit"
+          }).format(new Date(session.start_at))
+        )
+      ).size
+    ).toBe(1);
+
+    const replaced = await app.inject({
+      method: "POST",
+      url: `/v1/plans/drafts/${draft.id}/decision`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("inherit-replace") },
+      payload: {
+        decision: "request_changes",
+        plan_hash: inheritedDraft.plan_hash,
+        expected_context_version: inheritedDraft.expected_context_version,
+        changes: { distribution: "spread_days", session_overrides: [] }
+      }
+    });
+    expect(replaced.statusCode).toBe(200);
+    const replacedDraft = replaced.json().draft;
+    expect(replacedDraft.distribution).toBe("spread_days");
+    expect(replacedDraft.session_overrides).toEqual([]);
+  });
 });
 
 describe("AI-led plan authoring", () => {
@@ -1439,5 +1536,290 @@ describe("AI-led plan authoring", () => {
     expect(draft.planning_source).toBe("deterministic");
     expect(draft.assumptions.some((assumption: string) => assumption.includes("AI"))).toBe(true);
     expect(faux.state.callCount).toBe(2);
+  });
+});
+
+describe("planning audit regressions", () => {
+  it("rejects duplicate preparation steps before deterministic or AI planning", async () => {
+    const fixedNow = new Date("2026-11-26T02:00:00Z");
+    context = await createTestApp({ clock: () => fixedNow });
+    const { app } = context;
+    const { token } = await registerAccount(app);
+    const { task, proposal } = await seedPlanningScenario(app, token);
+    const duplicate = proposal.steps[0];
+
+    for (const planningMode of ["deterministic", "ai"]) {
+      const response = await app.inject({
+        method: "POST",
+        url: "/v1/plans/drafts",
+        headers: { ...bearer(token), "idempotency-key": idempotencyKey(`duplicate-${planningMode}`) },
+        payload: {
+          task_ids: [task.id],
+          preparation_steps: [duplicate, duplicate],
+          window: {
+            start_at: "2026-11-26T03:00:00Z",
+            end_at: "2026-11-26T08:00:00Z",
+            timezone: "Asia/Jakarta"
+          },
+          planning_mode: planningMode
+        }
+      });
+
+      expect(response.statusCode).toBe(422);
+      expect(response.json().code).toBe("VALIDATION_FAILED");
+    }
+
+    const draft = await createPlanDraftForTask(app, token, task.id);
+    const changed = await app.inject({
+      method: "POST",
+      url: `/v1/plans/drafts/${draft.id}/decision`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("duplicate-request-changes") },
+      payload: {
+        decision: "request_changes",
+        plan_hash: draft.plan_hash,
+        expected_context_version: draft.expected_context_version,
+        changes: { preparation_steps: [duplicate, duplicate] }
+      }
+    });
+    expect(changed.statusCode).toBe(422);
+    expect(changed.json().code).toBe("VALIDATION_FAILED");
+  });
+
+  it("keeps request_changes without changes approvable and records the note", async () => {
+    const fixedNow = new Date("2026-11-26T02:00:00Z");
+    context = await createTestApp({ clock: () => fixedNow });
+    const { app } = context;
+    const { token } = await registerAccount(app);
+    const { task } = await seedPlanningScenario(app, token);
+    const draft = await createPlanDraftForTask(app, token, task.id);
+    const note = "Tinjau ulang urutan tanpa mengubah data.";
+
+    const changed = await app.inject({
+      method: "POST",
+      url: `/v1/plans/drafts/${draft.id}/decision`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("request-changes-note") },
+      payload: {
+        decision: "request_changes",
+        plan_hash: draft.plan_hash,
+        expected_context_version: draft.expected_context_version,
+        note
+      }
+    });
+
+    expect(changed.statusCode).toBe(200);
+    const updatedDraft = changed.json().draft;
+    expect(updatedDraft.status).toBe("awaiting_approval");
+    expect(updatedDraft.reasons).toContain(`Catatan perubahan: ${note}`);
+
+    const applied = await approveAndApply(app, token, updatedDraft, "request-changes-note");
+    expect(applied.revision.source_draft_id).toBe(draft.id);
+  });
+
+  it("bumps context on apply so an older approved draft cannot supersede it", async () => {
+    const fixedNow = new Date("2026-11-26T02:00:00Z");
+    context = await createTestApp({ clock: () => fixedNow });
+    const { app } = context;
+    const { token } = await registerAccount(app);
+    const { task } = await seedPlanningScenario(app, token);
+    const draftA = await createPlanDraftForTask(app, token, task.id, idempotencyKey("stale-draft-a"));
+    const draftB = await createPlanDraftForTask(app, token, task.id, idempotencyKey("stale-draft-b"));
+    const approvalTokens = new Map<string, string>();
+
+    for (const draft of [draftA, draftB]) {
+      const approved = await app.inject({
+        method: "POST",
+        url: `/v1/plans/drafts/${draft.id}/decision`,
+        headers: { ...bearer(token), "idempotency-key": idempotencyKey(`stale-approve-${draft.id}`) },
+        payload: {
+          decision: "approve",
+          plan_hash: draft.plan_hash,
+          expected_context_version: draft.expected_context_version
+        }
+      });
+      expect(approved.statusCode).toBe(200);
+      approvalTokens.set(draft.id, approved.json().approval.approval_token);
+    }
+
+    const appliedA = await app.inject({
+      method: "POST",
+      url: `/v1/plans/drafts/${draftA.id}/apply`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("stale-apply-a") },
+      payload: {
+        draft_id: draftA.id,
+        plan_hash: draftA.plan_hash,
+        expected_context_version: draftA.expected_context_version,
+        approval_token: approvalTokens.get(draftA.id)
+      }
+    });
+    expect(appliedA.statusCode).toBe(201);
+    expect(appliedA.json().revision.context_version).toBe(draftA.expected_context_version + 1);
+
+    const staleApply = await app.inject({
+      method: "POST",
+      url: `/v1/plans/drafts/${draftB.id}/apply`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("stale-apply-b") },
+      payload: {
+        draft_id: draftB.id,
+        plan_hash: draftB.plan_hash,
+        expected_context_version: draftB.expected_context_version,
+        approval_token: approvalTokens.get(draftB.id)
+      }
+    });
+    expect(staleApply.statusCode).toBe(409);
+    expect(staleApply.json().code).toBe("CONTEXT_VERSION_CONFLICT");
+
+    const revisions = await app.inject({
+      method: "GET",
+      url: "/v1/plan-revisions",
+      headers: bearer(token)
+    });
+    expect(revisions.json().items).toHaveLength(1);
+    expect(revisions.json().items[0].source_draft_id).toBe(draftA.id);
+  });
+
+  it("rolls back draft, audit, and idempotency record together on storage failure", async () => {
+    const fixedNow = new Date("2026-11-26T02:00:00Z");
+    context = await createTestApp({ clock: () => fixedNow });
+    const { app } = context;
+    const { token } = await registerAccount(app);
+    const { task } = await seedPlanningScenario(app, token);
+    const key = idempotencyKey("atomic-draft-create");
+    app.db.exec(`
+      CREATE TRIGGER fail_audit_on_plan_draft_create
+      BEFORE INSERT ON audit_events
+      WHEN NEW.action = 'plan_draft.create'
+      BEGIN
+        SELECT RAISE(ABORT, 'injected storage failure');
+      END;
+    `);
+
+    const response = await app.inject({
+      method: "POST",
+      url: "/v1/plans/drafts",
+      headers: { ...bearer(token), "idempotency-key": key },
+      payload: {
+        task_ids: [task.id],
+        window: {
+          start_at: "2026-11-26T03:00:00Z",
+          end_at: "2026-11-26T08:00:00Z",
+          timezone: "Asia/Jakarta"
+        }
+      }
+    });
+
+    expect(response.statusCode).toBe(500);
+    expect(response.json().code).toBe("STORAGE_FAILURE");
+    const counts = app.db.query(`
+      SELECT
+        (SELECT COUNT(*) FROM plan_drafts) AS drafts,
+        (SELECT COUNT(*) FROM audit_events WHERE action = 'plan_draft.create') AS audits,
+        (SELECT COUNT(*) FROM idempotency_keys WHERE key = ?) AS idempotency_records
+    `).get(key) as { drafts: number; audits: number; idempotency_records: number };
+    expect(counts).toEqual({ drafts: 0, audits: 0, idempotency_records: 0 });
+  });
+
+  it("rechecks planning context inside the draft commit before inserting", async () => {
+    const fixedNow = new Date("2026-11-26T02:00:00Z");
+    let mutateContextOnClock = false;
+    context = await createTestApp({
+      clock: () => {
+        if (mutateContextOnClock) {
+          mutateContextOnClock = false;
+          context!.app.db.prepare(
+            "UPDATE planning_contexts SET context_version = context_version + 1, updated_at = ?"
+          ).run(fixedNow.toISOString());
+        }
+        return fixedNow;
+      }
+    });
+    const { app } = context;
+    const { token } = await registerAccount(app);
+    const { task } = await seedPlanningScenario(app, token);
+    const before = app.db.query("SELECT context_version FROM planning_contexts").get() as {
+      context_version: number;
+    };
+    mutateContextOnClock = true;
+
+    const response = await app.inject({
+      method: "POST",
+      url: "/v1/plans/drafts",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("draft-context-recheck") },
+      payload: {
+        task_ids: [task.id],
+        window: {
+          start_at: "2026-11-26T03:00:00Z",
+          end_at: "2026-11-26T08:00:00Z",
+          timezone: "Asia/Jakarta"
+        }
+      }
+    });
+
+    expect(response.statusCode).toBe(409);
+    expect(response.json().code).toBe("CONTEXT_VERSION_CONFLICT");
+    const after = app.db.query("SELECT context_version FROM planning_contexts").get() as {
+      context_version: number;
+    };
+    expect(after.context_version).toBe(before.context_version + 1);
+    expect(app.db.query("SELECT COUNT(*) AS count FROM plan_drafts").get()).toEqual({ count: 0 });
+  });
+
+  it("allows overdue recovery plans with warning deadline conflicts to be applied", async () => {
+    const fixedNow = new Date("2026-11-26T02:00:00Z");
+    context = await createTestApp({ clock: () => fixedNow });
+    const { app } = context;
+    const { token } = await registerAccount(app);
+    const { task } = await seedTaskWithProposal(
+      app,
+      token,
+      "overdue-recovery",
+      "Menyelesaikan tugas terlewat",
+      [{ title: "Kerjakan kembali", estimated_minutes: 30, order: 1 }],
+      { deadline: "2026-11-26T01:00:00Z" }
+    );
+    const draft = await createPlanDraftForTask(app, token, task.id);
+
+    expect(draft.conflicts).toContainEqual(
+      expect.objectContaining({ code: "DEADLINE_VIOLATION", severity: "warning" })
+    );
+    expect(draft.conflicts.some((conflict: { severity: string }) => conflict.severity === "blocking")).toBe(false);
+    const applied = await approveAndApply(app, token, draft, "overdue-recovery");
+    expect(applied.revision.status).toBe("active");
+  });
+
+  it("keeps manual pinned-conflict warnings approvable without wholesale revalidation", async () => {
+    const fixedNow = new Date("2026-11-26T02:00:00Z");
+    context = await createTestApp({ clock: () => fixedNow });
+    const { app } = context;
+    const { token } = await registerAccount(app);
+    const { task, proposal } = await seedPlanningScenario(app, token);
+
+    const response = await app.inject({
+      method: "POST",
+      url: "/v1/plans/drafts",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("pinned-warning-approval") },
+      payload: {
+        task_ids: [task.id],
+        window: {
+          start_at: "2026-11-26T03:00:00Z",
+          end_at: "2026-11-26T08:00:00Z",
+          timezone: "Asia/Jakarta"
+        },
+        session_overrides: [
+          {
+            task_id: task.id,
+            preparation_step_id: proposal.steps[0].id,
+            start_at: "2026-11-26T04:15:00Z"
+          }
+        ]
+      }
+    });
+
+    expect(response.statusCode).toBe(201);
+    const draft = response.json();
+    expect(draft.conflicts).toContainEqual(
+      expect.objectContaining({ code: "PINNED_CONFLICT", severity: "warning" })
+    );
+    const applied = await approveAndApply(app, token, draft, "pinned-warning-approval");
+    expect(applied.revision.status).toBe("active");
   });
 });

@@ -1,27 +1,12 @@
 import type { FastifyReply, FastifyRequest, preHandlerHookHandler } from "fastify";
 import { invalidRequest, rateLimited } from "@malamin/core";
+import { isAllowedLocalHost } from "../lib/network";
 
-const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "::1", "[::1]"]);
-
-function hostnameOf(host: string): string | null {
-  const trimmed = host.trim().toLowerCase();
-  if (trimmed.startsWith("[")) {
-    const end = trimmed.indexOf("]");
-    if (end === -1) return null;
-    return trimmed.slice(0, end + 1);
-  }
-  const colon = trimmed.lastIndexOf(":");
-  return colon === -1 ? trimmed : trimmed.slice(0, colon);
-}
-
-function isLoopbackHost(host: string | undefined): boolean {
-  if (!host) return false;
-  const hostname = hostnameOf(host);
-  return hostname !== null && LOOPBACK_HOSTS.has(hostname);
-}
-
-export function enforceLocalRequest(request: FastifyRequest): void {
-  if (!isLoopbackHost(request.headers.host)) {
+export function enforceLocalRequest(
+  request: FastifyRequest,
+  allowedHosts: Set<string>
+): void {
+  if (!isAllowedLocalHost(request.headers.host, allowedHosts)) {
     throw invalidRequest("Host tidak diizinkan untuk server lokal.");
   }
 
@@ -37,10 +22,11 @@ export function enforceLocalRequest(request: FastifyRequest): void {
   } catch {
     throw invalidRequest("Origin tidak valid.");
   }
-  if (!LOOPBACK_HOSTS.has(parsed.hostname.toLowerCase())) {
+  if (!isAllowedLocalHost(parsed.host, allowedHosts)) {
     throw invalidRequest("Origin tidak diizinkan untuk server lokal.");
   }
 }
+
 
 type RateLimitRule = {
   max: number;

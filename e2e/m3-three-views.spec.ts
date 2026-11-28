@@ -151,6 +151,14 @@ test.describe("M3 Three-View Web & Plan Preview/Approval", () => {
     await expect(previewDialog.getByText("Menunggu persetujuan")).toBeVisible();
     await expect(previewDialog.getByText("Alasan & asumsi")).toBeVisible();
 
+    const distribution = previewDialog.locator("#plan-distribution");
+    const redistribute = previewDialog.getByRole("button", { name: "Sebar ulang" });
+    await expect(distribution).toBeEnabled();
+    await distribution.selectOption("same_day");
+    await redistribute.click();
+    await expect(distribution).toHaveValue("same_day");
+    await expect(redistribute).toBeDisabled();
+
     // Screenshot Plan Preview
     await page.screenshot({
       path: join(SCREENSHOT_DIR, `plan-preview-${suffix}.png`),

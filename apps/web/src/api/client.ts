@@ -211,16 +211,12 @@ function generateId(prefix: string): string {
   return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
 }
 
-// In-memory only session token & ETag cache. Never persisted to localStorage/sessionStorage.
+// In-memory only session token. Never persisted to localStorage/sessionStorage.
 let memoryToken: string | null = null;
-const etagCache = new Map<string, string>();
 let sessionExpiredListener: ((error: ApiError) => void) | null = null;
 
 export function setAuthToken(token: string | null): void {
   memoryToken = token;
-  if (!token) {
-    etagCache.clear();
-  }
 }
 
 export function hasAuthToken(): boolean {
@@ -229,27 +225,14 @@ export function hasAuthToken(): boolean {
 
 export function clearAuthToken(): void {
   memoryToken = null;
-  etagCache.clear();
 }
 
 export function onSessionExpired(listener: ((error: ApiError) => void) | null): void {
   sessionExpiredListener = listener;
 }
 
-function formatIfMatch(resourceKey: string | undefined, version: number): string {
-  if (resourceKey) {
-    const cached = etagCache.get(resourceKey);
-    if (cached) return cached;
-  }
+function formatIfMatch(version: number): string {
   return `"${version}"`;
-}
-
-function rememberEtag(resourceKey: string | undefined, response: Response): void {
-  if (!resourceKey) return;
-  const etag = response.headers.get("etag");
-  if (etag) {
-    etagCache.set(resourceKey, etag);
-  }
 }
 
 interface RequestOptions {
@@ -261,8 +244,6 @@ interface RequestOptions {
   idempotencyKey?: string;
   ifMatch?: string;
   ifNoneMatch?: string;
-  resourceKey?: string;
-  cacheResponseEtag?: boolean;
   authenticated?: boolean;
   signal?: AbortSignal;
   stream?: boolean;
@@ -415,8 +396,6 @@ async function request<T>(options: RequestOptions): Promise<T> {
     idempotencyKey,
     ifMatch,
     ifNoneMatch,
-    resourceKey,
-    cacheResponseEtag = true,
     authenticated = true,
     silentAuth = false,
     signal,
@@ -525,10 +504,6 @@ async function request<T>(options: RequestOptions): Promise<T> {
       });
       keepPendingKey = apiError.retryable;
 
-      if (response.status === 412 && resourceKey) {
-        etagCache.delete(resourceKey);
-      }
-
       if (
         authenticated &&
         !silentAuth &&
@@ -551,12 +526,6 @@ async function request<T>(options: RequestOptions): Promise<T> {
         if (err instanceof ApiError) keepPendingKey = err.retryable;
         throw err;
       }
-    }
-
-    if (cacheResponseEtag) {
-      rememberEtag(resourceKey, response);
-    } else if (resourceKey) {
-      etagCache.delete(resourceKey);
     }
 
     if (response.status === 204) {
@@ -668,14 +637,10 @@ export const api = {
   },
 
   async logout(): Promise<void> {
-    try {
-      await request<void>({
-        method: "DELETE",
-        path: "/auth/sessions/current"
-      });
-    } finally {
-      clearAuthToken();
-    }
+    await request<void>({
+      method: "DELETE",
+      path: "/auth/sessions/current"
+    });
   },
 
   // Bootstrap & Onboarding
@@ -693,8 +658,7 @@ export const api = {
       method: "POST",
       path: "/onboarding/complete",
       body: {},
-      ifMatch: formatIfMatch("account", accountVersion),
-      resourceKey: "account",
+      ifMatch: formatIfMatch(accountVersion),
       idempotencyKey
     });
     return "account" in res ? res.account : res;
@@ -705,8 +669,7 @@ export const api = {
       method: "POST",
       path: "/onboarding/restart",
       body: {},
-      ifMatch: formatIfMatch("account", accountVersion),
-      resourceKey: "account",
+      ifMatch: formatIfMatch(accountVersion),
       idempotencyKey
     });
     return "account" in res ? res.account : res;
@@ -754,8 +717,7 @@ export const api = {
   async getTaskDraft(id: string): Promise<TaskDraft> {
     return request<TaskDraft>({
       method: "GET",
-      path: `/task-drafts/${encodeURIComponent(id)}`,
-      resourceKey: `draft:${id}`
+      path: `/task-drafts/${encodeURIComponent(id)}`
     });
   },
 
@@ -768,8 +730,7 @@ export const api = {
       method: "PATCH",
       path: `/task-drafts/${encodeURIComponent(id)}`,
       body: payload,
-      ifMatch: formatIfMatch(`draft:${id}`, version),
-      resourceKey: `draft:${id}`
+      ifMatch: formatIfMatch(version)
     });
   },
 
@@ -778,9 +739,7 @@ export const api = {
       method: "POST",
       path: `/task-drafts/${encodeURIComponent(id)}/stage`,
       body: {},
-      ifMatch: formatIfMatch(`draft:${id}`, version),
-      resourceKey: `draft:${id}`,
-      cacheResponseEtag: false,
+      ifMatch: formatIfMatch(version),
       idempotencyKey
     });
     return "task" in res ? res.task : res;
@@ -811,8 +770,7 @@ export const api = {
   async getTask(id: string): Promise<Task> {
     return request<Task>({
       method: "GET",
-      path: `/tasks/${encodeURIComponent(id)}`,
-      resourceKey: `task:${id}`
+      path: `/tasks/${encodeURIComponent(id)}`
     });
   },
 
@@ -821,8 +779,7 @@ export const api = {
       method: "PATCH",
       path: `/tasks/${encodeURIComponent(id)}`,
       body: payload,
-      ifMatch: formatIfMatch(`task:${id}`, version),
-      resourceKey: `task:${id}`
+      ifMatch: formatIfMatch(version)
     });
   },
 
@@ -831,8 +788,7 @@ export const api = {
       method: "POST",
       path: `/tasks/${encodeURIComponent(id)}/archive`,
       body: {},
-      ifMatch: formatIfMatch(`task:${id}`, version),
-      resourceKey: `task:${id}`
+      ifMatch: formatIfMatch(version)
     });
   },
 
@@ -841,8 +797,7 @@ export const api = {
       method: "POST",
       path: `/tasks/${encodeURIComponent(id)}/complete`,
       body: {},
-      ifMatch: formatIfMatch(`task:${id}`, version),
-      resourceKey: `task:${id}`
+      ifMatch: formatIfMatch(version)
     });
   },
 
@@ -851,8 +806,7 @@ export const api = {
     try {
       const res = await request<Availability | null>({
         method: "GET",
-        path: "/availability",
-        resourceKey: "availability"
+        path: "/availability"
       });
       return res ?? null;
     } catch (err) {
@@ -871,10 +825,8 @@ export const api = {
       method: "PUT",
       path: "/availability",
       body: payload,
-      ifMatch:
-        currentVersion !== undefined ? formatIfMatch("availability", currentVersion) : undefined,
-      ifNoneMatch: currentVersion === undefined ? "*" : undefined,
-      resourceKey: "availability"
+      ifMatch: currentVersion !== undefined ? formatIfMatch(currentVersion) : undefined,
+      ifNoneMatch: currentVersion === undefined ? "*" : undefined
     });
   },
 
@@ -916,8 +868,7 @@ export const api = {
       method: "PATCH",
       path: `/commitments/${encodeURIComponent(id)}`,
       body: payload,
-      ifMatch: formatIfMatch(`commitment:${id}`, version),
-      resourceKey: `commitment:${id}`
+      ifMatch: formatIfMatch(version)
     });
   },
 
@@ -930,8 +881,7 @@ export const api = {
       method: "POST",
       path: `/commitments/${encodeURIComponent(id)}/cancel`,
       body: {},
-      ifMatch: formatIfMatch(`commitment:${id}`, version),
-      resourceKey: `commitment:${id}`,
+      ifMatch: formatIfMatch(version),
       idempotencyKey
     });
   },
@@ -1019,8 +969,7 @@ export const api = {
       method: "PATCH",
       path: `/preparation-steps/${encodeURIComponent(stepId)}`,
       body: payload,
-      ifMatch: formatIfMatch(`prep-step:${stepId}`, version),
-      resourceKey: `prep-step:${stepId}`
+      ifMatch: formatIfMatch(version)
     });
   },
 
@@ -1050,8 +999,7 @@ export const api = {
   async getPlanDraft(draftId: string): Promise<PlanDraft> {
     return request<PlanDraft>({
       method: "GET",
-      path: `/plans/drafts/${encodeURIComponent(draftId)}`,
-      resourceKey: `plan-draft:${draftId}`
+      path: `/plans/drafts/${encodeURIComponent(draftId)}`
     });
   },
 

@@ -159,7 +159,7 @@ test.describe("M4.5 Phase B — Besok <hari>, Clarification Options & Asisten", 
     const threadRegion = page.getByRole("region", { name: "Percakapan Asisten MalamIn" });
     const assistantInput = page.getByLabel("Tulis pesan untuk Asisten MalamIn");
     await expect(page.getByLabel("Mode eksekusi")).toHaveValue("smart_auto");
-    await assistantInput.fill("Saya ingin bermain game hari Minggu jam 10 sampai jam 1 siang");
+    await assistantInput.fill("Saya ingin bermain game hari Minggu jam 20.00 sampai jam 21.00");
     await page.getByRole("button", { name: "Kirim", exact: true }).click();
 
     await expect(threadRegion.getByText("Diterapkan Otomatis").first()).toBeVisible();
