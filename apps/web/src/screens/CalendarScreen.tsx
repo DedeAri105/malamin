@@ -28,7 +28,7 @@ import {
   trapFocusKeyDown
 } from "../components/ui";
 import { CommitmentManager } from "../components/CommitmentManager";
-import { TASK_STATUS_LABELS, formatSessionStepLabel } from "../utils/labels";
+import { TASK_STATUS_LABELS, getSessionDisplayLabels } from "../utils/labels";
 import {
   formatDateTimeInZone,
   formatTimeInZone,
@@ -283,6 +283,10 @@ export function CalendarScreen({
   onAskAssistant
 }: CalendarScreenProps) {
   const [selectedItem, setSelectedItem] = useState<SelectedCalendarItem | null>(null);
+  const selectedSessionLabels =
+    selectedItem?.kind === "session"
+      ? getSessionDisplayLabels(selectedItem.item.title, selectedItem.item.task_title)
+      : null;
   const detailDialogRef = useRef<HTMLDivElement | null>(null);
   const detailCloseBtnRef = useRef<HTMLButtonElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
@@ -647,7 +651,7 @@ export function CalendarScreen({
 
                 if (entry.kind === "session") {
                   const s = entry.item;
-                  const stepLabel = formatSessionStepLabel(s.title, s.task_title);
+                  const labels = getSessionDisplayLabels(s.title, s.task_title);
                   return (
                     <li key={entry.id}>
                       <button
@@ -666,11 +670,11 @@ export function CalendarScreen({
                         </div>
                         <div>
                           <p className="text-sm font-semibold text-ink break-words">
-                            {s.task_title}
+                            {labels.primary}
                           </p>
-                          {stepLabel && (
+                          {labels.context && (
                             <p className="text-xs font-medium text-ink-teal break-words">
-                              Langkah: {stepLabel}
+                              Kegiatan: {labels.context}
                             </p>
                           )}
                         </div>
@@ -872,7 +876,7 @@ export function CalendarScreen({
                       }
 
                       const s = block.payload.item;
-                      const stepLabel = formatSessionStepLabel(s.title, s.task_title);
+                      const labels = getSessionDisplayLabels(s.title, s.task_title);
                       return (
                         <button
                           key={block.id}
@@ -888,7 +892,7 @@ export function CalendarScreen({
                                 {formatTimeInZone(s.start_at, timezone)}–
                                 {formatTimeInZone(s.end_at, timezone)}
                               </span>
-                              <span className="truncate font-semibold">{s.task_title}</span>
+                              <span className="truncate font-semibold">{labels.primary}</span>
                             </div>
                           ) : (
                             <>
@@ -899,9 +903,13 @@ export function CalendarScreen({
                                   {formatTimeInZone(s.end_at, timezone)}
                                 </span>
                               </div>
-                              <p className="truncate font-semibold leading-tight">{s.task_title}</p>
-                              {showStepSubtitle && stepLabel && (
-                                <p className="truncate text-[10px] opacity-85 leading-tight">{stepLabel}</p>
+                              <p className="truncate font-semibold leading-tight">
+                                {labels.primary}
+                              </p>
+                              {showStepSubtitle && labels.context && (
+                                <p className="truncate text-[10px] opacity-85 leading-tight">
+                                  {labels.context}
+                                </p>
                               )}
                             </>
                           )}
@@ -991,10 +999,15 @@ export function CalendarScreen({
                   </StatusPill>
                 )}
                 <h3 className="mt-2 text-base font-semibold text-ink break-words">
-                  {selectedItem.kind === "session"
-                    ? selectedItem.item.task_title
+                  {selectedSessionLabels
+                    ? selectedSessionLabels.primary
                     : selectedItem.item.title}
                 </h3>
+                {selectedSessionLabels?.context && (
+                  <p className="mt-1 text-sm font-medium text-muted break-words">
+                    Kegiatan: {selectedSessionLabels.context}
+                  </p>
+                )}
               </div>
               <button
                 ref={detailCloseBtnRef}
@@ -1048,14 +1061,8 @@ export function CalendarScreen({
             {selectedItem.kind === "session" && (() => {
               const s = selectedItem.item;
               const task = tasks.find((t) => t.id === s.task_id);
-              const stepLabel = formatSessionStepLabel(s.title, s.task_title);
               return (
                 <div className="space-y-3">
-                  {stepLabel && (
-                    <p className="text-sm text-primary font-medium break-words">
-                      Langkah: {stepLabel}
-                    </p>
-                  )}
                   <p className="tabular-time text-xs text-muted">
                     {formatDateTimeInZone(s.start_at, timezone)} –{" "}
                     {formatTimeInZone(s.end_at, timezone)} ·{" "}

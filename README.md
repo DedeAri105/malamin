@@ -61,6 +61,6 @@ bun --bun run check
 - Platform: Web React/PWA dan Mobile Flutter, terhubung ke backend/API bersama.
 - Runtime backend/tooling JS-TS: Bun 1.4.x dengan SQLite via `bun:sqlite`.
 - Scaffold repository: tersedia dan ter-commit.
-- Implementasi aplikasi: M1–M5 backend + Web delivered, termasuk AI-led Planning Plan dengan validator reject-only, fallback deterministik, dan Daily Lifecycle; 367 test, typecheck/build, dan 24/24 Playwright desktop + mobile lulus.
+- Implementasi aplikasi: M1–M5 backend + Web delivered, termasuk AI-led Planning Plan dengan validator reject-only, fallback deterministik, dan Daily Lifecycle; 368 test, typecheck/build, dan 24/24 Playwright desktop + mobile lulus.
 - M5 Daily Lifecycle (focus, outcome, replan, reminder UX, riwayat revisi minimal) sudah delivered dan diverifikasi lokal; Mobile/Flutter tetap M6.
 - BYOK dan agent Pi sudah terimplementasi; integrasi live, MCP, LMS, serta provider live masih belum diuji.

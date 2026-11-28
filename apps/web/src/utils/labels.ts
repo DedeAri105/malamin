@@ -74,3 +74,17 @@ export function formatSessionStepLabel(sessionTitle: string, taskTitle: string):
   }
   return cleanSession;
 }
+
+export function getSessionDisplayLabels(sessionTitle: string, taskTitle: string): {
+  primary: string;
+  context: string | null;
+} {
+  const stepLabel = formatSessionStepLabel(sessionTitle, taskTitle);
+  if (stepLabel) {
+    return { primary: stepLabel, context: taskTitle.trim() || null };
+  }
+  return {
+    primary: taskTitle.trim() || sessionTitle.trim(),
+    context: null
+  };
+}

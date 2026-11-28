@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { CalendarResponse, Task } from "@malamin/core";
 import { CalendarScreen, layoutDayTimelineBlocks } from "./CalendarScreen";
-import { formatSessionStepLabel } from "../utils/labels";
+import { formatSessionStepLabel, getSessionDisplayLabels } from "../utils/labels";
 import type { CalendarDayColumn } from "../utils/time";
 
 const dayColumn: CalendarDayColumn = {
@@ -114,6 +114,9 @@ describe("CalendarScreen H1 agenda view and Tag migration", () => {
     expect(html).toContain("Kuliah Pagi");
     expect(html).toContain("Presentasi Sistem");
     expect(html).toContain("Susun kerangka slide");
+    expect(html.indexOf("Susun kerangka slide")).toBeLessThan(
+      html.indexOf("Presentasi Sistem")
+    );
     expect(html).toContain("#spk");
     expect(html).toContain("#presentasi");
     expect(html).toContain("#kuliah");
@@ -250,5 +253,16 @@ describe("CalendarScreen H1 agenda view and Tag migration", () => {
       formatSessionStepLabel("Tugas Basis Data — Kerjakan bagian utama", "Tugas Basis Data")
     ).toBe("Kerjakan bagian utama");
     expect(formatSessionStepLabel("Tugas Basis Data", "Tugas Basis Data")).toBe("");
+  });
+
+  it("uses the preparation step as the primary session label and the task as context", () => {
+    expect(getSessionDisplayLabels("Susun kerangka slide", "Presentasi Sistem")).toEqual({
+      primary: "Susun kerangka slide",
+      context: "Presentasi Sistem"
+    });
+    expect(getSessionDisplayLabels("Tugas Basis Data", "Tugas Basis Data")).toEqual({
+      primary: "Tugas Basis Data",
+      context: null
+    });
   });
 });

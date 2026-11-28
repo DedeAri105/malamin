@@ -23,7 +23,11 @@ import {
   LoadingSkeleton,
   StatusPill
 } from "../components/ui";
-import { PRIORITY_LABELS, TASK_STATUS_LABELS, formatSessionStepLabel } from "../utils/labels";
+import {
+  PRIORITY_LABELS,
+  TASK_STATUS_LABELS,
+  getSessionDisplayLabels
+} from "../utils/labels";
 import { formatDateTimeInZone, formatTimeInZone } from "../utils/time";
 
 export interface TodayScreenProps {
@@ -124,6 +128,9 @@ export function TodayScreen({
   const selectedFocusTask = focusTaskId
     ? activeTasks.find((task) => task.id === focusTaskId) ?? null
     : null;
+  const nextSessionLabels = nextSession
+    ? getSessionDisplayLabels(nextSession.title, nextSession.task_title)
+    : null;
   const focusStart: FocusStartTarget | null = selectedFocusTask
     ? {
         taskId: selectedFocusTask.id,
@@ -134,29 +141,32 @@ export function TodayScreen({
           ? `Fokus tanpa sesi kalender · estimasi ${selectedFocusTask.estimate_minutes} menit`
           : "Fokus tanpa sesi kalender"
       }
-    : nextSession
+    : nextSession && nextSessionLabels
       ? {
           taskId: nextSession.task_id,
           taskTitle: nextSession.task_title,
           preparationStepId: nextSession.preparation_step_id,
           planSessionId: nextSession.id,
-          detail: `${nextSession.title} · ${nextSession.duration_minutes} menit`
+          detail: `${nextSessionLabels.primary} · ${nextSession.duration_minutes} menit`
         }
       : null;
 
   const timelineItems: TimelineItem[] = [
-    ...(today?.sessions ?? []).map((s) => ({
-      kind: "session" as const,
-      id: s.id,
-      startAt: s.start_at,
-      endAt: s.end_at,
-      title: s.task_title,
-      subtitle: s.title,
-      tags: s.tags ?? [],
-      durationMinutes: s.duration_minutes,
-      isOngoing: s.is_ongoing,
-      taskId: s.task_id
-    })),
+    ...(today?.sessions ?? []).map((s) => {
+      const labels = getSessionDisplayLabels(s.title, s.task_title);
+      return {
+        kind: "session" as const,
+        id: s.id,
+        startAt: s.start_at,
+        endAt: s.end_at,
+        title: labels.primary,
+        subtitle: labels.context ?? "",
+        tags: s.tags ?? [],
+        durationMinutes: s.duration_minutes,
+        isOngoing: s.is_ongoing,
+        taskId: s.task_id
+      };
+    }),
     ...(today?.commitments ?? []).map((c) => ({
       kind: "commitment" as const,
       id: c.id,
@@ -238,16 +248,13 @@ export function TodayScreen({
                     ))}
                   </div>
                   <h3 className="text-xl font-semibold leading-snug text-ink break-words">
-                    {nextSession.task_title}
+                    {nextSessionLabels?.primary ?? nextSession.task_title}
                   </h3>
-                  {(() => {
-                    const stepLabel = formatSessionStepLabel(nextSession.title, nextSession.task_title);
-                    return stepLabel ? (
-                      <p className="text-sm font-medium text-primary break-words">
-                        Langkah: {stepLabel}
-                      </p>
-                    ) : null;
-                  })()}
+                  {nextSessionLabels?.context && (
+                    <p className="text-sm font-medium text-primary break-words">
+                      Kegiatan: {nextSessionLabels.context}
+                    </p>
+                  )}
                   <p className="tabular-time text-sm text-muted">
                     {formatTimeInZone(nextSession.start_at, timezone)}–
                     {formatTimeInZone(nextSession.end_at, timezone)} ({timezone}) ·{" "}

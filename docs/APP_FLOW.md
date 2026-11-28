@@ -274,7 +274,7 @@ Isi:
 
 - Pilihan hari/minggu (desktop memakai grid mingguan penuh; viewport mobile `< lg` / `< 1024px` default ke tampilan agenda harian + strip 7-hari).
 - Commitment.
-- Sesi rencana.
+- Sesi rencana. Label utama memakai judul langkah persiapan; judul task tampil sebagai konteks sekunder `Kegiatan: …`. Bila sesi tidak punya langkah, judul task menjadi label utama.
 - Deadline/target.
 - Task unscheduled sebagai backlog/all-day sesuai keputusan UI.
 - Detail saat item diklik.
