@@ -1,7 +1,7 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import type { SessionResponse } from "@malamin/core";
 import { api, ApiError } from "../api/client";
-import { AlertIcon, BrandMarkIcon, ShieldIcon } from "../components/Icons";
+import { AlertIcon, BrandMarkIcon } from "../components/Icons";
 import { Button, ErrorBanner, INPUT_CLASSES, LABEL_CLASSES } from "../components/ui";
 import { COMMON_TIMEZONES, detectLocalTimezone, isValidTimezone } from "../utils/time";
 
@@ -13,7 +13,7 @@ export interface AuthScreenProps {
 }
 
 export function AuthScreen({ sessionExpiredNotice, onAuthenticated }: AuthScreenProps) {
-  const [mode, setMode] = useState<AuthMode>("login");
+  const [mode, setMode] = useState<AuthMode | null>(null);
   const [displayName, setDisplayName] = useState("");
   const [timezone, setTimezone] = useState(() => detectLocalTimezone());
   const [pin, setPin] = useState("");
@@ -21,15 +21,24 @@ export function AuthScreen({ sessionExpiredNotice, onAuthenticated }: AuthScreen
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<ApiError | string | null>(null);
 
-  const switchMode = (nextMode: AuthMode) => {
-    setMode(nextMode);
-    setPin("");
-    setConfirmPin("");
-    setError(null);
-  };
+  useEffect(() => {
+    const controller = new AbortController();
+    void (async () => {
+      try {
+        const status = await api.getAuthStatus(controller.signal);
+        setMode(status.account_exists ? "login" : "register");
+      } catch {
+        if (controller.signal.aborted) return;
+        setMode("login");
+        setError("Gagal memeriksa akun lokal. Pastikan server aktif lalu muat ulang halaman.");
+      }
+    })();
+    return () => controller.abort();
+  }, []);
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
+    if (!mode) return;
     setError(null);
 
     const trimmedName = displayName.trim();
@@ -78,7 +87,12 @@ export function AuthScreen({ sessionExpiredNotice, onAuthenticated }: AuthScreen
       setPin("");
       setConfirmPin("");
       if (err instanceof ApiError) {
-        setError(err);
+        if (mode === "register" && err.details.reason === "account_exists") {
+          setMode("login");
+          setError("Akun lokal sudah ada. Masuk menggunakan PIN.");
+        } else {
+          setError(err);
+        }
       } else {
         setError("Gagal memproses autentikasi. Pastikan server lokal aktif lalu coba lagi.");
       }
@@ -108,7 +122,7 @@ export function AuthScreen({ sessionExpiredNotice, onAuthenticated }: AuthScreen
           </div>
         </div>
 
-        {sessionExpiredNotice && (
+        {mode === "login" && sessionExpiredNotice && (
           <div
             role="alert"
             className="rounded-xl border border-warning bg-warning-soft p-4 text-ink-amber"
@@ -130,46 +144,22 @@ export function AuthScreen({ sessionExpiredNotice, onAuthenticated }: AuthScreen
           aria-label="Autentikasi akun lokal"
           className="rounded-2xl border border-border bg-surface p-6"
         >
-          <div
-            role="tablist"
-            aria-label="Pilih mode autentikasi"
-            className="mb-5 grid grid-cols-2 gap-1.5 rounded-lg bg-sand p-1"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === "login"}
-              onClick={() => switchMode("login")}
-              className={`min-h-9 rounded-md px-3 py-1.5 text-sm font-semibold transition-colors cursor-pointer ${
-                mode === "login"
-                  ? "bg-surface text-primary border border-border"
-                  : "text-muted hover:text-ink border border-transparent"
-              }`}
-            >
-              Masuk
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === "register"}
-              onClick={() => switchMode("register")}
-              className={`min-h-9 rounded-md px-3 py-1.5 text-sm font-semibold transition-colors cursor-pointer ${
-                mode === "register"
-                  ? "bg-surface text-primary border border-border"
-                  : "text-muted hover:text-ink border border-transparent"
-              }`}
-            >
-              Buat Akun Lokal
-            </button>
-          </div>
-
+          {mode === null ? (
+            <div role="status" aria-live="polite" className="space-y-1">
+              <h2 className="text-lg font-semibold text-ink">Memeriksa akun lokal</h2>
+              <p className="text-sm leading-5 text-muted">
+                Menentukan langkah pertama di server perangkat ini.
+              </p>
+            </div>
+          ) : (
+            <>
           <h2 className="text-lg font-semibold text-ink">
-            {mode === "login" ? "Masuk ke Akun Lokal" : "Buat Akun Lokal Baru"}
+            {mode === "login" ? "Masuk ke Akun Lokal" : "Buat Akun Lokal"}
           </h2>
           <p className="mt-1 text-sm leading-5 text-muted">
             {mode === "login"
               ? "Gunakan nama tampilan dan PIN lokal yang tersimpan di server perangkat ini."
-              : "Akun disimpan di server lokal tanpa login cloud. Token sesi hanya disimpan di memori."}
+              : "Akun pertama di server ini. Data tetap lokal dan tidak memerlukan akun cloud."}
           </p>
 
           <form onSubmit={handleSubmit} className="mt-5 space-y-4" noValidate>
@@ -275,16 +265,8 @@ export function AuthScreen({ sessionExpiredNotice, onAuthenticated }: AuthScreen
                   : "Masuk"}
             </Button>
           </form>
-
-          <div className="mt-5 flex items-start gap-2.5 rounded-xl bg-sand p-3.5 text-xs leading-5 text-muted">
-            <ShieldIcon size={16} className="mt-0.5 shrink-0 text-primary" />
-            <p>
-              MalamIn berjalan local-first. PIN tidak pernah ditampilkan ulang. Sesi disimpan
-              sebagai cookie HttpOnly milik server lokal ini, sehingga halaman boleh dimuat ulang
-              tanpa memasukkan PIN lagi; token tidak pernah ditulis ke localStorage maupun
-              sessionStorage.
-            </p>
-          </div>
+            </>
+          )}
         </section>
       </div>
     </div>

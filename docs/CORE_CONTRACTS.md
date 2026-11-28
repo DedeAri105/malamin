@@ -115,6 +115,7 @@ Endpoint action dipakai hanya ketika operasi tidak dinyatakan dengan aman sebaga
 
 | Method | Path | Tujuan | Success |
 |---|---|---|---|
+| `GET` | `/auth/status` | Memeriksa apakah akun lokal sudah dibuat | `200` |
 | `POST` | `/auth/register` | Membuat akun lokal tunggal dan session awal | `201` |
 | `POST` | `/auth/sessions` | Membuat session akun lokal | `201` |
 | `DELETE` | `/auth/sessions/current` | Logout/revoke session saat ini | `204` |

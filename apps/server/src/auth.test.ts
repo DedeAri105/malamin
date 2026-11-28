@@ -22,6 +22,22 @@ afterEach(async () => {
 });
 
 describe("account and session lifecycle", () => {
+  it("reports whether the local account exists without creating a session", async () => {
+    const { app } = await setup();
+
+    const empty = await app.inject({ method: "GET", url: "/v1/auth/status" });
+    expect(empty.statusCode).toBe(200);
+    expect(empty.headers["cache-control"]).toBe("no-store");
+    expect(empty.json()).toEqual({ account_exists: false });
+
+    await registerAccount(app);
+
+    const existing = await app.inject({ method: "GET", url: "/v1/auth/status" });
+    expect(existing.statusCode).toBe(200);
+    expect(existing.json()).toEqual({ account_exists: true });
+    expect(existing.headers["set-cookie"]).toBeUndefined();
+  });
+
   it("registers the single local account with a default Area and initial session", async () => {
     const { app } = await setup();
 

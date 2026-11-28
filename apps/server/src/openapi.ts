@@ -51,6 +51,7 @@ import {
   focusSessionListResponseSchema,
   focusSessionSchema,
   loginSchema,
+  authStatusResponseSchema,
   outcomeListQuerySchema,
   outcomeListResponseSchema,
   outcomeSchema,
@@ -162,6 +163,7 @@ export function buildOpenApiDocument() {
     SessionResponse: sessionResponseSchema,
     RegisterRequest: registerSchema,
     LoginRequest: loginSchema,
+    AuthStatusResponse: authStatusResponseSchema,
     PairDeviceRequest: pairDeviceSchema,
     DeviceSession: deviceSessionSchema,
     TagSummary: tagSummarySchema,
@@ -243,6 +245,17 @@ export function buildOpenApiDocument() {
   for (const [name, schema] of Object.entries(schemas)) {
     registry.register(name, schema);
   }
+
+  registry.registerPath({
+    method: "get",
+    path: "/v1/auth/status",
+    tags: ["Auth"],
+    summary: "Memeriksa apakah akun lokal sudah dibuat",
+    responses: {
+      200: { description: "Status akun lokal", ...json(authStatusResponseSchema) },
+      ...errorResponses
+    }
+  });
 
   registry.registerPath({
     method: "post",

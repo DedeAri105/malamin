@@ -152,7 +152,7 @@ Acceptance:
 - UI menjelaskan bahwa ini akun lokal, bukan cloud account.
 - Reset/delete account memerlukan konfirmasi dan opsi export.
 
-Mekanisme auth final masih terbuka; desain harus menyediakan state login, session, logout, dan expired session.
+Web M1 memakai alur account-aware: bila server belum memiliki akun, layar awal langsung menampilkan form **Buat Akun Lokal** tanpa pemilih mode; setelah akun ada, layar hanya menampilkan **Masuk ke Akun Lokal**. Catatan cookie/token di bawah form tidak ditampilkan. Desain tetap harus menyediakan state session, logout, dan expired session.
 
 ### 5.3 Langkah 2 — Rutinitas planning (skippable)
 

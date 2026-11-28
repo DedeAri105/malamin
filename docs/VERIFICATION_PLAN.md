@@ -7,7 +7,7 @@
 
 ## 1. Batas dan cara membaca dokumen
 
-Dokumen ini adalah **rencana evidence path**, bukan laporan hasil pengujian lengkap. Setiap klaim hanya boleh dinyatakan terpenuhi setelah artefak bukti yang relevan tersedia dan dapat ditelusuri. Baseline lokal yang telah diverifikasi penuh untuk M1–M5: 366 Vitest lulus, typecheck/build lulus, dan 24/24 Playwright desktop + mobile lulus pada Bun 1.4.4. Provider AI live, OAuth, Calendar/Notion/LMS, MCP stdio, dan Mobile/Flutter belum diuji.
+Dokumen ini adalah **rencana evidence path**, bukan laporan hasil pengujian lengkap. Setiap klaim hanya boleh dinyatakan terpenuhi setelah artefak bukti yang relevan tersedia dan dapat ditelusuri. Baseline lokal yang telah diverifikasi penuh untuk M1–M5: 367 Vitest lulus, typecheck/build lulus, dan 24/24 Playwright desktop + mobile lulus pada Bun 1.4.4. Provider AI live, OAuth, Calendar/Notion/LMS, MCP stdio, dan Mobile/Flutter belum diuji.
 
 Tingkat evidence yang dipakai:
 
@@ -58,7 +58,7 @@ bun --bun run test:e2e
 bun --bun run check
 ```
 
-Flutter memakai analisis dan test Flutter secara terpisah saat fase Mobile dimulai. Web E2E memakai Playwright Test dijalankan dengan Bun. Baseline lokal terverifikasi M1–M5: 366 Vitest dan 24/24 Playwright lulus (mencakup skenario `ASST-001`–`ASST-009`, `UXC-001`–`UXC-002`, serta focus/outcome/reminder/replan M5).
+Flutter memakai analisis dan test Flutter secara terpisah saat fase Mobile dimulai. Web E2E memakai Playwright Test dijalankan dengan Bun. Baseline lokal terverifikasi M1–M5: 367 Vitest dan 24/24 Playwright lulus (mencakup skenario `ASST-001`–`ASST-009`, `UXC-001`–`UXC-002`, serta focus/outcome/reminder/replan M5).
 
 ### 3.3 Isolasi
 

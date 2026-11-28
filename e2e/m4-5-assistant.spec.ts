@@ -1,38 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-
-const RUN_USER = process.env.E2E_RUN_USER ?? `E2E PhaseB ${Date.now().toString(36)}`;
-const RUN_PIN = "246810";
-
-async function signInOrRegister(page: Page, isMobile: boolean) {
-  await page.goto("/");
-
-  await page.getByLabel("Nama tampilan").fill(RUN_USER);
-  await page.getByLabel("PIN lokal (6–12 digit)").fill(RUN_PIN);
-  await page.getByRole("button", { name: "Masuk" }).click();
-
-  const signedIn = await expect(page.getByRole("heading", { level: 1, name: "Hari Ini" }))
-    .toBeVisible({ timeout: 3000 })
-    .then(() => true)
-    .catch(() => false);
-
-  if (!signedIn) {
-    await page.getByRole("tab", { name: "Buat Akun Lokal" }).click();
-    await page.getByLabel("Nama tampilan").fill(RUN_USER);
-    await page.getByLabel("PIN lokal (6–12 digit)").fill(RUN_PIN);
-    await page.getByLabel("Konfirmasi PIN lokal").fill(RUN_PIN);
-    await page.getByRole("button", { name: "Buat Akun & Masuk" }).click();
-
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Pengaturan Awal MalamIn" })
-    ).toBeVisible();
-    await page.getByRole("button", { name: "Lewati semua & masuk" }).click();
-  }
-
-  await expect(page.getByRole("heading", { level: 1, name: "Hari Ini" })).toBeVisible();
-  if (isMobile) {
-    await expect(page.getByRole("navigation", { name: "Navigasi bawah" })).toBeVisible();
-  }
-}
+import { signInOrRegister } from "./auth";
 
 async function navigateTo(
   page: Page,

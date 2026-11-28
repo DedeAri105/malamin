@@ -80,6 +80,10 @@ export const loginSchema = z.object({
   pin: z.string().regex(/^\d{6,12}$/)
 });
 
+export const authStatusResponseSchema = z.object({
+  account_exists: z.boolean()
+});
+
 export const accountSchema = z.object({
   id: idSchema,
   display_name: z.string(),
@@ -1233,6 +1237,7 @@ export type Energy = z.infer<typeof energySchema>;
 export type ErrorCode = z.infer<typeof errorCodeSchema>;
 export type ErrorEnvelope = z.infer<typeof errorEnvelopeSchema>;
 export type Account = z.infer<typeof accountSchema>;
+export type AuthStatusResponse = z.infer<typeof authStatusResponseSchema>;
 export type SessionResponse = z.infer<typeof sessionResponseSchema>;
 export type PlanningDefaults = z.infer<typeof planningDefaultsSchema>;
 export type CommitmentStatus = z.infer<typeof commitmentStatusSchema>;

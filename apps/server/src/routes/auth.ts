@@ -2,6 +2,7 @@ import type { Database } from "bun:sqlite";
 import type { FastifyInstance, preHandlerHookHandler } from "fastify";
 import {
   authRequired,
+  authStatusResponseSchema,
   constraintViolation,
   createId,
   isValidIanaZone,
@@ -33,6 +34,13 @@ export function registerAuthRoutes(
   deps: { db: Database; requireAuth: preHandlerHookHandler; rateLimit: RateLimit }
 ): void {
   const { db, requireAuth, rateLimit } = deps;
+
+  app.get("/v1/auth/status", async (_request, reply) => {
+    reply.header("Cache-Control", "no-store");
+    return reply.send(
+      authStatusResponseSchema.parse({ account_exists: countUsers(db) > 0 })
+    );
+  });
 
   app.post(
     "/v1/auth/register",

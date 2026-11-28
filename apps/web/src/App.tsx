@@ -359,12 +359,7 @@ export function App() {
       const tasksRequestId = ++tasksRequestRef.current;
       const draftsRequestId = ++draftsRequestRef.current;
       taskPagesRequestRef.current += 1;
-      const isCurrent = () =>
-        syncRequestRef.current === syncRequestId &&
-        todayRequestRef.current === todayRequestId &&
-        calendarRequestRef.current === calendarRequestId &&
-        tasksRequestRef.current === tasksRequestId &&
-        draftsRequestRef.current === draftsRequestId;
+      const isCurrent = () => syncRequestRef.current === syncRequestId;
       const tz = tzOverride ?? activeTimezone;
       const effectiveDraftStatus = options?.draftStatus ?? draftStatusFilter;
       const range = buildCalendarRange(calendarAnchorDate, calendarView, tz);
@@ -399,15 +394,23 @@ export function App() {
             api.listTags()
           ]);
         if (!isCurrent()) return;
-        setTodayData(todayRes);
-        setTodayError(null);
-        setCalendarData(calendarRes);
-        setCalendarError(null);
-        setTasks(tasksPage.items);
-        setAllTasks(allTasksPage.items);
-        setTasksCursor(tasksPage.next_cursor);
-        setTasksHasMore(tasksPage.has_more);
-        setDrafts(draftsPage.items);
+        if (todayRequestRef.current === todayRequestId) {
+          setTodayData(todayRes);
+          setTodayError(null);
+        }
+        if (calendarRequestRef.current === calendarRequestId) {
+          setCalendarData(calendarRes);
+          setCalendarError(null);
+        }
+        if (tasksRequestRef.current === tasksRequestId) {
+          setTasks(tasksPage.items);
+          setAllTasks(allTasksPage.items);
+          setTasksCursor(tasksPage.next_cursor);
+          setTasksHasMore(tasksPage.has_more);
+        }
+        if (draftsRequestRef.current === draftsRequestId) {
+          setDrafts(draftsPage.items);
+        }
         setActiveRevision(revisionsPage.items[0] ?? null);
         setTags(tagsRes.items);
         return todayRes;

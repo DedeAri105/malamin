@@ -15,6 +15,7 @@ import type {
   AssistantSessionListResponse,
   AssistantSessionSummary,
   AssistantStreamEvent,
+  AuthStatusResponse,
   CalendarResponse,
   CalendarView,
   CaptureResponse,
@@ -617,6 +618,16 @@ export interface AgentCaptureSessionResponse {
 
 export const api = {
   // Auth & Session
+  async getAuthStatus(signal?: AbortSignal): Promise<AuthStatusResponse> {
+    return request<AuthStatusResponse>({
+      method: "GET",
+      path: "/auth/status",
+      authenticated: false,
+      silentAuth: true,
+      signal
+    });
+  },
+
   async register(payload: RegisterPayload, idempotencyKey?: string): Promise<SessionResponse> {
     const res = await request<SessionResponse>({
       method: "POST",
