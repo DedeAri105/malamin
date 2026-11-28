@@ -273,6 +273,7 @@ Tujuan: melihat waktu dalam konteks hari/minggu.
 Isi:
 
 - Pilihan hari/minggu (desktop memakai grid mingguan penuh; viewport mobile `< lg` / `< 1024px` default ke tampilan agenda harian + strip 7-hari).
+- Grid mingguan desktop memakai seluruh lebar area utama, bukan kolom konten sempit. Blok sesi dan komitmen memakai pola Google Calendar: baris waktu kecil, lalu judul yang boleh membungkus hingga dua baris agar informasi utama tidak terpotong.
 - Commitment.
 - Sesi rencana. Label utama memakai judul langkah persiapan; judul task tampil sebagai konteks sekunder `Kegiatan: …`. Bila sesi tidak punya langkah, judul task menjadi label utama.
 - Deadline/target.

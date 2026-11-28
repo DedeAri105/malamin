@@ -54,6 +54,7 @@ export interface AppShellProps {
   restartingOnboarding: boolean;
   onLogout: () => void;
   loggingOut: boolean;
+  wide?: boolean;
   children: ReactNode;
 }
 
@@ -69,6 +70,7 @@ export function AppShell({
   restartingOnboarding,
   onLogout,
   loggingOut,
+  wide = false,
   children
 }: AppShellProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -237,7 +239,11 @@ export function AppShell({
       {/* Main area */}
       <div className="flex min-h-screen flex-col lg:pl-[232px]">
         <header className="sticky top-0 z-20 border-b border-border bg-canvas px-4 py-3 sm:px-6 lg:px-8">
-          <div className="mx-auto flex max-w-6xl items-start justify-between gap-2.5 sm:items-center sm:gap-3">
+          <div
+            className={`mx-auto flex items-start justify-between gap-2.5 sm:items-center sm:gap-3 ${
+              wide ? "max-w-none" : "max-w-6xl"
+            }`}
+          >
             <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center">
               <button
                 type="button"
@@ -283,7 +289,9 @@ export function AppShell({
         <main
           id="main-content"
           tabIndex={-1}
-          className="mx-auto w-full max-w-6xl flex-1 px-3.5 py-4 pb-20 sm:px-6 sm:py-6 sm:pb-24 lg:px-8 lg:pb-10 focus:outline-none"
+          className={`mx-auto w-full flex-1 px-3.5 py-4 pb-20 sm:px-6 sm:py-6 sm:pb-24 lg:px-8 lg:pb-10 focus:outline-none ${
+            wide ? "max-w-none" : "max-w-6xl"
+          }`}
         >
           {children}
         </main>

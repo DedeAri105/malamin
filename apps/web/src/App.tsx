@@ -981,6 +981,7 @@ export function App() {
         restartingOnboarding={restartingOnboarding}
         onLogout={() => void handleLogout()}
         loggingOut={loggingOut}
+        wide={activeSection === "calendar" && calendarView === "week"}
       >
         <div className="space-y-5">
           <ErrorBanner

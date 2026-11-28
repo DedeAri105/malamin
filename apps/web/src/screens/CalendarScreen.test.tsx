@@ -156,13 +156,13 @@ describe("CalendarScreen H1 agenda view and Tag migration", () => {
     expect(html).toContain("Grid Kalender Mingguan");
     expect(html).toContain("Review Jurnal Etika");
     expect(html).toContain("#kuliah");
-    // Proportional positioning: 08:00-09:30 -> top:120px height:90px; 10:00-10:45 -> top:240px height:45px
-    expect(html).toContain("top:120px");
-    expect(html).toContain("height:90px");
-    expect(html).toContain("top:240px");
-    expect(html).toContain("height:45px");
-    // Target / Deadline at 17:00 WIB -> rendered inside timeline at top:660px
-    expect(html).toContain("top:660px");
+    // Proportional positioning: 08:00-09:30 -> top:160px height:120px; 10:00-10:45 -> top:320px height:60px
+    expect(html).toContain("top:160px");
+    expect(html).toContain("height:120px");
+    expect(html).toContain("top:320px");
+    expect(html).toContain("height:60px");
+    // Target / Deadline at 17:00 WIB -> rendered inside timeline at top:880px
+    expect(html).toContain("top:880px");
   });
 
   it("positions overlapping blocks side-by-side in proportional columns via layoutDayTimelineBlocks", () => {
@@ -182,11 +182,11 @@ describe("CalendarScreen H1 agenda view and Tag migration", () => {
     ]);
 
     expect(blocks).toHaveLength(2);
-    expect(blocks[0]!.topPx).toBe(240);
-    expect(blocks[0]!.heightPx).toBe(60);
+    expect(blocks[0]!.topPx).toBe(320);
+    expect(blocks[0]!.heightPx).toBe(80);
     expect(blocks[0]!.totalCols).toBe(2);
-    expect(blocks[1]!.topPx).toBe(240);
-    expect(blocks[1]!.heightPx).toBe(40);
+    expect(blocks[1]!.topPx).toBe(320);
+    expect(blocks[1]!.heightPx).toBe(53);
     expect(blocks[1]!.totalCols).toBe(2);
     expect(new Set(blocks.map((b) => b.colIndex))).toEqual(new Set([0, 1]));
 

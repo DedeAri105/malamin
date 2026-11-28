@@ -60,7 +60,7 @@ export interface CalendarScreenProps {
 
 const GRID_START_HOUR = 6;
 const GRID_END_HOUR = 23;
-export const HOUR_HEIGHT_PX = 60;
+export const HOUR_HEIGHT_PX = 80;
 const TIMELINE_HEIGHT_PX = (GRID_END_HOUR - GRID_START_HOUR) * HOUR_HEIGHT_PX;
 const MIN_TIMELINE_BLOCK_MINUTES = 24;
 const HOURS = Array.from(
@@ -831,8 +831,8 @@ export function CalendarScreen({
 
                     {/* Proportional Side-by-Side Timed Blocks */}
                     {dayBlocks.map((block) => {
-                      const compact = block.heightPx < 40;
-                      const showStepSubtitle = block.heightPx >= 56;
+                      const compact = block.heightPx < 56;
+                      const showStepSubtitle = block.heightPx >= 60;
                       const blockStyle = {
                         top: `${block.topPx}px`,
                         height: `${block.heightPx}px`,
@@ -848,29 +848,17 @@ export function CalendarScreen({
                             type="button"
                             style={blockStyle}
                             onClick={() => setSelectedItem({ kind: "commitment", item: c })}
-                            className="absolute z-10 overflow-hidden rounded-lg border border-border bg-sand/95 px-2 py-1 text-left text-xs text-ink shadow-xs hover:border-muted cursor-pointer flex flex-col justify-start"
+                            className="absolute z-10 overflow-hidden rounded-lg border border-border bg-sand/95 px-2 py-0.5 text-left text-xs text-ink shadow-xs hover:border-muted cursor-pointer flex flex-col justify-start"
                           >
-                            {compact ? (
-                              <div className="flex items-center gap-1 truncate text-[11px]">
-                                <CalendarClockIcon size={10} className="shrink-0 text-muted" />
-                                <span className="tabular-time shrink-0 text-[10px] font-semibold text-muted">
-                                  {formatTimeInZone(c.start_at, timezone)}–
-                                  {formatTimeInZone(c.end_at, timezone)}
-                                </span>
-                                <span className="truncate font-semibold">{c.title}</span>
-                              </div>
-                            ) : (
-                              <>
-                                <div className="flex items-center gap-1 text-[10px] font-semibold text-muted">
-                                  <CalendarClockIcon size={11} className="shrink-0" />
-                                  <span className="tabular-time truncate">
-                                    {formatTimeInZone(c.start_at, timezone)}–
-                                    {formatTimeInZone(c.end_at, timezone)}
-                                  </span>
-                                </div>
-                                <p className="truncate font-semibold leading-tight">{c.title}</p>
-                              </>
-                            )}
+                            <div className="flex min-h-0 flex-col gap-0.5 overflow-hidden">
+                              <span className="tabular-time text-[9px] font-semibold leading-none text-muted">
+                                {formatTimeInZone(c.start_at, timezone)}–
+                                {formatTimeInZone(c.end_at, timezone)}
+                              </span>
+                              <p className="break-words text-[10px] font-semibold leading-[1.15] line-clamp-2">
+                                {c.title}
+                              </p>
+                            </div>
                           </button>
                         );
                       }
@@ -883,36 +871,22 @@ export function CalendarScreen({
                           type="button"
                           style={blockStyle}
                           onClick={() => setSelectedItem({ kind: "session", item: s })}
-                          className="absolute z-10 overflow-hidden rounded-lg border border-primary bg-primary-soft/95 px-2 py-1 text-left text-xs text-ink-teal shadow-xs hover:opacity-95 cursor-pointer flex flex-col justify-start"
+                          className="absolute z-10 overflow-hidden rounded-lg border border-primary bg-primary-soft/95 px-2 py-0.5 text-left text-xs text-ink-teal shadow-xs hover:opacity-95 cursor-pointer flex flex-col justify-start"
                         >
-                          {compact ? (
-                            <div className="flex items-center gap-1 truncate text-[11px]">
-                              <CheckCircleIcon size={10} className="shrink-0" />
-                              <span className="tabular-time shrink-0 text-[10px] font-semibold">
-                                {formatTimeInZone(s.start_at, timezone)}–
-                                {formatTimeInZone(s.end_at, timezone)}
-                              </span>
-                              <span className="truncate font-semibold">{labels.primary}</span>
-                            </div>
-                          ) : (
-                            <>
-                              <div className="flex items-center gap-1 text-[10px] font-semibold text-ink-teal">
-                                <CheckCircleIcon size={11} className="shrink-0" />
-                                <span className="tabular-time truncate">
-                                  {formatTimeInZone(s.start_at, timezone)}–
-                                  {formatTimeInZone(s.end_at, timezone)}
-                                </span>
-                              </div>
-                              <p className="truncate font-semibold leading-tight">
-                                {labels.primary}
+                          <div className="flex min-h-0 flex-col gap-0.5 overflow-hidden">
+                            <span className="tabular-time text-[9px] font-semibold leading-none">
+                              {formatTimeInZone(s.start_at, timezone)}–
+                              {formatTimeInZone(s.end_at, timezone)}
+                            </span>
+                            <p className="break-words text-[10px] font-semibold leading-[1.15] line-clamp-2">
+                              {labels.primary}
+                            </p>
+                            {showStepSubtitle && labels.context && (
+                              <p className="break-words text-[10px] leading-[1.15] opacity-85 line-clamp-1">
+                                {labels.context}
                               </p>
-                              {showStepSubtitle && labels.context && (
-                                <p className="truncate text-[10px] opacity-85 leading-tight">
-                                  {labels.context}
-                                </p>
-                              )}
-                            </>
-                          )}
+                            )}
+                          </div>
                         </button>
                       );
                     })}
