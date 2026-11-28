@@ -117,8 +117,8 @@ describe("GET /v1/today", () => {
   });
 
   it("computes next_session, priorities, progress, and nearest_commitments from approved plan", async () => {
-    const fixedNow = new Date("2026-11-26T10:00:00Z"); // 17:00 WIB (Thursday, day 4)
-    testApp = await createTestApp({ clock: () => fixedNow });
+    let currentNow = new Date("2026-11-26T10:00:00Z"); // 17:00 WIB (Thursday, day 4)
+    testApp = await createTestApp({ clock: () => currentNow });
     const { token } = await registerAccount(testApp.app, { timezone: "Asia/Jakarta" });
 
     await testApp.app.inject({
@@ -235,6 +235,20 @@ describe("GET /v1/today", () => {
     expect(today.progress.total_active_tasks_count).toBe(2);
     expect(today.progress.scheduled_sessions_count).toBe(today.sessions.length);
     expect(today.unscheduled_tasks_count).toBe(1);
+
+    currentNow = new Date("2026-11-26T20:00:00Z");
+    const laterRes = await testApp.app.inject({
+      method: "GET",
+      url: "/v1/today",
+      headers: bearer(token)
+    });
+    expect(laterRes.statusCode).toBe(200);
+    const later = todayResponseSchema.parse(laterRes.json());
+    expect(later.active_revision).not.toBeNull();
+    expect(later.sessions).toEqual([]);
+    expect(later.next_session).toBeNull();
+    expect(later.progress.scheduled_sessions_count).toBe(0);
+    expect(later.progress.total_planned_minutes).toBe(0);
   });
 
   it("rejects invalid timezone with 422 INVALID_TIME_WINDOW", async () => {

@@ -82,7 +82,7 @@ export function registerViewRoutes(
       .filter((session) => {
         const startMs = Date.parse(session.start_at);
         const endMs = Date.parse(session.end_at);
-        return startMs < dayEndMs && endMs > dayStartMs;
+        return startMs < dayEndMs && endMs > dayStartMs && endMs > nowMs;
       })
       .sort((a, b) => compareIsoAsc(a.start_at, b.start_at) || a.id.localeCompare(b.id))
       .map((session) => {

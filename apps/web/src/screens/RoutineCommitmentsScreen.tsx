@@ -39,6 +39,7 @@ export interface RoutineCommitmentsScreenProps {
   loading: boolean;
   onAvailabilitySaved: (availability: Availability) => void;
   onCommitmentsChanged: () => Promise<void>;
+  showCommitments?: boolean;
 }
 
 export function RoutineCommitmentsScreen({
@@ -47,7 +48,8 @@ export function RoutineCommitmentsScreen({
   commitments,
   loading,
   onAvailabilitySaved,
-  onCommitmentsChanged
+  onCommitmentsChanged,
+  showCommitments = false
 }: RoutineCommitmentsScreenProps) {
   // Availability state
   const [timezone, setTimezone] = useState(availability?.timezone ?? accountTimezone);
@@ -479,7 +481,8 @@ export function RoutineCommitmentsScreen({
         </form>
       </section>
 
-      {/* Section 2: Commitments */}
+      {/* Section 2: Commitments (managed from Kalender) */}
+      {showCommitments ? (
       <div className="grid gap-6 lg:grid-cols-[360px_1fr]">
         <section className="rounded-xl border border-border bg-surface p-5 h-fit">
           <h2 className="text-base font-semibold text-ink">Tambah Komitmen Tetap</h2>
@@ -707,6 +710,7 @@ export function RoutineCommitmentsScreen({
           )}
         </section>
       </div>
+      ) : null}
 
       <ConfirmDialog
         open={cancelTarget !== null}

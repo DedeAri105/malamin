@@ -298,7 +298,7 @@ Pada `request_changes`, field dalam `changes` yang tidak dikirim diwarisi dari P
 
 | Method | Path | Tujuan | Success |
 |---|---|---|---|
-| `GET` | `/today` | Prioritas, sesi berikutnya, progres, commitment terdekat (item membawa `tags: string[]`) | `200` |
+| `GET` | `/today` | Prioritas, sesi berikutnya, progres, commitment terdekat (item membawa `tags: string[]`); hanya sesi ongoing/upcoming, sesi berakhir tidak dihitung pada progres | `200` |
 | `GET` | `/calendar` | Commitment, approved session, deadline, dan unscheduled tasks dalam rentang waktu (item task membawa `tags: string[]`) | `200` |
 | `GET` | `/tasks` | Filter `tag`/status/deadline dan cursor pagination (item membawa `tags: string[]`) | `200` |
 | `GET` | `/tasks/{taskId}` | Detail Task (`tags: string[]`) dan preparation progress | `200` |

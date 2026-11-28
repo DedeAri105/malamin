@@ -171,6 +171,7 @@ Memberi gambaran waktu tanpa menjadi tempat utama menyimpan backlog.
 - Timeline dengan commitment, sesi fokus, deadline, dan event.
 - Sidebar mini calendar dan filter Tag.
 - Klik slot membuka composer dengan tanggal/window terisi.
+- Panel `Kelola Jadwal Tetap` menampilkan form tambah, daftar, edit, dan pembatalan Commitment. Ini adalah satu-satunya lokasi pengelolaan Jadwal Tetap; Pengaturan hanya berisi Rutinitas & Jam Sibuk.
 - Klik item membuka detail tanpa kehilangan posisi kalender.
 
 ### Mobile (`< lg` / `< 1024px`)
@@ -202,7 +203,8 @@ Mengelola backlog dan progres.
 
 - Filter Tag, status, deadline, tanggal.
 - Grup opsional: Hari Ini, Mendatang, Tanpa Waktu, Selesai.
-- Baris/card menampilkan judul, Tag chips, target, status, preparation progress.
+- Baris/card menampilkan judul, Tag chips, target, status, preparation progress, serta aksi `Tandai selesai` di samping kartu.
+- Filter `Semua Status` menyembunyikan kegiatan `completed`; pilih filter `Selesai` untuk melihat histori.
 - Detail drawer untuk task dan preparation steps.
 
 ### State
@@ -359,6 +361,7 @@ Perubahan tanggal/timezone memerlukan konfirmasi.
 
 ### Aksi
 
+- `Minta AI buatkan rencana` pada tahap persiapan, dengan kolom permintaan opsional; teks kosong memakai “Tolong buatkan rencananya”.
 - `Ubah`.
 - `Terapkan perubahan jam` (bila ada edit manual yang belum dihitung ulang).
 - `Sebar ulang` untuk menerapkan pilihan distribusi; pin waktu yang sudah dipertahankan tetap berlaku.
@@ -455,7 +458,7 @@ Prinsip:
 - Kartu perubahan jadwal (`reschedule_plan` dengan `schedule_diff`) **bebas dari kata `"sesi"`** dan memakai badge status `Digeser` (amber), `Baru` (sage), dan `Dihapus` (danger), plus lipatan jadwal yang tidak berubah dan tombol `Detail`.
 - Halaman detail penjadwalan ulang (`ScheduleChangeDetailScreen` — `Detail Perubahan Jadwal`) mengelompokkan jadwal per hari, menampilkan perbandingan kolom `Sebelum` dan `Sesudah` yang dapat diedit manual (`datetime-local`), tautan `Reset jam`, dan tombol `Hitung ulang` di samping `Tolak` dan `Setujui Perubahan`.
 
-### Profile/routine (tab `Rutinitas & Komitmen` di Pengaturan)
+### Profile/routine (tab `Rutinitas & Jam Sibuk` di Pengaturan; Jadwal Tetap di Kalender)
 
 - Nama/avatar.
 - Timezone.

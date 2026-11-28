@@ -171,7 +171,7 @@ Satu batch yang gagal dapat membatalkan seluruh batch. Gunakan batch terpisah un
 
 ### Desktop Web
 
-- Sidebar ringkas dengan 5 bagian navigasi utama: `Hari Ini`, `Kalender`, `Tugas`, `Asisten`, dan `Pengaturan` (`Rutinitas & Komitmen` serta `AI` menjadi tab di dalam `Pengaturan`).
+- Sidebar ringkas dengan 5 bagian navigasi utama: `Hari Ini`, `Kalender`, `Tugas`, `Asisten`, dan `Pengaturan` (`Rutinitas & Jam Sibuk` serta `AI` menjadi tab di dalam `Pengaturan`). Jadwal Tetap/Komitmen dikelola dari Kalender.
 - Konten utama lapang.
 - Composer selalu mudah dijangkau.
 - Kalender memakai lebar penuh (grid mingguan penuh di desktop; viewport `< 1024px` default ke agenda harian + strip 7-hari).

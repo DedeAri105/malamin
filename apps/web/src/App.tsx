@@ -1130,6 +1130,9 @@ export function App() {
               loading={calendarLoading}
               error={calendarError}
               tasks={allTasks}
+              commitments={commitments}
+              commitmentsLoading={syncing && commitments.length === 0}
+              onCommitmentsChanged={handleRefreshCommitments}
               onViewChange={handleCalendarViewChange}
               onShiftRange={(delta) =>
                 setCalendarAnchorDate((prev) => shiftIsoDate(prev, delta))
@@ -1142,7 +1145,6 @@ export function App() {
                 setPlanPreviewTask(task);
               }}
               onAskAssistant={handleAskAssistant}
-              onOpenRoutineSettings={() => handleOpenSettings("routine")}
             />
           )}
 

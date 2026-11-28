@@ -139,7 +139,7 @@ MalamIn berbeda dari:
 - Wizard menampilkan satu keputusan utama per langkah.
 - Langkah non-kritis dapat dilewati.
 - Progress first-run tersimpan.
-- Akun dan rutinitas dapat diubah nanti di `Pengaturan` (`Rutinitas & Komitmen` dan `AI` menjadi tab di dalam `Pengaturan`).
+- Akun dan rutinitas dapat diubah nanti di `Pengaturan` (`Rutinitas & Jam Sibuk` dan `AI` menjadi tab di dalam `Pengaturan`). Jadwal Tetap/Komitmen dikelola dari Kalender.
 - Mobile membutuhkan URL server, login/session, atau pairing.
 - UI menampilkan status koneksi, sinkronisasi, dan kesalahan yang dapat dipulihkan.
 - Mekanisme auth final masih terbuka. Mobile bersifat online-first; cache read-only opsional hanya untuk melihat data terakhir dan tidak menyediakan aksi tulis atau AI agent saat offline.

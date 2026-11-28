@@ -26,7 +26,7 @@ export interface SettingsScreenProps {
 }
 
 const SETTINGS_TABS: ReadonlyArray<{ id: SettingsTab; label: string }> = [
-  { id: "routine", label: "Rutinitas & Komitmen" },
+  { id: "routine", label: "Rutinitas & Jam Sibuk" },
   { id: "ai", label: "AI" },
   { id: "account", label: "Akun & Data" }
 ];

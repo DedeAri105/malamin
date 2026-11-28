@@ -482,6 +482,7 @@ Kontrak penting:
 
 - Panel/halaman khusus `'Asisten'` menyediakan sesi konsultasi persisten di SQLite lokal (`AssistantSession`, `AssistantMessage`, `AssistantProposal`) yang dapat dihapus dengan konfirmasi dan diekspor sebagai JSON bebas secret oleh user (lihat kontrak REST pada [CORE_CONTRACTS.md](CORE_CONTRACTS.md) §3.6).
 - Agent pada `'Asisten'` memakai tool baca (`get_workspace_snapshot`, `get_calendar_free_slots`, `resolve_time_window`) dan tool tulis sempit (`schedule_direct_block`, `propose_*`). Tool mengembalikan proposal ter-hash; server yang menentukan aman/berisiko.
+- `get_workspace_snapshot` hanya memuat sesi approved yang masih ongoing/upcoming; sesi berakhir tetap di histori tetapi tidak menjadi konteks jadwal.
 - Mode default `smart_auto`: blok baru bebas konflik dan jam tidur, komitmen baru bebas konflik, draf baru, edit non-jadwal, dan reschedule tanpa geser/hapus dapat auto-apply atomik + audit. Semua conflict, termasuk warning, serta overlap commitment/sesi/jam tidur memerlukan approval. `confirm_all` memaksa semua proposal menunggu approval.
 - Beberapa task wajib memakai satu `propose_plan_reschedule` dan satu `schedule_diff`; batch dengan satu item berisiko seluruhnya menunggu approval.
 - `POST /v1/assistant/proposals/:proposalId/undo` hanya membatalkan proposal `approved` bila context version, active revision, dan versi resource yang terpengaruh masih sama; stale Undo ditolak `CONTEXT_VERSION_CONFLICT`.

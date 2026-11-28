@@ -1,6 +1,6 @@
 # MalamIn project instructions
 
-> **Status repositori:** M1–M4.5 Phase A/B/C + **Smart Auto + Undo + AI-led Planning Plan** delivered serta terverifikasi lokal (358 Vitest, typecheck/build, 22/22 Playwright desktop + mobile). Fase berikutnya adalah **M5 — Daily Lifecycle** setelah review user; Mobile/Flutter tetap M6.
+> **Status repositori:** M1–M4.5 Phase A/B/C + **Smart Auto + Undo + AI-led Planning Plan** delivered serta terverifikasi lokal (359 Vitest, typecheck/build, 22/22 Playwright desktop + mobile). **M5 — Daily Lifecycle** sudah dimulai sebagian (visibilitas sesi lewat, penyelesaian task, dan Jadwal Tetap di Kalender); outcome/replan penuh berikutnya. Mobile/Flutter tetap M6.
 >
 > **Aturan kerja:** lanjutkan hanya fase yang disetujui user. Jangan menambah M5/M6, MCP, atau integrasi live sebelum exit criteria fase aktif terpenuhi.
 
@@ -63,7 +63,7 @@ Jangan menyalin seluruh isi dokumen ke tempat baru. Tautkan dokumen dan tambahka
 
 ## 3. Current milestone
 
-M1–M4.5 Phase A/B/C + Smart Auto + AI-led Planning Plan sudah diimplementasikan dan diverifikasi lokal (358 Vitest, typecheck/build, 22/22 Playwright desktop + mobile): auth/session, planner deterministik fallback + validator reject-only + approval + reminder, tiga kanvas Web, capture/agent/BYOK, hardening idempotency/plan preservation, simplifikasi UX, first-run ringkas, migrasi Area → Tag, panel `'Asisten'` persisten, diff approval cards, penjadwalan adaptif `"auto"`, `session_overrides`, langkah persiapan `0..N`, SSE `thinking`/`text`/`step`, Retry, `schedule_diff`, `ScheduleChangeDetail`, Smart Auto + Undo, serta AI schedule author dengan maksimal tiga kandidat. Fase berikutnya adalah **M5 — Daily Lifecycle** setelah review user; Mobile/Flutter tetap M6.
+M1–M4.5 Phase A/B/C + Smart Auto + AI-led Planning Plan sudah diimplementasikan dan diverifikasi lokal (359 Vitest, typecheck/build, 22/22 Playwright desktop + mobile): auth/session, planner deterministik fallback + validator reject-only + approval + reminder, tiga kanvas Web, capture/agent/BYOK, hardening idempotency/plan preservation, simplifikasi UX, first-run ringkas, migrasi Area → Tag, panel `'Asisten'` persisten, diff approval cards, penjadwalan adaptif `"auto"`, `session_overrides`, langkah persiapan `0..N`, SSE `thinking`/`text`/`step`, Retry, `schedule_diff`, `ScheduleChangeDetail`, Smart Auto + Undo, serta AI schedule author dengan maksimal tiga kandidat. **M5 — Daily Lifecycle** sudah dimulai sebagian (visibilitas sesi lewat, penyelesaian task, dan Jadwal Tetap di Kalender); outcome/replan penuh berikutnya. Mobile/Flutter tetap M6.
 
 Vertical slice M1:
 
@@ -252,7 +252,7 @@ SIGNED_OUT
 
 ## 8. Tiga kanvas utama
 
-Navigasi utama Web terdiri dari 5 bagian: `Hari Ini`, `Kalender`, `Tugas`, `Asisten`, dan `Pengaturan` (`Rutinitas & Komitmen` serta `AI` berada sebagai tab di dalam `Pengaturan`). `Asisten` menyediakan panel konsultasi persisten lokal dan diff approval cards tanpa menggantikan tiga kanvas domain utama.
+Navigasi utama Web terdiri dari 5 bagian: `Hari Ini`, `Kalender`, `Tugas`, `Asisten`, dan `Pengaturan` (`Rutinitas & Jam Sibuk` serta `AI` berada sebagai tab di dalam `Pengaturan`). Pengelolaan **Jadwal Tetap/Komitmen** berada di Kalender; Pengaturan tidak lagi menampilkan daftar komitmen. `Asisten` menyediakan panel konsultasi persisten lokal dan diff approval cards tanpa menggantikan tiga kanvas domain utama.
 
 ### Hari Ini
 
@@ -917,7 +917,7 @@ bun --bun run test:e2e
 
 `bun --bun run check` menjalankan `typecheck`, `test`, dan `build`. Script JavaScript/TypeScript harus dipaksa memakai Bun, bukan fallback ke Node melalui shebang. Flutter memerlukan analisis/test tersendiri saat fase Mobile dimulai.
 
-Baseline lokal terverifikasi untuk M4.5 Phase A/B/C + Smart Auto: 358 Vitest dan 22/22 Playwright desktop + mobile lulus. Untuk perubahan dokumentasi, verifikasi:
+Baseline lokal terverifikasi untuk M4.5 Phase A/B/C + Smart Auto: 359 Vitest dan 22/22 Playwright desktop + mobile lulus. Untuk perubahan dokumentasi, verifikasi:
 
 - Markdown link lokal valid.
 - Code fence seimbang.
@@ -1051,6 +1051,13 @@ Keputusan Plan Draft distribution dan pin yang disetujui user pada 28 November 2
 - `request_changes` memakai semantik warisan: field yang tidak dikirim mempertahankan opsi draft sebelumnya.
 - `session_overrides` yang dikirim menggantikan daftar pin; `session_overrides: []` menghapus semua pin.
 - Plan Preview menyediakan pilihan `Otomatis`, `Hari yang sama`, dan `Sebar beberapa hari` serta aksi `Sebar ulang`; revisi jam dan bahasa alami mempertahankan distribusi/pin yang dipilih.
+
+Keputusan lifecycle dan lokasi Jadwal Tetap yang disetujui user pada 29 November 2026:
+
+- Sesi yang `end_at`-nya sudah lewat tidak ditampilkan di Hari Ini dan tidak dikirim sebagai konteks jadwal agent; sesi tetap tersimpan di histori Kalender tanpa diubah menjadi outcome `missed`/`completed`.
+- Progres Hari Ini (`scheduled_sessions_count`, `total_planned_minutes`) hanya menghitung sesi yang masih berlangsung atau akan datang.
+- Jadwal Tetap/Komitmen adalah acara satu kali, bukan Task. Pengelolaannya berada di Kalender; Pengaturan hanya mengatur `Rutinitas & Jam Sibuk`.
+- Task tetap dikelola di Tugas; task yang membutuhkan persiapan untuk suatu acara dapat terhubung melalui `commitment_id`.
 
 Keputusan capture AI-first yang disetujui user pada 27 November 2026:
 

@@ -17,8 +17,7 @@ import {
   FlagIcon,
   LayersIcon,
   PlusIcon,
-  RefreshIcon,
-  SlidersIcon
+  RefreshIcon
 } from "../components/Icons";
 import {
   Button,
@@ -28,6 +27,7 @@ import {
   StatusPill,
   trapFocusKeyDown
 } from "../components/ui";
+import { CommitmentManager } from "../components/CommitmentManager";
 import { TASK_STATUS_LABELS, formatSessionStepLabel } from "../utils/labels";
 import {
   formatDateTimeInZone,
@@ -46,6 +46,9 @@ export interface CalendarScreenProps {
   loading: boolean;
   error: ApiError | string | null;
   tasks: Task[];
+  commitments: Commitment[];
+  commitmentsLoading: boolean;
+  onCommitmentsChanged: () => Promise<void>;
   onViewChange: (view: CalendarView) => void;
   onShiftRange: (deltaDays: number) => void;
   onJumpToday: () => void;
@@ -53,7 +56,6 @@ export interface CalendarScreenProps {
   onCreateAtSlot: (localDateTime: string) => void;
   onOpenPlanPreview: (task: Task) => void;
   onAskAssistant?: (prompt: string) => void;
-  onOpenRoutineSettings?: () => void;
 }
 
 const GRID_START_HOUR = 6;
@@ -269,14 +271,16 @@ export function CalendarScreen({
   loading,
   error,
   tasks,
+  commitments,
+  commitmentsLoading,
+  onCommitmentsChanged,
   onViewChange,
   onShiftRange,
   onJumpToday,
   onRetry,
   onCreateAtSlot,
   onOpenPlanPreview,
-  onAskAssistant,
-  onOpenRoutineSettings
+  onAskAssistant
 }: CalendarScreenProps) {
   const [selectedItem, setSelectedItem] = useState<SelectedCalendarItem | null>(null);
   const detailDialogRef = useRef<HTMLDivElement | null>(null);
@@ -933,6 +937,26 @@ export function CalendarScreen({
         </section>
       )}
 
+      <details
+        id="calendar-commitment-manager"
+        className="rounded-xl border border-border bg-surface p-4 sm:p-5"
+      >
+        <summary className="cursor-pointer select-none text-sm font-semibold text-ink">
+          Kelola Jadwal Tetap
+          <span className="ml-2 text-xs font-normal text-muted">
+            Acara satu kali yang tidak boleh digeser planner
+          </span>
+        </summary>
+        <div className="mt-4">
+          <CommitmentManager
+            timezone={timezone}
+            commitments={commitments}
+            loading={commitmentsLoading}
+            onCommitmentsChanged={onCommitmentsChanged}
+          />
+        </div>
+      </details>
+
       {/* Selected Calendar Item Detail Modal */}
       {selectedItem && (
         <div
@@ -990,19 +1014,18 @@ export function CalendarScreen({
                   {formatTimeInZone(selectedItem.item.end_at, timezone)}
                 </p>
                 <div className="flex flex-wrap gap-2 pt-1">
-                  {onOpenRoutineSettings && (
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => {
-                        setSelectedItem(null);
-                        onOpenRoutineSettings();
-                      }}
-                    >
-                      <SlidersIcon size={14} />
-                      <span>Ubah di Pengaturan</span>
-                    </Button>
-                  )}
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => {
+                      setSelectedItem(null);
+                      document
+                        .getElementById("calendar-commitment-manager")
+                        ?.scrollIntoView({ block: "start" });
+                    }}
+                  >
+                    <span>Kelola Jadwal Tetap</span>
+                  </Button>
                   {onAskAssistant && (
                     <Button
                       variant="primary"

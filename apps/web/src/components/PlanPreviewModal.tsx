@@ -309,6 +309,7 @@ export function PlanPreviewModal({
   const [thinkingStep, setThinkingStep] = useState(0);
   const [distributionChoice, setDistributionChoice] = useState<PlanDistributionMode>("auto");
   const [updatingDistribution, setUpdatingDistribution] = useState(false);
+  const [planRequest, setPlanRequest] = useState("");
 
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
@@ -991,6 +992,39 @@ export function PlanPreviewModal({
                 ) : null}
               </div>
             </details>
+
+            {!planDraft ? (
+              <section
+                aria-label="Minta AI buatkan rencana"
+                className="rounded-xl border border-border bg-surface p-3 space-y-2"
+              >
+                <label htmlFor="plan-request-note" className={LABEL_CLASSES}>
+                  Minta AI buatkan rencana
+                </label>
+                <p className="text-xs leading-5 text-muted">
+                  Tulis kebutuhanmu bila ingin AI menyusun urutan dan waktu jadwal. Kamu tetap
+                  meninjau usulannya sebelum menerapkan.
+                </p>
+                <AutoGrowTextarea
+                  id="plan-request-note"
+                  className={INPUT_CLASSES}
+                  value={planRequest}
+                  onChange={(event) => setPlanRequest(event.target.value)}
+                  placeholder="Contoh: Tolong buatkan rencananya, utamakan malam hari."
+                  aria-label="Permintaan rencana untuk AI"
+                />
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() =>
+                    void handleComputePreview(planRequest.trim() || "Tolong buatkan rencananya")
+                  }
+                  loading={computingDraft}
+                >
+                  <RefreshIcon size={14} /> Minta AI buatkan rencana
+                </Button>
+              </section>
+            ) : null}
 
             {planDraft ? (
               <>

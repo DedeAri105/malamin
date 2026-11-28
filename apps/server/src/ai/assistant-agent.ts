@@ -324,16 +324,19 @@ export function buildWorkspaceSnapshot(
     ? {
         revision_id: activeRev.id,
         revision_number: activeRev.revision_number,
-        session_count: activeRev.sessions.length,
+        session_count: activeRev.sessions.filter((s) => Date.parse(s.end_at) > nowMs).length,
         window: activeRev.window,
-        sessions: activeRev.sessions.slice(0, 25).map((s) => ({
-          id: s.id,
-          task_id: s.task_id,
-          title: s.title,
-          start_at: s.start_at,
-          end_at: s.end_at,
-          duration_minutes: s.duration_minutes
-        })),
+        sessions: activeRev.sessions
+          .filter((s) => Date.parse(s.end_at) > nowMs)
+          .slice(0, 25)
+          .map((s) => ({
+            id: s.id,
+            task_id: s.task_id,
+            title: s.title,
+            start_at: s.start_at,
+            end_at: s.end_at,
+            duration_minutes: s.duration_minutes
+          })),
         reasons: activeRev.reasons.slice(0, 5),
         assumptions: activeRev.assumptions.slice(0, 5)
       }
@@ -343,7 +346,7 @@ export function buildWorkspaceSnapshot(
     .filter((s) => {
       const sStart = Date.parse(s.start_at);
       const sEnd = Date.parse(s.end_at);
-      return sStart < todayBounds.dayEndMs && sEnd > todayBounds.dayStartMs;
+      return sStart < todayBounds.dayEndMs && sEnd > todayBounds.dayStartMs && sEnd > nowMs;
     })
     .sort((a, b) => Date.parse(a.start_at) - Date.parse(b.start_at))
     .map((s) => ({

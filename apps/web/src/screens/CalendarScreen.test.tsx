@@ -96,6 +96,9 @@ describe("CalendarScreen H1 agenda view and Tag migration", () => {
         loading={false}
         error={null}
         tasks={[unscheduledTask]}
+        commitments={sampleCalendar.commitments}
+        commitmentsLoading={false}
+        onCommitmentsChanged={async () => undefined}
         onViewChange={() => undefined}
         onShiftRange={() => undefined}
         onJumpToday={() => undefined}
@@ -135,6 +138,9 @@ describe("CalendarScreen H1 agenda view and Tag migration", () => {
         loading={false}
         error={null}
         tasks={[unscheduledTask]}
+        commitments={sampleCalendar.commitments}
+        commitmentsLoading={false}
+        onCommitmentsChanged={async () => undefined}
         onViewChange={() => undefined}
         onShiftRange={() => undefined}
         onJumpToday={() => undefined}
@@ -219,6 +225,9 @@ describe("CalendarScreen H1 agenda view and Tag migration", () => {
         loading={false}
         error={null}
         tasks={[unscheduledTask]}
+        commitments={sampleCalendar.commitments}
+        commitmentsLoading={false}
+        onCommitmentsChanged={async () => undefined}
         onViewChange={() => undefined}
         onShiftRange={() => undefined}
         onJumpToday={() => undefined}

@@ -336,6 +336,35 @@ describe("PlanPreviewModal W2 planner simplification and direct overrides", () =
     expect(payload.distribution).toBe("auto");
   });
 
+  it("asks AI to build a plan from the preparation prompt", async () => {
+    harness.states[0] = "prepare";
+    harness.states[1] = [];
+    harness.states[3] = "2026-11-29T09:00";
+    harness.states[4] = "2026-11-30T10:00";
+    harness.states[6] = null;
+    harness.states[19] = "Tolong buatkan rencananya";
+    createPlanDraftMock.mockResolvedValueOnce(makePlanDraft({ planning_source: "ai" }));
+
+    harness.active = true;
+    harness.hookIndex = 0;
+    const tree = PlanPreviewModal({
+      open: true,
+      task: sampleTask,
+      timezone: "Asia/Jakarta",
+      currentContextVersion: 1,
+      onClose: () => undefined,
+      onPlanApplied: () => undefined
+    });
+    harness.active = false;
+
+    const requestBtn = findElementWithClick(tree, "Minta AI buatkan rencana");
+    expect(requestBtn).not.toBeNull();
+    await requestBtn!.props.onClick!();
+    const payload = createPlanDraftMock.mock.calls[0]![0];
+    expect(payload.planning_mode).toBe("ai");
+    expect(payload.planning_note).toBe("Tolong buatkan rencananya");
+  });
+
   it("expands the window and uses AI mode for an explicit revision request", async () => {
     harness.states[0] = "preview";
     const activePin = {

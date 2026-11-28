@@ -99,14 +99,14 @@ test.describe("M3 Task lifecycle", () => {
     });
     await expect(scheduledSection.getByText(updatedTitle)).toHaveCount(0);
 
-    // Complete with explicit confirmation.
+    // Complete directly from the card with explicit confirmation.
     await navigateTo(page, "Tugas", isMobile);
-    await page.getByRole("button", { name: new RegExp(updatedTitle) }).first().click();
-    await detail.getByRole("button", { name: "Selesaikan" }).click();
+    await page.getByRole("button", { name: `Tandai selesai ${updatedTitle}` }).click();
     const confirmDialog = page.getByRole("dialog", { name: "Selesaikan kegiatan ini?" });
     await expect(confirmDialog).toBeVisible();
     await confirmDialog.getByRole("button", { name: "Ya, Selesaikan" }).click();
     await expect(page.getByText(`Kegiatan "${updatedTitle}" diselesaikan.`)).toBeVisible();
+    await page.getByLabel("Status", { exact: true }).selectOption("completed");
     await expect(detail.getByText("Selesai", { exact: true })).toBeVisible();
     await expect(detail.getByRole("button", { name: "Ubah Kegiatan" })).toHaveCount(0);
     await expect(detail.getByRole("button", { name: "Selesaikan" })).toHaveCount(0);
@@ -118,8 +118,9 @@ test.describe("M3 Task lifecycle", () => {
     await navigateTo(page, "Kalender", isMobile);
     await expect(unscheduledSection.getByText(updatedTitle)).toHaveCount(0);
 
-    // History remains visible in Tugas.
+    // History remains visible in Tugas through the completed filter.
     await navigateTo(page, "Tugas", isMobile);
+    await page.getByLabel("Status", { exact: true }).selectOption("completed");
     await page.getByRole("button", { name: new RegExp(updatedTitle) }).first().click();
     await expect(detail.getByText("Selesai", { exact: true })).toBeVisible();
   });

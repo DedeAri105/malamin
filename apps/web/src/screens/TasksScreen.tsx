@@ -130,7 +130,7 @@ export function TasksScreen({
   const [editNotes, setEditNotes] = useState("");
   const [savingTask, setSavingTask] = useState(false);
   const [confirmingTaskAction, setConfirmingTaskAction] = useState<
-    "archive" | "complete" | null
+    { action: "archive" | "complete"; task: Task } | null
   >(null);
   const [mutatingTask, setMutatingTask] = useState(false);
 
@@ -160,6 +160,7 @@ export function TasksScreen({
     return tasks.filter((task) => {
       if (taskTagFilter !== "all" && !task.tags.includes(taskTagFilter)) return false;
       if (taskStatusFilter !== "all" && task.status !== taskStatusFilter) return false;
+      if (taskStatusFilter === "all" && task.status === "completed") return false;
       if (deadlineFilter === "with_deadline" && !task.deadline) return false;
       if (deadlineFilter === "without_deadline" && task.deadline) return false;
       if (deadlineFilter === "next_7_days") {
@@ -366,9 +367,8 @@ export function TasksScreen({
   };
 
   const handleConfirmTaskAction = async () => {
-    if (!selectedTask || !confirmingTaskAction) return;
-    const task = selectedTask;
-    const action = confirmingTaskAction;
+    if (!confirmingTaskAction) return;
+    const { task, action } = confirmingTaskAction;
 
     setMutatingTask(true);
     setError(null);
@@ -762,12 +762,12 @@ export function TasksScreen({
               {filteredTasks.map((task) => {
                 const isSelected = selectedTask?.id === task.id;
                 return (
-                  <li key={task.id}>
+                  <li key={task.id} className="flex items-stretch gap-2">
                     <button
                       type="button"
                       onClick={() => setSelectedTaskId(task.id)}
                       aria-current={isSelected ? "true" : undefined}
-                      className={`w-full rounded-xl p-4 text-left transition-colors cursor-pointer space-y-2 ${
+                      className={`min-w-0 flex-1 rounded-xl p-4 text-left transition-colors cursor-pointer space-y-2 ${
                         isSelected
                           ? "border border-primary bg-primary-soft/50"
                           : "border border-border bg-canvas hover:bg-sand/60"
@@ -819,6 +819,27 @@ export function TasksScreen({
                         </p>
                       )}
                     </button>
+                    {task.status === "completed" ? (
+                      <span
+                        aria-label="Kegiatan selesai"
+                        className="flex w-10 shrink-0 items-center justify-center rounded-xl border border-sage bg-sage-soft text-ink-sage"
+                      >
+                        <CheckCircleIcon size={18} />
+                      </span>
+                    ) : task.status !== "archived" ? (
+                      <button
+                        type="button"
+                        aria-label={`Tandai selesai ${task.title}`}
+                        title="Tandai selesai"
+                        onClick={() =>
+                          setConfirmingTaskAction({ action: "complete", task })
+                        }
+                        disabled={mutatingTask}
+                        className="flex w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-surface text-muted transition-colors hover:border-sage hover:bg-sage-soft hover:text-ink-sage disabled:opacity-50 cursor-pointer"
+                      >
+                        <CheckCircleIcon size={18} />
+                      </button>
+                    ) : null}
                   </li>
                 );
               })}
@@ -1019,7 +1040,9 @@ export function TasksScreen({
                         <Button
                           variant="secondary"
                           size="sm"
-                          onClick={() => setConfirmingTaskAction("complete")}
+                          onClick={() =>
+                            setConfirmingTaskAction({ action: "complete", task: selectedTask })
+                          }
                           disabled={mutatingTask}
                           className="px-2.5"
                         >
@@ -1029,7 +1052,9 @@ export function TasksScreen({
                       <Button
                         variant="danger-outline"
                         size="sm"
-                        onClick={() => setConfirmingTaskAction("archive")}
+                        onClick={() =>
+                          setConfirmingTaskAction({ action: "archive", task: selectedTask })
+                        }
                         disabled={mutatingTask}
                         className="px-2.5"
                       >
@@ -1154,24 +1179,26 @@ export function TasksScreen({
       <ConfirmDialog
         open={confirmingTaskAction !== null}
         title={
-          confirmingTaskAction === "archive"
+          confirmingTaskAction?.action === "archive"
             ? "Arsipkan kegiatan ini?"
             : "Selesaikan kegiatan ini?"
         }
         description={
-          selectedTask
-            ? confirmingTaskAction === "archive"
-              ? `Kegiatan "${selectedTask.title}" akan dipindahkan ke arsip dan riwayatnya tetap tersimpan.`
-              : `Kegiatan "${selectedTask.title}" akan ditandai selesai.`
+          confirmingTaskAction
+            ? confirmingTaskAction.action === "archive"
+              ? `Kegiatan "${confirmingTaskAction.task.title}" akan dipindahkan ke arsip dan riwayatnya tetap tersimpan.`
+              : `Kegiatan "${confirmingTaskAction.task.title}" akan ditandai selesai.`
             : ""
         }
         impactNote={
-          confirmingTaskAction === "archive"
+          confirmingTaskAction?.action === "archive"
             ? "Reminder aktif untuk kegiatan ini dibatalkan. Rencana dan riwayat tidak dihapus."
             : "Status kegiatan berubah menjadi Selesai. Outcome dan langkah persiapan dicatat terpisah dan tidak berubah otomatis."
         }
-        confirmLabel={confirmingTaskAction === "archive" ? "Ya, Arsipkan" : "Ya, Selesaikan"}
-        destructive={confirmingTaskAction === "archive"}
+        confirmLabel={
+          confirmingTaskAction?.action === "archive" ? "Ya, Arsipkan" : "Ya, Selesaikan"
+        }
+        destructive={confirmingTaskAction?.action === "archive"}
         loading={mutatingTask}
         onConfirm={() => void handleConfirmTaskAction()}
         onCancel={() => setConfirmingTaskAction(null)}

@@ -233,7 +233,7 @@ Mobile dan Web membaca/mengubah data yang sama melalui server/API.
 
 ## 7. Tiga kanvas utama
 
-Struktur navigasi Web mencakup lima bagian utama: `Hari Ini`, `Kalender`, `Tugas`, `Asisten`, dan `Pengaturan` (`Rutinitas & Komitmen` serta `AI` berada sebagai tab di dalam `Pengaturan`). Ketiga kanvas utama (`Hari Ini`, `Kalender`, `Tugas`) harus memakai task, plan, dan status yang sama.
+Struktur navigasi Web mencakup lima bagian utama: `Hari Ini`, `Kalender`, `Tugas`, `Asisten`, dan `Pengaturan` (`Rutinitas & Jam Sibuk` serta `AI` berada sebagai tab di dalam `Pengaturan`). Pengelolaan **Jadwal Tetap/Komitmen** berada di Kalender; Pengaturan hanya mengatur rutinitas dan jam sibuk. Ketiga kanvas utama (`Hari Ini`, `Kalender`, `Tugas`) harus memakai task, plan, dan status yang sama.
 
 ### 7.1 Dashboard Hari Ini
 
@@ -245,6 +245,7 @@ Isi:
 - Tanggal, waktu, timezone, connection/sync state.
 - Ringkasan prioritas.
 - Sesi berikutnya.
+- Hanya sesi yang sedang berlangsung atau belum berakhir; sesi dengan `end_at` yang sudah lewat tidak ditampilkan dan tidak dihitung pada progres Hari Ini, tetapi tetap tersimpan di histori Kalender.
 - Progres hari ini.
 - Commitment terdekat.
 - Task yang perlu dipersiapkan.
@@ -402,7 +403,7 @@ Tidak ada tool call.
 1. Sistem membaca task, deadline, progres, durasi, dan konteks.
 2. AI mengusulkan preparation steps adaptif `0..N` hanya bila memang diperlukan dan secara eksplisit. Tanpa usulan AI, langkah dimulai dari `0`; template deterministik tidak dimuat otomatis.
 3. User melihat urutan langkah dan alasan (pada tahap persiapan preview, langkah dapat dibiarkan kosong `"Tanpa langkah persiapan — dijadwalkan sebagai satu blok"`, ditambah/diedit, atau diisi lewat aksi eksplisit `Gunakan template standar`).
-4. User dapat edit/tambah/hapus/reorder.
+4. User dapat edit/tambah/hapus/reorder, atau menulis permintaan lalu menekan `Minta AI buatkan rencana`. Teks kosong memakai “Tolong buatkan rencananya”.
 5. Planning Plan meminta AI author kandidat jadwal (`planning_mode: "auto"`); bila provider/kandidat gagal, server memakai planner deterministik dan menampilkan asumsi fallback. Mode manual `"deterministic"` tetap tersedia. UI memakai satu halaman `Usulan Rencana` dengan linimasa padat, langkah persiapan yang bisa dilipat, serta `Minta AI ubah` (chip atau instruksi bebas via `planning_note`). Revisi eksplisit memakai `planning_mode: "ai"` dan memperluas jendela sampai tenggat (maksimal 7 hari) agar sesi bisa tersebar; kegagalan AI tampil sebagai error actionable, bukan draft deterministik yang penuh konflik. Badge membedakan `Direncanakan AI` dan `Fallback deterministik`, dan proses penyusunan menampilkan status bertahap. Revisi AI dari UI mengirim ulang distribusi dan pin yang sedang dipilih; `request_changes` API mewarisi field yang tidak dikirim. Bila task baru berprioritas tinggi dan task aktif lain punya tenggat lebih longgar, server ikut menjadwalkan ulang maksimal satu task tersebut dalam draft yang sama agar task mendesak tetap mendapat slot; approval/hash/context/apply/Undo tidak berubah.
 6. Preview menampilkan jadwal, sumber planning (`Direncanakan AI`/`Mode deterministik`), asumsi, konflik, alternatif, pilihan distribusi dengan aksi `Sebar ulang`, dan kontrol edit manual jam per jadwal.
 7. User approve atau menolak.
@@ -751,7 +752,7 @@ Connection state tidak boleh mengubah plan version secara diam-diam.
 ### Pengaturan
 
 1. Profil & Account.
-2. Rutinitas & Komitmen (termasuk Quiet Hours).
+2. Rutinitas & Jam Sibuk (termasuk Quiet Hours). Jadwal Tetap dikelola dari Kalender.
 3. AI/BYOK.
 4. Devices & Mobile.
 5. Sources & Integrasi.
