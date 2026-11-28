@@ -226,6 +226,7 @@ const SWAGGER_UI_HTML = `<!doctype html>
       deepLinking: true,
       presets: [SwaggerUIBundle.presets.apis, SwaggerUIStandalonePreset],
       layout: "StandaloneLayout",
+      defaultModelsExpandDepth: -1,
       tagsSorter: (a, b) => (tagOrder.indexOf(a) + 1 || 999) - (tagOrder.indexOf(b) + 1 || 999),
       operationsSorter: (a, b) => (a.get("x-order") ?? 0) - (b.get("x-order") ?? 0)
     });
