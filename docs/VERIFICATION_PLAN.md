@@ -7,7 +7,7 @@
 
 ## 1. Batas dan cara membaca dokumen
 
-Dokumen ini adalah **rencana evidence path**, bukan laporan hasil pengujian lengkap. Setiap klaim hanya boleh dinyatakan terpenuhi setelah artefak bukti yang relevan tersedia dan dapat ditelusuri. Baseline lokal yang telah diverifikasi penuh untuk M1–M5: 380 Vitest lulus, typecheck/build lulus, dan 24/24 Playwright desktop + mobile lulus pada Bun 1.4.4. Provider AI live, OAuth, Calendar/Notion/LMS, MCP stdio, dan Mobile/Flutter belum diuji.
+Dokumen ini adalah **rencana evidence path**, bukan laporan hasil pengujian lengkap. Setiap klaim hanya boleh dinyatakan terpenuhi setelah artefak bukti yang relevan tersedia dan dapat ditelusuri. Baseline lokal yang telah diverifikasi penuh untuk M1–M5: 382 Vitest lulus, typecheck/build lulus, dan 24/24 Playwright desktop + mobile lulus pada Bun 1.4.4. Provider AI live, OAuth, Calendar/Notion/LMS, MCP stdio, dan Mobile/Flutter belum diuji.
 
 Tingkat evidence yang dipakai:
 
@@ -60,9 +60,9 @@ bun --bun run test:e2e
 bun --bun run check
 ```
 
-Flutter memakai analisis dan test Flutter secara terpisah saat fase Mobile dimulai. Web E2E memakai Playwright Test dijalankan dengan Bun. Baseline lokal terverifikasi M1–M5: 380 Vitest dan 24/24 Playwright lulus (mencakup skenario `ASST-001`–`ASST-009`, `UXC-001`–`UXC-002`, serta focus/outcome/reminder/replan M5).
+Flutter memakai analisis dan test Flutter secara terpisah saat fase Mobile dimulai. Web E2E memakai Playwright Test dijalankan dengan Bun. Baseline lokal terverifikasi M1–M5: 382 Vitest dan 24/24 Playwright lulus (mencakup skenario `ASST-001`–`ASST-009`, `UXC-001`–`UXC-002`, serta focus/outcome/reminder/replan M5).
 
-Public deployment hardening diverifikasi oleh `apps/server/src/runtime-config.test.ts` (Host/Origin exact, Secure cookie, Swagger gating, security header) dan `apps/server/src/ai/credential-store.test.ts` (master-key roundtrip, ciphertext, no plaintext). Ini bukti lokal, bukan bukti deployment TLS nyata; uji Caddy/domain dicatat terpisah saat dijalankan.
+Public deployment hardening diverifikasi oleh `apps/server/tests/runtime-config.test.ts` (Host/Origin exact, Secure cookie, Swagger gating, security header) dan `apps/server/tests/credential-store.test.ts` (master-key roundtrip, ciphertext, no plaintext). Ini bukti lokal, bukan bukti deployment TLS nyata; uji Caddy/domain dicatat terpisah saat dijalankan.
 
 ### 3.3 Isolasi
 

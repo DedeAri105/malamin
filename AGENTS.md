@@ -1,6 +1,6 @@
 # MalamIn project instructions
 
-> **Status repositori:** M1–M5 backend + Web delivered serta terverifikasi lokal (380 Vitest, typecheck/build, 24/24 Playwright desktop + mobile). Public single-tenant hardening (Host/Origin, Secure cookie, trust proxy, security header, BYOK master key, Swagger dev-only) dan dokumentasi self-host/Mobile juga tersedia. Mobile/Flutter tetap M6.
+> **Status repositori:** M1–M5 backend + Web delivered serta terverifikasi lokal (382 Vitest, typecheck/build, 24/24 Playwright desktop + mobile). Public single-tenant hardening (Host/Origin, Secure cookie, trust proxy, security header, BYOK master key, Swagger dev-only), dokumentasi self-host/Mobile, serta setup Docker image + Compose + Caddy juga tersedia. Mobile/Flutter tetap M6.
 >
 > **Aturan kerja:** lanjutkan hanya fase yang disetujui user. Jangan menambah implementasi M6, MCP, atau integrasi live sebelum rencana dan exit criteria fase aktif disetujui.
 
@@ -66,7 +66,7 @@ Jangan menyalin seluruh isi dokumen ke tempat baru. Tautkan dokumen dan tambahka
 
 ## 3. Current milestone
 
-M1–M4.5 Phase A/B/C + Smart Auto + AI-led Planning Plan sudah diimplementasikan dan diverifikasi lokal (380 Vitest, typecheck/build, 24/24 Playwright desktop + mobile): auth/session, planner deterministik fallback + validator reject-only + approval + reminder, tiga kanvas Web, capture/agent/BYOK, hardening idempotency/plan preservation, simplifikasi UX, first-run ringkas, migrasi Area → Tag, panel `'Asisten'` persisten, diff approval cards, penjadwalan adaptif `"auto"`, `session_overrides`, langkah persiapan `0..N`, SSE `thinking`/`text`/`step`, Retry, `schedule_diff`, `ScheduleChangeDetail`, Smart Auto + Undo, AI schedule author dengan maksimal tiga kandidat, serta **M5 — Daily Lifecycle**: focus session, outcome, replan + approval baru, reminder center, riwayat revisi, visibilitas sesi lewat, penyelesaian task, dan Jadwal Tetap di Kalender. Mobile/Flutter tetap M6.
+M1–M4.5 Phase A/B/C + Smart Auto + AI-led Planning Plan sudah diimplementasikan dan diverifikasi lokal (382 Vitest, typecheck/build, 24/24 Playwright desktop + mobile): auth/session, planner deterministik fallback + validator reject-only + approval + reminder, tiga kanvas Web, capture/agent/BYOK, hardening idempotency/plan preservation, simplifikasi UX, first-run ringkas, migrasi Area → Tag, panel `'Asisten'` persisten, diff approval cards, penjadwalan adaptif `"auto"`, `session_overrides`, langkah persiapan `0..N`, SSE `thinking`/`text`/`step`, Retry, `schedule_diff`, `ScheduleChangeDetail`, Smart Auto + Undo, AI schedule author dengan maksimal tiga kandidat, serta **M5 — Daily Lifecycle**: focus session, outcome, replan + approval baru, reminder center, riwayat revisi, visibilitas sesi lewat, penyelesaian task, dan Jadwal Tetap di Kalender. Mobile/Flutter tetap M6.
 
 Vertical slice M1:
 
@@ -379,12 +379,15 @@ receive
 
 ```text
 apps/
-  web/       React + Vite PWA
-  server/    Fastify, OpenAPI, persistence, credentials, agent adapters
+  web/       React + Vite PWA; tests/ untuk Vitest
+  server/    Fastify, OpenAPI, persistence, credentials, agent adapters; tests/ untuk Vitest
 packages/
-  core/      Pure TypeScript domain contracts, time, planner, validation
+  core/      Pure TypeScript domain contracts, time, planner, validation; tests/ untuk Vitest
 e2e/         Playwright desktop + mobile Web
+deploy/      Caddy, systemd, Docker templates
 docs/
+Dockerfile   Image API+Web
+docker-compose.yml
 ```
 
 `apps/mobile` (Flutter) dan `packages/mcp` belum dibuat; keduanya tetap di luar fase aktif.
@@ -922,7 +925,7 @@ bun --bun run test:e2e
 
 `bun --bun run check` menjalankan `typecheck`, `test`, dan `build`. Script JavaScript/TypeScript harus dipaksa memakai Bun, bukan fallback ke Node melalui shebang. Flutter memerlukan analisis/test tersendiri saat fase Mobile dimulai.
 
-Baseline lokal terverifikasi untuk M4.5 Phase A/B/C + Smart Auto + M5: 380 Vitest dan 24/24 Playwright desktop + mobile lulus. Untuk perubahan dokumentasi, verifikasi:
+Baseline lokal terverifikasi untuk M4.5 Phase A/B/C + Smart Auto + M5: 382 Vitest dan 24/24 Playwright desktop + mobile lulus. Untuk perubahan dokumentasi, verifikasi:
 
 - Markdown link lokal valid.
 - Code fence seimbang.

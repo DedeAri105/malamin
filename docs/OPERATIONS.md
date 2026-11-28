@@ -2,7 +2,7 @@
 
 - **Status:** M1–M5 backend + Web implemented and locally verified; Mobile/Flutter M6 next; public single-tenant self-host documented
 - **Tanggal:** 29 November 2026
-- **Acuan:** [TECH_STACK.md](TECH_STACK.md), [TECHNICAL_REQUIREMENTS.md](TECHNICAL_REQUIREMENTS.md), [ROADMAP.md](ROADMAP.md), [SELF_HOSTING.md](SELF_HOSTING.md), [SECURITY_REVIEW.md](SECURITY_REVIEW.md)
+- **Acuan:** [TECH_STACK.md](TECH_STACK.md), [TECHNICAL_REQUIREMENTS.md](TECHNICAL_REQUIREMENTS.md), [ROADMAP.md](ROADMAP.md), [SELF_HOSTING.md](SELF_HOSTING.md), [DOCKER.md](DOCKER.md), [SECURITY_REVIEW.md](SECURITY_REVIEW.md)
 - **Audience:** operator lokal, developer, dan penyelenggara demo
 
 Dokumen ini terpisah dari first-run user. First-run menjelaskan penggunaan aplikasi; dokumen ini menjelaskan cara menjalankan, memelihara, memulihkan, dan menyiapkan demo. Implementasi M1–M4 sudah tersedia untuk Fastify, `bun:sqlite`, domain core, Pi/BYOK, dan React/Vite PWA; itu bukan bukti bahwa operasi produksi, integrasi live, atau seluruh fase berikutnya sudah siap. Bagian perintah di bawah hanya mencantumkan entry point yang benar-benar tersedia; path database dan perilaku runtime yang belum dikunci tidak dikarang.
@@ -34,7 +34,7 @@ Scaffold memakai Bun **1.4.4** sesuai `packageManager` di root. Jalankan script 
 | Perintah root | Fungsi | Status/default |
 |---|---|---|
 | `bun run typecheck` | Pemeriksaan TypeScript tanpa emit | Tersedia pada scaffold |
-| `bun run test` | Menjalankan test suite | Tersedia; baseline 369 test |
+| `bun run test` | Menjalankan test suite | Tersedia; baseline 382 test |
 | `bun run build` | Build `packages/core`, `apps/server`, dan `apps/web` | Tersedia pada scaffold |
 | `bun run check` | Menjalankan `typecheck`, lalu `test`, lalu `build` | Tersedia pada scaffold |
 | `bun run dev:server` | Menjalankan API Fastify | Bind `0.0.0.0:3040`; akses lewat IP LAN host |
@@ -58,7 +58,8 @@ Konfigurasi minimum yang harus dikunci saat implementasi:
 | Public URL | `MALAMIN_PUBLIC_ORIGIN`, mis. `https://malamin.example.com` |
 | Host/Origin | `MALAMIN_ALLOWED_HOSTS`, `MALAMIN_ALLOWED_ORIGINS`; wildcard ditolak |
 | Proxy | Default `MALAMIN_TRUST_PROXY=127.0.0.1,::1`; isi CIDR proxy untuk NPM/Docker; jangan `true` pada API yang langsung terekspos |
-| Data | Path SQLite (`MALAMIN_DB_PATH`, default `malamin.sqlite`), WAL/SHM, backup, dan migration; permission `0600`/`0700` |
+| Data | Path SQLite (`MALAMIN_DB_PATH`, default `malamin.sqlite`), WAL/SHM, backup, dan migration; permission `0600`/`0700`; container memakai `/data` |
+| Docker | Image API+Web, Compose + Caddy, volume `/data`; lihat [DOCKER.md](DOCKER.md) |
 | Logs | Path, level, rotasi, dan redaction |
 | Timezone | Default profile dan IANA timezone |
 | Security | Session expiry, pairing expiry, credential store, `MALAMIN_SECURE_COOKIES` |

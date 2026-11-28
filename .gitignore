@@ -5,6 +5,7 @@ coverage/
 .env
 .env.*
 !.env.example
+deploy/docker.env
 *.db
 *.db-shm
 *.db-wal

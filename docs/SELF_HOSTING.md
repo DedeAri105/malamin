@@ -18,6 +18,8 @@ Aturan:
 - Jangan menaruh API langsung di internet tanpa TLS.
 - Jangan menambahkan CORS `*`.
 
+Untuk Docker Compose, lihat [DOCKER.md](DOCKER.md). Dokumen ini tetap menjadi acuan TLS, env, backup, dan checklist keamanan.
+
 ## 2. Prasyarat
 
 - Linux server dengan akses SSH.
@@ -209,5 +211,5 @@ Migration berjalan saat startup dan harus selesai sebelum menerima traffic. Jika
 - Belum ada CSP; uji sebelum menambahkan.
 - Belum ada rate limit terdistribusi; satu proses Bun.
 - Belum ada pairing QR endpoint; spesifikasi ada di [`docs/mobile/PAIRING_AND_SESSION.md`](mobile/PAIRING_AND_SESSION.md).
-- Belum ada Docker image resmi.
+- Docker image sudah disiapkan di [DOCKER.md](DOCKER.md), tetapi belum dibangun/dipublikasikan dari sesi ini.
 - Lisensi open-source belum dipilih; jangan mengklaim lisensi sebelum file `LICENSE` ditambahkan.

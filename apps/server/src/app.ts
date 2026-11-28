@@ -1,6 +1,7 @@
 import type { Database } from "bun:sqlite";
-import { dirname, join } from "node:path";
+import { dirname, extname, join, resolve } from "node:path";
 import type { CredentialStore, MutableModels } from "@earendil-works/pi-ai";
+import fastifyStatic from "@fastify/static";
 import Fastify from "fastify";
 import { createAiRuntime } from "./ai/catalog";
 import { createCredentialStore } from "./ai/credential-store";
@@ -44,6 +45,8 @@ export type AppOptions = {
   secureCookies?: boolean;
   trustProxy?: boolean | string | string[];
   apiDocs?: boolean;
+  /** Absolute path to the built Web PWA. Omit to serve API only. */
+  webDir?: string;
 };
 
 declare module "fastify" {
@@ -62,6 +65,7 @@ export async function createApp(options: AppOptions = {}) {
     process.env.MALAMIN_CREDENTIALS_DIR ??
     join(dirname(resolvedDbPath), ".malamin-credentials");
   const credentials = options.credentials ?? createCredentialStore(credentialsDir);
+  const webDir = options.webDir ?? process.env.MALAMIN_WEB_DIR;
   const ai = createAiRuntime({ credentials, models: options.models });
   const limits: AgentLimits = {
     ...DEFAULT_AGENT_LIMITS,
@@ -132,23 +136,63 @@ export async function createApp(options: AppOptions = {}) {
   registerAgentCaptureRoutes(app, { db, requireAuth, rateLimit, ai, limits, clock });
   registerAssistantRoutes(app, { db, requireAuth, rateLimit, ai, limits, clock });
 
-  if (options.apiDocs) {
-    const [{ default: fastifyStatic }, { getAbsoluteFSPath }] = await Promise.all([
-      import("@fastify/static"),
-      import("swagger-ui-dist")
-    ]);
-    await app.register(fastifyStatic, {
-      root: getAbsoluteFSPath(),
-      prefix: "/docs/",
-      decorateReply: false
-    });
-    app.get("/docs", async (_request, reply) => {
-      reply.header("Cache-Control", "no-store");
-      return reply.type("text/html; charset=utf-8").send(SWAGGER_UI_HTML);
-    });
+  if (webDir || options.apiDocs) {
+    if (webDir) {
+      await app.register(fastifyStatic, {
+        root: resolve(webDir),
+        prefix: "/",
+        cacheControl: false,
+        setHeaders(response, filePath) {
+          const normalized = filePath.replaceAll("\\", "/");
+          if (
+            normalized.endsWith("/index.html") ||
+            normalized.endsWith("/sw.js") ||
+            normalized.endsWith("/manifest.webmanifest")
+          ) {
+            response.setHeader("Cache-Control", "no-cache");
+          } else if (normalized.includes("/assets/")) {
+            response.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+          }
+        }
+      });
+    }
+
+    if (options.apiDocs) {
+      // Dev-only optional dependency: production installs omit it, and docs are off there.
+      const { getAbsoluteFSPath } = await import("swagger-ui-dist");
+      await app.register(fastifyStatic, {
+        root: getAbsoluteFSPath(),
+        prefix: "/docs/",
+        decorateReply: false
+      });
+      app.get("/docs", async (_request, reply) => {
+        reply.header("Cache-Control", "no-store");
+        return reply.type("text/html; charset=utf-8").send(SWAGGER_UI_HTML);
+      });
+    }
   }
 
-  installErrorHandling(app);
+  installErrorHandling(app, {
+    spaFallback: webDir
+      ? (request, reply) => {
+          if (request.method !== "GET" && request.method !== "HEAD") return undefined;
+          const pathname = request.url.split("?")[0] ?? "";
+          if (
+            pathname === "/v1" ||
+            pathname.startsWith("/v1/") ||
+            pathname === "/openapi.json" ||
+            pathname === "/healthz" ||
+            pathname === "/docs" ||
+            pathname.startsWith("/docs/") ||
+            extname(pathname) !== "" ||
+            !request.headers.accept?.includes("text/html")
+          ) {
+            return undefined;
+          }
+          return reply.sendFile("index.html");
+        }
+      : undefined
+  });
 
   app.addHook("onClose", async () => {
     if (ownsDatabase) db.close();

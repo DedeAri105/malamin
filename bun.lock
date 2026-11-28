@@ -18,11 +18,11 @@
         "@asteasolutions/zod-to-openapi": "9.1.0",
         "@earendil-works/pi-agent-core": "1.6.1",
         "@earendil-works/pi-ai": "1.6.1",
+        "@fastify/static": "^8",
         "@malamin/core": "workspace:*",
         "fastify": "5.12.8",
       },
       "devDependencies": {
-        "@fastify/static": "^8",
         "swagger-ui-dist": "^5",
       },
     },

@@ -32,8 +32,9 @@ MalamIn merencanakan; aplikasi ini tidak menulis, mengerjakan, mengumpulkan, ata
 11. [`docs/ROADMAP.md`](docs/ROADMAP.md) — urutan delivery dan cut line.
 12. [`docs/RESEARCH.md`](docs/RESEARCH.md) — riset Pi, Immich, MCP, integrasi, dan LMS.
 13. [`docs/SELF_HOSTING.md`](docs/SELF_HOSTING.md) — deploy public single-tenant dengan Caddy, TLS, dan systemd.
-14. [`docs/SECURITY_REVIEW.md`](docs/SECURITY_REVIEW.md) — hasil review keamanan public deployment.
-15. [`docs/mobile/README.md`](docs/mobile/README.md) — handoff M6 Mobile Flutter.
+14. [`docs/DOCKER.md`](docs/DOCKER.md) — image API+Web, Docker Compose + Caddy, volume data, dan publish GHCR.
+15. [`docs/SECURITY_REVIEW.md`](docs/SECURITY_REVIEW.md) — hasil review keamanan public deployment.
+16. [`docs/mobile/README.md`](docs/mobile/README.md) — handoff M6 Mobile Flutter.
 
 Untuk agent yang akan membuat UI, baca [`docs/UI_AGENT_GUIDE.md`](docs/UI_AGENT_GUIDE.md).
 
@@ -67,6 +68,8 @@ Internet -> Caddy (TLS + static Web) -> Bun API 127.0.0.1:3040 -> SQLite
 
 Ikuti [`docs/SELF_HOSTING.md`](docs/SELF_HOSTING.md). Jangan mengekspos port API langsung. BYOK di Linux/container memerlukan `MALAMIN_MASTER_KEY`; detail keamanan ada di [`docs/SECURITY_REVIEW.md`](docs/SECURITY_REVIEW.md).
 
+Untuk Docker, gunakan `Dockerfile` + `docker-compose.yml` dan ikuti [`docs/DOCKER.md`](docs/DOCKER.md). Image berisi API dan Web PWA; data disimpan di volume `/data`.
+
 Multi-tenant/SaaS tetap di luar scope.
 
 ## Status
@@ -76,7 +79,7 @@ Multi-tenant/SaaS tetap di luar scope.
 - Platform: Web React/PWA dan Mobile Flutter, terhubung ke backend/API bersama.
 - Runtime backend/tooling JS-TS: Bun 1.4.x dengan SQLite via `bun:sqlite`.
 - Scaffold repository: tersedia dan ter-commit.
-- Implementasi aplikasi: M1–M5 backend + Web delivered, termasuk AI-led Planning Plan dengan validator reject-only, fallback deterministik, dan Daily Lifecycle; 380 test, typecheck/build, dan 24/24 Playwright desktop + mobile lulus.
+- Implementasi aplikasi: M1–M5 backend + Web delivered, termasuk AI-led Planning Plan dengan validator reject-only, fallback deterministik, dan Daily Lifecycle; 382 test, typecheck/build, dan 24/24 Playwright desktop + mobile lulus.
 - M5 Daily Lifecycle (focus, outcome, replan, reminder UX, riwayat revisi minimal) sudah delivered dan diverifikasi lokal; Mobile/Flutter tetap M6.
 - Public single-tenant hardening dan runbook self-host tersedia; QR pairing endpoint, uji TLS nyata, dan lisensi open-source masih pending.
 - BYOK dan agent Pi sudah terimplementasi; integrasi live, MCP, LMS, serta provider live masih belum diuji.

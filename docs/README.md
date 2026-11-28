@@ -20,6 +20,7 @@
 | [SECURITY_THREAT_MODEL.md](SECURITY_THREAT_MODEL.md) | Aset, aktor, trust boundary, ancaman, mitigasi, dan residual risk | Engineer, reviewer keamanan |
 | [OPERATIONS.md](OPERATIONS.md) | Deploy lokal, data/backup/restore, update, demo seed/reset, packaging, troubleshooting | Operator, developer, tim demo |
 | [SELF_HOSTING.md](SELF_HOSTING.md) | Deploy public single-tenant dengan Caddy, TLS, systemd, env, backup, dan checklist keamanan | Operator, self-hoster |
+| [DOCKER.md](DOCKER.md) | Image API+Web, Docker Compose + Caddy, volume data, backup, dan publish GHCR | Operator, maintainer image |
 | [SECURITY_REVIEW.md](SECURITY_REVIEW.md) | Temuan keamanan public deployment, perbaikan, blocker, dan residual risk | Engineer, reviewer keamanan |
 | [mobile/README.md](mobile/README.md) | Handoff M6: scope, kontrak API, pairing QR, SSE, sync/offline, dan test plan Mobile | Engineer Mobile, QA |
 | [TECH_STACK.md](TECH_STACK.md) | Stack Web/Flutter/server, repository layout, dan dependency policy | Engineer |
@@ -181,7 +182,7 @@ Saat ini:
 
 - M1 backend dan Web sudah diimplementasikan serta diverifikasi lokal; Git workspace, Bun, shared Zod contracts, Fastify API, SQLite migrations, OpenAPI generation, dan Vite PWA tersedia.
 - M2 planner deterministik + approval + reminder, M3 tiga kanvas + task write, M4 capture/agent/BYOK, M4.5 Phase A (UX simplification, first-run ringkas, migrasi Area → Tag), AI-led Planning Plan dengan validator reject-only dan fallback deterministik, serta M5 Daily Lifecycle (focus session, outcome, replan, reminder center, riwayat revisi minimal) sudah delivered.
-- Baseline verifikasi terkini (M4.5 Phase B/C + Smart Auto + AI-led Planning Plan + M5 Daily Lifecycle): 380 Vitest lulus, `typecheck`/`build` lulus, dan 24/24 Playwright desktop + mobile lulus.
+- Baseline verifikasi terkini (M4.5 Phase B/C + Smart Auto + AI-led Planning Plan + M5 Daily Lifecycle): 382 Vitest lulus, `typecheck`/`build` lulus, dan 24/24 Playwright desktop + mobile lulus.
 - Public single-tenant hardening (Host/Origin, Secure cookie, trust proxy, security header, BYOK master key, Swagger dev-only) dan runbook self-host tersedia; QR pairing endpoint masih pending.
 - Pi terverifikasi di Bun 1.4.4 dengan `pi-ai@1.6.1` + `pi-agent-core@1.6.1`; provider live dengan akun nyata belum diuji.
 - Desain FigCraft selesai: 64 frame (34 Web + 18 Mobile + 12 State Matrix), native `.figcraft`, screenshot review, `DESIGN.md`, dan `design.json` tersedia.

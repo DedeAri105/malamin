@@ -1,4 +1,4 @@
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { AppError, ZodError, type ErrorCode } from "@malamin/core";
 import { generateRequestId, initializeRequestContext } from "./context";
 
@@ -30,7 +30,17 @@ function zodDetails(error: ZodError): Record<string, unknown> {
   };
 }
 
-export function installErrorHandling(app: FastifyInstance): void {
+type ErrorHandlingOptions = {
+  spaFallback?: (
+    request: FastifyRequest,
+    reply: FastifyReply
+  ) => FastifyReply | undefined;
+};
+
+export function installErrorHandling(
+  app: FastifyInstance,
+  options: ErrorHandlingOptions = {}
+): void {
   app.setErrorHandler((error, request, reply) => {
     const requestId = request.requestId ?? generateRequestId();
     reply.header("X-Request-Id", requestId);
@@ -69,8 +79,10 @@ export function installErrorHandling(app: FastifyInstance): void {
       .send(envelope("INTERNAL_ERROR", "Terjadi kesalahan internal.", requestId));
   });
 
-  app.setNotFoundHandler((request, reply) => {
+  app.setNotFoundHandler(async (request, reply) => {
     if (!request.requestId) initializeRequestContext(request, reply);
+    const fallback = options.spaFallback?.(request, reply);
+    if (fallback) return fallback;
     return reply
       .code(404)
       .send(
