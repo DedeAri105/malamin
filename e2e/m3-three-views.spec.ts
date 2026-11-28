@@ -210,4 +210,67 @@ test.describe("M3 Three-View Web & Plan Preview/Approval", () => {
       fullPage: true
     });
   });
+
+  test("4. focus, outcome, and replan require a new approval", async ({ page }, testInfo) => {
+    const isMobile = testInfo.project.name === "mobile";
+    await signInOrRegister(page, isMobile);
+
+    const taskTitle = `Latihan Wawancara ${testInfo.project.name} ${Date.now().toString(36)}`;
+    const deadlineDate = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000);
+    const pad = (n: number) => String(n).padStart(2, "0");
+    const deadlineLocal = `${deadlineDate.getFullYear()}-${pad(deadlineDate.getMonth() + 1)}-${pad(deadlineDate.getDate())}T17:00`;
+
+    await openComposer(page, isMobile);
+    await page.getByLabel("Judul kegiatan").fill(taskTitle);
+    await page.getByLabel(/Target \/ Deadline/i).fill(deadlineLocal);
+    await page.getByLabel("Estimasi durasi (menit)").fill("45");
+    await page.getByRole("button", { name: "Simpan Kegiatan" }).click();
+    await expect(page.getByRole("dialog", { name: "Tambah Kegiatan" })).toBeHidden();
+
+    await navigateTo(page, "Tugas", isMobile);
+    await page.getByRole("button", { name: new RegExp(taskTitle) }).first().click();
+    await page.getByRole("button", { name: "Planning Plan & Pratinjau" }).click();
+    const previewDialog = page.getByRole("dialog", { name: "Usulan Rencana" });
+    await previewDialog.getByRole("button", { name: "Susun Jadwal" }).click();
+    await expect(previewDialog.getByText("Menunggu persetujuan")).toBeVisible();
+    await previewDialog.getByRole("button", { name: "Terapkan Perubahan" }).click();
+    await expect(previewDialog).toBeHidden();
+
+    await navigateTo(page, "Hari Ini", isMobile);
+    await expect(page.getByText(/Rencana Aktif · Rev #/)).toBeVisible();
+    const revisionBefore = await page.getByText(/Rencana Aktif · Rev #/).innerText();
+    const sessionStart = page.getByRole("button", { name: "Mulai fokus sekarang" });
+    if (!(await sessionStart.isVisible().catch(() => false))) {
+      await page.getByRole("button", { name: "Mulai fokus", exact: true }).first().click();
+    }
+    await sessionStart.click();
+    await expect(page.getByText(/Berjalan ·/)).toBeVisible();
+
+    const reminderRegion = page.getByRole("region", { name: "Pengingat" });
+    await expect(reminderRegion).toBeVisible();
+    await reminderRegion.getByRole("button", { name: "Tunda 10 mnt" }).first().click();
+    await expect(reminderRegion.getByText(/ditunda/)).toBeVisible();
+
+    await page.getByRole("button", { name: "Selesai & catat hasil" }).click();
+    await page.getByRole("radio", { name: /Sebagian/ }).check();
+    await page.getByLabel("Durasi aktual (menit)").fill("20");
+    await page.getByRole("textbox", { name: "Hambatan" }).fill("Masih perlu menyiapkan contoh jawaban");
+    await page.getByRole("button", { name: "Simpan hasil" }).click();
+    await expect(page.getByText(/Hasil tercatat: Sebagian/)).toBeVisible();
+
+    await page.getByRole("button", { name: "Susun ulang rencana" }).click();
+    const replanDialog = page.getByRole("dialog", { name: "Susun ulang rencana" });
+    await expect(replanDialog).toBeVisible();
+    await replanDialog
+      .getByLabel("Apa yang berubah?")
+      .fill("Sesi tadi baru sebagian dan perlu menyiapkan contoh jawaban.");
+    await replanDialog.getByRole("button", { name: "Buat draft baru" }).click();
+
+    await expect(replanDialog).toBeHidden();
+    await expect(previewDialog).toBeVisible();
+    await expect(previewDialog.getByText("Menunggu persetujuan")).toBeVisible();
+    await previewDialog.getByRole("button", { name: "Terapkan Perubahan" }).click();
+    await expect(previewDialog).toBeHidden();
+    await expect(page.getByText(/Rencana Aktif · Rev #/)).not.toHaveText(revisionBefore);
+  });
 });

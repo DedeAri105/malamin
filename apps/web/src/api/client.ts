@@ -25,6 +25,10 @@ import type {
   Energy,
   ErrorCode,
   ErrorEnvelope,
+  FinishFocusSessionRequest,
+  FinishFocusSessionResponse,
+  FocusSession,
+  FocusSessionListResponse,
   PlanDecisionRequest,
   PlanDecisionResponse,
   PlanDistributionMode,
@@ -44,6 +48,7 @@ import type {
   SendAssistantMessageRequest,
   SendAssistantMessageResponse,
   SessionOverride,
+  StartFocusSessionRequest,
   TagSummary,
   TagsListResponse,
   TaskDraftStatus,
@@ -750,6 +755,7 @@ export const api = {
     status?: TaskStatus;
     deadline_from?: string;
     deadline_to?: string;
+    sort?: "created" | "schedule";
     limit?: number;
     cursor?: string;
   }): Promise<CursorPage<Task>> {
@@ -760,6 +766,7 @@ export const api = {
         status: params?.status,
         deadline_from: params?.deadline_from,
         deadline_to: params?.deadline_to,
+        sort: params?.sort,
         limit: params?.limit,
         cursor: params?.cursor
       })}`
@@ -1045,7 +1052,102 @@ export const api = {
     return normalizeCursorPage(data);
   },
 
-// M4 Natural-Language Capture & AI BYOK Settings
+  async createReplan(
+    payload: {
+      reason: string;
+      task_ids?: string[];
+      window: PlanningWindow;
+      distribution?: PlanDistributionMode;
+      session_overrides?: SessionOverride[];
+      expected_context_version?: number;
+    },
+    idempotencyKey?: string
+  ): Promise<PlanDraft> {
+    return request<PlanDraft>({
+      method: "POST",
+      path: "/replans",
+      body: payload,
+      idempotencyKey
+    });
+  },
+
+  async listFocusSessions(params?: {
+    task_id?: string;
+    status?: "active" | "completed" | "cancelled";
+  }): Promise<FocusSessionListResponse> {
+    return request<FocusSessionListResponse>({
+      method: "GET",
+      path: `/focus-sessions${buildQuery({
+        task_id: params?.task_id,
+        status: params?.status
+      })}`
+    });
+  },
+
+  async startFocusSession(
+    payload: StartFocusSessionRequest,
+    idempotencyKey?: string
+  ): Promise<FocusSession> {
+    return request<FocusSession>({
+      method: "POST",
+      path: "/focus-sessions",
+      body: payload,
+      idempotencyKey
+    });
+  },
+
+  async finishFocusSession(
+    focusSessionId: string,
+    version: number,
+    payload: FinishFocusSessionRequest,
+    idempotencyKey?: string
+  ): Promise<FinishFocusSessionResponse> {
+    return request<FinishFocusSessionResponse>({
+      method: "POST",
+      path: `/focus-sessions/${encodeURIComponent(focusSessionId)}/finish`,
+      body: payload,
+      ifMatch: formatIfMatch(version),
+      idempotencyKey
+    });
+  },
+
+  async cancelFocusSession(
+    focusSessionId: string,
+    version: number,
+    idempotencyKey?: string
+  ): Promise<FocusSession> {
+    return request<FocusSession>({
+      method: "POST",
+      path: `/focus-sessions/${encodeURIComponent(focusSessionId)}/cancel`,
+      body: {},
+      ifMatch: formatIfMatch(version),
+      idempotencyKey
+    });
+  },
+
+  async snoozeReminder(
+    reminderId: string,
+    minutes: number,
+    version: number
+  ): Promise<void> {
+    await request({
+      method: "POST",
+      path: `/reminders/${encodeURIComponent(reminderId)}/snooze`,
+      body: { minutes },
+      ifMatch: formatIfMatch(version)
+    });
+  },
+
+  async dismissReminder(reminderId: string, version: number): Promise<void> {
+    await request({
+      method: "POST",
+      path: `/reminders/${encodeURIComponent(reminderId)}/dismiss`,
+      body: {},
+      ifMatch: formatIfMatch(version)
+    });
+  },
+
+  // M4 Natural-Language Capture & AI BYOK Settings
   async createCapture(
     payload: CreateCaptureRequest,
     idempotencyKey?: string,

@@ -26,7 +26,8 @@ export const taskListQuerySchema = pageQuerySchema.extend({
   status: taskStatusSchema.optional(),
   tag: tagSchema.optional(),
   deadline_from: z.string().datetime({ offset: false }).optional(),
-  deadline_to: z.string().datetime({ offset: false }).optional()
+  deadline_to: z.string().datetime({ offset: false }).optional(),
+  sort: z.enum(["created", "schedule"]).default("created")
 });
 
 export const commitmentListQuerySchema = pageQuerySchema.extend({

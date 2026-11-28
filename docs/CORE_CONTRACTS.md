@@ -298,9 +298,14 @@ Pada `request_changes`, field dalam `changes` yang tidak dikirim diwarisi dari P
 
 | Method | Path | Tujuan | Success |
 |---|---|---|---|
-| `GET` | `/today` | Prioritas, sesi berikutnya, progres, commitment terdekat (item membawa `tags: string[]`); hanya sesi ongoing/upcoming, sesi berakhir tidak dihitung pada progres | `200` |
+| `GET` | `/today` | Prioritas, sesi berikutnya, progres, commitment terdekat, `active_focus`, dan `reminders` aktif 7 hari (item membawa `tags: string[]`); hanya sesi ongoing/upcoming, sesi berakhir tidak dihitung pada progres | `200` |
+| `GET` | `/focus-sessions` | Daftar sesi fokus, filter `task_id`/`status` | `200` |
+| `POST` | `/focus-sessions` | Mulai satu sesi fokus aktif per akun | `201` |
+| `POST` | `/focus-sessions/{id}/finish` | Selesaikan sesi + catat Outcome | `200` |
+| `POST` | `/focus-sessions/{id}/cancel` | Batalkan sesi tanpa Outcome | `200` |
+| `GET` | `/outcomes` | Riwayat Outcome, filter `task_id` | `200` |
+| `GET` | `/tasks` | Filter `tag`/status/deadline + cursor pagination dan `sort=created|schedule`; `schedule` mengurutkan sesi terdekat, tenggat, prioritas, lalu waktu dibuat | `200` |
 | `GET` | `/calendar` | Commitment, approved session, deadline, dan unscheduled tasks dalam rentang waktu (item task membawa `tags: string[]`) | `200` |
-| `GET` | `/tasks` | Filter `tag`/status/deadline dan cursor pagination (item membawa `tags: string[]`) | `200` |
 | `GET` | `/tasks/{taskId}` | Detail Task (`tags: string[]`) dan preparation progress | `200` |
 | `PATCH` | `/tasks/{taskId}` | Ubah field Task (termasuk `tags`); transisi status dilakukan lewat command terkait | `200` |
 | `POST` | `/tasks/{taskId}/archive` | Arsipkan Task | `200` |

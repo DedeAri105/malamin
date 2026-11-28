@@ -15,10 +15,13 @@ import {
 import { authOf } from "../http/context";
 import { getUserById } from "../repositories/accounts";
 import { listAllTasksForAccount, toTask } from "../repositories/drafts";
+import { getActiveFocusSession, toFocusSession } from "../repositories/lifecycle";
 import {
   getActivePlanRevision,
   getPlanningContextVersion,
-  toPlanRevision
+  listTodayReminders,
+  toPlanRevision,
+  toReminder
 } from "../repositories/planning";
 import {
   getAvailability,
@@ -129,6 +132,32 @@ export function registerViewRoutes(
             .sort((a, b) => compareIsoAsc(a.start_at, b.start_at) || a.id.localeCompare(b.id))
             .slice(0, 3);
 
+    const activeFocusRow = getActiveFocusSession(db, auth.accountId);
+    const activeFocusTask = activeFocusRow ? taskById.get(activeFocusRow.task_id) : null;
+    const activeFocus =
+      activeFocusRow && activeFocusTask
+        ? {
+            ...toFocusSession(activeFocusRow),
+            task_title: activeFocusTask.title,
+            tags: activeFocusTask.tags
+          }
+        : null;
+
+    const reminderRows = listTodayReminders(
+      db,
+      auth.accountId,
+      toUtcIso(new Date(nowMs + 7 * 24 * 60 * 60 * 1000)),
+      8
+    );
+    const reminders = reminderRows.map((row) => {
+      const task = taskById.get(row.task_id);
+      return {
+        ...toReminder(row),
+        task_title: task?.title ?? row.title,
+        tags: task?.tags ?? []
+      };
+    });
+
     const activeTasks = tasks.filter((task) => task.status !== "archived");
     const incompleteTasks = activeTasks.filter((task) => task.status !== "completed");
 
@@ -207,6 +236,8 @@ export function registerViewRoutes(
       },
       commitments: todayCommitments,
       nearest_commitments: nearestCommitments,
+      active_focus: activeFocus,
+      reminders,
       quiet_hours: availabilityRow
         ? {
             start: availabilityRow.quiet_hours_start,

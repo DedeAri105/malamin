@@ -4275,6 +4275,582 @@
           }
         }
       },
+      "FocusSession": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "account_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "task_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "preparation_step_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "plan_session_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "completed",
+              "cancelled"
+            ]
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ended_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "account_id",
+          "task_id",
+          "preparation_step_id",
+          "plan_session_id",
+          "status",
+          "started_at",
+          "ended_at",
+          "notes",
+          "version",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "Outcome": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "account_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "task_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "focus_session_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "result": {
+            "type": "string",
+            "enum": [
+              "completed",
+              "partial",
+              "stuck",
+              "skipped"
+            ]
+          },
+          "actual_minutes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1440
+          },
+          "notes": {
+            "type": "string"
+          },
+          "barriers": {
+            "type": "string"
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "account_id",
+          "task_id",
+          "focus_session_id",
+          "result",
+          "actual_minutes",
+          "notes",
+          "barriers",
+          "occurred_at",
+          "version",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "StartFocusSessionRequest": {
+        "type": "object",
+        "properties": {
+          "task_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "preparation_step_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 128,
+            "default": null
+          },
+          "plan_session_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 128,
+            "default": null
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 1000,
+            "default": ""
+          }
+        },
+        "required": [
+          "task_id"
+        ]
+      },
+      "FinishFocusSessionRequest": {
+        "type": "object",
+        "properties": {
+          "result": {
+            "type": "string",
+            "enum": [
+              "completed",
+              "partial",
+              "stuck",
+              "skipped"
+            ]
+          },
+          "actual_minutes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1440
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 1000,
+            "default": ""
+          },
+          "barriers": {
+            "type": "string",
+            "maxLength": 500,
+            "default": ""
+          }
+        },
+        "required": [
+          "result"
+        ]
+      },
+      "FinishFocusSessionResponse": {
+        "type": "object",
+        "properties": {
+          "focus_session": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "account_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "task_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "preparation_step_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "plan_session_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "active",
+                  "completed",
+                  "cancelled"
+                ]
+              },
+              "started_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "ended_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "notes": {
+                "type": "string"
+              },
+              "version": {
+                "type": "integer",
+                "exclusiveMinimum": 0
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "updated_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "id",
+              "account_id",
+              "task_id",
+              "preparation_step_id",
+              "plan_session_id",
+              "status",
+              "started_at",
+              "ended_at",
+              "notes",
+              "version",
+              "created_at",
+              "updated_at"
+            ]
+          },
+          "outcome": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "account_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "task_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "focus_session_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "result": {
+                "type": "string",
+                "enum": [
+                  "completed",
+                  "partial",
+                  "stuck",
+                  "skipped"
+                ]
+              },
+              "actual_minutes": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1440
+              },
+              "notes": {
+                "type": "string"
+              },
+              "barriers": {
+                "type": "string"
+              },
+              "occurred_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "version": {
+                "type": "integer",
+                "exclusiveMinimum": 0
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "updated_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "id",
+              "account_id",
+              "task_id",
+              "focus_session_id",
+              "result",
+              "actual_minutes",
+              "notes",
+              "barriers",
+              "occurred_at",
+              "version",
+              "created_at",
+              "updated_at"
+            ]
+          }
+        },
+        "required": [
+          "focus_session",
+          "outcome"
+        ]
+      },
+      "FocusSessionListResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "account_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "task_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "preparation_step_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "plan_session_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "active",
+                    "completed",
+                    "cancelled"
+                  ]
+                },
+                "started_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "ended_at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                },
+                "notes": {
+                  "type": "string"
+                },
+                "version": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0
+                },
+                "created_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "updated_at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "id",
+                "account_id",
+                "task_id",
+                "preparation_step_id",
+                "plan_session_id",
+                "status",
+                "started_at",
+                "ended_at",
+                "notes",
+                "version",
+                "created_at",
+                "updated_at"
+              ]
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "OutcomeListResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "account_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "task_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "focus_session_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "result": {
+                  "type": "string",
+                  "enum": [
+                    "completed",
+                    "partial",
+                    "stuck",
+                    "skipped"
+                  ]
+                },
+                "actual_minutes": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1440
+                },
+                "notes": {
+                  "type": "string"
+                },
+                "barriers": {
+                  "type": "string"
+                },
+                "occurred_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "version": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0
+                },
+                "created_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "updated_at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "id",
+                "account_id",
+                "task_id",
+                "focus_session_id",
+                "result",
+                "actual_minutes",
+                "notes",
+                "barriers",
+                "occurred_at",
+                "version",
+                "created_at",
+                "updated_at"
+              ]
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
       "TodayResponse": {
         "type": "object",
         "properties": {
@@ -4781,6 +5357,225 @@
               ]
             }
           },
+          "active_focus": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "account_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "task_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "preparation_step_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "plan_session_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "active",
+                  "completed",
+                  "cancelled"
+                ]
+              },
+              "started_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "ended_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "notes": {
+                "type": "string"
+              },
+              "version": {
+                "type": "integer",
+                "exclusiveMinimum": 0
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "updated_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "task_title": {
+                "type": "string"
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "id",
+              "account_id",
+              "task_id",
+              "preparation_step_id",
+              "plan_session_id",
+              "status",
+              "started_at",
+              "ended_at",
+              "notes",
+              "version",
+              "created_at",
+              "updated_at",
+              "task_title",
+              "tags"
+            ]
+          },
+          "reminders": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "account_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "revision_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "task_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "preparation_step_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "session_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "session_start",
+                    "deadline_approaching"
+                  ]
+                },
+                "title": {
+                  "type": "string"
+                },
+                "action_label": {
+                  "type": "string"
+                },
+                "scheduled_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "next_attempt_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "scheduled",
+                    "snoozed",
+                    "delivered",
+                    "dismissed",
+                    "cancelled",
+                    "failed"
+                  ]
+                },
+                "retry_count": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "version": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0
+                },
+                "created_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "updated_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "task_title": {
+                  "type": "string"
+                },
+                "tags": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "account_id",
+                "revision_id",
+                "task_id",
+                "preparation_step_id",
+                "session_id",
+                "kind",
+                "title",
+                "action_label",
+                "scheduled_at",
+                "next_attempt_at",
+                "status",
+                "retry_count",
+                "version",
+                "created_at",
+                "updated_at",
+                "task_title",
+                "tags"
+              ]
+            }
+          },
           "quiet_hours": {
             "type": [
               "object",
@@ -4818,6 +5613,8 @@
           "progress",
           "commitments",
           "nearest_commitments",
+          "active_focus",
+          "reminders",
           "quiet_hours",
           "unscheduled_tasks_count"
         ]
@@ -17981,6 +18778,19 @@
             },
             "required": false,
             "name": "deadline_to",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "created",
+                "schedule"
+              ],
+              "default": "created"
+            },
+            "required": false,
+            "name": "sort",
             "in": "query"
           }
         ],
@@ -40701,6 +41511,3758 @@
         }
       }
     },
+    "/v1/focus-sessions": {
+      "get": {
+        "tags": [
+          "Lifecycle"
+        ],
+        "summary": "Daftar sesi fokus",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "required": false,
+            "name": "task_id",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "active",
+                "completed",
+                "cancelled"
+              ]
+            },
+            "required": false,
+            "name": "status",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Daftar sesi fokus",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 128
+                          },
+                          "account_id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 128
+                          },
+                          "task_id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 128
+                          },
+                          "preparation_step_id": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "minLength": 1,
+                            "maxLength": 128
+                          },
+                          "plan_session_id": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "minLength": 1,
+                            "maxLength": 128
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "active",
+                              "completed",
+                              "cancelled"
+                            ]
+                          },
+                          "started_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "ended_at": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date-time"
+                          },
+                          "notes": {
+                            "type": "string"
+                          },
+                          "version": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0
+                          },
+                          "created_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "updated_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "account_id",
+                          "task_id",
+                          "preparation_step_id",
+                          "plan_session_id",
+                          "status",
+                          "started_at",
+                          "ended_at",
+                          "notes",
+                          "version",
+                          "created_at",
+                          "updated_at"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "description": "Versi resource terbaru.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Permintaan tidak valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autentikasi diperlukan atau sesi berakhir",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource tidak ditemukan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflik domain atau idempotensi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Draft rencana kedaluwarsa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Versi resource tidak cocok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validasi gagal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Terlalu banyak percobaan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan internal atau penyimpanan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Lifecycle"
+        ],
+        "summary": "Memulai sesi fokus untuk satu kegiatan",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "task_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "preparation_step_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "minLength": 1,
+                    "maxLength": 128,
+                    "default": null
+                  },
+                  "plan_session_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "minLength": 1,
+                    "maxLength": 128,
+                    "default": null
+                  },
+                  "notes": {
+                    "type": "string",
+                    "maxLength": 1000,
+                    "default": ""
+                  }
+                },
+                "required": [
+                  "task_id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Sesi fokus dimulai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "account_id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "task_id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "preparation_step_id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "plan_session_id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "active",
+                        "completed",
+                        "cancelled"
+                      ]
+                    },
+                    "started_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "ended_at": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    },
+                    "notes": {
+                      "type": "string"
+                    },
+                    "version": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "created_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "updated_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "account_id",
+                    "task_id",
+                    "preparation_step_id",
+                    "plan_session_id",
+                    "status",
+                    "started_at",
+                    "ended_at",
+                    "notes",
+                    "version",
+                    "created_at",
+                    "updated_at"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "description": "Versi resource terbaru.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Permintaan tidak valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autentikasi diperlukan atau sesi berakhir",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource tidak ditemukan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflik domain atau idempotensi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Draft rencana kedaluwarsa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Versi resource tidak cocok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validasi gagal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Terlalu banyak percobaan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan internal atau penyimpanan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "Kunci idempotensi unik untuk replay aman pada mutasi.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/focus-sessions/{focusSessionId}/finish": {
+      "post": {
+        "tags": [
+          "Lifecycle"
+        ],
+        "summary": "Menyelesaikan sesi fokus dan mencatat outcome",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "focusSessionId",
+            "in": "path"
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "Kunci idempotensi unik untuk replay aman pada mutasi.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "result": {
+                    "type": "string",
+                    "enum": [
+                      "completed",
+                      "partial",
+                      "stuck",
+                      "skipped"
+                    ]
+                  },
+                  "actual_minutes": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1440
+                  },
+                  "notes": {
+                    "type": "string",
+                    "maxLength": 1000,
+                    "default": ""
+                  },
+                  "barriers": {
+                    "type": "string",
+                    "maxLength": 500,
+                    "default": ""
+                  }
+                },
+                "required": [
+                  "result"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Outcome tercatat",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "focus_session": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "account_id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "task_id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "preparation_step_id": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "plan_session_id": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "active",
+                            "completed",
+                            "cancelled"
+                          ]
+                        },
+                        "started_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "ended_at": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date-time"
+                        },
+                        "notes": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0
+                        },
+                        "created_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "updated_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "account_id",
+                        "task_id",
+                        "preparation_step_id",
+                        "plan_session_id",
+                        "status",
+                        "started_at",
+                        "ended_at",
+                        "notes",
+                        "version",
+                        "created_at",
+                        "updated_at"
+                      ]
+                    },
+                    "outcome": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "account_id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "task_id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "focus_session_id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "result": {
+                          "type": "string",
+                          "enum": [
+                            "completed",
+                            "partial",
+                            "stuck",
+                            "skipped"
+                          ]
+                        },
+                        "actual_minutes": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1440
+                        },
+                        "notes": {
+                          "type": "string"
+                        },
+                        "barriers": {
+                          "type": "string"
+                        },
+                        "occurred_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "version": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0
+                        },
+                        "created_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "updated_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "account_id",
+                        "task_id",
+                        "focus_session_id",
+                        "result",
+                        "actual_minutes",
+                        "notes",
+                        "barriers",
+                        "occurred_at",
+                        "version",
+                        "created_at",
+                        "updated_at"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "focus_session",
+                    "outcome"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "description": "Versi resource terbaru.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Permintaan tidak valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autentikasi diperlukan atau sesi berakhir",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource tidak ditemukan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflik domain atau idempotensi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Draft rencana kedaluwarsa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Versi resource tidak cocok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validasi gagal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Terlalu banyak percobaan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan internal atau penyimpanan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/focus-sessions/{focusSessionId}/cancel": {
+      "post": {
+        "tags": [
+          "Lifecycle"
+        ],
+        "summary": "Membatalkan sesi fokus tanpa outcome",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "focusSessionId",
+            "in": "path"
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "Kunci idempotensi unik untuk replay aman pada mutasi.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "description": "ETag versi resource terakhir yang dibaca client.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sesi fokus dibatalkan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "account_id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "task_id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "preparation_step_id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "plan_session_id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "active",
+                        "completed",
+                        "cancelled"
+                      ]
+                    },
+                    "started_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "ended_at": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    },
+                    "notes": {
+                      "type": "string"
+                    },
+                    "version": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "created_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "updated_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "account_id",
+                    "task_id",
+                    "preparation_step_id",
+                    "plan_session_id",
+                    "status",
+                    "started_at",
+                    "ended_at",
+                    "notes",
+                    "version",
+                    "created_at",
+                    "updated_at"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "description": "Versi resource terbaru.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Permintaan tidak valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autentikasi diperlukan atau sesi berakhir",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource tidak ditemukan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflik domain atau idempotensi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Draft rencana kedaluwarsa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Versi resource tidak cocok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validasi gagal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Terlalu banyak percobaan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan internal atau penyimpanan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/outcomes": {
+      "get": {
+        "tags": [
+          "Lifecycle"
+        ],
+        "summary": "Riwayat outcome",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "required": false,
+            "name": "task_id",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Daftar outcome",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 128
+                          },
+                          "account_id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 128
+                          },
+                          "task_id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 128
+                          },
+                          "focus_session_id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 128
+                          },
+                          "result": {
+                            "type": "string",
+                            "enum": [
+                              "completed",
+                              "partial",
+                              "stuck",
+                              "skipped"
+                            ]
+                          },
+                          "actual_minutes": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 1440
+                          },
+                          "notes": {
+                            "type": "string"
+                          },
+                          "barriers": {
+                            "type": "string"
+                          },
+                          "occurred_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "version": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0
+                          },
+                          "created_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "updated_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "account_id",
+                          "task_id",
+                          "focus_session_id",
+                          "result",
+                          "actual_minutes",
+                          "notes",
+                          "barriers",
+                          "occurred_at",
+                          "version",
+                          "created_at",
+                          "updated_at"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "description": "Versi resource terbaru.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Permintaan tidak valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autentikasi diperlukan atau sesi berakhir",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource tidak ditemukan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflik domain atau idempotensi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Draft rencana kedaluwarsa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Versi resource tidak cocok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validasi gagal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Terlalu banyak percobaan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan internal atau penyimpanan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/today": {
       "get": {
         "tags": [
@@ -41235,6 +45797,225 @@
                         ]
                       }
                     },
+                    "active_focus": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "account_id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "task_id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "preparation_step_id": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "plan_session_id": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "active",
+                            "completed",
+                            "cancelled"
+                          ]
+                        },
+                        "started_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "ended_at": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date-time"
+                        },
+                        "notes": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0
+                        },
+                        "created_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "updated_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "task_title": {
+                          "type": "string"
+                        },
+                        "tags": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "account_id",
+                        "task_id",
+                        "preparation_step_id",
+                        "plan_session_id",
+                        "status",
+                        "started_at",
+                        "ended_at",
+                        "notes",
+                        "version",
+                        "created_at",
+                        "updated_at",
+                        "task_title",
+                        "tags"
+                      ]
+                    },
+                    "reminders": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 128
+                          },
+                          "account_id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 128
+                          },
+                          "revision_id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 128
+                          },
+                          "task_id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 128
+                          },
+                          "preparation_step_id": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "minLength": 1,
+                            "maxLength": 128
+                          },
+                          "session_id": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "minLength": 1,
+                            "maxLength": 128
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "session_start",
+                              "deadline_approaching"
+                            ]
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "action_label": {
+                            "type": "string"
+                          },
+                          "scheduled_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "next_attempt_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "scheduled",
+                              "snoozed",
+                              "delivered",
+                              "dismissed",
+                              "cancelled",
+                              "failed"
+                            ]
+                          },
+                          "retry_count": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "version": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0
+                          },
+                          "created_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "updated_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "task_title": {
+                            "type": "string"
+                          },
+                          "tags": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "account_id",
+                          "revision_id",
+                          "task_id",
+                          "preparation_step_id",
+                          "session_id",
+                          "kind",
+                          "title",
+                          "action_label",
+                          "scheduled_at",
+                          "next_attempt_at",
+                          "status",
+                          "retry_count",
+                          "version",
+                          "created_at",
+                          "updated_at",
+                          "task_title",
+                          "tags"
+                        ]
+                      }
+                    },
                     "quiet_hours": {
                       "type": [
                         "object",
@@ -41272,6 +46053,8 @@
                     "progress",
                     "commitments",
                     "nearest_commitments",
+                    "active_focus",
+                    "reminders",
                     "quiet_hours",
                     "unscheduled_tasks_count"
                   ]

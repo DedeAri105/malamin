@@ -868,6 +868,77 @@ export const snoozeReminderSchema = z
     message: "Isi minutes atau until untuk menunda reminder."
   });
 
+// --- M5: Focus Sessions, Outcomes, and Daily Lifecycle ---
+
+export const focusSessionStatusSchema = z.enum(["active", "completed", "cancelled"]);
+export const outcomeResultSchema = z.enum(["completed", "partial", "stuck", "skipped"]);
+
+export const focusSessionSchema = z.object({
+  id: idSchema,
+  account_id: idSchema,
+  task_id: idSchema,
+  preparation_step_id: idSchema.nullable(),
+  plan_session_id: idSchema.nullable(),
+  status: focusSessionStatusSchema,
+  started_at: utcDateTimeSchema,
+  ended_at: utcDateTimeSchema.nullable(),
+  notes: z.string(),
+  version: z.number().int().positive(),
+  created_at: utcDateTimeSchema,
+  updated_at: utcDateTimeSchema
+});
+
+export const outcomeSchema = z.object({
+  id: idSchema,
+  account_id: idSchema,
+  task_id: idSchema,
+  focus_session_id: idSchema,
+  result: outcomeResultSchema,
+  actual_minutes: z.number().int().min(0).max(1440),
+  notes: z.string(),
+  barriers: z.string(),
+  occurred_at: utcDateTimeSchema,
+  version: z.number().int().positive(),
+  created_at: utcDateTimeSchema,
+  updated_at: utcDateTimeSchema
+});
+
+export const startFocusSessionSchema = z.object({
+  task_id: idSchema,
+  preparation_step_id: idSchema.nullable().optional().default(null),
+  plan_session_id: idSchema.nullable().optional().default(null),
+  notes: z.string().trim().max(1000).optional().default("")
+});
+
+export const finishFocusSessionSchema = z.object({
+  result: outcomeResultSchema,
+  actual_minutes: z.number().int().min(0).max(1440).optional(),
+  notes: z.string().trim().max(1000).optional().default(""),
+  barriers: z.string().trim().max(500).optional().default("")
+});
+
+export const finishFocusSessionResponseSchema = z.object({
+  focus_session: focusSessionSchema,
+  outcome: outcomeSchema
+});
+
+export const focusSessionListResponseSchema = z.object({
+  items: z.array(focusSessionSchema)
+});
+
+export const outcomeListResponseSchema = z.object({
+  items: z.array(outcomeSchema)
+});
+
+export const focusSessionListQuerySchema = z.object({
+  task_id: idSchema.optional(),
+  status: focusSessionStatusSchema.optional()
+});
+
+export const outcomeListQuerySchema = z.object({
+  task_id: idSchema.optional()
+});
+
 // --- M3: Three-View Read Endpoints (Hari Ini & Kalender) ---
 
 export const calendarViewSchema = z.enum(["day", "week"]);
@@ -912,6 +983,16 @@ export const todayQuietHoursSchema = z.object({
   end: localTimeSchema
 });
 
+export const todayFocusItemSchema = focusSessionSchema.extend({
+  task_title: z.string(),
+  tags: z.array(z.string())
+});
+
+export const todayReminderItemSchema = reminderSchema.extend({
+  task_title: z.string(),
+  tags: z.array(z.string())
+});
+
 export const todayResponseSchema = z.object({
   date: localDateSchema,
   now: utcDateTimeSchema,
@@ -924,6 +1005,8 @@ export const todayResponseSchema = z.object({
   progress: todayProgressSchema,
   commitments: z.array(commitmentSchema),
   nearest_commitments: z.array(commitmentSchema),
+  active_focus: todayFocusItemSchema.nullable(),
+  reminders: z.array(todayReminderItemSchema),
   quiet_hours: todayQuietHoursSchema.nullable(),
   unscheduled_tasks_count: z.number().int().min(0)
 });
@@ -1194,6 +1277,17 @@ export type Reminder = z.infer<typeof reminderSchema>;
 export type ApplyPlanResponse = z.infer<typeof applyPlanResponseSchema>;
 export type CreateReplanRequest = z.infer<typeof createReplanRequestSchema>;
 export type SnoozeReminderRequest = z.infer<typeof snoozeReminderSchema>;
+export type FocusSessionStatus = z.infer<typeof focusSessionStatusSchema>;
+export type OutcomeResult = z.infer<typeof outcomeResultSchema>;
+export type FocusSession = z.infer<typeof focusSessionSchema>;
+export type Outcome = z.infer<typeof outcomeSchema>;
+export type StartFocusSessionRequest = z.infer<typeof startFocusSessionSchema>;
+export type FinishFocusSessionRequest = z.infer<typeof finishFocusSessionSchema>;
+export type FinishFocusSessionResponse = z.infer<typeof finishFocusSessionResponseSchema>;
+export type FocusSessionListResponse = z.infer<typeof focusSessionListResponseSchema>;
+export type OutcomeListResponse = z.infer<typeof outcomeListResponseSchema>;
+export type TodayFocusItem = z.infer<typeof todayFocusItemSchema>;
+export type TodayReminderItem = z.infer<typeof todayReminderItemSchema>;
 export type CalendarView = z.infer<typeof calendarViewSchema>;
 export type TodayActiveRevision = z.infer<typeof todayActiveRevisionSchema>;
 export type TodaySessionItem = z.infer<typeof todaySessionItemSchema>;

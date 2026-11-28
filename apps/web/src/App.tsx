@@ -8,6 +8,7 @@ import type {
   CaptureResponse,
   Commitment,
   Energy,
+  PlanDraft,
   PlanRevision,
   SessionResponse,
   TagSummary,
@@ -24,6 +25,7 @@ import type { CaptureConfirmation } from "./components/CaptureConfirmationCard";
 import { DraftComposerModal } from "./components/DraftComposerModal";
 import { AlertIcon, CloseIcon } from "./components/Icons";
 import { PlanPreviewModal } from "./components/PlanPreviewModal";
+import { ReplanModal } from "./components/ReplanModal";
 import { AgentCaptureModal } from "./components/AgentCaptureModal";
 import { Button, ErrorBanner, LoadingSkeleton, SuccessBanner } from "./components/ui";
 import { useAssistantController } from "./hooks/useAssistantController";
@@ -123,6 +125,8 @@ export function App() {
   const [composerOpen, setComposerOpen] = useState(false);
   const [composerInitialDeadline, setComposerInitialDeadline] = useState("");
   const [planPreviewTask, setPlanPreviewTask] = useState<Task | null>(null);
+  const [replanDraft, setReplanDraft] = useState<PlanDraft | null>(null);
+  const [replanOpen, setReplanOpen] = useState(false);
   const [planPreviewInitialSteps, setPlanPreviewInitialSteps] = useState<
     Array<{
       title: string;
@@ -324,6 +328,7 @@ export function App() {
         const page = await api.listTasks({
           tag: activeTag === "all" ? undefined : activeTag,
           status: activeStatus === "all" ? undefined : activeStatus,
+          sort: "schedule",
           limit: 50
         });
         if (requestId !== tasksRequestRef.current) return;
@@ -382,9 +387,10 @@ export function App() {
             api.listTasks({
               tag: taskTagFilter === "all" ? undefined : taskTagFilter,
               status: taskStatusFilter === "all" ? undefined : taskStatusFilter,
+              sort: "schedule",
               limit: 50
             }),
-            api.listTasks({ limit: 100 }),
+            api.listTasks({ sort: "schedule", limit: 100 }),
             api.listTaskDrafts({
               status: effectiveDraftStatus === "all" ? undefined : effectiveDraftStatus,
               limit: 50
@@ -466,9 +472,10 @@ export function App() {
             api.listTasks({
               tag: taskTagFilter === "all" ? undefined : taskTagFilter,
               status: taskStatusFilter === "all" ? undefined : taskStatusFilter,
+              sort: "schedule",
               limit: 50
             }),
-            api.listTasks({ limit: 100 }),
+            api.listTasks({ sort: "schedule", limit: 100 }),
             api.listPlanRevisions({ status: "active", limit: 1 })
           ]);
         if (!isCurrent()) return;
@@ -623,6 +630,7 @@ export function App() {
       const page = await api.listTasks({
         tag: taskTagFilter === "all" ? undefined : taskTagFilter,
         status: taskStatusFilter === "all" ? undefined : taskStatusFilter,
+        sort: "schedule",
         limit: 50,
         cursor: tasksCursor
       });
@@ -872,6 +880,7 @@ export function App() {
       setGlobalSuccess(
         `Rencana Rev #${result.revision.revision_number} disetujui dan diterapkan (${result.revision.sessions.length} sesi).`
       );
+      setReplanDraft(null);
       await refreshThreeCanvases();
     },
     [refreshThreeCanvases]
@@ -1118,6 +1127,10 @@ export function App() {
               undoingCapture={undoingCapture}
               capturePlanError={capturePlanError}
               captureUndoError={captureUndoError}
+              onLifecycleChanged={async () => {
+                await refreshThreeCanvases();
+              }}
+              onOpenReplan={() => setReplanOpen(true)}
             />
           )}
 
@@ -1270,15 +1283,31 @@ export function App() {
 
       <AgentCaptureModal controller={captureController} timezone={activeTimezone} />
 
+      <ReplanModal
+        open={replanOpen}
+        timezone={activeTimezone}
+        activeRevision={activeRevision}
+        expectedContextVersion={todayData?.context_version ?? 1}
+        onClose={() => setReplanOpen(false)}
+        onDraft={(draft) => {
+          setReplanOpen(false);
+          setPlanPreviewTask(null);
+          setPlanPreviewInitialSteps(null);
+          setReplanDraft(draft);
+        }}
+      />
+
       <PlanPreviewModal
-        open={planPreviewTask !== null}
+        open={planPreviewTask !== null || replanDraft !== null}
         task={planPreviewTask}
         initialProposalSteps={planPreviewInitialSteps}
+        initialDraft={replanDraft}
         timezone={activeTimezone}
         currentContextVersion={todayData?.context_version ?? 1}
         onClose={() => {
           setPlanPreviewTask(null);
           setPlanPreviewInitialSteps(null);
+          setReplanDraft(null);
         }}
         onPlanApplied={handlePlanApplied}
         onAskAssistantReschedule={handleAskAssistant}

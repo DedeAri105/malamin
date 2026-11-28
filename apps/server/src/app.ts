@@ -21,6 +21,7 @@ import { registerCaptureRoutes } from "./routes/captures";
 import { registerAgentCaptureRoutes } from "./routes/agent-capture";
 import { registerCommitmentRoutes } from "./routes/commitments";
 import { registerDeviceRoutes } from "./routes/devices";
+import { registerLifecycleRoutes } from "./routes/lifecycle";
 import { registerOnboardingRoutes } from "./routes/onboarding";
 import { registerPlanningRoutes } from "./routes/planning";
 import { registerReminderRoutes } from "./routes/reminders";
@@ -95,6 +96,7 @@ export async function createApp(options: AppOptions = {}) {
   registerDeviceRoutes(app, { db, requireAuth, rateLimit });
   registerPlanningRoutes(app, { db, requireAuth, ai, limits, clock });
   registerReminderRoutes(app, { db, requireAuth, clock });
+  registerLifecycleRoutes(app, { db, requireAuth, clock });
   registerViewRoutes(app, { db, requireAuth, clock });
   registerAiRoutes(app, { db, requireAuth, rateLimit, ai });
   registerCaptureRoutes(app, { db, requireAuth, rateLimit, ai, limits, clock });

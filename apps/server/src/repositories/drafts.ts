@@ -414,6 +414,44 @@ export function listTasks(
     .all(...params) as TaskRow[];
 }
 
+export function listTasksForScheduleSort(
+  db: Database,
+  accountId: string,
+  options: {
+    status?: TaskStatus;
+    tag?: string;
+    deadlineFrom?: string;
+    deadlineTo?: string;
+  }
+): TaskRow[] {
+  const where = ["account_id = ?"];
+  const params: Array<string | number> = [accountId];
+
+  if (options.status) {
+    where.push("status = ?");
+    params.push(options.status);
+  }
+  if (options.tag) {
+    where.push("EXISTS (SELECT 1 FROM json_each(tasks.tags) WHERE value = ?)");
+    params.push(options.tag);
+  }
+  if (options.deadlineFrom) {
+    where.push("deadline IS NOT NULL AND deadline >= ?");
+    params.push(options.deadlineFrom);
+  }
+  if (options.deadlineTo) {
+    where.push("deadline IS NOT NULL AND deadline <= ?");
+    params.push(options.deadlineTo);
+  }
+
+  return db
+    .query(
+      `SELECT * FROM tasks WHERE ${where.join(" AND ")}
+       ORDER BY created_at DESC, id DESC`
+    )
+    .all(...params) as TaskRow[];
+}
+
 export function listAllTasksForAccount(db: Database, accountId: string): TaskRow[] {
   return db
     .query("SELECT * FROM tasks WHERE account_id = ? ORDER BY created_at DESC, id ASC")

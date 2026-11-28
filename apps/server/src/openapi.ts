@@ -45,7 +45,16 @@ import {
   deviceSessionListSchema,
   deviceSessionSchema,
   errorEnvelopeSchema,
+  finishFocusSessionResponseSchema,
+  finishFocusSessionSchema,
+  focusSessionListQuerySchema,
+  focusSessionListResponseSchema,
+  focusSessionSchema,
   loginSchema,
+  outcomeListQuerySchema,
+  outcomeListResponseSchema,
+  outcomeSchema,
+  startFocusSessionSchema,
   pairDeviceSchema,
   pagedSchema,
   pathParamSchema,
@@ -186,6 +195,13 @@ export function buildOpenApiDocument() {
     PlanRevision: planRevisionSchema,
     Reminder: reminderSchema,
     SnoozeReminderRequest: snoozeReminderSchema,
+    FocusSession: focusSessionSchema,
+    Outcome: outcomeSchema,
+    StartFocusSessionRequest: startFocusSessionSchema,
+    FinishFocusSessionRequest: finishFocusSessionSchema,
+    FinishFocusSessionResponse: finishFocusSessionResponseSchema,
+    FocusSessionListResponse: focusSessionListResponseSchema,
+    OutcomeListResponse: outcomeListResponseSchema,
     TodayResponse: todayResponseSchema,
     CalendarResponse: calendarResponseSchema,
     AiProviderCredentialStatus: aiProviderCredentialStatusSchema,
@@ -751,6 +767,76 @@ export function buildOpenApiDocument() {
     request: { params: params("reminderId") },
     responses: {
       200: { description: "Reminder ditutup", ...json(reminderSchema) },
+      ...errorResponses
+    }
+  });
+
+  registry.registerPath({
+    method: "get",
+    path: "/v1/focus-sessions",
+    tags: ["Lifecycle"],
+    summary: "Daftar sesi fokus",
+    security: bearer,
+    request: { query: focusSessionListQuerySchema },
+    responses: {
+      200: { description: "Daftar sesi fokus", ...json(focusSessionListResponseSchema) },
+      ...errorResponses
+    }
+  });
+
+  registry.registerPath({
+    method: "post",
+    path: "/v1/focus-sessions",
+    tags: ["Lifecycle"],
+    summary: "Memulai sesi fokus untuk satu kegiatan",
+    security: bearer,
+    request: {
+      body: { content: { "application/json": { schema: startFocusSessionSchema } } }
+    },
+    responses: {
+      201: { description: "Sesi fokus dimulai", ...json(focusSessionSchema) },
+      ...errorResponses
+    }
+  });
+
+  registry.registerPath({
+    method: "post",
+    path: "/v1/focus-sessions/{focusSessionId}/finish",
+    tags: ["Lifecycle"],
+    summary: "Menyelesaikan sesi fokus dan mencatat outcome",
+    security: bearer,
+    request: {
+      params: params("focusSessionId"),
+      body: { content: { "application/json": { schema: finishFocusSessionSchema } } }
+    },
+    responses: {
+      200: { description: "Outcome tercatat", ...json(finishFocusSessionResponseSchema) },
+      ...errorResponses
+    }
+  });
+
+  registry.registerPath({
+    method: "post",
+    path: "/v1/focus-sessions/{focusSessionId}/cancel",
+    tags: ["Lifecycle"],
+    summary: "Membatalkan sesi fokus tanpa outcome",
+    security: bearer,
+    request: { params: params("focusSessionId") },
+    responses: {
+      200: { description: "Sesi fokus dibatalkan", ...json(focusSessionSchema) },
+      ...errorResponses
+    }
+  });
+
+  registry.registerPath({
+    method: "get",
+    path: "/v1/outcomes",
+    tags: ["Lifecycle"],
+    summary: "Riwayat outcome",
+    security: bearer,
+    request: { query: outcomeListQuerySchema },
+    responses: {
+      200: { description: "Daftar outcome", ...json(outcomeListResponseSchema) },
       ...errorResponses
     }
   });

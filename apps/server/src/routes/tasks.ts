@@ -3,13 +3,16 @@ import type { FastifyInstance, preHandlerHookHandler } from "fastify";
 import {
   clampPageLimit,
   constraintViolation,
+  decodeCursor,
   DEFAULT_PAGE_LIMIT,
+  encodeCursor,
   notFound,
   tagsListResponseSchema,
   taskListQuerySchema,
   taskSchema,
   updateTaskSchema,
-  type Priority
+  type Priority,
+  type Task
 } from "@malamin/core";
 import { nowIso } from "../db";
 import { recordAudit } from "../http/audit";
@@ -23,6 +26,7 @@ import {
   getTask,
   listTags,
   listTasks,
+  listTasksForScheduleSort,
   parseStringArray,
   toTask,
   updateTask,
@@ -30,7 +34,9 @@ import {
 } from "../repositories/drafts";
 import {
   bumpPlanningContextVersion,
-  cancelActiveRemindersForTask
+  cancelActiveRemindersForTask,
+  getActivePlanRevision,
+  toPlanRevision
 } from "../repositories/planning";
 
 function planningFieldsChanged(
@@ -60,6 +66,74 @@ export function registerTaskRoutes(
     const auth = authOf(request);
     const query = taskListQuerySchema.parse(request.query ?? {});
     const limit = clampPageLimit(query.limit ?? DEFAULT_PAGE_LIMIT);
+
+    if (query.sort === "schedule") {
+      const nowMs = Date.now();
+      const activeRevisionRow = getActivePlanRevision(db, auth.accountId);
+      const sessions = activeRevisionRow ? toPlanRevision(activeRevisionRow).sessions : [];
+      const nextSessionByTaskId = new Map<string, number>();
+      for (const session of sessions) {
+        const endMs = Date.parse(session.end_at);
+        if (endMs <= nowMs) continue;
+        const startMs = Date.parse(session.start_at);
+        const current = nextSessionByTaskId.get(session.task_id);
+        if (current === undefined || startMs < current) {
+          nextSessionByTaskId.set(session.task_id, startMs);
+        }
+      }
+
+      const statusRank = (task: Task): number => {
+        if (task.status === "completed") return 2;
+        if (task.status === "archived") return 3;
+        return 0;
+      };
+      const priorityRank: Record<Priority, number> = { high: 0, medium: 1, low: 2 };
+      const rows = listTasksForScheduleSort(db, auth.accountId, {
+        status: query.status,
+        tag: query.tag,
+        deadlineFrom: query.deadline_from,
+        deadlineTo: query.deadline_to
+      });
+      const ordered = rows.map(toTask).sort((a, b) => {
+        const statusDiff = statusRank(a) - statusRank(b);
+        if (statusDiff !== 0) return statusDiff;
+        const aSession = nextSessionByTaskId.get(a.id);
+        const bSession = nextSessionByTaskId.get(b.id);
+        if (aSession !== undefined && bSession === undefined) return -1;
+        if (aSession === undefined && bSession !== undefined) return 1;
+        if (aSession !== undefined && bSession !== undefined && aSession !== bSession) {
+          return aSession - bSession;
+        }
+        const aDeadline = a.deadline ? Date.parse(a.deadline) : Number.POSITIVE_INFINITY;
+        const bDeadline = b.deadline ? Date.parse(b.deadline) : Number.POSITIVE_INFINITY;
+        if (aDeadline !== bDeadline) return aDeadline - bDeadline;
+        const priorityDiff = priorityRank[a.priority] - priorityRank[b.priority];
+        if (priorityDiff !== 0) return priorityDiff;
+        const createdDiff = Date.parse(b.created_at) - Date.parse(a.created_at);
+        if (createdDiff !== 0) return createdDiff;
+        return a.id.localeCompare(b.id);
+      });
+
+      let offset = 0;
+      if (query.cursor) {
+        const cursor = decodeCursor(query.cursor);
+        const parsed = Number(cursor.offset);
+        if (!Number.isInteger(parsed) || parsed < 0) {
+          throw constraintViolation("Cursor urutan jadwal tidak valid.");
+        }
+        offset = parsed;
+      }
+      const pageItems = ordered.slice(offset, offset + limit);
+      const hasMore = offset + pageItems.length < ordered.length;
+      return {
+        items: pageItems,
+        next_cursor: hasMore
+          ? encodeCursor({ offset: String(offset + pageItems.length) })
+          : null,
+        has_more: hasMore
+      };
+    }
+
     const rows = listTasks(db, auth.accountId, {
       status: query.status,
       tag: query.tag,

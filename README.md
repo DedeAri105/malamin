@@ -38,7 +38,7 @@ Untuk agent yang akan membuat UI, baca [`docs/UI_AGENT_GUIDE.md`](docs/UI_AGENT_
 
 ## Instruksi untuk agent
 
-[`AGENTS.md`](AGENTS.md) berisi aturan kerja yang wajib dibaca. Fase aktif berikutnya adalah M5 setelah review user; jangan menambah Mobile/Flutter, MCP, atau integrasi live sebelum exit criteria fase aktif terpenuhi.
+[`AGENTS.md`](AGENTS.md) berisi aturan kerja yang wajib dibaca. M5 sudah delivered lokal; fase aktif berikutnya adalah M6 Mobile/Flutter setelah review user. Jangan menambah MCP atau integrasi live sebelum exit criteria fase aktif terpenuhi.
 
 ## Development
 
@@ -61,6 +61,6 @@ bun --bun run check
 - Platform: Web React/PWA dan Mobile Flutter, terhubung ke backend/API bersama.
 - Runtime backend/tooling JS-TS: Bun 1.4.x dengan SQLite via `bun:sqlite`.
 - Scaffold repository: tersedia dan ter-commit.
-- Implementasi aplikasi: M1–M4.5 backend + Web delivered, termasuk AI-led Planning Plan dengan validator reject-only dan fallback deterministik; 359 test, typecheck/build, dan 22/22 Playwright desktop + mobile lulus.
-- M5 (focus, outcome, replan, reminder UX) menunggu review user; Mobile/Flutter tetap M6.
+- Implementasi aplikasi: M1–M5 backend + Web delivered, termasuk AI-led Planning Plan dengan validator reject-only, fallback deterministik, dan Daily Lifecycle; 366 test, typecheck/build, dan 24/24 Playwright desktop + mobile lulus.
+- M5 Daily Lifecycle (focus, outcome, replan, reminder UX, riwayat revisi minimal) sudah delivered dan diverifikasi lokal; Mobile/Flutter tetap M6.
 - BYOK dan agent Pi sudah terimplementasi; integrasi live, MCP, LMS, serta provider live masih belum diuji.

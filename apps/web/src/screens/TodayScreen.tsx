@@ -1,9 +1,13 @@
+import { useState } from "react";
 import type { Task, TodayResponse } from "@malamin/core";
 import type { ApiError } from "../api/client";
 import type { CaptureController } from "../hooks/useCaptureController";
 import type { NavSection } from "../components/AppShell";
 import { CaptureComposer } from "../components/CaptureComposer";
 import { CaptureConfirmationCard, type CaptureConfirmation } from "../components/CaptureConfirmationCard";
+import { FocusSessionPanel, type FocusStartTarget } from "../components/FocusSessionPanel";
+import { PlanRevisionHistory } from "../components/PlanRevisionHistory";
+import { ReminderCenter } from "../components/ReminderCenter";
 import {
   CalendarClockIcon,
   CalendarGridIcon,
@@ -40,6 +44,8 @@ export interface TodayScreenProps {
   onUndoCapture?: () => void;
   onOpenSettings?: () => void;
   onOpenRoutineSettings?: () => void;
+  onLifecycleChanged?: () => Promise<void> | void;
+  onOpenReplan?: () => void;
   preparingCapturePlan?: boolean;
   undoingCapture?: boolean;
   capturePlanError?: ApiError | string | null;
@@ -85,11 +91,15 @@ export function TodayScreen({
   onUndoCapture,
   onOpenSettings,
   onOpenRoutineSettings,
+  onLifecycleChanged,
+  onOpenReplan,
   preparingCapturePlan = false,
   undoingCapture = false,
   capturePlanError = null,
   captureUndoError = null
 }: TodayScreenProps) {
+  const [focusTaskId, setFocusTaskId] = useState<string | null>(null);
+
   if (loading && !today) {
     return (
       <div className="space-y-4">
@@ -111,6 +121,28 @@ export function TodayScreen({
   const routineConfigured = hasAvailability ?? Boolean(today?.quiet_hours);
   const openSettingsAi = onOpenSettings ?? (() => onNavigate("settings"));
   const openSettingsRoutine = onOpenRoutineSettings ?? (() => onNavigate("settings"));
+  const selectedFocusTask = focusTaskId
+    ? activeTasks.find((task) => task.id === focusTaskId) ?? null
+    : null;
+  const focusStart: FocusStartTarget | null = selectedFocusTask
+    ? {
+        taskId: selectedFocusTask.id,
+        taskTitle: selectedFocusTask.title,
+        preparationStepId: null,
+        planSessionId: null,
+        detail: selectedFocusTask.estimate_minutes
+          ? `Fokus tanpa sesi kalender · estimasi ${selectedFocusTask.estimate_minutes} menit`
+          : "Fokus tanpa sesi kalender"
+      }
+    : nextSession
+      ? {
+          taskId: nextSession.task_id,
+          taskTitle: nextSession.task_title,
+          preparationStepId: nextSession.preparation_step_id,
+          planSessionId: nextSession.id,
+          detail: `${nextSession.title} · ${nextSession.duration_minutes} menit`
+        }
+      : null;
 
   const timelineItems: TimelineItem[] = [
     ...(today?.sessions ?? []).map((s) => ({
@@ -251,6 +283,11 @@ export function TodayScreen({
                   <Button variant="secondary" size="sm" onClick={() => onNavigate("tasks")}>
                     <span>Buka Daftar Tugas</span>
                   </Button>
+                  {activeRevision && onOpenReplan ? (
+                    <Button variant="ghost" size="sm" onClick={onOpenReplan}>
+                      Rencanaku terganggu
+                    </Button>
+                  ) : null}
                 </div>
               </div>
             ) : activeRevision === null && activeTasks.length === 0 ? (
@@ -291,6 +328,13 @@ export function TodayScreen({
               </div>
             )}
           </section>
+
+          <FocusSessionPanel
+            activeFocus={today?.active_focus ?? null}
+            startTarget={focusStart}
+            onChanged={onLifecycleChanged ?? onRetry}
+            onRequestReplan={onOpenReplan ?? (() => onNavigate("calendar"))}
+          />
 
           {/* Alur waktu hari ini */}
           <section
@@ -382,6 +426,12 @@ export function TodayScreen({
 
         {/* Right Rail: Progres, Prioritas, Komitmen Terdekat */}
         <aside className="space-y-4 min-w-0">
+          <ReminderCenter
+            reminders={today?.reminders ?? []}
+            timezone={timezone}
+            onChanged={onLifecycleChanged ?? onRetry}
+          />
+
           {/* Progres Hari Ini */}
           <section className="rounded-xl border border-border bg-surface p-4 sm:p-5 space-y-2.5 sm:space-y-3">
             <h2 className="text-base font-semibold text-ink">Progres Hari Ini</h2>
@@ -429,6 +479,11 @@ export function TodayScreen({
             </div>
           </section>
 
+          <PlanRevisionHistory
+            timezone={timezone}
+            refreshKey={activeRevision?.id ?? null}
+          />
+
           {/* Prioritas Utama */}
           <section className="rounded-xl border border-border bg-surface p-5 space-y-3">
             <div className="flex items-center justify-between gap-2">
@@ -474,18 +529,30 @@ export function TodayScreen({
                           <span>{formatDateTimeInZone(item.deadline, timezone)}</span>
                         </p>
                       )}
-                      {fullTask && item.status === "draft" && (
-                        <div className="pt-1">
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            onClick={() => onOpenPlanPreview(fullTask)}
-                          >
-                            <LayersIcon size={13} />
-                            <span>Planning Plan</span>
-                          </Button>
+                      {(fullTask && item.status === "draft") || !today?.active_focus ? (
+                        <div className="flex flex-wrap gap-1.5 pt-1">
+                          {fullTask ? (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => setFocusTaskId(fullTask.id)}
+                            >
+                              <CalendarClockIcon size={13} />
+                              <span>Mulai fokus</span>
+                            </Button>
+                          ) : null}
+                          {fullTask && item.status === "draft" ? (
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              onClick={() => onOpenPlanPreview(fullTask)}
+                            >
+                              <LayersIcon size={13} />
+                              <span>Planning Plan</span>
+                            </Button>
+                          ) : null}
                         </div>
-                      )}
+                      ) : null}
                     </li>
                   );
                 })}

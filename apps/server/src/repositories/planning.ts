@@ -850,6 +850,24 @@ export function updateReminderRow(db: Database, row: ReminderRow): ReminderRow {
   return stored;
 }
 
+export function listTodayReminders(
+  db: Database,
+  accountId: string,
+  cutoffIso: string,
+  limit: number
+): ReminderRow[] {
+  return db
+    .query(
+      `SELECT * FROM reminders
+       WHERE account_id = ?
+         AND status IN ('scheduled', 'snoozed', 'delivered')
+         AND next_attempt_at <= ?
+       ORDER BY next_attempt_at ASC, id ASC
+       LIMIT ?`
+    )
+    .all(accountId, cutoffIso, limit) as ReminderRow[];
+}
+
 export function listReminders(
   db: Database,
   accountId: string,

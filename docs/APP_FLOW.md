@@ -501,10 +501,12 @@ Jika validasi gagal:
 ### Focus session
 
 - Satu task.
-- Satu preparation step.
-- Timer opsional.
+- Satu preparation step bila dipilih dari sesi rencana; kegiatan tanpa sesi kalender juga dapat difokuskan.
+- Timer berjalan di panel Hari Ini, termasuk setelah reload.
 - Catatan singkat.
 - Tombol hasil.
+
+Implementasi Web memakai `POST /v1/focus-sessions` dan hanya mengizinkan satu sesi aktif per akun. Menjalankan timer tidak mengubah status Task maupun jadwal.
 
 MalamIn tidak menulis jawaban, membuka browser, mengumpulkan tugas, atau mengirim email.
 
@@ -515,7 +517,9 @@ MalamIn tidak menulis jawaban, membuka browser, mengumpulkan tugas, atau mengiri
 - `stuck`.
 - `skipped`.
 
-Catat durasi aktual, waktu selesai, notes, dan hambatan opsional.
+Catat durasi aktual, waktu selesai, notes, dan hambatan opsional. `POST /v1/focus-sessions/{id}/finish` menyimpan FocusSession dan Outcome; `GET /v1/outcomes` menyediakan riwayat. Outcome tidak otomatis mengubah status Task atau PlanRevision.
+
+Outcome `partial`/`stuck` menampilkan tawaran `Susun ulang rencana`. Replan memakai `POST /v1/replans`, menampilkan draft diff yang sama dengan Planning Plan, dan tetap memerlukan approval baru.
 
 ### Replan
 
@@ -564,7 +568,9 @@ Reminder hanya berasal dari:
 - Jika plan berubah, reminder lama harus diperbarui/dibatalkan.
 - Kegagalan pengiriman tidak boleh menandai task selesai.
 
-Kanal final: in-app, Web Notification, mobile push, atau kombinasi masih terbuka.
+Web menampilkan **Pengingat** di Hari Ini untuk reminder aktif dalam 7 hari ke depan. Aksi `Tunda 10 mnt` dan `Tutup` memakai endpoint snooze/dismiss; keduanya tidak mengubah jadwal. Kanal final: in-app, Web Notification, mobile push, atau kombinasi masih terbuka.
+
+Riwayat rencana minimal tersedia di Hari Ini: revisi aktif dan revisi yang digantikan, beserta jumlah sesi dan waktu dibuat.
 
 ## 15. Alur sekunder
 

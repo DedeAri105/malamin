@@ -1,7 +1,7 @@
 # MalamIn — Roadmap
 
 - **Status:** urutan delivery terkini
-- **Tanggal:** 27 November 2026
+- **Tanggal:** 29 November 2026
 - **Target:** local competition showcase
 - **Stack runtime:** Bun 1.4.x + Fastify + `bun:sqlite`
 - **Catatan estimasi:** estimasi lama bersifat Web-only dan tidak berlaku setelah Flutter + client-server masuk scope. Baseline waktu baru ditetapkan setelah desain seluruh layar dan spike teknis.
@@ -188,7 +188,7 @@ Pekerjaan lanjutan pada tahap ini hanya sinkronisasi dokumentasi dan kontrak wor
 
 ## 7B. Fase 4.5 Phase B — Asisten Konsultasi & Pengaturan Berbasis Approval (Terimplementasi Lokal)
 
-**Status:** Phase B + Phase C + Smart Auto terimplementasi dan terverifikasi lokal (359 Vitest, typecheck/build, 22/22 Playwright desktop + mobile).
+**Status:** Phase B + Phase C + Smart Auto terimplementasi dan terverifikasi lokal (366 Vitest, typecheck/build, 24/24 Playwright desktop + mobile).
 
 ### Pekerjaan
 
@@ -222,6 +222,8 @@ Pekerjaan lanjutan pada tahap ini hanya sinkronisasi dokumentasi dan kontrak wor
 - Typecheck, build, Vitest (termasuk kontrak planner, retry, revise, `0..N` langkah, `thinking` transient, UI components), dan Playwright E2E desktop + mobile lulus penuh untuk seluruh cakupan M4.5 Phase A–C sebelum mengerjakan M5.
 
 ## 8. Fase 5 — Daily lifecycle
+
+**Status:** terimplementasi dan terverifikasi lokal (366 Vitest, typecheck/build, 24/24 Playwright desktop + mobile). Focus session, outcome, replan + approval baru, reminder center/action/snooze, quiet hours, dan riwayat revisi minimal tersedia. Provider AI live tetap belum diuji.
 
 ### Pekerjaan
 

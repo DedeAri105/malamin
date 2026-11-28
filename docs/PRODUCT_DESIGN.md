@@ -172,6 +172,7 @@ Memberi gambaran waktu tanpa menjadi tempat utama menyimpan backlog.
 - Sidebar mini calendar dan filter Tag.
 - Klik slot membuka composer dengan tanggal/window terisi.
 - Panel `Kelola Jadwal Tetap` menampilkan form tambah, daftar, edit, dan pembatalan Commitment. Ini adalah satu-satunya lokasi pengelolaan Jadwal Tetap; Pengaturan hanya berisi Rutinitas & Jam Sibuk.
+- Hari Ini menampilkan `Sesi Fokus` (timer, catatan, outcome), `Pengingat` (tunda/tutup), dan `Riwayat Rencana` minimal.
 - Klik item membuka detail tanpa kehilangan posisi kalender.
 
 ### Mobile (`< lg` / `< 1024px`)
@@ -205,6 +206,7 @@ Mengelola backlog dan progres.
 - Grup opsional: Hari Ini, Mendatang, Tanpa Waktu, Selesai.
 - Baris/card menampilkan judul, Tag chips, target, status, preparation progress, serta aksi `Tandai selesai` di samping kartu.
 - Filter `Semua Status` menyembunyikan kegiatan `completed`; pilih filter `Selesai` untuk melihat histori.
+- Urutan default mengikuti jadwal terdekat di server (`sort=schedule`), lalu tenggat, prioritas, dan waktu dibuat. Pagination tetap konsisten karena cursor mengikuti urutan tersebut.
 - Detail drawer untuk task dan preparation steps.
 
 ### State

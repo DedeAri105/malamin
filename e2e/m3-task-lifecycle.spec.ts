@@ -63,8 +63,13 @@ test.describe("M3 Task lifecycle", () => {
     const originalTitle = `Catatan Rapat ${testInfo.project.name} ${Date.now().toString(36)}`;
     const updatedTitle = `${originalTitle} Revisi`;
 
+    const deadlineDate = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    const pad = (n: number) => String(n).padStart(2, "0");
+    const deadlineLocal = `${deadlineDate.getFullYear()}-${pad(deadlineDate.getMonth() + 1)}-${pad(deadlineDate.getDate())}T17:00`;
+
     await openComposer(page, isMobile);
     await page.getByLabel("Judul kegiatan").fill(originalTitle);
+    await page.getByLabel(/Target \/ Deadline/i).fill(deadlineLocal);
     await page.getByLabel("Estimasi durasi (menit)").fill("30");
     await page.getByRole("button", { name: "Simpan Kegiatan" }).click();
     await expect(page.getByRole("dialog", { name: "Tambah Kegiatan" })).toBeHidden();

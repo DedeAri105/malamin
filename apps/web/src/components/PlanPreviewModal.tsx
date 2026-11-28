@@ -76,6 +76,7 @@ export interface PlanPreviewModalProps {
   open: boolean;
   task: Task | null;
   initialProposalSteps?: PlanPreviewInitialStep[] | null;
+  initialDraft?: PlanDraft | null;
   timezone: string;
   currentContextVersion: number;
   onClose: () => void;
@@ -280,6 +281,7 @@ export function PlanPreviewModal({
   open,
   task,
   initialProposalSteps = null,
+  initialDraft = null,
   timezone,
   currentContextVersion,
   onClose,
@@ -350,16 +352,27 @@ export function PlanPreviewModal({
       });
   };
 
-  // Initialize when opened for a task
+  // Initialize when opened for a task or an already-computed replan draft
   useEffect(() => {
-    if (!open || !task) return;
-    setStage("prepare");
-    setPlanDraft(null);
+    if (!open) return;
     setAppliedOverrides({});
     setEditedSessionTimes({});
     setUpdatingOverrides(false);
     setError(null);
     setConfirmRejectOpen(false);
+
+    if (initialDraft) {
+      setStage("preview");
+      setPlanDraft(initialDraft);
+      setDistributionChoice(initialDraft.distribution);
+      setAppliedOverrides(toOverrideRecord(initialDraft.session_overrides));
+      setNowTick(Date.now());
+      return;
+    }
+
+    if (!task) return;
+    setStage("prepare");
+    setPlanDraft(null);
 
     const initialStepCount = initialProposalSteps?.length ?? 1;
     const defaults = defaultWindowInputs(timezone, task.deadline, initialStepCount);
@@ -379,7 +392,7 @@ export function PlanPreviewModal({
       }))
     );
     setLoadingProposal(false);
-  }, [open, task, timezone, initialProposalSteps]);
+  }, [open, task, timezone, initialProposalSteps, initialDraft]);
 
   // Tick every 5s while preview is open to detect expiry honestly
   useEffect(() => {
@@ -481,13 +494,15 @@ export function PlanPreviewModal({
     distributionChoice === planDraft.distribution &&
     !updatingDistribution;
 
-  if (!open || !task) return null;
+  if (!open || (!task && !initialDraft)) return null;
+  const isReplan = initialDraft !== null;
 
   const handleStepChange = (index: number, patch: Partial<EditableStep>) => {
     setSteps((prev) => prev.map((step, i) => (i === index ? { ...step, ...patch } : step)));
   };
 
   const handleAddStep = () => {
+    if (!task) return;
     setSteps((prev) => [
       ...prev,
       {
@@ -507,6 +522,7 @@ export function PlanPreviewModal({
   };
 
   const handleComputePreview = async (note = revisionNote) => {
+    if (!task) return;
     setError(null);
     const startUtc = localDateTimeToUtcIso(windowStartLocal, timezone);
     const endUtc = localDateTimeToUtcIso(windowEndLocal, timezone);
@@ -839,13 +855,15 @@ export function PlanPreviewModal({
               <h2 id="plan-preview-title" className="text-xl font-semibold text-ink">
                 Usulan Rencana
               </h2>
-              <p className="mt-1 truncate text-sm text-muted">{task.title}</p>
-              {task.deadline ? (
+              <p className="mt-1 truncate text-sm text-muted">
+                {task?.title ?? "Rencana aktif disesuaikan"}
+              </p>
+              {task?.deadline ? (
                 <p className="mt-1 text-xs text-muted">
                   Target {formatDateTimeInZone(task.deadline, timezone)}
                 </p>
               ) : null}
-              {task.tags.length > 0 ? (
+              {task && task.tags.length > 0 ? (
                 <p className="mt-1 flex flex-wrap gap-1.5 text-xs text-muted">
                   {task.tags.map((tag) => (
                     <span key={tag}>#{tag}</span>
@@ -888,6 +906,8 @@ export function PlanPreviewModal({
               </div>
             ) : null}
 
+            {task ? (
+              <>
             <section className="rounded-xl border border-border bg-sand/40 p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
@@ -1025,6 +1045,8 @@ export function PlanPreviewModal({
                 </Button>
               </section>
             ) : null}
+              </>
+            ) : null}
 
             {planDraft ? (
               <>
@@ -1040,10 +1062,16 @@ export function PlanPreviewModal({
                       size="sm"
                       variant="secondary"
                       className="mt-2"
-                      onClick={() => void handleComputePreview()}
+                      onClick={() => {
+                        if (isReplan) {
+                          onClose();
+                          return;
+                        }
+                        void handleComputePreview();
+                      }}
                       loading={computingDraft}
                     >
-                      Susun ulang
+                      {isReplan ? "Tutup & susun ulang" : "Susun ulang"}
                     </Button>
                   </div>
                 ) : null}
@@ -1160,6 +1188,7 @@ export function PlanPreviewModal({
                   </section>
                 ) : null}
 
+                {!isReplan ? (
                 <section className="rounded-xl border border-border bg-sand/30 p-3">
                   <p className="text-sm font-medium text-ink">Minta AI ubah</p>
                   <div className="mt-2 flex flex-wrap gap-1.5">
@@ -1198,6 +1227,7 @@ export function PlanPreviewModal({
                     </Button>
                   </div>
                 </section>
+                ) : null}
 
                 <details className="rounded-xl border border-border bg-surface p-3">
                   <summary className="cursor-pointer text-sm font-medium text-ink">
