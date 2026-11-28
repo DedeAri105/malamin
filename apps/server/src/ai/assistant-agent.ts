@@ -671,6 +671,7 @@ const proposePlanRescheduleArgsSchema = z.object({
   timezone: z.string().min(1).max(64).optional(),
   distribution: planDistributionModeSchema.optional(),
   session_overrides: z.array(sessionOverrideSchema).max(50).optional(),
+  session_ids: z.array(z.string().trim().min(1).max(128)).max(50).optional(),
   reason: z.string().trim().min(1).max(400).optional()
 });
 
@@ -1045,6 +1046,91 @@ function summarizeScheduleDiff(changes: readonly AssistantScheduleChangeItem[]):
   return parts.length > 0 ? parts.join(", ") : "Jadwal diperbarui";
 }
 
+export function buildPartialRescheduleInput(params: {
+  previousSessions: readonly PlanSession[];
+  targetTasks: readonly PlannerTaskInput[];
+  movedSessionIds: readonly string[];
+}):
+  | {
+      ok: true;
+      tasks: PlannerTaskInput[];
+      preparationSteps: PlanDraftInputStep[];
+      preservedSessions: PlanSession[];
+      sessionMappings: Array<{
+        syntheticStepId: string;
+        preparationStepId: string | null;
+        title: string;
+        chunkIndex: number;
+        chunkCount: number;
+      }>;
+    }
+  | { ok: false; error: string } {
+  const targetTaskIdSet = new Set(params.targetTasks.map((task) => task.id));
+  const movedIdSet = new Set(params.movedSessionIds);
+  const movedSessions = params.previousSessions.filter((session) => movedIdSet.has(session.id));
+
+  if (movedSessions.length !== movedIdSet.size) {
+    const found = new Set(movedSessions.map((session) => session.id));
+    const missing = [...movedIdSet].filter((id) => !found.has(id));
+    return {
+      ok: false,
+      error: `Sesi yang ingin dipindahkan tidak ditemukan pada rencana aktif: ${missing.join(", ")}.`
+    };
+  }
+  for (const session of movedSessions) {
+    if (!targetTaskIdSet.has(session.task_id)) {
+      return {
+        ok: false,
+        error: `Sesi '${session.id}' bukan bagian dari kegiatan target.`
+      };
+    }
+  }
+
+  const preservedSessions = params.previousSessions.filter(
+    (session) => targetTaskIdSet.has(session.task_id) && !movedIdSet.has(session.id)
+  );
+  const movedTaskIdSet = new Set(movedSessions.map((session) => session.task_id));
+  const tasks = params.targetTasks.filter((task) => movedTaskIdSet.has(task.id));
+  const orderedMoved = [...movedSessions].sort(
+    (left, right) =>
+      Date.parse(left.start_at) - Date.parse(right.start_at) ||
+      left.id.localeCompare(right.id)
+  );
+  const sessionMappings: Array<{
+    syntheticStepId: string;
+    preparationStepId: string | null;
+    title: string;
+    chunkIndex: number;
+    chunkCount: number;
+  }> = [];
+  const preparationSteps = orderedMoved.map((session, index) => {
+    const syntheticStepId = `stp_move_${index + 1}`;
+    sessionMappings.push({
+      syntheticStepId,
+      preparationStepId: session.preparation_step_id,
+      title: session.title,
+      chunkIndex: session.chunk_index,
+      chunkCount: session.chunk_count
+    });
+    return {
+      id: syntheticStepId,
+      task_id: session.task_id,
+      title: session.title,
+      estimated_minutes: session.duration_minutes,
+      order: index + 1,
+      energy_requirement: session.energy_requirement
+    };
+  });
+
+  return {
+    ok: true,
+    tasks,
+    preparationSteps,
+    preservedSessions,
+    sessionMappings
+  };
+}
+
 export function computeRescheduleProposal(params: {
   db: Database;
   accountId: string;
@@ -1057,6 +1143,7 @@ export function computeRescheduleProposal(params: {
   distribution: PlanDistributionMode;
   policy?: PlannerPolicy;
   pinnedSessions?: readonly SessionOverride[];
+  movedSessionIds?: readonly string[];
   reason?: string;
 }):
   | {
@@ -1090,6 +1177,37 @@ export function computeRescheduleProposal(params: {
   const activeRevisionRow = getActivePlanRevision(db, accountId);
   const activeRevision = activeRevisionRow ? toPlanRevision(activeRevisionRow) : null;
   const prevSessions = activeRevision?.sessions ?? [];
+  const policy = params.policy ?? DEFAULT_PLANNER_POLICY;
+  let effectiveTasks = [...params.tasks];
+  let effectivePreparationSteps = [...params.preparationSteps];
+  let preservedTargetSessions: PlanSession[] = [];
+  let movedSessionMappings: Array<{
+    syntheticStepId: string;
+    preparationStepId: string | null;
+    title: string;
+    chunkIndex: number;
+    chunkCount: number;
+  }> = [];
+  if (params.movedSessionIds && params.movedSessionIds.length > 0) {
+    const partial = buildPartialRescheduleInput({
+      previousSessions: prevSessions,
+      targetTasks: params.tasks,
+      movedSessionIds: params.movedSessionIds
+    });
+    if (!partial.ok) {
+      return { ok: false, error: partial.error };
+    }
+    if (partial.tasks.length === 0) {
+      return {
+        ok: false,
+        error: "Sesi yang dipilih tidak menyisakan pekerjaan untuk dijadwalkan ulang."
+      };
+    }
+    effectiveTasks = partial.tasks;
+    effectivePreparationSteps = partial.preparationSteps;
+    preservedTargetSessions = partial.preservedSessions;
+    movedSessionMappings = partial.sessionMappings;
+  }
   const targetTaskIdSet = new Set(params.tasks.map((t) => t.id));
   const preservedTaskPriorityMap: Record<string, Priority> = {};
   const preservedTaskIds = activeRevision
@@ -1104,9 +1222,14 @@ export function computeRescheduleProposal(params: {
       })
     : [];
   const preservedTaskIdSet = new Set(preservedTaskIds);
-  const preservedSessions = prevSessions.filter((session) =>
-    preservedTaskIdSet.has(session.task_id)
-  );
+  const preservedSessions = [
+    ...prevSessions.filter((session) => preservedTaskIdSet.has(session.task_id)),
+    ...preservedTargetSessions
+  ];
+  for (const session of preservedTargetSessions) {
+    const task = getTask(db, accountId, session.task_id);
+    if (task !== null) preservedTaskPriorityMap[task.id] = task.priority as Priority;
+  }
 
   const availabilityRow = getAvailability(db, accountId);
   const availability = availabilityRow ? toAvailability(availabilityRow) : null;
@@ -1128,7 +1251,6 @@ export function computeRescheduleProposal(params: {
     new Date(queryEndMs).toISOString().replace(/\.\d{3}Z$/, "Z")
   );
   const contextVersion = getPlanningContextVersion(db, accountId);
-  const policy = params.policy ?? DEFAULT_PLANNER_POLICY;
 
   const windowObj = {
     start_at: params.windowStartAt,
@@ -1139,8 +1261,8 @@ export function computeRescheduleProposal(params: {
   let plan;
   try {
     plan = computeDeterministicPlan({
-      tasks: params.tasks,
-      preparation_steps: params.preparationSteps,
+      tasks: effectiveTasks,
+      preparation_steps: effectivePreparationSteps,
       window: windowObj,
       current_energy: "medium",
       distribution: params.distribution,
@@ -1176,7 +1298,23 @@ export function computeRescheduleProposal(params: {
     };
   }
 
-  const finalSessions = [...plan.sessions, ...preservedSessions].sort(
+  const mappingBySyntheticId = new Map(
+    movedSessionMappings.map((mapping) => [mapping.syntheticStepId, mapping])
+  );
+  const plannedSessions = plan.sessions.map((session) => {
+    const mapping = session.preparation_step_id
+      ? mappingBySyntheticId.get(session.preparation_step_id)
+      : null;
+    if (!mapping) return session;
+    return {
+      ...session,
+      preparation_step_id: mapping.preparationStepId,
+      title: mapping.title,
+      chunk_index: mapping.chunkIndex,
+      chunk_count: mapping.chunkCount
+    };
+  });
+  const finalSessions = [...plannedSessions, ...preservedSessions].sort(
     (left, right) =>
       Date.parse(left.start_at) - Date.parse(right.start_at) ||
       Date.parse(left.end_at) - Date.parse(right.end_at) ||
@@ -1241,6 +1379,9 @@ export function computeRescheduleProposal(params: {
       ...(params.pinnedSessions && params.pinnedSessions.length > 0
         ? { session_overrides: params.pinnedSessions }
         : {}),
+      ...(params.movedSessionIds && params.movedSessionIds.length > 0
+        ? { session_ids: params.movedSessionIds }
+        : {}),
       schedule_diff: scheduleDiff
     },
     diff,
@@ -1251,8 +1392,8 @@ export function computeRescheduleProposal(params: {
   return {
     ok: true,
     proposal,
-    sessionCount: plan.sessions.length,
-    proposedSessions: plan.sessions.map((s) => ({
+    sessionCount: plannedSessions.length,
+    proposedSessions: plannedSessions.map((s) => ({
       title: s.title,
       start: formatIsoBrief(s.start_at, timezone),
       end: formatClockInZone(s.end_at, timezone)
@@ -1272,6 +1413,7 @@ function stageRescheduleProposal(params: {
   windowEndAt: string;
   distribution: PlanDistributionMode;
   sessionOverrides?: readonly SessionOverride[];
+  sessionIds?: readonly string[];
   reason?: string;
 }) {
   const { db, accountId } = params;
@@ -1398,6 +1540,7 @@ function stageRescheduleProposal(params: {
     windowEndAt: params.windowEndAt,
     distribution: params.distribution,
     pinnedSessions: params.sessionOverrides,
+    movedSessionIds: params.sessionIds,
     reason: params.reason
   });
 }
@@ -2441,7 +2584,7 @@ export async function runAssistantAgent(input: {
       name: "propose_plan_reschedule",
       label: "Propose Plan Reschedule",
       description:
-        "Hitung ulang jadwal deterministik untuk satu atau banyak task dalam SATU diff terpadu. Jadwal task lain dipertahankan. Bila tidak ada geser/hapus/override berisiko, hasil aman auto-apply; bila ada perubahan berisiko, tunggu persetujuan user.",
+        "Hitung ulang jadwal deterministik untuk satu atau banyak task dalam SATU diff terpadu. Jadwal task lain dipertahankan. Bila user hanya menyebut sebagian sesi, isi session_ids agar sesi lain pada task yang sama tetap di tempatnya. Bila tidak ada geser/hapus/override berisiko, hasil aman auto-apply; bila ada perubahan berisiko, tunggu persetujuan user.",
       prepareArguments: prepareRescheduleArgs,
       parameters: {
         type: "object",
@@ -2459,6 +2602,12 @@ export async function runAssistantAgent(input: {
             type: "string",
             enum: ["auto", "same_day", "spread_days"],
             description: "Gunakan spread_days untuk mencicil langkah di hari berbeda, same_day untuk fokus satu hari."
+          },
+          session_ids: {
+            type: "array",
+            items: { type: "string" },
+            description:
+              "Opsional untuk permintaan parsial: ID sesi spesifik yang ingin dipindahkan. Sesi lain pada task target dipertahankan persis di tempatnya. Ambil ID dari get_workspace_snapshot.active_plan_revision.sessions."
           },
           session_overrides: {
             type: "array",
@@ -2492,6 +2641,7 @@ export async function runAssistantAgent(input: {
           windowEndAt: parsed.window_end_at,
           distribution: parsed.distribution ?? "auto",
           sessionOverrides: parsed.session_overrides,
+          sessionIds: parsed.session_ids,
           reason: parsed.reason
         });
         if (!result.ok) {

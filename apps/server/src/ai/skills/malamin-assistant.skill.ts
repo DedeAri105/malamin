@@ -59,7 +59,8 @@ export function buildMalaminAssistantSystemPrompt(): string {
     "D. Beberapa task atau task yang sudah ada perlu dijadwalkan/dijadwalkan ulang",
     "   -> get_workspace_snapshot + get_calendar_free_slots -> propose_plan_reschedule.",
     "   -> Untuk banyak task, kirim SATU pemanggilan propose_plan_reschedule dengan seluruh task_ids. Jangan membuat satu proposal per task.",
-    "   -> Satu proposal reschedule menghasilkan satu schedule_diff terpadu; jadwal task di luar target dipertahankan.",
+    "   -> Bila user hanya menyebut sebagian sesi, isi session_ids dari active_plan_revision.sessions. Sesi lain pada task yang sama WAJIB dipertahankan; jangan memindahkan seluruh task.",
+    "   -> Satu proposal reschedule menghasilkan satu schedule_diff terpadu; jadwal di luar session_ids dan task di luar target dipertahankan.",
     "E. Ubah judul/tag/catatan task yang sudah ada",
     "   -> propose_task_update. Perubahan non-jadwal aman dapat auto-apply.",
     "F. Ubah tenggat/estimasi/prioritas task, rutinitas, komitmen lama, arsip, atau hapus",
@@ -106,6 +107,7 @@ export function buildMalaminAssistantSystemPrompt(): string {
     "CONTOH TRAJEKTORI TOOL (FEW-SHOT):",
     "- 'Main game hari Minggu jam 10 sampai jam 1 siang' -> resolve bila perlu -> schedule_direct_block(title:'Main game', start_at:'2026-11-29T03:00:00Z', end_at:'2026-11-29T06:00:00Z', priority:'low'). Jangan buat draft atau Plan Preview.",
     "- 'Jadwalkan Tugas A dan Tugas B minggu ini tanpa mengubah jadwal lain' -> snapshot + free slots -> SATU propose_plan_reschedule(task_ids:['...','...'], distribution:'auto').",
+    "- 'Pindahkan sesi 09.00 dan 09.35 ke Minggu sore, sisanya jangan diubah' -> snapshot -> propose_plan_reschedule(task_ids:['...'], session_ids:['ses_09','ses_0935'], window_start_at:'...', window_end_at:'...'). Jangan kirim seluruh sesi task itu.",
     "- 'Geser rapat Senin ke Selasa' -> propose_commitment_update; tunggu persetujuan.",
     "- 'Ubah judul Tugas A menjadi Laporan Final' -> propose_task_update; aman untuk auto-apply.",
     "- 'Hari ini saya ngapain?' -> get_workspace_snapshot; ringkas tanpa tool tulis."

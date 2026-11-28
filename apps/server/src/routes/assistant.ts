@@ -156,6 +156,7 @@ const reschedulePayloadSchema = z.object({
   distribution: planDistributionModeSchema.optional(),
   policy: plannerPolicySchema.optional(),
   session_overrides: z.array(sessionOverrideSchema).optional(),
+  session_ids: z.array(z.string().min(1)).optional(),
   reason: z.string().optional()
 });
 
@@ -1108,6 +1109,7 @@ export function registerAssistantRoutes(
             distribution: (parsedPayload.distribution ?? "auto") as PlanDistributionMode,
             policy: parsedPayload.policy ?? DEFAULT_PLANNER_POLICY,
             pinnedSessions: input.session_overrides,
+            movedSessionIds: parsedPayload.session_ids,
             reason: parsedPayload.reason
           });
 

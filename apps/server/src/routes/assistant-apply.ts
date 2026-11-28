@@ -43,6 +43,7 @@ import {
   DEFAULT_REMINDER_LEAD_MINUTES,
   PLAN_DRAFT_TTL_MINUTES
 } from "../config";
+import { buildPartialRescheduleInput } from "../ai/assistant-agent";
 import { sha256Hex } from "../http/security";
 import { getOrCreateDefaultAreaId } from "../repositories/areas";
 import type { getAssistantProposal } from "../repositories/assistant";
@@ -99,6 +100,7 @@ const applyReschedulePayloadSchema = z.object({
   distribution: planDistributionModeSchema.optional(),
   policy: plannerPolicySchema.optional(),
   session_overrides: z.array(sessionOverrideSchema).optional(),
+  session_ids: z.array(z.string().min(1)).optional(),
   reason: z.string().optional()
 });
 
@@ -794,15 +796,35 @@ export function applyProposalActionInTx(params: {
       const preservedSteps = (prevRev?.preparation_steps ?? []).filter((step) =>
         preservedTaskIdSet.has(step.task_id)
       );
-      const preservedSessions = prevSessions.filter((session) =>
-        preservedTaskIdSet.has(session.task_id)
-      );
       const targetSteps = parsed.preparation_steps as PlanDraftInputStep[];
+      const partial =
+        parsed.session_ids && parsed.session_ids.length > 0
+          ? buildPartialRescheduleInput({
+              previousSessions: prevSessions,
+              targetTasks,
+              movedSessionIds: parsed.session_ids
+            })
+          : null;
+      if (partial && !partial.ok) {
+        throw constraintViolation(partial.error, { field: "session_ids" });
+      }
+      if (partial && partial.tasks.length === 0) {
+        throw constraintViolation(
+          "Sesi yang dipilih tidak menyisakan pekerjaan untuk dijadwalkan ulang.",
+          { field: "session_ids" }
+        );
+      }
+      const preservedSessions = [
+        ...prevSessions.filter((session) => preservedTaskIdSet.has(session.task_id)),
+        ...(partial?.preservedSessions ?? [])
+      ];
+      const plannerTasks = partial ? partial.tasks : targetTasks;
+      const plannerSteps = partial ? partial.preparationSteps : targetSteps;
       const currentEnergy: Energy = parsed.current_energy ?? "medium";
 
       const recomputed = computeDeterministicPlan({
-        tasks: targetTasks,
-        preparation_steps: targetSteps,
+        tasks: plannerTasks,
+        preparation_steps: plannerSteps,
         window: parsed.window,
         current_energy: currentEnergy,
         distribution: (parsed.distribution ?? "auto") as PlanDistributionMode,
@@ -826,9 +848,25 @@ export function applyProposalActionInTx(params: {
         );
       }
 
+      const mappingBySyntheticId = new Map(
+        (partial?.sessionMappings ?? []).map((mapping) => [mapping.syntheticStepId, mapping])
+      );
+      const recomputedSessions = recomputed.sessions.map((session) => {
+        const mapping = session.preparation_step_id
+          ? mappingBySyntheticId.get(session.preparation_step_id)
+          : null;
+        if (!mapping) return session;
+        return {
+          ...session,
+          preparation_step_id: mapping.preparationStepId,
+          title: mapping.title,
+          chunk_index: mapping.chunkIndex,
+          chunk_count: mapping.chunkCount
+        };
+      });
       const finalTaskIds = [...targetTasks.map((t) => t.id), ...preservedTaskIds];
       const finalSteps = [...targetSteps, ...preservedSteps];
-      const finalSessions = sortSessions([...recomputed.sessions, ...preservedSessions]);
+      const finalSessions = sortSessions([...recomputedSessions, ...preservedSessions]);
       const finalWindow = preservedSessions.reduce(
         (window, session) => ({
           start_at:

@@ -1668,6 +1668,239 @@ describe("M4.5 Phase B Assistant Sessions & Diff Approval Cards", () => {
     }
   });
 
+  it("moves only explicitly selected sessions and preserves the rest of the same task", async () => {
+    const tempBase = await createTestApp();
+    const { credentials, faux, models } = createFauxRuntime(tempBase.credentialsDir);
+    await tempBase.close();
+
+    context = await createTestApp({
+      credentials,
+      models,
+      clock: () => new Date("2026-11-26T03:00:00Z")
+    });
+    const { app } = context;
+    const { token } = await registerAccount(app);
+
+    await app.inject({
+      method: "PUT",
+      url: "/v1/ai/credentials/faux-ai",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("prt-cred") },
+      payload: { api_key: "sk-faux-prt-1234567890" }
+    });
+    await app.inject({
+      method: "PUT",
+      url: "/v1/ai/selection",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("prt-sel") },
+      payload: { provider: "faux-ai", model: "faux-chat-1" }
+    });
+
+    const draftRes = await app.inject({
+      method: "POST",
+      url: "/v1/task-drafts",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("prt-draft") },
+      payload: {
+        title: "Ujian SPK",
+        estimate_minutes: 90,
+        deadline: "2026-11-30T10:00:00Z"
+      }
+    });
+    const draft = draftRes.json();
+    const taskRes = await app.inject({
+      method: "POST",
+      url: `/v1/task-drafts/${draft.id}/stage`,
+      headers: {
+        ...bearer(token),
+        "if-match": `"${draft.version}"`,
+        "idempotency-key": idempotencyKey("prt-stage")
+      }
+    });
+    const taskId = taskRes.json().id as string;
+
+    const planRes = await app.inject({
+      method: "POST",
+      url: "/v1/plans/drafts",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("prt-plan") },
+      payload: {
+        task_ids: [taskId],
+        preparation_steps: [
+          {
+            id: "stp_prt_1",
+            task_id: taskId,
+            title: "Review materi SPK",
+            estimated_minutes: 90,
+            order: 1,
+            energy_requirement: "medium"
+          },
+          {
+            id: "stp_prt_2",
+            task_id: taskId,
+            title: "Ringkas poin penting",
+            estimated_minutes: 30,
+            order: 2,
+            energy_requirement: "medium"
+          }
+        ],
+        window: {
+          start_at: "2026-11-27T02:00:00Z",
+          end_at: "2026-11-27T08:00:00Z",
+          timezone: TEST_TIMEZONE
+        },
+        planning_mode: "deterministic",
+        distribution: "same_day"
+      }
+    });
+    expect(planRes.statusCode).toBe(201);
+    const plan = planRes.json();
+    const decision = await app.inject({
+      method: "POST",
+      url: `/v1/plans/drafts/${plan.id}/decision`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("prt-dec") },
+      payload: {
+        decision: "approve",
+        plan_hash: plan.plan_hash,
+        expected_context_version: plan.expected_context_version
+      }
+    });
+    expect(decision.statusCode).toBe(200);
+    const applied = await app.inject({
+      method: "POST",
+      url: `/v1/plans/drafts/${plan.id}/apply`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("prt-apply") },
+      payload: {
+        draft_id: plan.id,
+        plan_hash: plan.plan_hash,
+        expected_context_version: plan.expected_context_version,
+        approval_token: decision.json().approval.approval_token
+      }
+    });
+    expect(applied.statusCode).toBe(201);
+
+    const rev1 = (
+      await app.inject({
+        method: "GET",
+        url: "/v1/plan-revisions?status=active",
+        headers: bearer(token)
+      })
+    ).json().items[0];
+    const sessionsBefore = rev1.sessions as Array<{
+      id: string;
+      task_id: string;
+      preparation_step_id: string | null;
+      start_at: string;
+      end_at: string;
+    }>;
+    expect(sessionsBefore).toHaveLength(3);
+    const movedBefore = sessionsBefore.filter(
+      (session) => session.preparation_step_id === "stp_prt_1"
+    );
+    expect(movedBefore).toHaveLength(2);
+    const movedIds = movedBefore.map((session) => session.id);
+    const preservedBefore = sessionsBefore.find(
+      (session) => session.preparation_step_id === "stp_prt_2"
+    )!;
+
+    faux.setResponses([
+      fauxAssistantMessage([fauxToolCall("get_workspace_snapshot", {}, { id: "tc_prt_snap" })], {
+        stopReason: "toolUse"
+      }),
+      fauxAssistantMessage(
+        [
+          fauxToolCall(
+            "propose_plan_reschedule",
+            {
+              task_ids: [taskId],
+              session_ids: movedIds,
+              window_start_at: "2026-11-29T07:00:00Z",
+              window_end_at: "2026-11-29T12:00:00Z",
+              distribution: "same_day",
+              reason: "Pindahkan hanya dua sesi pagi ke Minggu sore"
+            },
+            { id: "tc_prt_prop" }
+          )
+        ],
+        { stopReason: "toolUse" }
+      ),
+      fauxAssistantMessage("Dua sesi dipindahkan; sesi lainnya tetap.")
+    ]);
+
+    const sessionRes = await app.inject({
+      method: "POST",
+      url: "/v1/assistant/sessions",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("prt-session") },
+      payload: {}
+    });
+    const messageRes = await app.inject({
+      method: "POST",
+      url: `/v1/assistant/sessions/${sessionRes.json().id}/messages`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("prt-message") },
+      payload: {
+        content:
+          "09.00 dan 09.35 pindahkan ke Minggu sore. Sesi lain jangan diubah.",
+        timezone: TEST_TIMEZONE,
+        execution_mode: "confirm_all"
+      }
+    });
+    expect(messageRes.statusCode).toBe(200);
+    const proposal = messageRes.json().proposals[0];
+    expect(proposal.action_type).toBe("reschedule_plan");
+    expect(proposal.summary).toContain("2 jadwal digeser");
+    expect(proposal.summary).toContain("1 jadwal tidak berubah");
+    expect(proposal.summary).not.toContain("dihapus");
+    expect(proposal.schedule_diff.changes).toHaveLength(3);
+    expect(
+      proposal.schedule_diff.changes.filter((change: { change: string }) => change.change === "moved")
+    ).toHaveLength(2);
+    expect(
+      proposal.schedule_diff.changes.filter(
+        (change: { change: string }) => change.change === "unchanged"
+      )
+    ).toHaveLength(1);
+
+    const approve = await app.inject({
+      method: "POST",
+      url: `/v1/assistant/proposals/${proposal.id}/approve`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("prt-approve") },
+      payload: { proposal_hash: proposal.proposal_hash }
+    });
+    expect(approve.statusCode).toBe(200);
+
+    const rev2 = (
+      await app.inject({
+        method: "GET",
+        url: "/v1/plan-revisions?status=active",
+        headers: bearer(token)
+      })
+    ).json().items[0];
+    const sessionsAfter = rev2.sessions as Array<{
+      preparation_step_id: string | null;
+      start_at: string;
+      end_at: string;
+    }>;
+    expect(sessionsAfter).toHaveLength(3);
+    const preservedAfter = sessionsAfter.find(
+      (session) => session.preparation_step_id === preservedBefore.preparation_step_id
+    );
+    expect(preservedAfter).toMatchObject({
+      start_at: preservedBefore.start_at,
+      end_at: preservedBefore.end_at
+    });
+    const movedAfter = sessionsAfter.filter(
+      (session) => session.preparation_step_id !== preservedBefore.preparation_step_id
+    );
+    expect(movedAfter).toHaveLength(2);
+    const durationOf = (session: { start_at: string; end_at: string }) =>
+      (Date.parse(session.end_at) - Date.parse(session.start_at)) / 60_000;
+    expect(movedAfter.map(durationOf).sort((a, b) => a - b)).toEqual(
+      movedBefore.map(durationOf).sort((a, b) => a - b)
+    );
+    for (const session of movedAfter) {
+      expect(Date.parse(session.start_at)).toBeGreaterThanOrEqual(
+        Date.parse("2026-11-29T07:00:00Z")
+      );
+      expect(Date.parse(session.end_at)).toBeLessThanOrEqual(Date.parse("2026-11-29T12:00:00Z"));
+    }
+  });
+
   it("exposes MalamIn skill prompt, today context, preparation_steps, get_calendar_free_slots tool, and reschedules into empty calendar hours when evening routine is full", async () => {
     const promptText = buildMalaminAssistantSystemPrompt();
     expect(promptText).toContain(MALAMIN_ASSISTANT_SKILL.id);
