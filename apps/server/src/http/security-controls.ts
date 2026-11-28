@@ -1,32 +1,26 @@
 import type { FastifyReply, FastifyRequest, preHandlerHookHandler } from "fastify";
 import { invalidRequest, rateLimited } from "@malamin/core";
-import { isAllowedLocalHost } from "../lib/network";
+import { isAllowedHost, isAllowedOrigin } from "../lib/network";
 
-export function enforceLocalRequest(
-  request: FastifyRequest,
-  allowedHosts: Set<string>
-): void {
-  if (!isAllowedLocalHost(request.headers.host, allowedHosts)) {
-    throw invalidRequest("Host tidak diizinkan untuk server lokal.");
+export type RequestAllowlist = {
+  allowedHosts: Set<string>;
+  allowedOrigins: Set<string>;
+};
+
+export function enforceAllowedRequest(request: FastifyRequest, allowlist: RequestAllowlist): void {
+  if (!isAllowedHost(request.headers.host, allowlist.allowedHosts)) {
+    throw invalidRequest("Host tidak diizinkan untuk server ini.");
   }
 
   const origin = request.headers.origin;
   if (origin === undefined) return;
-  if (typeof origin !== "string" || origin === "null") {
+  if (
+    typeof origin !== "string" ||
+    !isAllowedOrigin(origin, allowlist.allowedHosts, allowlist.allowedOrigins)
+  ) {
     throw invalidRequest("Origin tidak diizinkan.");
   }
-
-  let parsed: URL;
-  try {
-    parsed = new URL(origin);
-  } catch {
-    throw invalidRequest("Origin tidak valid.");
-  }
-  if (!isAllowedLocalHost(parsed.host, allowedHosts)) {
-    throw invalidRequest("Origin tidak diizinkan untuk server lokal.");
-  }
 }
-
 
 type RateLimitRule = {
   max: number;

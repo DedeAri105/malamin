@@ -183,7 +183,7 @@ Keputusan:
 - Minimum context dikirim.
 - Provider tujuan ditampilkan.
 - Manual/deterministic mode tetap bekerja tanpa provider.
-- Credential store memakai file terenkripsi AES-256-GCM dengan master key dilindungi Windows DPAPI per-user; katalog model diambil dari pi-ai dan default provider kosong.
+- Credential store memakai file terenkripsi AES-256-GCM dengan data key dibungkus Windows DPAPI per-user atau `MALAMIN_MASTER_KEY` di Linux/container; katalog model diambil dari pi-ai dan default provider kosong.
 
 ## 9. Calendar, Notion, browser, LMS
 
@@ -345,8 +345,8 @@ Riset dan implementasi lanjutan:
 3. Fastify dan `bun:sqlite` sudah berjalan pada alur Windows; smoke test MCP stdio dan jalur failure startup tetap diperlukan.
 4. OpenAPI TypeScript Web sudah memakai `openapi-typescript`; tooling Dart/Mobile masih terbuka.
 5. Pilih Flutter state/cache/secure storage setelah spike.
-6. Tentukan detail auth/session/pairing Mobile final; offline model produk sudah dikunci sebagai mobile online-first, dengan cache read-only opsional pasca-MVP tanpa write queue.
-7. Credential store DPAPI sudah diimplementasikan; uji rotasi dan platform tambahan tetap diperlukan.
+6. Implementasikan endpoint QR pairing; desain one-time challenge + PIN fallback sudah diputuskan. Offline model produk sudah dikunci sebagai mobile online-first, dengan cache read-only opsional pasca-MVP tanpa write queue.
+7. Credential store DPAPI/`MALAMIN_MASTER_KEY` sudah diimplementasikan; uji rotasi dan platform tambahan tetap diperlukan.
 8. Uji live Calendar/Notion/LMS/provider AI sebelum mengklaim berhasil.
 9. Tetapkan numeric agent limits, memory limits, dan retention.
 10. Tentukan packaging aplikasi untuk juri.

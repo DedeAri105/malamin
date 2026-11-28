@@ -2,8 +2,10 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { DpapiCredentialStore } from "./credential-store";
+import { createCredentialStore, EncryptedCredentialStore } from "./credential-store";
+import { createEnvMasterKeyProtector } from "./env-key-protector";
 
+const TEST_MASTER_KEY = Buffer.alloc(32, 9).toString("base64");
 const tempDirs: string[] = [];
 
 function createTempDir(): string {
@@ -53,6 +55,17 @@ describe("DpapiCredentialStore", () => {
     const listed = await store2.list();
     expect(listed).toEqual([{ providerId: "openai", type: "api_key" }]);
     expect(JSON.stringify(listed)).not.toContain(secretKey);
+  });
+
+  it("uses MALAMIN_MASTER_KEY for portable self-host storage", async () => {
+    const dir = createTempDir();
+    const store = createCredentialStore(dir, { MALAMIN_MASTER_KEY: TEST_MASTER_KEY });
+    await store.modify("openai", async () => ({ type: "api_key", key: "sk-portable-sentinel" }));
+
+    expect(await store.read("openai")).toEqual({ type: "api_key", key: "sk-portable-sentinel" });
+    expect(() => createCredentialStore(dir, { MALAMIN_MASTER_KEY: "short" })).toThrow(
+      "MALAMIN_MASTER_KEY"
+    );
   });
 
   it("deletes both ciphertext and wrapped key on delete", async () => {

@@ -19,6 +19,9 @@
 | [VERIFICATION_PLAN.md](VERIFICATION_PLAN.md) | Matriks klaim, test, evidence, batas verifikasi, dan exit criteria | QA, engineer, reviewer |
 | [SECURITY_THREAT_MODEL.md](SECURITY_THREAT_MODEL.md) | Aset, aktor, trust boundary, ancaman, mitigasi, dan residual risk | Engineer, reviewer keamanan |
 | [OPERATIONS.md](OPERATIONS.md) | Deploy lokal, data/backup/restore, update, demo seed/reset, packaging, troubleshooting | Operator, developer, tim demo |
+| [SELF_HOSTING.md](SELF_HOSTING.md) | Deploy public single-tenant dengan Caddy, TLS, systemd, env, backup, dan checklist keamanan | Operator, self-hoster |
+| [SECURITY_REVIEW.md](SECURITY_REVIEW.md) | Temuan keamanan public deployment, perbaikan, blocker, dan residual risk | Engineer, reviewer keamanan |
+| [mobile/README.md](mobile/README.md) | Handoff M6: scope, kontrak API, pairing QR, SSE, sync/offline, dan test plan Mobile | Engineer Mobile, QA |
 | [TECH_STACK.md](TECH_STACK.md) | Stack Web/Flutter/server, repository layout, dan dependency policy | Engineer |
 | [ROADMAP.md](ROADMAP.md) | Urutan delivery, cut line, demo, dan definition of done | Tim, agent implementer |
 | [RESEARCH.md](RESEARCH.md) | Riset Pi, Immich, MCP, Calendar, Notion, browser, LMS, dan ADR | Reviewer, engineer |
@@ -43,8 +46,19 @@
 10. `docs/TECH_STACK.md` untuk stack dan batas client/server.
 11. `docs/ROADMAP.md` untuk urutan pekerjaan.
 12. `docs/RESEARCH.md` sebelum mengganti teknologi atau menambah integrasi.
+13. `docs/SELF_HOSTING.md` + `docs/SECURITY_REVIEW.md` sebelum deploy public.
+14. `docs/mobile/README.md` sebelum mulai M6.
 
 Agent desain UI juga wajib membaca `docs/UI_AGENT_GUIDE.md`.
+
+## Decision Log — 29 November 2026 (Public Self-Host & Mobile Prep)
+
+1. **Public single-tenant self-host:** satu akun, satu domain, satu proses Bun di balik TLS reverse proxy didukung. SaaS/multi-tenant tetap di luar scope.
+2. **QR pairing seamless + PIN fallback:** QR memakai one-time challenge; PIN tidak masuk QR. Spesifikasi ada di [`mobile/PAIRING_AND_SESSION.md`](mobile/PAIRING_AND_SESSION.md); endpoint belum diimplementasikan.
+3. **Swagger UI dev-only:** `/docs` hanya aktif dengan `MALAMIN_ENABLE_API_DOCS=true`; kontrak utama tetap `/openapi.json`.
+4. **Streaming Mobile:** SSE, bukan WebSocket, untuk M6. WebSocket ditunda sampai ada kebutuhan live sync dua arah.
+5. **Security hardening public:** allowlist Host/Origin, Secure cookie, trust proxy terbatas, security header, portable BYOK master key, dan permission data sudah ditambahkan. Detail di [`SECURITY_REVIEW.md`](SECURITY_REVIEW.md).
+6. **Keputusan Mobile terbuka:** state management, secure storage, cache read-only, iOS, dan Dark Mode tetap dipilih oleh engineer Mobile; jangan dikunci di dokumen ini.
 
 ## Decision Log — 26 November 2026 (M4.5 Phase A & Phase B)
 
@@ -74,7 +88,7 @@ Agent desain UI juga wajib membaca `docs/UI_AGENT_GUIDE.md`.
 11. Web dan Mobile Flutter memakai backend/API yang sama; mobile bukan scheduler kedua.
 12. Backend dan tooling JavaScript/TypeScript memakai Bun; persistence memakai `bun:sqlite`.
 13. Arah visual tenang dan hangat sudah dikonfirmasi.
-14. Web M1 memakai PIN lokal, Argon2id, opaque Bearer session, dan fondasi device session server; pairing Mobile final tetap terbuka.
+14. Web M1 memakai PIN lokal, Argon2id, opaque Bearer session, dan fondasi device session server; QR pairing one-time challenge + PIN fallback sudah diputuskan, implementasi endpoint belum dibuat.
 15. Client TypeScript Web memakai `openapi-typescript`; tooling client Dart/Mobile tetap terbuka.
 16. Migrasi SQLite memakai SQL terurut dan `schema_migrations`; time resolution memakai Luxon.
 
@@ -143,9 +157,9 @@ Mobile Flutter ────┘                      │
 - Mobile menangani quick capture, Hari Ini, sesi fokus, outcome, dan reminder harian.
 - Backend adalah satu-satunya sumber otoritatif untuk jadwal dan approval.
 - OpenAPI menjadi kontrak bersama; client TypeScript/Dart tidak menghitung ulang jadwal.
-- Mobile membutuhkan akun/session/pairing. Mekanisme auth final masih terbuka; perilaku produk sudah dikunci sebagai online-first.
+- Mobile membutuhkan akun/session/pairing. QR one-time challenge + PIN fallback sudah diputuskan; perilaku produk dikunci sebagai online-first.
 - Mobile offline hanya menampilkan status dan data terakhir bila cache read-only opsional diaktifkan; semua aksi tulis dan AI agent memerlukan server.
-- Public cloud sync tetap di luar scope; koneksi mobile ke server lokal bukan cloud sync.
+- Public cloud sync tetap di luar scope; koneksi Mobile ke server self-host bukan cloud sync.
 
 ## Aturan yang tidak boleh dilanggar
 
@@ -167,7 +181,8 @@ Saat ini:
 
 - M1 backend dan Web sudah diimplementasikan serta diverifikasi lokal; Git workspace, Bun, shared Zod contracts, Fastify API, SQLite migrations, OpenAPI generation, dan Vite PWA tersedia.
 - M2 planner deterministik + approval + reminder, M3 tiga kanvas + task write, M4 capture/agent/BYOK, M4.5 Phase A (UX simplification, first-run ringkas, migrasi Area → Tag), AI-led Planning Plan dengan validator reject-only dan fallback deterministik, serta M5 Daily Lifecycle (focus session, outcome, replan, reminder center, riwayat revisi minimal) sudah delivered.
-- Baseline verifikasi terkini (M4.5 Phase B/C + Smart Auto + AI-led Planning Plan + M5 Daily Lifecycle): 369 Vitest lulus, `typecheck`/`build` lulus, dan 24/24 Playwright desktop + mobile lulus.
+- Baseline verifikasi terkini (M4.5 Phase B/C + Smart Auto + AI-led Planning Plan + M5 Daily Lifecycle): 380 Vitest lulus, `typecheck`/`build` lulus, dan 24/24 Playwright desktop + mobile lulus.
+- Public single-tenant hardening (Host/Origin, Secure cookie, trust proxy, security header, BYOK master key, Swagger dev-only) dan runbook self-host tersedia; QR pairing endpoint masih pending.
 - Pi terverifikasi di Bun 1.4.4 dengan `pi-ai@1.6.1` + `pi-agent-core@1.6.1`; provider live dengan akun nyata belum diuji.
 - Desain FigCraft selesai: 64 frame (34 Web + 18 Mobile + 12 State Matrix), native `.figcraft`, screenshot review, `DESIGN.md`, dan `design.json` tersedia.
 - Fase berikutnya: **M6 — Mobile Flutter** setelah review user; M5 Daily Lifecycle sudah delivered lokal.
@@ -183,10 +198,12 @@ Saat ini:
 
 ### Teknis
 
-- Detail pairing/session Mobile final; auth/session Web M1 sudah diputuskan.
-- Provider AI yang akan diuji live; katalog model dinamis, default kosong, dan credential store DPAPI sudah diputuskan.
+- Implementasi endpoint QR pairing; desain one-time challenge sudah diputuskan, endpoint belum dibuat.
+- Lisensi open-source final; file `LICENSE` belum ada.
+- Secure storage dan state management Flutter; auth/session Web M1 sudah diputuskan.
+- Provider AI yang akan diuji live; katalog model dinamis, default kosong, dan credential store DPAPI/`MALAMIN_MASTER_KEY` sudah diputuskan.
 - OpenAPI generation tooling Dart/Mobile; TypeScript Web M1 sudah memakai `openapi-typescript`.
-- State management, secure storage, dan cache read-only opsional Flutter.
+- Cache read-only opsional Flutter.
 - Limit numeric agent run, memory limits, dan retention data.
 - Calendar vs Notion sebagai integrasi live pertama.
 - Target campus/LMS dan packaging untuk juri.

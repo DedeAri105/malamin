@@ -126,9 +126,9 @@ Endpoint action dipakai hanya ketika operasi tidak dinyatakan dengan aman sebaga
 | `POST` | `/onboarding/complete` | Menandai first-run selesai atau dilewati | `200` |
 | `POST` | `/onboarding/restart` | Membuka ulang first-run tanpa menghapus data aktif | `200` |
 
-Web M1 memakai PIN lokal 6–12 digit, hash Argon2id melalui `Bun.password`, dan opaque Bearer token yang hanya disimpan sebagai hash. Pairing Mobile M1 memakai URL server + PIN lokal tanpa QR; detail QR/pairing final tetap terbuka. API tidak pernah mengembalikan token pada response list device selain metadata aman.
+Web M1 memakai PIN lokal 6–12 digit, hash Argon2id melalui `Bun.password`, dan opaque Bearer token yang hanya disimpan sebagai hash. Pairing Mobile memakai QR one-time challenge sebagai jalur utama dan URL + PIN sebagai fallback; spesifikasi ada di [`mobile/PAIRING_AND_SESSION.md`](mobile/PAIRING_AND_SESSION.md) dan endpoint QR belum diimplementasikan. API tidak pernah mengembalikan token pada response list device selain metadata aman.
 
-**Transport sesi Web (M4).** `POST /auth/register` dan `POST /auth/sessions` mengembalikan token di body **dan** menyetel cookie `malamin_session` (`HttpOnly`, `SameSite=Strict`, `Path=/`, `Max-Age` = sisa umur sesi). Cookie tetap tanpa `Secure` untuk LAN HTTP; TLS dan `Secure` wajib sebelum jaringan tidak tepercaya. `requireAuth` menerima `Authorization: Bearer` **atau** cookie tersebut, sehingga Mobile/CLI/tests tetap memakai Bearer sementara browser bertahan setelah reload tanpa menyimpan token di `localStorage`/`sessionStorage`. Host/Origin hanya menerima loopback atau IP interface host. Mutasi yang terautentikasi lewat cookie dengan `Sec-Fetch-Site: cross-site` ditolak `401 AUTH_REQUIRED`. `DELETE /auth/sessions/current` mencabut sesi dan mengosongkan cookie (`Max-Age=0`).
+**Transport sesi Web (M4).** `POST /auth/register` dan `POST /auth/sessions` mengembalikan token di body **dan** menyetel cookie `malamin_session` (`HttpOnly`, `SameSite=Strict`, `Path=/`, `Max-Age` = sisa umur sesi). Cookie tanpa `Secure` untuk LAN HTTP; public HTTPS wajib `MALAMIN_SECURE_COOKIES=true` (default jika `MALAMIN_PUBLIC_ORIGIN` HTTPS). `requireAuth` menerima `Authorization: Bearer` **atau** cookie tersebut, sehingga Mobile/CLI/tests tetap memakai Bearer sementara browser bertahan setelah reload tanpa menyimpan token di `localStorage`/`sessionStorage`. Host/Origin menerima loopback/IP interface host secara default, atau domain/ origin exact dari `MALAMIN_PUBLIC_ORIGIN`/`MALAMIN_ALLOWED_HOSTS`/`MALAMIN_ALLOWED_ORIGINS`; wildcard ditolak. Mutasi yang terautentikasi lewat cookie dengan `Sec-Fetch-Site: cross-site` ditolak `401 AUTH_REQUIRED`. `DELETE /auth/sessions/current` mencabut sesi dan mengosongkan cookie (`Max-Age=0`).
 
 ### 3.2 Tag, draft, dan time
 
@@ -208,7 +208,7 @@ Batas agent capture adalah 90 detik. Jika draft AI valid sudah terbentuk sebelum
 | `GET` | `/ai/status` | Daftar provider terkonfigurasi (`{ provider, type, configured: true }`) dan pilihan `{ provider, model }` aktif tanpa secret | `200` |
 | `GET` | `/ai/providers` | Daftar provider ID stabil dan terurut dari katalog `@earendil-works/pi-ai` | `200` |
 | `GET` | `/ai/models` | Daftar model chat `{ id, name, contextWindow }` untuk query `?provider=<id>` | `200` |
-| `PUT` | `/ai/credentials/{provider}` | Menyimpan BYOK `{ api_key }` terenkripsi (AES-256-GCM + Windows DPAPI); mengembalikan status saja | `200` |
+| `PUT` | `/ai/credentials/{provider}` | Menyimpan BYOK `{ api_key }` terenkripsi (AES-256-GCM + DPAPI/`MALAMIN_MASTER_KEY`); mengembalikan status saja | `200` |
 | `DELETE` | `/ai/credentials/{provider}` | Menghapus ciphertext dan wrapped key untuk provider terkait | `200` |
 | `PUT` | `/ai/selection` | Menyimpan pilihan `{ provider, model }` aktif setelah validasi katalog (tanpa key) | `200` |
 | `POST` | `/ai/test-connection` | Menguji credential + model dengan permintaan provider minimal; mengembalikan status aman dan `checked_at` tanpa output/secret | `200` |
@@ -455,7 +455,9 @@ Bobot numeric akhir boleh ditambahkan nanti sebagai keputusan domain, tetapi uru
 
 ## 8. Mobile online-first contract
 
-- Android-first Material 3; QR pairing utama dengan URL + PIN fallback.
+- Android-first Material 3; QR pairing one-time challenge utama dengan URL + PIN fallback.
+- Streaming Mobile memakai SSE `?stream=true`; WebSocket ditunda sampai ada kebutuhan live sync dua arah.
+- Detail kontrak Mobile ada di [`mobile/API_CONTRACT.md`](mobile/API_CONTRACT.md), [`mobile/PAIRING_AND_SESSION.md`](mobile/PAIRING_AND_SESSION.md), dan [`mobile/STREAMING.md`](mobile/STREAMING.md).
 - Semua quick capture, AI, approval, outcome, replan, snooze, focus write, dan mutasi lain memerlukan koneksi server.
 - Saat `OFFLINE`, UI menonaktifkan aksi tulis dan AI serta menjelaskan bahwa perubahan belum dapat disimpan.
 - Cache read-only untuk Hari Ini/Kalender/Tugas terakhir adalah opsional pasca-MVP. Jika diaktifkan, UI menampilkan stempel sinkronisasi terakhir dan tidak menawarkan replay queue.

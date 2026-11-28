@@ -2,7 +2,7 @@
 
 > Rencana yang tidak hancur ketika harimu berantakan.
 
-Repository ini berisi **dokumentasi produk, desain, kontrak, dan implementasi M1–M4.5** untuk backend Bun/Fastify serta Web React/PWA. M1–M4.5 sudah diverifikasi lokal; fase berikutnya adalah M5, sedangkan Mobile/Flutter tetap M6.
+Repository ini berisi **dokumentasi produk, desain, kontrak, dan implementasi M1–M5** untuk backend Bun/Fastify serta Web React/PWA. M1–M5 sudah diverifikasi lokal; fase berikutnya adalah M6 Mobile/Flutter.
 
 MalamIn adalah **adaptive activity planner** open-source dan local-first. Produk ini dapat digunakan untuk kegiatan sehari-hari, dengan mahasiswa sebagai use case utama showcase.
 
@@ -31,6 +31,9 @@ MalamIn merencanakan; aplikasi ini tidak menulis, mengerjakan, mengumpulkan, ata
 10. [`docs/TECH_STACK.md`](docs/TECH_STACK.md) — stack dan batas client/server.
 11. [`docs/ROADMAP.md`](docs/ROADMAP.md) — urutan delivery dan cut line.
 12. [`docs/RESEARCH.md`](docs/RESEARCH.md) — riset Pi, Immich, MCP, integrasi, dan LMS.
+13. [`docs/SELF_HOSTING.md`](docs/SELF_HOSTING.md) — deploy public single-tenant dengan Caddy, TLS, dan systemd.
+14. [`docs/SECURITY_REVIEW.md`](docs/SECURITY_REVIEW.md) — hasil review keamanan public deployment.
+15. [`docs/mobile/README.md`](docs/mobile/README.md) — handoff M6 Mobile Flutter.
 
 Untuk agent yang akan membuat UI, baca [`docs/UI_AGENT_GUIDE.md`](docs/UI_AGENT_GUIDE.md).
 
@@ -54,6 +57,18 @@ bun --bun run check
 - API default: bind `0.0.0.0:3040`, buka melalui `http://<IP-host>:3040`
 - Web default: bind `0.0.0.0:5173`, buka melalui `http://<IP-host>:5173`
 
+## Self-hosting
+
+MalamIn mendukung **satu akun, satu domain, satu server**. Untuk public deployment:
+
+```text
+Internet -> Caddy (TLS + static Web) -> Bun API 127.0.0.1:3040 -> SQLite
+```
+
+Ikuti [`docs/SELF_HOSTING.md`](docs/SELF_HOSTING.md). Jangan mengekspos port API langsung. BYOK di Linux/container memerlukan `MALAMIN_MASTER_KEY`; detail keamanan ada di [`docs/SECURITY_REVIEW.md`](docs/SECURITY_REVIEW.md).
+
+Multi-tenant/SaaS tetap di luar scope.
+
 ## Status
 
 - Dokumentasi produk dan teknis: aktif diselaraskan ke arah universal activity planner.
@@ -61,6 +76,7 @@ bun --bun run check
 - Platform: Web React/PWA dan Mobile Flutter, terhubung ke backend/API bersama.
 - Runtime backend/tooling JS-TS: Bun 1.4.x dengan SQLite via `bun:sqlite`.
 - Scaffold repository: tersedia dan ter-commit.
-- Implementasi aplikasi: M1–M5 backend + Web delivered, termasuk AI-led Planning Plan dengan validator reject-only, fallback deterministik, dan Daily Lifecycle; 369 test, typecheck/build, dan 24/24 Playwright desktop + mobile lulus.
+- Implementasi aplikasi: M1–M5 backend + Web delivered, termasuk AI-led Planning Plan dengan validator reject-only, fallback deterministik, dan Daily Lifecycle; 380 test, typecheck/build, dan 24/24 Playwright desktop + mobile lulus.
 - M5 Daily Lifecycle (focus, outcome, replan, reminder UX, riwayat revisi minimal) sudah delivered dan diverifikasi lokal; Mobile/Flutter tetap M6.
+- Public single-tenant hardening dan runbook self-host tersedia; QR pairing endpoint, uji TLS nyata, dan lisensi open-source masih pending.
 - BYOK dan agent Pi sudah terimplementasi; integrasi live, MCP, LMS, serta provider live masih belum diuji.

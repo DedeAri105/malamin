@@ -126,7 +126,7 @@ export function executeIdempotent(
 }
 
 /**
- * Async-safe idempotency wrapper for routes that perform awaited I/O (DPAPI credential
+ * Async-safe idempotency wrapper for routes that perform awaited I/O (credential
  * writes or Pi agent runs) outside a synchronous `bun:sqlite` transaction.
  */
 export async function executeIdempotentAsync(

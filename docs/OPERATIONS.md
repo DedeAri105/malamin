@@ -1,8 +1,8 @@
 # MalamIn — Operations, Deployment & Demo Runbook
 
-- **Status:** M1–M5 backend + Web implemented and locally verified; Mobile/Flutter M6 next
-- **Tanggal:** 26 November 2026
-- **Acuan:** [TECH_STACK.md](TECH_STACK.md), [TECHNICAL_REQUIREMENTS.md](TECHNICAL_REQUIREMENTS.md), [ROADMAP.md](ROADMAP.md)
+- **Status:** M1–M5 backend + Web implemented and locally verified; Mobile/Flutter M6 next; public single-tenant self-host documented
+- **Tanggal:** 29 November 2026
+- **Acuan:** [TECH_STACK.md](TECH_STACK.md), [TECHNICAL_REQUIREMENTS.md](TECHNICAL_REQUIREMENTS.md), [ROADMAP.md](ROADMAP.md), [SELF_HOSTING.md](SELF_HOSTING.md), [SECURITY_REVIEW.md](SECURITY_REVIEW.md)
 - **Audience:** operator lokal, developer, dan penyelenggara demo
 
 Dokumen ini terpisah dari first-run user. First-run menjelaskan penggunaan aplikasi; dokumen ini menjelaskan cara menjalankan, memelihara, memulihkan, dan menyiapkan demo. Implementasi M1–M4 sudah tersedia untuk Fastify, `bun:sqlite`, domain core, Pi/BYOK, dan React/Vite PWA; itu bukan bukti bahwa operasi produksi, integrasi live, atau seluruh fase berikutnya sudah siap. Bagian perintah di bawah hanya mencantumkan entry point yang benar-benar tersedia; path database dan perilaku runtime yang belum dikunci tidak dikarang.
@@ -11,7 +11,7 @@ Dokumen ini terpisah dari first-run user. First-run menjelaskan penggunaan aplik
 
 - Satu akun lokal dan satu server lokal untuk Web + Mobile Android.
 - Backend Bun 1.4.x + Fastify + `bun:sqlite`; client tidak mengakses database langsung.
-- Windows/Linux lokal atau LAN pribadi. Remote exposure dan SaaS multi-tenant bukan scope MVP.
+- Windows/Linux lokal atau LAN pribadi. Public **single-tenant self-host** didukung melalui TLS reverse proxy; SaaS multi-tenant tetap di luar scope. Ikuti [SELF_HOSTING.md](SELF_HOSTING.md).
 - Provider AI bersifat opt-in BYOK; manual planning dan deterministic planner tetap bekerja tanpa provider.
 - Operasi normal tidak memerlukan cloud login.
 - Data demo harus terpisah dari data user dan dapat direset tanpa menyentuh akun lokal.
@@ -40,7 +40,7 @@ Scaffold memakai Bun **1.4.4** sesuai `packageManager` di root. Jalankan script 
 | `bun run dev:server` | Menjalankan API Fastify | Bind `0.0.0.0:3040`; akses lewat IP LAN host |
 | `bun run dev:web` | Menjalankan Web React/Vite | Bind `0.0.0.0:5173`; akses lewat IP LAN host |
 
-Untuk development lokal, jalankan `dev:server` dan `dev:web` di terminal terpisah. Keduanya bind ke `0.0.0.0` agar dapat diakses dari perangkat lain di LAN pribadi melalui IP interface host, misalnya `http://192.168.1.20:5173`. Server hanya menerima Host/Origin loopback atau IP interface host; jangan mengekspos layanan ke internet.
+Untuk development lokal, jalankan `dev:server` dan `dev:web` di terminal terpisah. Keduanya bind ke `0.0.0.0` agar dapat diakses dari perangkat lain di LAN pribadi melalui IP interface host, misalnya `http://192.168.1.20:5173`. Server hanya menerima Host/Origin loopback atau IP interface host. Untuk public deployment, jangan ekspos port ini langsung; gunakan TLS reverse proxy dan [SELF_HOSTING.md](SELF_HOSTING.md).
 
 Belum ada root script khusus start/stop production atau operasi Mobile. Hentikan proses development melalui terminal/prosesnya masing-masing; jangan mengarang perintah untuk operasi yang belum tersedia. `openDatabase()` menjalankan migration SQL terurut dan tabel `schema_migrations` secara otomatis saat database dibuka. Path data, backup, dan restore tetap mengikuti §4–§6.
 
@@ -54,20 +54,25 @@ Konfigurasi minimum yang harus dikunci saat implementasi:
 
 | Kategori | Nilai yang harus diketahui operator |
 |---|---|
-| Bind | API/Web bind `0.0.0.0`; akses yang diizinkan hanya lewat loopback atau IP interface host |
-| Public URL | URL yang dipakai Web/Mobile, termasuk skema dan port |
-| Data | Path SQLite (`MALAMIN_DB_PATH`, default `malamin.sqlite`), WAL/SHM, backup, dan migration |
+| Bind | Development/LAN: `0.0.0.0`; public: API `127.0.0.1` di belakang Caddy/Nginx |
+| Public URL | `MALAMIN_PUBLIC_ORIGIN`, mis. `https://malamin.example.com` |
+| Host/Origin | `MALAMIN_ALLOWED_HOSTS`, `MALAMIN_ALLOWED_ORIGINS`; wildcard ditolak |
+| Proxy | `MALAMIN_TRUST_PROXY=127.0.0.1`; jangan `true` pada API yang langsung terekspos |
+| Data | Path SQLite (`MALAMIN_DB_PATH`, default `malamin.sqlite`), WAL/SHM, backup, dan migration; permission `0600`/`0700` |
 | Logs | Path, level, rotasi, dan redaction |
 | Timezone | Default profile dan IANA timezone |
-| Security | Session expiry, pairing expiry, credential store |
+| Security | Session expiry, pairing expiry, credential store, `MALAMIN_SECURE_COOKIES` |
+| BYOK | `MALAMIN_MASTER_KEY` untuk Linux/container; DPAPI default Windows |
+| API docs | `MALAMIN_ENABLE_API_DOCS=false` di production |
 | Provider | Status BYOK tanpa pernah mencetak secret |
 
 Aturan:
 
 - Jangan menaruh database, kredensial, token, atau log sensitif di source control.
-- Jangan mengekspos server ke internet sebagai bagian MVP.
-- Binding LAN harus terlihat jelas bagi operator. Cookie Web tetap HTTP-only tanpa `Secure` pada LAN HTTP; gunakan hanya jaringan tepercaya dan tambahkan TLS + `Secure` sebelum eksposur yang lebih luas.
+- Jangan mengekspos API langsung ke internet. Public deployment wajib lewat TLS reverse proxy; lihat [SELF_HOSTING.md](SELF_HOSTING.md).
+- Binding LAN harus terlihat jelas bagi operator. Cookie Web HTTP-only; pada HTTPS public, aktifkan `MALAMIN_SECURE_COOKIES` agar atribut `Secure` ditambahkan. Jangan memakai LAN HTTP untuk data sensitif.
 - UI hanya menerima status credential/provider, bukan secret.
+- Public deployment wajib mengikuti checklist [SELF_HOSTING.md](SELF_HOSTING.md) dan temuan [SECURITY_REVIEW.md](SECURITY_REVIEW.md).
 
 ## 5. Backup dan restore
 
@@ -175,29 +180,29 @@ Health/readiness harus memeriksa proses dan database, bukan mengklaim provider A
 | Reminder tidak terkirim | Channel, quiet hours, retry exhausted | Periksa status reminder; kegagalan tidak menyelesaikan Task |
 | MCP/Pi gagal pada Bun | Versi paket/stdio | Jalankan smoke test; manual/deterministic mode tetap berjalan |
 
-## 11. Status verifikasi M1–M4
+## 11. Status verifikasi M1–M5 + public hardening
 
-M1–M4 backend dan Web sudah diverifikasi lokal pada 26 November 2026:
+M1–M5 backend/Web dan public deployment hardening sudah diverifikasi lokal pada 29 November 2026:
 
 - `bun --bun run typecheck` lulus.
-- `bun --bun run test` lulus: 369 test di 42 file.
+- `bun --bun run test` lulus: 380 test di 43 file.
 - `bun --bun run build` lulus untuk core, server, Web, dan PWA assets.
 - `bun --bun run test:e2e` lulus: 24/24 Playwright desktop + mobile Web.
-- Fastify, SQLite migration/WAL/foreign key/transaksi/rollback, OpenAPI 3.1, auth/session, AI-led Planning Plan + validator/fallback planner, approval/reminder, tiga kanvas, capture Pi, dan BYOK DPAPI diuji pada alur lokal.
+- Fastify, SQLite migration/WAL/foreign key/transaksi/rollback, OpenAPI 3.1, auth/session, AI-led Planning Plan + validator/fallback planner, approval/reminder, tiga kanvas, capture Pi, BYOK DPAPI/master key, host/origin allowlist, Secure cookie, security header, dan Swagger dev-only diuji pada alur lokal.
 - Pi terverifikasi pada Bun 1.4.4 dengan `pi-ai@1.6.1` + `pi-agent-core@1.6.1`.
 
 Masih pending sebelum showcase final:
 
-- M5 focus, outcome, replan, dan reminder UX.
-- Mobile Android/Flutter serta detail pairing/session Mobile final.
-- Backup/restore pada database contoh dan packaging juri.
+- Mobile Android/Flutter serta implementasi endpoint QR pairing.
+- Uji deployment public nyata (Caddy + TLS + domain) dan backup/restore pada server bersih.
 - MCP, live Calendar/Notion, LMS/browser, serta provider AI dengan akun nyata.
+- Lisensi open-source final.
 
 Setiap hasil baru harus dicatat sebagai bukti lokal, mocked, atau live. Jangan mengklaim integrasi live, perilaku provider, atau full showcase verification sebelum diuji.
 
 ## 12. Keputusan operasional yang masih terbuka
 
-- Detail pairing/session Mobile final dan implementasi Android, secure storage, serta target perangkat/emulator.
+- Implementasi endpoint QR pairing dan Android/Flutter, secure storage, serta target perangkat/emulator.
 - Provider AI yang akan diuji live dengan akun nyata; katalog model dinamis dan default kosong sudah diputuskan.
 - Kompatibilitas MCP stdio Windows dan pemilihan paket/versi final.
 - Target integrasi live pertama dan target LMS/browser.
@@ -206,5 +211,6 @@ Setiap hasil baru harus dicatat sebagai bukti lokal, mocked, atau live. Jangan m
 - Retention transcript/session/audit.
 - Jadwal backup/restore, rotasi log, dan redaksi; mekanisme migration otomatis sudah tersedia.
 - Cache read-only mobile pasca-MVP dan dukungan iOS/Dark Mode.
+- Lisensi open-source final.
 
 Keputusan-keputusan tersebut tetap deferred sampai ada implementasi dan bukti yang relevan. Status ini mengikuti [AGENTS.md](../AGENTS.md) §28 dan tidak diputuskan oleh runbook ini.

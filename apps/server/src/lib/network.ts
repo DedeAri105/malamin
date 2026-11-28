@@ -23,10 +23,31 @@ export function hostnameOf(host: string): string | null {
   return colon === -1 ? trimmed : trimmed.slice(0, colon);
 }
 
-export function isAllowedLocalHost(host: string | undefined, allowedHosts: Set<string>): boolean {
+export function isAllowedHost(host: string | undefined, allowedHosts: Set<string>): boolean {
   if (!host) return false;
   const hostname = hostnameOf(host);
   return hostname !== null && allowedHosts.has(hostname);
+}
+
+export function isAllowedOrigin(
+  origin: string | undefined,
+  allowedHosts: Set<string>,
+  allowedOrigins: Set<string>
+): boolean {
+  if (origin === undefined) return true;
+  if (origin === "null" || origin === "") return false;
+
+  let parsed: URL;
+  try {
+    parsed = new URL(origin);
+  } catch {
+    return false;
+  }
+
+  if (allowedOrigins.size > 0) {
+    return allowedOrigins.has(parsed.origin);
+  }
+  return isAllowedHost(parsed.host, allowedHosts);
 }
 
 export function lanAddresses(port: number): string[] {

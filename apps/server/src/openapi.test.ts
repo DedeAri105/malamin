@@ -90,6 +90,14 @@ describe("OpenAPI document", () => {
       expect(document.paths[path], `missing path ${path}`).toBeDefined();
     }
 
+    const operationIds = Object.values(document.paths).flatMap((pathItem) =>
+      Object.values(pathItem as Record<string, { operationId?: string }>).map(
+        (operation) => operation.operationId
+      )
+    );
+    expect(operationIds.every((operationId) => typeof operationId === "string")).toBe(true);
+    expect(new Set(operationIds).size).toBe(operationIds.length);
+
     for (const schema of [
       "ErrorEnvelope",
       "Account",

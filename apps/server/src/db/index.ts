@@ -1,5 +1,5 @@
 import { Database } from "bun:sqlite";
-import { readFileSync, readdirSync } from "node:fs";
+import { chmodSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { AppError, storageFailure } from "@malamin/core";
@@ -62,6 +62,11 @@ export function runMigrations(db: Database, directory: string = MIGRATIONS_DIR):
 
 export function openDatabase(path: string): Database {
   const db = new Database(path, { create: true });
+  try {
+    chmodSync(path, 0o600);
+  } catch {
+    // File permissions are best-effort on platforms without POSIX modes.
+  }
   db.exec("PRAGMA journal_mode = WAL");
   db.exec("PRAGMA foreign_keys = ON");
   db.exec("PRAGMA busy_timeout = 5000");

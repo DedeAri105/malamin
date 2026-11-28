@@ -17,6 +17,6 @@ playwright-report/
 blob-report/
 .slim/deepwork/
 
-# BYOK credential store (DPAPI-wrapped, per user)
+# BYOK credential store (DPAPI or master-key wrapped, per user)
 .malamin-credentials/
 *.cred.json

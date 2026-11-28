@@ -51,8 +51,9 @@ function checkAborted(options?: AuthOperationOptions): void {
  * - One file per `providerId` inside `directory` (`<providerId>.cred.json`).
  * - Each credential is encrypted with AES-256-GCM using a fresh 32-byte random data key
  *   and 12-byte random IV.
- * - The 32-byte data key is wrapped per-user via Windows DPAPI (`CryptProtectData`),
- *   so no plaintext API key or raw master key is ever written to disk, SQLite, logs, or exports.
+ * - The 32-byte data key is wrapped by an injected protector: Windows DPAPI locally,
+ *   or `MALAMIN_MASTER_KEY` for portable Linux/self-host deployment. No plaintext API
+ *   key or raw master key is written to disk, SQLite, logs, or exports.
  * - `delete(providerId)` removes the file containing both ciphertext and wrapped key.
  * - `list()` inspects only non-secret `{ providerId, type }` metadata without decrypting.
  */
@@ -64,7 +65,7 @@ export class DpapiCredentialStore implements CredentialStore {
   constructor(directory: string, protector: KeyProtector = createWindowsDpapiProtector()) {
     this.directory = directory;
     this.protector = protector;
-    mkdirSync(this.directory, { recursive: true });
+    mkdirSync(this.directory, { recursive: true, mode: 0o700 });
   }
 
   private filePath(providerId: string): string {
@@ -157,7 +158,7 @@ export class DpapiCredentialStore implements CredentialStore {
   }
 
   private writeRecordAtomicSync(providerId: string, record: EncryptedCredentialRecord): void {
-    mkdirSync(this.directory, { recursive: true });
+    mkdirSync(this.directory, { recursive: true, mode: 0o700 });
     const targetPath = this.filePath(providerId);
     const tempPath = `${targetPath}.${randomBytes(6).toString("hex")}.tmp`;
     writeFileSync(tempPath, JSON.stringify(record, null, 2), { encoding: "utf8", mode: 0o600 });

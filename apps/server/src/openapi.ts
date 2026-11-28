@@ -1294,6 +1294,7 @@ export function buildOpenApiDocument() {
     schema: { type: "string" };
   };
   type OperationLike = {
+    operationId?: string;
     parameters?: HeaderParameter[];
     responses?: Record<
       string,
@@ -1338,9 +1339,27 @@ export function buildOpenApiDocument() {
     });
   };
 
+  const operationIdFor = (method: string, path: string): string => {
+    const name = path
+      .split("/")
+      .filter(Boolean)
+      .filter((segment) => segment !== "v1")
+      .map((segment) =>
+        segment
+          .replace(/[{}]/g, "")
+          .split(/[^A-Za-z0-9]+/)
+          .filter(Boolean)
+          .map((part) => `${part[0]?.toUpperCase() ?? ""}${part.slice(1)}`)
+          .join("")
+      )
+      .join("");
+    return `${method}${name}`;
+  };
+
   for (const [path, pathItem] of Object.entries(doc.paths)) {
     for (const [method, operation] of Object.entries(pathItem)) {
       if (!["get", "post", "patch", "put", "delete"].includes(method)) continue;
+      operation.operationId ??= operationIdFor(method, path);
 
       if (
         (["post", "patch", "put"].includes(method) && !tokenIssuingPaths[path]) ||

@@ -10,24 +10,31 @@ export const SESSION_COOKIE_NAME = "malamin_session";
  * instead of forcing the user to re-enter the PIN. The token is never exposed to
  * JavaScript through storage APIs; `SameSite=Strict` keeps it off cross-site requests.
  *
- * `Secure` is intentionally omitted: the MVP binds to loopback over plain HTTP.
- * Add it (and a TLS terminator) before any non-loopback exposure.
+ * `Secure` is opt-in for HTTPS deployments. Plain HTTP stays available for LAN
+ * development, but public deployment must terminate TLS and enable it.
  */
-export function setSessionCookie(reply: FastifyReply, token: string, expiresAt: string): void {
+export function setSessionCookie(
+  reply: FastifyReply,
+  token: string,
+  expiresAt: string,
+  secure = false
+): void {
   const maxAgeSeconds = Math.max(
     0,
     Math.floor((Date.parse(expiresAt) - Date.now()) / 1000)
   );
+  const secureFlag = secure ? "; Secure" : "";
   reply.header(
     "Set-Cookie",
-    `${SESSION_COOKIE_NAME}=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAgeSeconds}`
+    `${SESSION_COOKIE_NAME}=${token}; Path=/; HttpOnly; SameSite=Strict${secureFlag}; Max-Age=${maxAgeSeconds}`
   );
 }
 
-export function clearSessionCookie(reply: FastifyReply): void {
+export function clearSessionCookie(reply: FastifyReply, secure = false): void {
+  const secureFlag = secure ? "; Secure" : "";
   reply.header(
     "Set-Cookie",
-    `${SESSION_COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0`
+    `${SESSION_COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Strict${secureFlag}; Max-Age=0`
   );
 }
 

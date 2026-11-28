@@ -93,6 +93,7 @@ MalamIn berbeda dari:
 - Reminder sederhana dari rencana yang disetujui.
 - BYOK server-side dan mode manual/provider-failure.
 - Kontrak REST/OpenAPI untuk Web dan Flutter.
+- Public single-tenant self-host melalui TLS reverse proxy (satu akun, satu domain); SaaS/multi-tenant tetap di luar scope.
 - Backend Bun 1.4.x dengan persistence SQLite melalui `bun:sqlite`.
 - Desain responsif Web dan Mobile serta dasar accessibility.
 - Demo mahasiswa dari kondisi bersih.
@@ -142,7 +143,7 @@ MalamIn berbeda dari:
 - Akun dan rutinitas dapat diubah nanti di `Pengaturan` (`Rutinitas & Jam Sibuk` dan `AI` menjadi tab di dalam `Pengaturan`). Jadwal Tetap/Komitmen dikelola dari Kalender.
 - Mobile membutuhkan URL server, login/session, atau pairing.
 - UI menampilkan status koneksi, sinkronisasi, dan kesalahan yang dapat dipulihkan.
-- Mekanisme auth final masih terbuka. Mobile bersifat online-first; cache read-only opsional hanya untuk melihat data terakhir dan tidak menyediakan aksi tulis atau AI agent saat offline.
+- QR pairing one-time challenge + PIN fallback sudah diputuskan; implementasi endpoint dan secure storage Mobile masih terbuka. Mobile bersifat online-first; cache read-only opsional hanya untuk melihat data terakhir dan tidak menyediakan aksi tulis atau AI agent saat offline.
 
 ### 7.2 Tag
 
@@ -456,7 +457,7 @@ Jangan mengklaim angka target sebelum baseline dan pengukuran nyata.
 | AI mengarang slot waktu | AI author + reject-only validator, maksimal tiga kandidat, preview, approval, dan fallback deterministik |
 | Decomposition terasa menggurui | Proposal singkat, editable, dapat ditolak |
 | Reminder berlebihan | Derived dari approval, quiet hours, batas frekuensi |
-| Mobile auth/remote access rumit | Single local account, dokumentasi terpisah, VPN/reverse proxy bila perlu |
+| Mobile auth/remote access rumit | Single local account, TLS reverse proxy, allowlist Host/Origin, dan dokumentasi self-host terpisah |
 | Integrasi live tidak selesai | Manual import dan dummy data tetap menjadi fallback |
 | Demo gagal karena provider | Mode deterministik/manual tetap tersedia dan fallback ditampilkan eksplisit |
 | UI tiga kanvas tidak konsisten | Satu domain model, satu API, shared state dari server |

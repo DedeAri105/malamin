@@ -1,0 +1,32 @@
+# Replace malamin.example.com and /srv/malamin/web.
+# Caddy terminates TLS; the API stays on loopback.
+
+malamin.example.com {
+	encode zstd gzip
+
+	@api path /v1/* /openapi.json /healthz
+	handle @api {
+		reverse_proxy 127.0.0.1:3040 {
+			# SSE needs unbuffered streaming.
+			flush_interval -1
+		}
+	}
+
+	handle {
+		root * /srv/malamin/web
+		try_files {path} /index.html
+		file_server
+
+		header {
+			X-Content-Type-Options nosniff
+			X-Frame-Options DENY
+			Referrer-Policy no-referrer
+			Permissions-Policy "geolocation=(), microphone=(), camera=()"
+			-Server
+		}
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+	}
+}

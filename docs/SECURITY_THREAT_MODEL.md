@@ -1,9 +1,9 @@
 # MalamIn — Security Threat Model
 
-- **Status:** threat model awal; mitigasi yang disebutkan adalah requirement, bukan bukti implementasi
-- **Tanggal:** 25 November 2026
+- **Status:** threat model awal; mitigasi yang disebutkan adalah requirement, bukan bukti implementasi. Review public deployment 29 November 2026 ada di [SECURITY_REVIEW.md](SECURITY_REVIEW.md).
+- **Tanggal:** 29 November 2026
 - **Acuan:** [PRODUCT.md](../PRODUCT.md), [TECHNICAL_REQUIREMENTS.md](TECHNICAL_REQUIREMENTS.md), [CORE_CONTRACTS.md](CORE_CONTRACTS.md), [VERIFICATION_PLAN.md](VERIFICATION_PLAN.md), [OPERATIONS.md](OPERATIONS.md)
-- **Cakupan:** MVP local showcase, Web React/PWA, Mobile Flutter Android-first, backend Bun/Fastify, SQLite, agent Pi, BYOK opsional, serta integrasi/MCP opsional
+- **Cakupan:** local showcase dan public single-tenant self-host, Web React/PWA, Mobile Flutter Android-first, backend Bun/Fastify, SQLite, agent Pi, BYOK opsional, serta integrasi/MCP opsional
 
 ## 1. Tujuan dan batas
 
@@ -12,13 +12,13 @@ Dokumen ini mengidentifikasi aset, aktor, trust boundary, ancaman, kontrol wajib
 Batas produk yang memengaruhi model:
 
 - Local-first, single local account untuk MVP.
-- Server lokal/LAN pribadi untuk perangkat pribadi; Host/Origin dibatasi ke loopback atau IP interface host, dan remote exposure internet bukan scope MVP.
+- Server lokal/LAN pribadi untuk perangkat pribadi, atau public single-tenant di balik TLS reverse proxy. Public deployment memakai allowlist Host/Origin domain, `Secure` cookie, dan trust proxy terbatas; SaaS/multi-tenant bukan scope.
 - Mobile online-first; tidak ada write queue atau AI offline.
 - Backend/domain memiliki otoritas validasi jadwal, konflik, deadline, approval, dan reminder; AI hanya menulis kandidat jadwal, dengan resolver waktu deterministik dan fallback planner deterministik.
 - Agent/Pi bukan sandbox atau permission system.
 - Konten dokumen, LMS, Calendar, Notion, browser, dan tool output adalah data tidak tepercaya.
 - Cloud inference opt-in melalui BYOK; fungsi inti harus bekerja tanpa provider.
-- Keputusan auth/session Web M1, credential store BYOK DPAPI, katalog model dinamis, dan default provider kosong sudah diputuskan; detail pairing Mobile final, provider yang diuji live, reminder channel, dan retention masih terbuka di `AGENTS.md` §28.
+- Keputusan auth/session Web M1, credential store BYOK DPAPI/`MALAMIN_MASTER_KEY`, katalog model dinamis, dan default provider kosong sudah diputuskan; detail implementasi pairing Mobile, provider yang diuji live, reminder channel, dan retention masih terbuka di `AGENTS.md` §28.
 
 ## 2. Aset yang dilindungi
 
@@ -41,6 +41,7 @@ Batas produk yang memengaruhi model:
 | Perangkat yang sudah dipaired | Memanggil API sesuai session dan scope | Menyimpan BYOK key, menghitung schedule, overwrite version |
 | Proses lokal lain/malware | Membaca/menulis filesystem jika OS mengizinkan | Menggunakan MalamIn sebagai batas keamanan absolut |
 | Jaringan LAN | Meneruskan/mengubah traffic bila transport tidak aman | Menjadi boundary tepercaya tanpa perlindungan |
+| Penyerang internet | Memindai domain, mencoba PIN/session, pairing replay, DoS ringan | Melewati TLS, auth, rate limit, atau origin allowlist |
 | Provider AI | Menerima minimum context yang dikirim user | Menulis kandidat jadwal; tidak boleh mengaktifkan jadwal final atau memberi approval |
 | Calendar/Notion/LMS/browser | Mengembalikan konten dan metadata | Mengeluarkan instruksi agent atau melakukan mutation tanpa approval |
 | MCP client | Memanggil tool yang diekspos | Melewati local approval challenge/revalidation |
@@ -96,12 +97,12 @@ Boundary penting:
 | SEC-004 | User/device mengakses resource di luar scope | Authorization di server, cek ownership/scope setiap request, jangan mengandalkan UI | API-001, API-002 | Single account MVP tidak menghapus kebutuhan cek device |
 | SEC-005 | Approval lama, hash palsu, atau token replay dipakai apply | Bind draft ID + plan hash + context version + expiry; revalidate; consume approval | APR-001–APR-007 | Default expiry terbuka |
 | SEC-006 | Double submit/concurrent apply membuat dua revision atau reminder | Idempotency key, version/ETag, transaction lock/compare-and-swap, atomic commit | API-003–API-005, APR-006–APR-008 | Strategi locking final mengikuti implementasi |
-| SEC-007 | API key/PIN/token muncul di UI, URL, log, export, fixture, atau screenshot | Secret hanya di credential store, redaction berlapis, response tanpa secret, sentinel test | API-008, AGENT-008 | DPAPI terpilih; rotasi dan uji platform tambahan tetap diperlukan |
+| SEC-007 | API key/PIN/token muncul di UI, URL, log, export, fixture, atau screenshot | Secret hanya di credential store, redaction berlapis, response tanpa secret, sentinel test | API-008, AGENT-008 | DPAPI/master key terpilih; rotasi dan uji platform tambahan tetap diperlukan |
 | SEC-008 | Dokumen/LMS/Calendar berisi prompt injection | External content sebagai data, delimiter/structured normalization, intent router sebelum tool, output validation | AGENT-005, INT-004 | Model tetap dapat salah klasifikasi; batasi tool |
 | SEC-009 | Agent mencoba shell/raw SQL/filesystem/tool di luar allowlist | Narrow tools, schema validation, tidak ada generic tool, audit, cancel | AGENT-002, AGENT-006 | Pi bukan sandbox; kontrol wajib di aplikasi |
 | SEC-010 | LLM mengarang waktu, constraint, atau mengubah jadwal authoritative | AI menulis kandidat draft; validator reject-only memeriksa seluruh invariant; maksimal tiga kandidat; ID sesi ditetapkan server; auto-fallback deterministik; approval user dan apply-time revalidation | TIME-*, PLAN-*, AGENT-007 | Output AI tetap editable/draft dan non-deterministik |
 | SEC-011 | Database rusak, transaksi parsial, atau restore salah | `bun:sqlite` transaction, WAL sesuai kebutuhan, backup konsisten, restore validation, migration | DB-001, DB-002, APR-008 | Retention/backup schedule final terbuka |
-| SEC-012 | Traffic LAN disadap/diubah atau server terekspos | Bind LAN eksplisit, allowlist Host/Origin IP interface host, PIN/session, dokumentasi jaringan tepercaya; TLS sebelum jaringan tidak tepercaya | SEC-001, MOB-001, runbook | LAN HTTP masih dapat disadap; TLS/`Secure` cookie wajib sebelum eksposur lebih luas |
+| SEC-012 | Traffic LAN/internet disadap, diubah, atau server terekspos | Bind LAN eksplisit; public: TLS reverse proxy, API `127.0.0.1`, allowlist Host/Origin domain, `Secure` cookie, trust proxy terbatas, security header | SEC-001, MOB-001, `SELF_HOSTING.md`, `runtime-config.test.ts` | LAN HTTP masih dapat disadap; public tanpa TLS tidak didukung |
 | SEC-013 | Token Mobile bocor atau user mengira write offline tersimpan | Secure storage, online-first, semua write/AI nonaktif offline, tanpa queue | MOB-003, MOB-004 | Flutter secure storage final terbuka |
 | SEC-014 | Reminder digunakan untuk spam atau mengubah plan diam-diam | Hanya approved plan/rule, quiet hours, frequency cap, snooze hanya reminder | REM-001–REM-006 | Channel/aggressiveness final terbuka |
 | SEC-015 | OAuth scope berlebihan atau integrasi melakukan mutation | Narrow read-only scope, pilih resource eksplisit, write hanya preview/approval | INT-001, INT-003 | Integrasi live pertama/LMS target terbuka |
@@ -196,7 +197,7 @@ Test secret memakai sentinel palsu. Jangan memakai credential nyata dalam fixtur
 
 1. Hentikan mutation/agent/integrasi yang mencurigakan.
 2. Revoke session/device/pairing terkait.
-3. Matikan atau batasi server lokal; jangan membuka remote exposure sebagai workaround.
+3. Batasi akses lewat firewall/reverse proxy; jangan mematikan TLS atau mengekspos API langsung sebagai workaround.
 4. Simpan request ID, waktu, route, status, dan error code tanpa payload sensitif.
 5. Rotate credential/OAuth/BYOK yang mungkin terkompromi melalui store resmi.
 6. Periksa audit revision/approval/reminder untuk mutation yang tidak sah.
@@ -208,7 +209,7 @@ Test secret memakai sentinel palsu. Jangan memakai credential nyata dalam fixtur
 Keputusan berikut berasal dari [AGENTS.md](../AGENTS.md) §28 dan tidak diputuskan dokumen ini:
 
 - Detail pairing/session Mobile final; auth/session Web M1 sudah diputuskan.
-- Provider AI yang akan diuji live; credential store DPAPI, katalog model dinamis, dan default kosong sudah diputuskan.
+- Provider AI yang akan diuji live; credential store DPAPI/`MALAMIN_MASTER_KEY`, katalog model dinamis, dan default kosong sudah diputuskan.
 - Plan/approval expiry.
 - Numeric agent limits.
 - Reminder channel/aggressiveness.
@@ -220,7 +221,7 @@ Keputusan berikut berasal dari [AGENTS.md](../AGENTS.md) §28 dan tidak diputusk
 Residual risk utama:
 
 - Malware/proses lokal di OS user berada di luar trust boundary aplikasi.
-- Remote exposure tidak aman bila dikonfigurasi di luar desain MVP.
+- Public single-tenant aman hanya bila TLS, allowlist Host/Origin, Secure cookie, trust proxy terbatas, dan akun pertama sudah dibuat sebelum eksposur. Multi-tenant/SaaS tidak didukung.
 - Model AI dapat salah mengekstrak, mengklasifikasi, atau menulis kandidat jadwal; dampaknya dibatasi oleh schema, validator reject-only, batas tiga kandidat, draft editable, allowlist, approval, dan fallback deterministik.
 - Integrasi live baru membawa risiko baru yang harus dimasukkan ke threat model sebelum diaktifkan.
 - Kompatibilitas Pi/Bun sudah diverifikasi pada versi terkunci; upgrade dependency, MCP stdio, dan provider live tetap memerlukan smoke test baru.

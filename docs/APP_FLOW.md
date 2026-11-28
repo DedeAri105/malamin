@@ -199,6 +199,8 @@ Acceptance:
 
 Mobile dan Web membaca/mengubah data yang sama melalui server/API.
 
+Kontrak teknis Mobile ada di [`mobile/README.md`](mobile/README.md). QR pairing one-time challenge adalah jalur utama; PIN manual tetap tersedia.
+
 ### Alur awal
 
 1. User mengunduh/membuka Mobile Flutter.
@@ -907,11 +909,11 @@ Fallback deterministik/manual harus tetap bekerja sebelum AI diandalkan.
 ## 24. Keputusan terbuka
 
 1. Reminder channel/aggressiveness.
-2. Account/login/pairing final.
+2. Implementasi endpoint QR pairing; desain one-time challenge + PIN fallback sudah diputuskan.
 3. BYOK saat onboarding atau setelah capture.
 4. Plan/approval expiry default.
 5. Activity Guide format final.
-6. Provider AI yang akan diuji live dengan akun nyata; credential store DPAPI dan katalog/default model sudah diputuskan.
+6. Provider AI yang akan diuji live dengan akun nyata; credential store DPAPI/`MALAMIN_MASTER_KEY` dan katalog/default model sudah diputuskan.
 7. Numeric agent limits, memory limits, dan retention.
 8. Integrasi live pertama, target LMS, dan packaging juri.
 9. Dukungan iOS, Dark Mode, dan cache read-only opsional pasca-MVP.

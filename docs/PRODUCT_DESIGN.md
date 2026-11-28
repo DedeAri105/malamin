@@ -588,8 +588,8 @@ Jangan hanya mendesain happy path.
 ## 23. Keputusan desain terbuka
 
 - Reminder channel.
-- Auth/pairing flow final.
-- Provider AI yang akan diuji live; credential store DPAPI dan katalog/default model sudah diputuskan.
+- Implementasi endpoint QR pairing; desain one-time challenge + PIN fallback sudah diputuskan.
+- Provider AI yang akan diuji live; credential store DPAPI/`MALAMIN_MASTER_KEY` dan katalog/default model sudah diputuskan.
 - Plan/approval expiry default.
 - Activity Guide format final.
 - Dukungan iOS dan Dark Mode pasca-MVP.

@@ -31,9 +31,14 @@ import { insertDefaultArea } from "../repositories/areas";
 
 export function registerAuthRoutes(
   app: FastifyInstance,
-  deps: { db: Database; requireAuth: preHandlerHookHandler; rateLimit: RateLimit }
+  deps: {
+    db: Database;
+    requireAuth: preHandlerHookHandler;
+    rateLimit: RateLimit;
+    secureCookies: boolean;
+  }
 ): void {
-  const { db, requireAuth, rateLimit } = deps;
+  const { db, requireAuth, rateLimit, secureCookies } = deps;
 
   app.get("/v1/auth/status", async (_request, reply) => {
     reply.header("Cache-Control", "no-store");
@@ -95,7 +100,7 @@ export function registerAuthRoutes(
       });
 
       reply.header("Cache-Control", "no-store");
-      setSessionCookie(reply, result.token, result.expires_at);
+      setSessionCookie(reply, result.token, result.expires_at, secureCookies);
       return reply.code(201).send(sessionResponseSchema.parse(result));
     }
   );
@@ -134,7 +139,7 @@ export function registerAuthRoutes(
 
       reply.header("Cache-Control", "no-store");
       rateLimit.resetForRequest(request);
-      setSessionCookie(reply, result.token, result.expires_at);
+      setSessionCookie(reply, result.token, result.expires_at, secureCookies);
       return reply.code(201).send(sessionResponseSchema.parse(result));
     }
   );
@@ -156,7 +161,7 @@ export function registerAuthRoutes(
         });
       });
 
-      clearSessionCookie(reply);
+      clearSessionCookie(reply, secureCookies);
       return reply.code(204).send();
     }
   );

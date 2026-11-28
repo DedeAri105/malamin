@@ -8,7 +8,8 @@ import {
 import { builtinModels } from "@earendil-works/pi-ai/providers/all";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { classifyProviderError } from "./ai/capture-agent";
-import { DpapiCredentialStore } from "./ai/credential-store";
+import { EncryptedCredentialStore } from "./ai/credential-store";
+import { createEnvMasterKeyProtector } from "./ai/env-key-protector";
 import { openDatabase } from "./db";
 import { listAuditEvents } from "./repositories/platform";
 import {
@@ -16,6 +17,7 @@ import {
   createTestApp,
   idempotencyKey,
   registerAccount,
+  TEST_MASTER_KEY,
   TEST_TIMEZONE,
   type TestApp
 } from "./test-support";
@@ -28,7 +30,10 @@ afterEach(async () => {
 });
 
 function createFauxRuntime(credentialsDir: string, tokensPerSecond = 100_000) {
-  const credentials = new DpapiCredentialStore(credentialsDir);
+  const credentials = new EncryptedCredentialStore(
+    credentialsDir,
+    createEnvMasterKeyProtector(TEST_MASTER_KEY)
+  );
   const faux = fauxProvider({
     provider: "faux-ai",
     models: [

@@ -188,7 +188,7 @@ Pekerjaan lanjutan pada tahap ini hanya sinkronisasi dokumentasi dan kontrak wor
 
 ## 7B. Fase 4.5 Phase B — Asisten Konsultasi & Pengaturan Berbasis Approval (Terimplementasi Lokal)
 
-**Status:** Phase B + Phase C + Smart Auto terimplementasi dan terverifikasi lokal (369 Vitest, typecheck/build, 24/24 Playwright desktop + mobile).
+**Status:** Phase B + Phase C + Smart Auto terimplementasi dan terverifikasi lokal (380 Vitest, typecheck/build, 24/24 Playwright desktop + mobile).
 
 ### Pekerjaan
 
@@ -223,7 +223,7 @@ Pekerjaan lanjutan pada tahap ini hanya sinkronisasi dokumentasi dan kontrak wor
 
 ## 8. Fase 5 — Daily lifecycle
 
-**Status:** terimplementasi dan terverifikasi lokal (369 Vitest, typecheck/build, 24/24 Playwright desktop + mobile). Focus session, outcome, replan + approval baru, reminder center/action/snooze, quiet hours, dan riwayat revisi minimal tersedia. Provider AI live tetap belum diuji.
+**Status:** terimplementasi dan terverifikasi lokal (380 Vitest, typecheck/build, 24/24 Playwright desktop + mobile). Focus session, outcome, replan + approval baru, reminder center/action/snooze, quiet hours, dan riwayat revisi minimal tersedia. Provider AI live tetap belum diuji.
 
 ### Pekerjaan
 
@@ -246,13 +246,34 @@ Pekerjaan lanjutan pada tahap ini hanya sinkronisasi dokumentasi dan kontrak wor
 
 - Full analytics ditunda.
 
+## 8B. Public self-host readiness (Pre-M6)
+
+**Status:** hardening dan dokumentasi tersedia; QR pairing endpoint belum diimplementasikan.
+
+### Pekerjaan
+
+- Allowlist Host/Origin public, `Secure` cookie, trust proxy terbatas, security header.
+- BYOK Linux/container via `MALAMIN_MASTER_KEY`; DPAPI tetap default Windows.
+- Swagger UI dev-only; `/openapi.json` tetap kontrak.
+- Runbook Caddy + systemd + TLS, checklist akun pertama, backup, firewall.
+- Review keamanan public dan residual risk.
+
+### Exit criteria
+
+- [`SELF_HOSTING.md`](SELF_HOSTING.md) dijalankan di server bersih.
+- `SECURITY_REVIEW.md` tidak menyisakan blocker P0/P1.
+- Akun pertama dibuat sebelum port publik dibuka.
+- Mobile docs siap; QR endpoint menjadi pekerjaan M6.
+
 ## 9. Fase 6 — Mobile Flutter
 
 ### Pekerjaan
 
 - Server URL/connection check.
-- Login/session/pairing.
+- QR pairing one-time challenge + PIN fallback.
 - Secure token storage.
+- SSE chat/capture; tidak ada WebSocket untuk M6.
+- Handoff: [`mobile/README.md`](mobile/README.md).
 - Hari Ini.
 - Quick capture/draft.
 - Agenda kalender.
@@ -409,9 +430,9 @@ Sebelum kontrak stabil:
 
 Daftar kanonis keputusan terbuka ada di [AGENTS.md](../AGENTS.md) §28. Yang masih memblokir atau memengaruhi vertical slice pertama:
 
-1. Detail pairing/session Mobile final dan secure storage Flutter.
+1. Implementasi endpoint QR pairing dan secure storage Flutter.
 2. OpenAPI generation tooling Dart/Mobile; TypeScript Web sudah dipakai.
-3. Provider AI yang akan diuji live; credential store DPAPI dan katalog/default model sudah diputuskan.
+3. Provider AI yang akan diuji live; credential store DPAPI/`MALAMIN_MASTER_KEY` dan katalog/default model sudah diputuskan.
 4. Packaging juri.
 5. Numeric agent limits, memory limits, dan retention.
 6. Integrasi live pertama dan target LMS.

@@ -1,8 +1,8 @@
 # MalamIn project instructions
 
-> **Status repositori:** M1–M4.5 Phase A/B/C + **Smart Auto + Undo + AI-led Planning Plan** delivered serta terverifikasi lokal (369 Vitest, typecheck/build, 24/24 Playwright desktop + mobile). **M5 — Daily Lifecycle** delivered lokal: focus session, outcome, replan dengan approval baru, reminder center, riwayat revisi, visibilitas sesi lewat, penyelesaian task, dan Jadwal Tetap di Kalender. Mobile/Flutter tetap M6.
+> **Status repositori:** M1–M5 backend + Web delivered serta terverifikasi lokal (380 Vitest, typecheck/build, 24/24 Playwright desktop + mobile). Public single-tenant hardening (Host/Origin, Secure cookie, trust proxy, security header, BYOK master key, Swagger dev-only) dan dokumentasi self-host/Mobile juga tersedia. Mobile/Flutter tetap M6.
 >
-> **Aturan kerja:** lanjutkan hanya fase yang disetujui user. Jangan menambah M5/M6, MCP, atau integrasi live sebelum exit criteria fase aktif terpenuhi.
+> **Aturan kerja:** lanjutkan hanya fase yang disetujui user. Jangan menambah implementasi M6, MCP, atau integrasi live sebelum rencana dan exit criteria fase aktif disetujui.
 
 ## 1. Misi dan konteks produk
 
@@ -27,7 +27,7 @@ MalamIn **bukan**:
 - pengganti LMS, Calendar, atau Notion;
 - SaaS multi-tenant.
 
-Target awal adalah **local competition showcase**. Cloud inference hanya digunakan secara opt-in melalui BYOK. Model lokal bukan fokus. Deployment/setup server adalah dokumen terpisah dari first-run dan penggunaan aplikasi.
+Target awal adalah **local competition showcase**, lalu **public single-tenant self-host** via TLS reverse proxy. Cloud inference hanya digunakan secara opt-in melalui BYOK. Model lokal bukan fokus. Deployment/setup server adalah dokumen terpisah dari first-run dan penggunaan aplikasi. SaaS multi-tenant dan public cloud sync tetap di luar scope.
 
 ## 2. Source of truth dan urutan membaca
 
@@ -48,6 +48,9 @@ Baca dokumen yang relevan sebelum mengubah perilaku atau menambah scope.
 | 11 | `docs/OPERATIONS.md` | Deploy lokal, backup/restore, update, demo, troubleshooting |
 | 12 | `docs/SECURITY_THREAT_MODEL.md` | Aset, aktor, trust boundary, ancaman, mitigasi, residual risk |
 | 13 | `docs/PRODUCT_PLAN_PROPOSAL.md` | Decision record historis arah universal |
+| 14 | `docs/SELF_HOSTING.md` | Deploy public single-tenant, TLS, Caddy, systemd, backup, checklist |
+| 15 | `docs/SECURITY_REVIEW.md` | Temuan keamanan public deployment dan residual risk |
+| 16 | `docs/mobile/README.md` | Handoff M6 Mobile: API, pairing, SSE, sync, test |
 
 `docs/UI_AGENT_GUIDE.md` wajib dibaca agent yang akan membuat desain UI. `MalamIn.md` adalah konsep historis; dokumentasi di `docs/` lebih baru dan mengalahkannya.
 
@@ -63,7 +66,7 @@ Jangan menyalin seluruh isi dokumen ke tempat baru. Tautkan dokumen dan tambahka
 
 ## 3. Current milestone
 
-M1–M4.5 Phase A/B/C + Smart Auto + AI-led Planning Plan sudah diimplementasikan dan diverifikasi lokal (369 Vitest, typecheck/build, 24/24 Playwright desktop + mobile): auth/session, planner deterministik fallback + validator reject-only + approval + reminder, tiga kanvas Web, capture/agent/BYOK, hardening idempotency/plan preservation, simplifikasi UX, first-run ringkas, migrasi Area → Tag, panel `'Asisten'` persisten, diff approval cards, penjadwalan adaptif `"auto"`, `session_overrides`, langkah persiapan `0..N`, SSE `thinking`/`text`/`step`, Retry, `schedule_diff`, `ScheduleChangeDetail`, Smart Auto + Undo, AI schedule author dengan maksimal tiga kandidat, serta **M5 — Daily Lifecycle**: focus session, outcome, replan + approval baru, reminder center, riwayat revisi, visibilitas sesi lewat, penyelesaian task, dan Jadwal Tetap di Kalender. Mobile/Flutter tetap M6.
+M1–M4.5 Phase A/B/C + Smart Auto + AI-led Planning Plan sudah diimplementasikan dan diverifikasi lokal (380 Vitest, typecheck/build, 24/24 Playwright desktop + mobile): auth/session, planner deterministik fallback + validator reject-only + approval + reminder, tiga kanvas Web, capture/agent/BYOK, hardening idempotency/plan preservation, simplifikasi UX, first-run ringkas, migrasi Area → Tag, panel `'Asisten'` persisten, diff approval cards, penjadwalan adaptif `"auto"`, `session_overrides`, langkah persiapan `0..N`, SSE `thinking`/`text`/`step`, Retry, `schedule_diff`, `ScheduleChangeDetail`, Smart Auto + Undo, AI schedule author dengan maksimal tiga kandidat, serta **M5 — Daily Lifecycle**: focus session, outcome, replan + approval baru, reminder center, riwayat revisi, visibilitas sesi lewat, penyelesaian task, dan Jadwal Tetap di Kalender. Mobile/Flutter tetap M6.
 
 Vertical slice M1:
 
@@ -438,6 +441,7 @@ Jangan gunakan:
 - Microservices/Kubernetes.
 - SaaS billing/public cloud sync.
 - Multi-tenant production auth.
+- Public API tanpa TLS atau tanpa reverse proxy.
 - Chrome DevTools MCP sebagai browser agent LMS umum.
 - MCP untuk semua internal tool.
 
@@ -702,7 +706,8 @@ Minimum codes:
 - Minimum context ke provider.
 - User tahu tujuan provider.
 - Manual planning tetap bekerja tanpa provider.
-- Server lokal aman untuk perangkat pribadi; remote exposure bukan scope MVP.
+- Server lokal aman untuk perangkat pribadi. Public single-tenant self-host hanya melalui TLS reverse proxy, origin yang sama, `Secure` cookie, dan allowlist Host/Origin; multi-tenant/SaaS tetap di luar scope.
+- BYOK di Linux/container memakai `MALAMIN_MASTER_KEY`; DPAPI hanya default Windows. Jangan fallback ke plaintext.
 
 ### Alur BYOK
 
@@ -917,7 +922,7 @@ bun --bun run test:e2e
 
 `bun --bun run check` menjalankan `typecheck`, `test`, dan `build`. Script JavaScript/TypeScript harus dipaksa memakai Bun, bukan fallback ke Node melalui shebang. Flutter memerlukan analisis/test tersendiri saat fase Mobile dimulai.
 
-Baseline lokal terverifikasi untuk M4.5 Phase A/B/C + Smart Auto + M5: 369 Vitest dan 24/24 Playwright desktop + mobile lulus. Untuk perubahan dokumentasi, verifikasi:
+Baseline lokal terverifikasi untuk M4.5 Phase A/B/C + Smart Auto + M5: 380 Vitest dan 24/24 Playwright desktop + mobile lulus. Untuk perubahan dokumentasi, verifikasi:
 
 - Markdown link lokal valid.
 - Code fence seimbang.
@@ -1021,7 +1026,7 @@ Keputusan M1 yang sudah disetujui user pada 25 November 2026:
 
 Keputusan M4 yang sudah disetujui user pada 26 November 2026:
 
-- Credential store BYOK memakai file terenkripsi AES-256-GCM dengan master key dilindungi Windows DPAPI per-user (bukan environment variable, bukan plaintext).
+- Credential store BYOK memakai file terenkripsi AES-256-GCM dengan data key dibungkus Windows DPAPI per-user pada Windows, atau `MALAMIN_MASTER_KEY` (32 byte base64) pada Linux/container. Tidak ada fallback plaintext.
 - Provider dan model tidak di-hardcode: katalog diambil dari pi-ai (`builtinModels()`), user memilih sekali di Pengaturan, dan default-nya kosong (mode deterministik jalan penuh tanpa provider).
 - Semua request provider memakai identitas client MalamIn dan `sessionId` stabil per run/perpercakapan. OpenCode Go menerima header `x-opencode-session`; provider lain mengabaikan field ini bila tidak didukung.
 - Capture dan Asisten dapat mengirim event SSE berisi aktivitas tingkat tinggi (`activity`), `step` (`tool`, `label`, `status`), `text` (`delta`, `reset?`), dan `thinking` (dengan `thinkingLevel: reasoning ? "low" : "off"` serta batas stream 24.000 karakter); stream `thinking` hanya bersifat transient UI state (tidak disimpan ke DB atau raw audit log, hanya `thinking_chars` yang dicatat), sedangkan argumen tool sensitif tetap tidak pernah dikirim ke browser.
@@ -1066,10 +1071,19 @@ Keputusan capture AI-first yang disetujui user pada 27 November 2026:
 - Tanpa provider, Web tetap memakai mode lokal/manual dengan label jujur; kegagalan provider pada mode AI tidak jatuh diam-diam ke parser deterministik.
 - Judul AI dilewatkan `sanitizeCaptureTitle`; opener percakapan seperti `Ok saya ada` dibersihkan tanpa merusak akronim seperti `OKR`.
 
+Keputusan public deployment dan Mobile prep yang disetujui user pada 29 November 2026:
+
+- Public **single-tenant self-host** via TLS reverse proxy didukung; SaaS/multi-tenant tetap di luar scope.
+- QR pairing seamless menjadi jalur utama dengan PIN manual sebagai fallback; secret QR sekali pakai, bukan PIN/token permanen.
+- Swagger UI hanya dev-only lewat `MALAMIN_ENABLE_API_DOCS`; kontrak utama tetap `/openapi.json`.
+- Streaming Mobile memakai SSE, bukan WebSocket, sampai ada kebutuhan live sync dua arah.
+- BYOK Linux/container memakai `MALAMIN_MASTER_KEY`; DPAPI tetap default Windows.
+- Pilihan state management, secure storage, cache read-only, iOS, dan Dark Mode diserahkan ke engineer Mobile dan dicatat di docs, bukan dikunci sepihak.
+
 Keputusan yang masih terbuka:
 
 1. Reminder channel/aggressiveness.
-2. Detail pairing/session Mobile final; fondasi device session server tetap bagian M1.
+2. Implementasi endpoint QR pairing; desain one-time challenge + PIN fallback sudah dikunci.
 3. Provider AI mana yang diuji live dengan akun nyata (katalog + credential store sudah diputuskan di atas).
 4. OpenAPI client generation tooling Dart/Mobile; TypeScript Web M1 sudah memakai `openapi-typescript`.
 5. Flutter state management dan secure storage; cache read-only opsional pasca-MVP.
@@ -1084,6 +1098,7 @@ Keputusan yang masih terbuka:
 14. Plan/approval expiry default.
 15. Apakah BYOK muncul saat onboarding atau setelah capture pertama.
 16. Dukungan iOS dan Dark Mode pasca-MVP.
+17. Lisensi open-source final; file `LICENSE` belum ada.
 
 ## 29. Quick checklist agent
 

@@ -3,7 +3,7 @@ import { dirname, join } from "node:path";
 import type { CredentialStore, MutableModels } from "@earendil-works/pi-ai";
 import Fastify from "fastify";
 import { createAiRuntime } from "./ai/catalog";
-import { DpapiCredentialStore } from "./ai/credential-store";
+import { createCredentialStore } from "./ai/credential-store";
 import { DEFAULT_AGENT_LIMITS, type AgentLimits } from "./config";
 import { localInterfaceHosts } from "./lib/network";
 import { openDatabase } from "./db";
@@ -39,6 +39,7 @@ export type AppOptions = {
   agentLimits?: Partial<AgentLimits>;
   logger?: boolean;
   clock?: () => Date;
+  trustProxy?: boolean | string | string[];
 };
 
 declare module "fastify" {
@@ -56,7 +57,7 @@ export async function createApp(options: AppOptions = {}) {
     options.credentialsDir ??
     process.env.MALAMIN_CREDENTIALS_DIR ??
     join(dirname(resolvedDbPath), ".malamin-credentials");
-  const credentials = options.credentials ?? new DpapiCredentialStore(credentialsDir);
+  const credentials = options.credentials ?? createCredentialStore(credentialsDir);
   const ai = createAiRuntime({ credentials, models: options.models });
   const limits: AgentLimits = {
     ...DEFAULT_AGENT_LIMITS,
@@ -103,6 +104,10 @@ export async function createApp(options: AppOptions = {}) {
   registerAgentCaptureRoutes(app, { db, requireAuth, rateLimit, ai, limits, clock });
   registerAssistantRoutes(app, { db, requireAuth, rateLimit, ai, limits, clock });
 
+    const [{ default: fastifyStatic }, { getAbsoluteFSPath }] = await Promise.all([
+      import("@fastify/static"),
+      import("swagger-ui-dist")
+    ]);
   installErrorHandling(app);
 
   app.addHook("onClose", async () => {

@@ -1,13 +1,13 @@
 # MalamIn — Verification Plan
 
-- **Status:** rencana verifikasi dengan baseline bukti lokal terverifikasi penuh M1–M4.5 Phase A/B/C + Smart Auto sebelum M5
-- **Tanggal:** 26 November 2026
+- **Status:** rencana verifikasi dengan baseline bukti lokal M1–M5 + public deployment hardening
+- **Tanggal:** 29 November 2026
 - **Acuan:** [PRD.md](PRD.md), [APP_FLOW.md](APP_FLOW.md), [CORE_CONTRACTS.md](CORE_CONTRACTS.md), [TECHNICAL_REQUIREMENTS.md](TECHNICAL_REQUIREMENTS.md), [SECURITY_THREAT_MODEL.md](SECURITY_THREAT_MODEL.md), [OPERATIONS.md](OPERATIONS.md)
 - **Tujuan:** menentukan bukti minimum yang dapat membuktikan, membatasi, atau menyanggah klaim penting MalamIn tanpa mengandalkan demo visual saja
 
 ## 1. Batas dan cara membaca dokumen
 
-Dokumen ini adalah **rencana evidence path**, bukan laporan hasil pengujian lengkap. Setiap klaim hanya boleh dinyatakan terpenuhi setelah artefak bukti yang relevan tersedia dan dapat ditelusuri. Baseline lokal yang telah diverifikasi penuh untuk M1–M5: 369 Vitest lulus, typecheck/build lulus, dan 24/24 Playwright desktop + mobile lulus pada Bun 1.4.4. Provider AI live, OAuth, Calendar/Notion/LMS, MCP stdio, dan Mobile/Flutter belum diuji.
+Dokumen ini adalah **rencana evidence path**, bukan laporan hasil pengujian lengkap. Setiap klaim hanya boleh dinyatakan terpenuhi setelah artefak bukti yang relevan tersedia dan dapat ditelusuri. Baseline lokal yang telah diverifikasi penuh untuk M1–M5: 380 Vitest lulus, typecheck/build lulus, dan 24/24 Playwright desktop + mobile lulus pada Bun 1.4.4. Provider AI live, OAuth, Calendar/Notion/LMS, MCP stdio, dan Mobile/Flutter belum diuji.
 
 Tingkat evidence yang dipakai:
 
@@ -36,12 +36,14 @@ Mock membuktikan kontrak dan failure handling yang disimulasikan. Mock tidak bol
 | Secret tidak bocor melalui UI, log, export, atau test artifact | Kredensial/pairing/BYOK terkompromi | `STATIC` + `CONTRACT` + `E2E` |
 | Kegagalan storage/provider tidak ditampilkan sebagai sukses | Kehilangan data atau rencana palsu | `CONTRACT` + `E2E` |
 | Reminder berasal dari approved plan dan tidak mengubah jadwal diam-diam | Notifikasi menyesatkan atau mengubah state | `UNIT` + `CONTRACT` |
+| Public deployment menolak Host/Origin asing, memakai Secure cookie, dan tidak membuka docs default | Domain hijack/CSRF atau permukaan debug terekspos | `UNIT` + `CONTRACT` |
+| BYOK tetap terenkripsi di Linux/container tanpa fallback plaintext | API key bocor atau tidak dapat dipakai | `UNIT` + `CONTRACT` |
 
 ## 3. Lingkungan dan data uji
 
 ### 3.1 Lingkungan wajib
 
-- Windows dengan Bun 1.4.x; baseline lokal saat ini 1.4.4.
+- Windows/Linux dengan Bun 1.4.x; baseline lokal saat ini 1.4.4. Public self-host memakai Linux + Caddy.
 - Database SQLite sementara per test; jangan memakai database user.
 - Jam terkontrol untuk test waktu, expiry, quiet hours, retry, dan timezone.
 - Fixture dummy tanpa credential, dokumen sensitif, atau data pribadi nyata.
@@ -58,7 +60,9 @@ bun --bun run test:e2e
 bun --bun run check
 ```
 
-Flutter memakai analisis dan test Flutter secara terpisah saat fase Mobile dimulai. Web E2E memakai Playwright Test dijalankan dengan Bun. Baseline lokal terverifikasi M1–M5: 369 Vitest dan 24/24 Playwright lulus (mencakup skenario `ASST-001`–`ASST-009`, `UXC-001`–`UXC-002`, serta focus/outcome/reminder/replan M5).
+Flutter memakai analisis dan test Flutter secara terpisah saat fase Mobile dimulai. Web E2E memakai Playwright Test dijalankan dengan Bun. Baseline lokal terverifikasi M1–M5: 380 Vitest dan 24/24 Playwright lulus (mencakup skenario `ASST-001`–`ASST-009`, `UXC-001`–`UXC-002`, serta focus/outcome/reminder/replan M5).
+
+Public deployment hardening diverifikasi oleh `apps/server/src/runtime-config.test.ts` (Host/Origin exact, Secure cookie, Swagger gating, security header) dan `apps/server/src/ai/credential-store.test.ts` (master-key roundtrip, ciphertext, no plaintext). Ini bukti lokal, bukan bukti deployment TLS nyata; uji Caddy/domain dicatat terpisah saat dijalankan.
 
 ### 3.3 Isolasi
 

@@ -521,14 +521,14 @@ Kontrak penting:
 - Minimum context ke provider.
 - User tahu tujuan provider.
 - Manual planning tetap berfungsi tanpa provider.
-- Server lokal aman untuk perangkat pribadi; remote exposure bukan scope MVP.
+- Server lokal aman untuk perangkat pribadi. Public single-tenant self-host wajib TLS reverse proxy, API loopback, `Secure` cookie, allowlist Host/Origin, dan trust proxy terbatas; multi-tenant/SaaS bukan scope. Lihat [`SELF_HOSTING.md`](SELF_HOSTING.md) dan [`SECURITY_REVIEW.md`](SECURITY_REVIEW.md).
 
 ### Alur BYOK
 
 ```text
 UI input (PUT /v1/ai/credentials/{provider})
   -> local Fastify backend (Bearer auth + rate limit + Idempotency-Key)
-  -> DPAPI-backed CredentialStore (AES-256-GCM ciphertext + DPAPI-wrapped 32-byte key per provider)
+  -> EncryptedCredentialStore (AES-256-GCM ciphertext + DPAPI/master-key-wrapped 32-byte key per provider)
   -> builtinModels({ credentials }) dari @earendil-works/pi-ai (43 provider / 1696 chat model)
   -> provider request hanya bila selection aktif + credential tersedia
   -> status-only ke UI ({ provider, type, configured: true })
@@ -538,7 +538,7 @@ Aturan implementasi BYOK M4:
 
 - Katalog provider dan model berasal dari `@earendil-works/pi-ai@1.6.1` (`GET /v1/ai/providers`, `GET /v1/ai/models?provider=<id>`).
 - Pilihan aktif `{ provider, model }` divalidasi terhadap katalog dan disimpan di SQLite (`ai_selections`) tanpa key.
-- Credential disimpan di server-side `DpapiCredentialStore` (satu file `.cred.json` per provider id): payload dienkripsi dengan AES-256-GCM dan data key 32-byte dibungkus per-user menggunakan Windows DPAPI (`CryptProtectData` / `CryptUnprotectData` melalui `bun:ffi` ke `crypt32.dll` dengan `CRYPTPROTECT_UI_FORBIDDEN`). Menghapus credential (`DELETE /v1/ai/credentials/{provider}`) menghapus file beserta ciphertext dan wrapped key-nya.
+- Credential disimpan di server-side `EncryptedCredentialStore` (satu file `.cred.json` per provider id): payload dienkripsi dengan AES-256-GCM dan data key 32-byte dibungkus per-user menggunakan Windows DPAPI (`CryptProtectData` / `CryptUnprotectData` melalui `bun:ffi` ke `crypt32.dll` dengan `CRYPTPROTECT_UI_FORBIDDEN`) atau `MALAMIN_MASTER_KEY` pada Linux/container. Menghapus credential (`DELETE /v1/ai/credentials/{provider}`) menghapus file beserta ciphertext dan wrapped key-nya.
 - UI dan endpoint `GET /v1/ai/status` hanya menerima status konfigurasi, tidak pernah menerima secret. Status ini bukan bukti koneksi live.
 - `POST /v1/ai/test-connection` memvalidasi provider/model/credential lalu melakukan permintaan minimal ke provider. Response hanya berisi status aman (`connected` atau klasifikasi kegagalan), pesan actionable, dan `checked_at`; output model dan secret tidak dikembalikan.
 - Semua panggilan `streamSimple`/`completeSimple` memakai identitas client MalamIn dan `sessionId`. Satu agent run mempertahankan ID yang sama pada setiap turn; OpenCode Go mengubahnya menjadi header `x-opencode-session`. Provider lain dapat mengabaikan opsi tersebut.
@@ -582,6 +582,8 @@ Prinsip:
 - Mobile tidak overwrite server version diam-diam.
 - Mobile online-first; semua aksi tulis dan AI agent memerlukan koneksi server.
 - Cache read-only data terakhir opsional pasca-MVP; tidak ada write queue atau antrean draft offline.
+- QR pairing one-time challenge + PIN fallback; spesifikasi di [`mobile/PAIRING_AND_SESSION.md`](mobile/PAIRING_AND_SESSION.md).
+- Streaming chat/capture memakai SSE `?stream=true`; WebSocket ditunda. Detail di [`mobile/STREAMING.md`](mobile/STREAMING.md).
 
 State minimum:
 
@@ -754,15 +756,16 @@ Live provider/OAuth/Calendar/Notion/LMS dilaporkan terpisah.
 
 ## 22. Keputusan teknis terbuka
 
-1. Detail pairing/session Mobile final; auth/session Web M1 sudah diputuskan.
+1. Implementasi endpoint QR pairing; desain one-time challenge + PIN fallback sudah diputuskan.
 2. OpenAPI client generation Dart/Mobile; TypeScript Web M1 sudah diputuskan.
 3. Flutter state management dan secure storage; cache read-only opsional pasca-MVP.
-4. Provider AI yang akan diuji live; credential store DPAPI dan katalog/default model sudah diputuskan.
-5. Numeric agent limits.
-6. Memory limits/retention.
-7. Reminder channel.
-8. Plan/approval expiry.
-9. Activity Guide format.
-10. Integrasi pertama/target LMS/packaging juri.
-11. MCP write exposure.
-12. Dukungan iOS dan Dark Mode pasca-MVP.
+4. Provider AI yang akan diuji live; credential store DPAPI/`MALAMIN_MASTER_KEY` dan katalog/default model sudah diputuskan.
+5. Lisensi open-source final; file `LICENSE` belum ada.
+6. Numeric agent limits.
+7. Memory limits/retention.
+8. Reminder channel.
+9. Plan/approval expiry.
+10. Activity Guide format.
+11. Integrasi pertama/target LMS/packaging juri.
+12. MCP write exposure.
+13. Dukungan iOS dan Dark Mode pasca-MVP.

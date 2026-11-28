@@ -279,7 +279,7 @@ bun --bun run build
 bun --bun run test:e2e
 ```
 
-`bun --bun run check` menjalankan `typecheck`, `test`, dan `build`. Flag `--bun` memaksa tool JavaScript/TypeScript memakai Bun, bukan Node melalui shebang. Flutter memerlukan analisis dan test Flutter secara terpisah saat fase Mobile dimulai. Baseline lokal terkini: 369 test dan 24/24 Playwright desktop + mobile lulus.
+`bun --bun run check` menjalankan `typecheck`, `test`, dan `build`. Flag `--bun` memaksa tool JavaScript/TypeScript memakai Bun, bukan Node melalui shebang. Flutter memerlukan analisis dan test Flutter secara terpisah saat fase Mobile dimulai. Baseline lokal terkini: 380 test dan 24/24 Playwright desktop + mobile lulus.
 
 ## 14. Dependency policy
 
@@ -314,11 +314,12 @@ bun --bun run test:e2e
 1. OpenAPI client generation tooling Dart/Mobile; TypeScript Web M1 sudah diputuskan.
 2. Flutter state management.
 3. Mobile secure storage.
-4. Provider AI yang akan diuji live; credential store DPAPI dan katalog/default model sudah diputuskan.
-5. Detail pairing/session Mobile final; auth/session Web M1 sudah diputuskan.
-6. Cache read-only opsional pasca-MVP.
-7. Packaging aplikasi untuk juri.
-8. Integrasi live pertama.
-9. Target LMS.
-10. Numeric agent limits.
-11. Dukungan iOS dan Dark Mode pasca-MVP.
+4. Provider AI yang akan diuji live; credential store DPAPI/`MALAMIN_MASTER_KEY` dan katalog/default model sudah diputuskan.
+5. Implementasi endpoint QR pairing; desain one-time challenge + PIN fallback sudah diputuskan.
+6. Lisensi open-source final.
+7. Cache read-only opsional pasca-MVP.
+8. Packaging aplikasi untuk juri.
+9. Integrasi live pertama.
+10. Target LMS.
+11. Numeric agent limits.
+12. Dukungan iOS dan Dark Mode pasca-MVP.

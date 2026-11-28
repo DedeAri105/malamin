@@ -16,6 +16,8 @@ export type TestApp = {
 
 export const TEST_PIN = "123456";
 export const TEST_TIMEZONE = "Asia/Jakarta";
+/** 32-byte base64 key used only by tests; never a real credential. */
+export const TEST_MASTER_KEY = Buffer.alloc(32, 7).toString("base64");
 
 export async function createTestApp(
   options: {
@@ -23,6 +25,11 @@ export async function createTestApp(
     credentials?: CredentialStore;
     models?: MutableModels;
     agentLimits?: Partial<AgentLimits>;
+    allowedHosts?: Set<string>;
+    allowedOrigins?: Set<string>;
+    secureCookies?: boolean;
+    trustProxy?: boolean | string | string[];
+    apiDocs?: boolean;
   } = {}
 ): Promise<TestApp> {
   const directory = mkdtempSync(join(tmpdir(), "malamin-test-"));
@@ -34,7 +41,12 @@ export async function createTestApp(
     credentials: options.credentials,
     models: options.models,
     agentLimits: options.agentLimits,
-    clock: options.clock
+    clock: options.clock,
+    allowedHosts: options.allowedHosts,
+    allowedOrigins: options.allowedOrigins,
+    secureCookies: options.secureCookies,
+    trustProxy: options.trustProxy,
+    apiDocs: options.apiDocs
   });
   await app.ready();
 

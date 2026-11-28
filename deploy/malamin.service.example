@@ -1,0 +1,23 @@
+# Install as /etc/systemd/system/malamin.service and adjust paths/user.
+[Unit]
+Description=MalamIn API
+After=network.target
+
+[Service]
+Type=simple
+User=malamin
+Group=malamin
+WorkingDirectory=/opt/malamin
+EnvironmentFile=/etc/malamin/malamin.env
+ExecStart=/usr/local/bin/bun apps/server/dist/main.js
+Restart=on-failure
+RestartSec=3
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/malamin
+
+[Install]
+WantedBy=multi-user.target

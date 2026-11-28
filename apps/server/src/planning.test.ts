@@ -7,12 +7,14 @@ import { builtinModels } from "@earendil-works/pi-ai/providers/all";
 import { afterEach, describe, expect, it } from "vitest";
 import { Database } from "bun:sqlite";
 import type { FastifyInstance } from "fastify";
-import { DpapiCredentialStore } from "./ai/credential-store";
+import { EncryptedCredentialStore } from "./ai/credential-store";
+import { createEnvMasterKeyProtector } from "./ai/env-key-protector";
 import {
   bearer,
   createTestApp,
   idempotencyKey,
   registerAccount,
+  TEST_MASTER_KEY,
   type TestApp
 } from "./test-support";
 
@@ -1306,7 +1308,10 @@ describe("M2 planning regression coverage", () => {
 describe("AI-led plan authoring", () => {
   async function setupAiPlanning() {
     const tempBase = await createTestApp();
-    const credentials = new DpapiCredentialStore(tempBase.credentialsDir);
+    const credentials = new EncryptedCredentialStore(
+      tempBase.credentialsDir,
+      createEnvMasterKeyProtector(TEST_MASTER_KEY)
+    );
     const faux = fauxProvider({
       provider: "faux-ai",
       models: [{ id: "faux-chat-1", name: "Faux Chat 1", contextWindow: 32_000 }],
