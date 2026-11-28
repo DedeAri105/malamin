@@ -1279,6 +1279,7 @@ export function buildOpenApiDocument() {
       { name: "Devices" },
       { name: "Planning" },
       { name: "Reminders" },
+      { name: "Lifecycle" },
       { name: "Views" },
       { name: "AI" },
       { name: "Captures" },
@@ -1295,10 +1296,11 @@ export function buildOpenApiDocument() {
   };
   type OperationLike = {
     operationId?: string;
+    "x-order"?: number;
     parameters?: HeaderParameter[];
     responses?: Record<
       string,
-      { headers?: Record<string, { description: string; schema: { type: "string" } }> }
+      { headers?: Record<string, { description: string; schema: { type: string } }> }
     >;
   };
   type DocumentLike = {
@@ -1356,9 +1358,12 @@ export function buildOpenApiDocument() {
     return `${method}${name}`;
   };
 
+  let flowOrder = 0;
   for (const [path, pathItem] of Object.entries(doc.paths)) {
     for (const [method, operation] of Object.entries(pathItem)) {
       if (!["get", "post", "patch", "put", "delete"].includes(method)) continue;
+      operation["x-order"] ??= flowOrder;
+      flowOrder += 1;
       operation.operationId ??= operationIdFor(method, path);
 
       if (

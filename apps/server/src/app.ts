@@ -215,12 +215,19 @@ const SWAGGER_UI_HTML = `<!doctype html>
   <script src="/docs/swagger-ui-bundle.js"></script>
   <script src="/docs/swagger-ui-standalone-preset.js"></script>
   <script>
+    const tagOrder = [
+      "Auth", "Onboarding", "Tags", "Task Drafts", "Tasks", "Routine", "Time",
+      "Devices", "Planning", "Reminders", "Lifecycle", "Views", "AI", "Captures",
+      "Assistant"
+    ];
     window.ui = SwaggerUIBundle({
       url: "/openapi.json",
       dom_id: "#swagger-ui",
       deepLinking: true,
       presets: [SwaggerUIBundle.presets.apis, SwaggerUIStandalonePreset],
-      layout: "StandaloneLayout"
+      layout: "StandaloneLayout",
+      tagsSorter: (a, b) => (tagOrder.indexOf(a) + 1 || 999) - (tagOrder.indexOf(b) + 1 || 999),
+      operationsSorter: (a, b) => (a.get("x-order") ?? 0) - (b.get("x-order") ?? 0)
     });
   </script>
 </body>
