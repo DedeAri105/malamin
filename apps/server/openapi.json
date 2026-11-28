@@ -10494,7 +10494,8 @@
               }
             }
           }
-        }
+        },
+        "operationId": "getAuthStatus"
       }
     },
     "/v1/auth/register": {
@@ -11188,7 +11189,8 @@
               }
             }
           }
-        }
+        },
+        "operationId": "postAuthRegister"
       }
     },
     "/v1/auth/sessions": {
@@ -11876,7 +11878,8 @@
               }
             }
           }
-        }
+        },
+        "operationId": "postAuthSessions"
       }
     },
     "/v1/auth/sessions/current": {
@@ -12478,7 +12481,8 @@
               }
             }
           }
-        }
+        },
+        "operationId": "deleteAuthSessionsCurrent"
       }
     },
     "/v1/bootstrap": {
@@ -13327,7 +13331,8 @@
               }
             }
           }
-        }
+        },
+        "operationId": "getBootstrap"
       }
     },
     "/v1/onboarding/complete": {
@@ -13980,6 +13985,7 @@
             }
           }
         },
+        "operationId": "postOnboardingComplete",
         "parameters": [
           {
             "name": "Idempotency-Key",
@@ -14652,6 +14658,7 @@
             }
           }
         },
+        "operationId": "postOnboardingRestart",
         "parameters": [
           {
             "name": "Idempotency-Key",
@@ -15310,7 +15317,8 @@
               }
             }
           }
-        }
+        },
+        "operationId": "getTags"
       }
     },
     "/v1/task-drafts": {
@@ -16113,7 +16121,8 @@
               }
             }
           }
-        }
+        },
+        "operationId": "getTaskDrafts"
       },
       "post": {
         "tags": [
@@ -16943,6 +16952,7 @@
             }
           }
         },
+        "operationId": "postTaskDrafts",
         "parameters": [
           {
             "name": "Idempotency-Key",
@@ -17709,7 +17719,8 @@
               }
             }
           }
-        }
+        },
+        "operationId": "getTaskDraftsId"
       },
       "patch": {
         "tags": [
@@ -18565,7 +18576,8 @@
               }
             }
           }
-        }
+        },
+        "operationId": "patchTaskDraftsId"
       }
     },
     "/v1/task-drafts/{id}/stage": {
@@ -19331,7 +19343,8 @@
               }
             }
           }
-        }
+        },
+        "operationId": "postTaskDraftsIdStage"
       }
     },
     "/v1/tasks": {
@@ -20168,7 +20181,8 @@
               }
             }
           }
-        }
+        },
+        "operationId": "getTasks"
       }
     },
     "/v1/tasks/{id}": {
@@ -20916,7 +20930,8 @@
               }
             }
           }
-        }
+        },
+        "operationId": "getTasksId"
       },
       "patch": {
         "tags": [
@@ -21733,7 +21748,8 @@
               }
             }
           }
-        }
+        },
+        "operationId": "patchTasksId"
       }
     },
     "/v1/tasks/{id}/archive": {
@@ -22499,7 +22515,8 @@
               }
             }
           }
-        }
+        },
+        "operationId": "postTasksIdArchive"
       }
     },
     "/v1/tasks/{id}/complete": {
@@ -23265,7 +23282,8 @@
               }
             }
           }
-        }
+        },
+        "operationId": "postTasksIdComplete"
       }
     },
     "/v1/availability": {
@@ -23965,7 +23983,8 @@
               }
             }
           }
-        }
+        },
+        "operationId": "getAvailability"
       },
       "put": {
         "tags": [
@@ -24728,6 +24747,7 @@
             }
           }
         },
+        "operationId": "putAvailability",
         "parameters": [
           {
             "name": "Idempotency-Key",
@@ -25479,7 +25499,8 @@
               }
             }
           }
-        }
+        },
+        "operationId": "getCommitments"
       },
       "post": {
         "tags": [
@@ -26192,6 +26213,7 @@
             }
           }
         },
+        "operationId": "postCommitments",
         "parameters": [
           {
             "name": "Idempotency-Key",
@@ -26932,7 +26954,8 @@
               }
             }
           }
-        }
+        },
+        "operationId": "patchCommitmentsId"
       }
     },
     "/v1/commitments/{id}/cancel": {
@@ -27638,7 +27661,8 @@
               }
             }
           }
-        }
+        },
+        "operationId": "postCommitmentsIdCancel"
       }
     },
     "/v1/time-resolutions": {
@@ -28354,6 +28378,7 @@
             }
           }
         },
+        "operationId": "postTimeResolutions",
         "parameters": [
           {
             "name": "Idempotency-Key",
@@ -29035,7 +29060,8 @@
               }
             }
           }
-        }
+        },
+        "operationId": "getDevices"
       }
     },
     "/v1/devices/pair": {
@@ -29729,7 +29755,8 @@
               }
             }
           }
-        }
+        },
+        "operationId": "postDevicesPair"
       }
     },
     "/v1/devices/{deviceSessionId}": {
@@ -30342,7 +30369,8 @@
               }
             }
           }
-        }
+        },
+        "operationId": "deleteDevicesDeviceSessionId"
       }
     },
     "/v1/preparation-proposals": {
@@ -31178,6 +31206,7 @@
             }
           }
         },
+        "operationId": "postPreparationProposals",
         "parameters": [
           {
             "name": "Idempotency-Key",
@@ -31975,7 +32004,8 @@
               }
             }
           }
-        }
+        },
+        "operationId": "patchPreparationStepsStepId"
       }
     },
     "/v1/plans/drafts": {
@@ -33247,6 +33277,7 @@
             }
           }
         },
+        "operationId": "postPlansDrafts",
         "parameters": [
           {
             "name": "Idempotency-Key",
@@ -34352,7 +34383,8 @@
               }
             }
           }
-        }
+        },
+        "operationId": "getPlansDraftsDraftId"
       }
     },
     "/v1/plans/drafts/{draftId}/decision": {
@@ -35740,7 +35772,8 @@
               }
             }
           }
-        }
+        },
+        "operationId": "postPlansDraftsDraftIdDecision"
       }
     },
     "/v1/plans/drafts/{draftId}/apply": {
@@ -36777,7 +36810,8 @@
               }
             }
           }
-        }
+        },
+        "operationId": "postPlansDraftsDraftIdApply"
       }
     },
     "/v1/replans": {
@@ -38041,6 +38075,7 @@
             }
           }
         },
+        "operationId": "postReplans",
         "parameters": [
           {
             "name": "Idempotency-Key",
@@ -38964,7 +38999,8 @@
               }
             }
           }
-        }
+        },
+        "operationId": "getPlanRevisions"
       }
     },
     "/v1/plan-revisions/{revisionId}": {
@@ -39833,7 +39869,8 @@
               }
             }
           }
-        }
+        },
+        "operationId": "getPlanRevisionsRevisionId"
       }
     },
     "/v1/reminders": {
@@ -40621,7 +40658,8 @@
               }
             }
           }
-        }
+        },
+        "operationId": "getReminders"
       }
     },
     "/v1/reminders/{reminderId}/snooze": {
@@ -41389,7 +41427,8 @@
               }
             }
           }
-        }
+        },
+        "operationId": "postRemindersReminderIdSnooze"
       }
     },
     "/v1/reminders/{reminderId}/dismiss": {
@@ -42137,7 +42176,8 @@
               }
             }
           }
-        }
+        },
+        "operationId": "postRemindersReminderIdDismiss"
       }
     },
     "/v1/focus-sessions": {
@@ -42869,7 +42909,8 @@
               }
             }
           }
-        }
+        },
+        "operationId": "getFocusSessions"
       },
       "post": {
         "tags": [
@@ -43606,6 +43647,7 @@
             }
           }
         },
+        "operationId": "postFocusSessions",
         "parameters": [
           {
             "name": "Idempotency-Key",
@@ -44454,7 +44496,8 @@
               }
             }
           }
-        }
+        },
+        "operationId": "postFocusSessionsFocusSessionIdFinish"
       }
     },
     "/v1/focus-sessions/{focusSessionId}/cancel": {
@@ -45179,7 +45222,8 @@
               }
             }
           }
-        }
+        },
+        "operationId": "postFocusSessionsFocusSessionIdCancel"
       }
     },
     "/v1/outcomes": {
@@ -45889,7 +45933,8 @@
               }
             }
           }
-        }
+        },
+        "operationId": "getOutcomes"
       }
     },
     "/v1/today": {
@@ -47281,7 +47326,8 @@
               }
             }
           }
-        }
+        },
+        "operationId": "getToday"
       }
     },
     "/v1/calendar": {
@@ -48323,7 +48369,8 @@
               }
             }
           }
-        }
+        },
+        "operationId": "getCalendar"
       }
     },
     "/v1/ai/status": {
@@ -48997,7 +49044,8 @@
               }
             }
           }
-        }
+        },
+        "operationId": "getAiStatus"
       }
     },
     "/v1/ai/providers": {
@@ -49624,7 +49672,8 @@
               }
             }
           }
-        }
+        },
+        "operationId": "getAiProviders"
       }
     },
     "/v1/ai/models": {
@@ -50286,7 +50335,8 @@
               }
             }
           }
-        }
+        },
+        "operationId": "getAiModels"
       }
     },
     "/v1/ai/test-connection": {
@@ -50967,6 +51017,7 @@
             }
           }
         },
+        "operationId": "postAiTestConnection",
         "parameters": [
           {
             "name": "Idempotency-Key",
@@ -51656,7 +51707,8 @@
               }
             }
           }
-        }
+        },
+        "operationId": "putAiCredentialsProvider"
       },
       "delete": {
         "tags": [
@@ -52305,7 +52357,8 @@
               }
             }
           }
-        }
+        },
+        "operationId": "deleteAiCredentialsProvider"
       }
     },
     "/v1/ai/selection": {
@@ -52962,6 +53015,7 @@
             }
           }
         },
+        "operationId": "putAiSelection",
         "parameters": [
           {
             "name": "Idempotency-Key",
@@ -54113,6 +54167,7 @@
             }
           }
         },
+        "operationId": "postCaptures",
         "parameters": [
           {
             "name": "Idempotency-Key",
@@ -55404,6 +55459,7 @@
             }
           }
         },
+        "operationId": "postAgentCaptureSessions",
         "parameters": [
           {
             "name": "Idempotency-Key",
@@ -56712,7 +56768,8 @@
               }
             }
           }
-        }
+        },
+        "operationId": "postAgentCaptureSessionsSessionIdAnswers"
       }
     },
     "/v1/agent/capture-sessions/{sessionId}/confirm": {
@@ -58007,7 +58064,8 @@
               }
             }
           }
-        }
+        },
+        "operationId": "postAgentCaptureSessionsSessionIdConfirm"
       }
     },
     "/v1/captures/{draftId}/undo": {
@@ -58684,7 +58742,8 @@
               }
             }
           }
-        }
+        },
+        "operationId": "postCapturesDraftIdUndo"
       }
     },
     "/v1/assistant/sessions": {
@@ -59344,7 +59403,8 @@
               }
             }
           }
-        }
+        },
+        "operationId": "getAssistantSessions"
       },
       "post": {
         "tags": [
@@ -60008,6 +60068,7 @@
             }
           }
         },
+        "operationId": "postAssistantSessions",
         "parameters": [
           {
             "name": "Idempotency-Key",
@@ -60994,7 +61055,8 @@
               }
             }
           }
-        }
+        },
+        "operationId": "getAssistantSessionsSessionId"
       },
       "delete": {
         "tags": [
@@ -61614,7 +61676,8 @@
               }
             }
           }
-        }
+        },
+        "operationId": "deleteAssistantSessionsSessionId"
       }
     },
     "/v1/assistant/sessions/{sessionId}/export": {
@@ -62595,7 +62658,8 @@
               }
             }
           }
-        }
+        },
+        "operationId": "getAssistantSessionsSessionIdExport"
       }
     },
     "/v1/assistant/sessions/{sessionId}/messages": {
@@ -63736,7 +63800,8 @@
               }
             }
           }
-        }
+        },
+        "operationId": "postAssistantSessionsSessionIdMessages"
       }
     },
     "/v1/assistant/proposals/{proposalId}/approve": {
@@ -64633,7 +64698,8 @@
               }
             }
           }
-        }
+        },
+        "operationId": "postAssistantProposalsProposalIdApprove"
       }
     },
     "/v1/assistant/proposals/{proposalId}/undo": {
@@ -65508,7 +65574,8 @@
               }
             }
           }
-        }
+        },
+        "operationId": "postAssistantProposalsProposalIdUndo"
       }
     },
     "/v1/assistant/proposals/{proposalId}/reject": {
@@ -66378,7 +66445,8 @@
               }
             }
           }
-        }
+        },
+        "operationId": "postAssistantProposalsProposalIdReject"
       }
     },
     "/v1/assistant/proposals/{proposalId}/revise": {
@@ -67299,7 +67367,8 @@
               }
             }
           }
-        }
+        },
+        "operationId": "postAssistantProposalsProposalIdRevise"
       }
     }
   },

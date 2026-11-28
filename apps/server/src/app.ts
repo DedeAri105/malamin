@@ -10,7 +10,7 @@ import { openDatabase } from "./db";
 import { createRequireAuth } from "./http/auth";
 import { initializeRequestContext } from "./http/context";
 import { installErrorHandling } from "./http/errors";
-import { createRateLimiter, enforceLocalRequest } from "./http/security-controls";
+import { createRateLimiter, enforceAllowedRequest } from "./http/security-controls";
 import { buildOpenApiDocument } from "./openapi";
 import { registerAiRoutes } from "./routes/ai";
 import { registerAssistantRoutes } from "./routes/assistant";
@@ -39,7 +39,11 @@ export type AppOptions = {
   agentLimits?: Partial<AgentLimits>;
   logger?: boolean;
   clock?: () => Date;
+  allowedHosts?: Set<string>;
+  allowedOrigins?: Set<string>;
+  secureCookies?: boolean;
   trustProxy?: boolean | string | string[];
+  apiDocs?: boolean;
 };
 
 declare module "fastify" {
@@ -64,14 +68,32 @@ export async function createApp(options: AppOptions = {}) {
     ...(options.agentLimits ?? {})
   };
 
-  const app = Fastify({ logger: options.logger ?? false });
+  const app = Fastify({
+    logger: options.logger ?? false,
+    trustProxy: options.trustProxy ?? false,
+    bodyLimit: 1024 * 1024
+  });
   app.decorate("db", db);
 
-  const allowedHosts = localInterfaceHosts();
+  const allowlist = {
+    allowedHosts: options.allowedHosts ?? localInterfaceHosts(),
+    allowedOrigins: options.allowedOrigins ?? new Set<string>()
+  };
+  const securityHeaders = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "X-Permitted-Cross-Domain-Policies": "none",
+    "Cross-Origin-Resource-Policy": "same-origin"
+  };
 
   app.addHook("onRequest", async (request, reply) => {
     initializeRequestContext(request, reply);
-    enforceLocalRequest(request, allowedHosts);
+    enforceAllowedRequest(request, allowlist);
+    for (const [name, value] of Object.entries(securityHeaders)) {
+      reply.header(name, value);
+      reply.raw.setHeader(name, value);
+    }
   });
 
   const requireAuth = createRequireAuth(db);
@@ -86,7 +108,12 @@ export async function createApp(options: AppOptions = {}) {
 
   const clock = options.clock ?? (() => new Date());
 
-  registerAuthRoutes(app, { db, requireAuth, rateLimit });
+  registerAuthRoutes(app, {
+    db,
+    requireAuth,
+    rateLimit,
+    secureCookies: options.secureCookies ?? false
+  });
   registerBootstrapRoutes(app, { db, requireAuth });
   registerOnboardingRoutes(app, { db, requireAuth });
   registerTaskDraftRoutes(app, { db, requireAuth });
@@ -104,10 +131,22 @@ export async function createApp(options: AppOptions = {}) {
   registerAgentCaptureRoutes(app, { db, requireAuth, rateLimit, ai, limits, clock });
   registerAssistantRoutes(app, { db, requireAuth, rateLimit, ai, limits, clock });
 
+  if (options.apiDocs) {
     const [{ default: fastifyStatic }, { getAbsoluteFSPath }] = await Promise.all([
       import("@fastify/static"),
       import("swagger-ui-dist")
     ]);
+    await app.register(fastifyStatic, {
+      root: getAbsoluteFSPath(),
+      prefix: "/docs/",
+      decorateReply: false
+    });
+    app.get("/docs", async (_request, reply) => {
+      reply.header("Cache-Control", "no-store");
+      return reply.type("text/html; charset=utf-8").send(SWAGGER_UI_HTML);
+    });
+  }
+
   installErrorHandling(app);
 
   app.addHook("onClose", async () => {
@@ -116,3 +155,28 @@ export async function createApp(options: AppOptions = {}) {
 
   return app;
 }
+
+const SWAGGER_UI_HTML = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>MalamIn API docs</title>
+  <link rel="stylesheet" href="/docs/swagger-ui.css">
+</head>
+<body>
+  <div id="swagger-ui"></div>
+  <script src="/docs/swagger-ui-bundle.js"></script>
+  <script src="/docs/swagger-ui-standalone-preset.js"></script>
+  <script>
+    window.ui = SwaggerUIBundle({
+      url: "/openapi.json",
+      dom_id: "#swagger-ui",
+      deepLinking: true,
+      presets: [SwaggerUIBundle.presets.apis, SwaggerUIStandalonePreset],
+      layout: "StandaloneLayout"
+    });
+  </script>
+</body>
+</html>`;

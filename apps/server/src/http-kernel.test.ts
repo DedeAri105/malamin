@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { isAllowedLocalHost } from "./lib/network";
+import { isAllowedHost, isAllowedOrigin } from "./lib/network";
 import {
   bearer,
   createTestApp,
@@ -101,9 +101,9 @@ describe("local-only request guard", () => {
 
   it("accepts the host LAN IP for API and Web origins", () => {
     const allowed = new Set(["127.0.0.1", "localhost", "192.168.1.20"]);
-    expect(isAllowedLocalHost("192.168.1.20:3040", allowed)).toBe(true);
-    expect(isAllowedLocalHost("192.168.1.20:5173", allowed)).toBe(true);
-    expect(isAllowedLocalHost("192.168.1.21:3040", allowed)).toBe(false);
+    expect(isAllowedHost("192.168.1.20:3040", allowed)).toBe(true);
+    expect(isAllowedHost("192.168.1.20:5173", allowed)).toBe(true);
+    expect(isAllowedHost("192.168.1.21:3040", allowed)).toBe(false);
   });
 
   it("allows the local web origin", async () => {

@@ -16,6 +16,7 @@ import type {
   CredentialStore
 } from "@earendil-works/pi-ai";
 import { createWindowsDpapiProtector, type KeyProtector } from "./dpapi";
+import { createEnvMasterKeyProtector, createUnavailableProtector } from "./env-key-protector";
 
 const PROVIDER_ID_PATTERN = /^[a-zA-Z0-9._-]{1,128}$/;
 const FILE_SUFFIX = ".cred.json";
@@ -57,12 +58,12 @@ function checkAborted(options?: AuthOperationOptions): void {
  * - `delete(providerId)` removes the file containing both ciphertext and wrapped key.
  * - `list()` inspects only non-secret `{ providerId, type }` metadata without decrypting.
  */
-export class DpapiCredentialStore implements CredentialStore {
+export class EncryptedCredentialStore implements CredentialStore {
   private readonly directory: string;
   private readonly protector: KeyProtector;
   private readonly chains = new Map<string, Promise<void>>();
 
-  constructor(directory: string, protector: KeyProtector = createWindowsDpapiProtector()) {
+  constructor(directory: string, protector: KeyProtector) {
     this.directory = directory;
     this.protector = protector;
     mkdirSync(this.directory, { recursive: true, mode: 0o700 });
@@ -228,4 +229,28 @@ export class DpapiCredentialStore implements CredentialStore {
       }
     });
   }
+}
+
+/**
+ * Chooses the portable master-key protector when configured, otherwise DPAPI on
+ * Windows. Other platforms fail closed on write/read instead of silently using
+ * an unencrypted fallback.
+ */
+export function createCredentialStore(
+  directory: string,
+  env: NodeJS.ProcessEnv = process.env
+): EncryptedCredentialStore {
+  const masterKey = env.MALAMIN_MASTER_KEY?.trim();
+  if (masterKey) {
+    return new EncryptedCredentialStore(directory, createEnvMasterKeyProtector(masterKey));
+  }
+  if (process.platform === "win32") {
+    return new EncryptedCredentialStore(directory, createWindowsDpapiProtector());
+  }
+  return new EncryptedCredentialStore(
+    directory,
+    createUnavailableProtector(
+      "BYOK di platform ini memerlukan MALAMIN_MASTER_KEY (32 byte base64)."
+    )
+  );
 }

@@ -21,12 +21,12 @@ afterEach(() => {
   }
 });
 
-describe("DpapiCredentialStore", () => {
+describe("EncryptedCredentialStore", () => {
   it("persists credentials encrypted at rest across fresh store instances and never writes plaintext keys", async () => {
     const dir = createTempDir();
     const secretKey = "sk-dpapi-roundtrip-sentinel-9876543210";
 
-    const store1 = new DpapiCredentialStore(dir);
+    const store1 = new EncryptedCredentialStore(dir, createEnvMasterKeyProtector(TEST_MASTER_KEY));
     await store1.modify("openai", async () => ({
       type: "api_key",
       key: secretKey
@@ -45,7 +45,7 @@ describe("DpapiCredentialStore", () => {
     expect(parsedDisk.ciphertext).not.toBe(secretKey);
 
     // Fresh store instance (simulating server restart)
-    const store2 = new DpapiCredentialStore(dir);
+    const store2 = new EncryptedCredentialStore(dir, createEnvMasterKeyProtector(TEST_MASTER_KEY));
     const loaded = await store2.read("openai");
     expect(loaded).toEqual({
       type: "api_key",
@@ -70,7 +70,7 @@ describe("DpapiCredentialStore", () => {
 
   it("deletes both ciphertext and wrapped key on delete", async () => {
     const dir = createTempDir();
-    const store = new DpapiCredentialStore(dir);
+    const store = new EncryptedCredentialStore(dir, createEnvMasterKeyProtector(TEST_MASTER_KEY));
 
     await store.modify("anthropic", async () => ({
       type: "api_key",

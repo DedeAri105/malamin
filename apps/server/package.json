@@ -14,5 +14,9 @@
     "@earendil-works/pi-ai": "1.6.1",
     "@malamin/core": "workspace:*",
     "fastify": "5.12.8"
+  },
+  "devDependencies": {
+    "@fastify/static": "^8",
+    "swagger-ui-dist": "^5"
   }
 }
