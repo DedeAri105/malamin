@@ -25,7 +25,7 @@ Perubahan yang sudah diterapkan dalam review ini:
 |---|---|---|---|
 | SEC-P1 | Host/Origin hanya menerima loopback/IP interface | Domain public selalu `400` | `MALAMIN_PUBLIC_ORIGIN`, `MALAMIN_ALLOWED_HOSTS`, `MALAMIN_ALLOWED_ORIGINS`; origin exact |
 | SEC-P2 | Cookie session tidak pernah `Secure` | Cookie bisa terkirim di HTTP | `MALAMIN_SECURE_COOKIES`; default true untuk origin HTTPS |
-| SEC-P3 | Rate limit memakai IP proxy | Semua user dianggap satu IP | `MALAMIN_TRUST_PROXY=127.0.0.1` |
+| SEC-P3 | Rate limit memakai IP proxy | Semua user dianggap satu IP | Default trust proxy loopback; CIDR eksplisit untuk NPM/Docker |
 | SEC-P4 | BYOK Linux gagal karena DPAPI Windows-only | AI BYOK tidak bisa dipakai di VPS Linux | `MALAMIN_MASTER_KEY` + AES-256-GCM protector portabel |
 | SEC-P5 | Tidak ada security header dasar | MIME sniffing/frame/referrer | `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Cross-Origin-Resource-Policy` |
 | SEC-P6 | Swagger UI tidak ada kontrol | Dokumentasi API bisa terekspos | Dev-only `MALAMIN_ENABLE_API_DOCS`; matcher Caddy tidak membuka `/docs` default |
@@ -38,7 +38,7 @@ Verifikasi: `runtime-config.test.ts`, `auth.test.ts`, `http-kernel.test.ts`, `ai
 1. **TLS wajib.** Jangan ekspos API HTTP. Gunakan Caddy/Nginx dengan certificate valid. Cookie `Secure` dan HSTS hanya bermakna dengan HTTPS.
 2. **Akun pertama harus dibuat sebelum public.** Jika server terbuka dalam keadaan kosong, orang lain bisa mendaftar lebih dulu. Ikuti urutan SSH tunnel di `SELF_HOSTING.md`.
 3. **PIN publik harus kuat.** Gunakan 12 digit acak. Rate limit aplikasi 10 percobaan/15 menit per route+IP; ini tidak menghentikan serangan terdistribusi. Tambahkan firewall/fail2ban/CrowdSec dan pantau `401`/`429`.
-4. **Jangan set `MALAMIN_TRUST_PROXY=true`.** Isi dengan IP/CIDR proxy. API harus bind `127.0.0.1`.
+4. **Jangan set `MALAMIN_TRUST_PROXY=true`.** Default sudah loopback; untuk NPM/Docker isi CIDR proxy. API harus bind `127.0.0.1`.
 5. **Jangan aktifkan `/docs` permanen.** Nyalakan sementara, matikan lagi.
 6. **Master key BYOK harus disimpan terpisah dari backup credentials.** Kehilangan key membuat credential tidak terbaca; kebocoran key + file credential membuka API key.
 7. **QR pairing belum diimplementasikan.** Jangan mengklaim pairing seamless sudah siap; spesifikasi ada di `docs/mobile/PAIRING_AND_SESSION.md`.

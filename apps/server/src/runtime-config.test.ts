@@ -21,7 +21,8 @@ describe("deployment configuration", () => {
     expect(config.allowedOrigins.has("https://malamin.example.com")).toBe(true);
     expect(config.secureCookies).toBe(true);
     expect(config.apiDocs).toBe(false);
-    expect(config.trustProxy).toBe(false);
+    expect(config.trustProxy).toEqual(["127.0.0.1", "::1"]);
+    expect(readDeploymentConfig({ MALAMIN_TRUST_PROXY: "false" }).trustProxy).toBe(false);
   });
 
   it("parses explicit hosts, exact origins, trust proxy hops, and docs", () => {

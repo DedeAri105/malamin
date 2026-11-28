@@ -70,7 +70,7 @@ Gunakan `.env.example` sebagai template. Untuk systemd, simpan di `/etc/malamin/
 | `MALAMIN_CREDENTIALS_DIR` | `/var/lib/malamin/credentials` | ya |
 | `MALAMIN_MASTER_KEY` | hasil `openssl rand -base64 32` | ya untuk BYOK Linux |
 | `MALAMIN_PUBLIC_ORIGIN` | `https://malamin.example.com` | ya |
-| `MALAMIN_TRUST_PROXY` | `127.0.0.1` | ya di belakang Caddy |
+| `MALAMIN_TRUST_PROXY` | default `127.0.0.1,::1`; isi CIDR proxy untuk NPM/Docker | tidak untuk Caddy satu host |
 | `MALAMIN_SECURE_COOKIES` | `true` (default jika origin HTTPS) | tidak |
 | `MALAMIN_ALLOWED_HOSTS` | `malamin.example.com` | tidak |
 | `MALAMIN_ALLOWED_ORIGINS` | `https://malamin.example.com` | tidak |
@@ -147,7 +147,7 @@ curl http://127.0.0.1:3040/healthz
 - Batasi SSH.
 - Pertimbangkan fail2ban/CrowdSec untuk auth dan pairing.
 
-Rate limit aplikasi berjalan di memori proses dan per IP. Di belakang proxy, `MALAMIN_TRUST_PROXY=127.0.0.1` wajib agar IP asli dipakai. Jangan set `true` pada API yang langsung terekspos.
+Rate limit aplikasi berjalan di memori proses dan per IP. Default `MALAMIN_TRUST_PROXY` adalah loopback (`127.0.0.1,::1`), jadi Caddy di host yang sama sudah memakai IP asli. Jika Nginx Proxy Manager/Caddy berjalan di container/network lain, isi IP/CIDR proxy-nya, misalnya `172.18.0.0/16`. Jangan set `true` pada API yang langsung terekspos.
 
 ## 10. Backup dan restore
 
@@ -191,7 +191,7 @@ Migration berjalan saat startup dan harus selesai sebelum menerima traffic. Jika
 - [ ] Caddy TLS aktif; HTTP redirect ke HTTPS.
 - [ ] `MALAMIN_PUBLIC_ORIGIN` persis origin Web.
 - [ ] `MALAMIN_SECURE_COOKIES=true` dan cookie `Secure` terlihat di browser.
-- [ ] `MALAMIN_TRUST_PROXY=127.0.0.1`, bukan `true`.
+- [ ] `MALAMIN_TRUST_PROXY` default loopback, atau CIDR proxy NPM/Docker; bukan `true`.
 - [ ] Akun pertama dibuat sebelum public.
 - [ ] PIN 12 digit acak.
 - [ ] `MALAMIN_ENABLE_API_DOCS=false`.

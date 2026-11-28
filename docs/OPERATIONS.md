@@ -57,7 +57,7 @@ Konfigurasi minimum yang harus dikunci saat implementasi:
 | Bind | Development/LAN: `0.0.0.0`; public: API `127.0.0.1` di belakang Caddy/Nginx |
 | Public URL | `MALAMIN_PUBLIC_ORIGIN`, mis. `https://malamin.example.com` |
 | Host/Origin | `MALAMIN_ALLOWED_HOSTS`, `MALAMIN_ALLOWED_ORIGINS`; wildcard ditolak |
-| Proxy | `MALAMIN_TRUST_PROXY=127.0.0.1`; jangan `true` pada API yang langsung terekspos |
+| Proxy | Default `MALAMIN_TRUST_PROXY=127.0.0.1,::1`; isi CIDR proxy untuk NPM/Docker; jangan `true` pada API yang langsung terekspos |
 | Data | Path SQLite (`MALAMIN_DB_PATH`, default `malamin.sqlite`), WAL/SHM, backup, dan migration; permission `0600`/`0700` |
 | Logs | Path, level, rotasi, dan redaction |
 | Timezone | Default profile dan IANA timezone |

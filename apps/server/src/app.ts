@@ -70,7 +70,8 @@ export async function createApp(options: AppOptions = {}) {
 
   const app = Fastify({
     logger: options.logger ?? false,
-    trustProxy: options.trustProxy ?? false,
+    // Same-host reverse proxies are trusted by default; remote/direct peers never are.
+    trustProxy: options.trustProxy ?? ["127.0.0.1", "::1"],
     bodyLimit: 1024 * 1024
   });
   app.decorate("db", db);

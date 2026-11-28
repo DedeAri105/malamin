@@ -59,7 +59,9 @@ function parseHostList(value: string | undefined, field: string): string[] {
 }
 
 function parseTrustProxy(value: string | undefined): TrustProxySetting {
-  if (value === undefined || value.trim() === "") return false;
+  // Safe default: trust X-Forwarded-* only from a proxy on the same host
+  // (Caddy/Nginx Proxy Manager on loopback). Never default to trusting every peer.
+  if (value === undefined || value.trim() === "") return ["127.0.0.1", "::1"];
 
   const normalized = value.trim().toLowerCase();
   if (["1", "true", "yes", "on"].includes(normalized)) return true;
