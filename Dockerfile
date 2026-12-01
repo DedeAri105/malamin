@@ -13,6 +13,9 @@ RUN bun install --frozen-lockfile
 COPY . .
 RUN bun --bun run typecheck && bun --bun run build
 
+# Bun memasang swagger-ui-dist sebagai symlink ke store .bun; dereference agar bisa di-COPY.
+RUN cp -aL apps/server/node_modules/swagger-ui-dist /app/swagger-ui-dist
+
 FROM oven/bun:1.4.4-debian AS runtime
 WORKDIR /app
 
@@ -32,6 +35,7 @@ RUN groupadd --system --gid 10001 malamin \
 
 COPY --from=build --chown=malamin:malamin /app/apps/server/dist /app/server
 COPY --from=build --chown=malamin:malamin /app/apps/web/dist /app/web
+COPY --from=build --chown=malamin:malamin /app/swagger-ui-dist /app/node_modules/swagger-ui-dist
 
 USER malamin
 EXPOSE 3040

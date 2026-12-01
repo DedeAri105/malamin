@@ -8,7 +8,11 @@ rmSync(outdir, { recursive: true, force: true });
 const result = await Bun.build({
   entrypoints: [join(root, "src/main.ts")],
   target: "bun",
-  outdir
+  outdir,
+  // Jangan inline swagger-ui-dist: modul ini menghitung path asetnya dari lokasi
+  // paket di disk. Kalau di-bundle, path build stage ikut ter-hardcode dan /docs/*
+  // jadi 404 di image. External membuatnya di-resolve saat runtime dari node_modules.
+  external: ["swagger-ui-dist"]
 });
 
 if (!result.success) {

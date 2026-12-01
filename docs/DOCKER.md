@@ -68,6 +68,16 @@ MALAMIN_SECURE_COOKIES=true
 MALAMIN_ENABLE_API_DOCS=false
 ```
 
+### Dokumentasi API (Swagger)
+
+Image runtime menyertakan `swagger-ui-dist` sehingga dokumentasi dapat dinyalakan di container:
+
+```env
+MALAMIN_ENABLE_API_DOCS=true
+```
+
+Swagger UI tersedia di `/docs` dan dokumen mentah di `/openapi.json`, keduanya pada port yang sama dengan API. Biarkan `false` di produksi publik.
+
 `MALAMIN_MASTER_KEY` wajib untuk BYOK di container:
 
 ```sh

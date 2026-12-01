@@ -158,7 +158,7 @@ export async function createApp(options: AppOptions = {}) {
     }
 
     if (options.apiDocs) {
-      // Dev-only optional dependency: production installs omit it, and docs are off there.
+      // Shipped in the runtime image (see Dockerfile); enabled by MALAMIN_ENABLE_API_DOCS.
       const { getAbsoluteFSPath } = await import("swagger-ui-dist");
       await app.register(fastifyStatic, {
         root: getAbsoluteFSPath(),

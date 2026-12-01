@@ -1267,7 +1267,9 @@ export function buildOpenApiDocument() {
       description:
         "Kontrak HTTP M1-M4.5 MalamIn: akun lokal, Tag, TaskDraft, Task, rutinitas, resolusi waktu, device session, deterministic planning, approval, revision, reminder, Hari Ini/Kalender, BYOK AI settings, natural-language capture, dan sesi asisten konsultasi."
     },
-    servers: [{ url: "http://127.0.0.1:3040" }],
+    // URL relatif: Swagger UI menyelesaikan request ke origin tempat /docs dibuka,
+    // jadi "Try it out" benar di localhost maupun di belakang reverse proxy.
+    servers: [{ url: "/" }],
     tags: [
       { name: "Auth" },
       { name: "Onboarding" },
