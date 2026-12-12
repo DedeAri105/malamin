@@ -62,7 +62,8 @@ export function createAiRuntime(options: {
       .map((model) => ({
         id: model.id,
         name: model.name || model.id,
-        contextWindow: Number.isFinite(model.contextWindow) ? Math.max(0, model.contextWindow) : 0
+        contextWindow: Number.isFinite(model.contextWindow) ? Math.max(0, model.contextWindow) : 0,
+        reasoning: Boolean(model.reasoning)
       }))
       .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   }

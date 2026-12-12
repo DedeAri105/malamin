@@ -5,6 +5,7 @@ import {
   aiModelsResponseSchema,
   aiConnectionTestRequestSchema,
   aiConnectionTestResponseSchema,
+  aiParameterOverridesSchema,
   aiProviderCredentialStatusSchema,
   aiProvidersResponseSchema,
   aiSelectionSchema,
@@ -13,11 +14,13 @@ import {
   invalidRequest,
   notFound,
   putAiCredentialRequestSchema,
-  validationFailed
+  validationFailed,
+  type AiParameterOverrides
 } from "@malamin/core";
 import { createAiSessionId, MALAMIN_AI_IDENTITY, type AiRuntime } from "../ai/catalog";
 import { classifyProviderError } from "../ai/capture-agent";
-import { AI_RATE_LIMITS } from "../config";
+import { resolveStreamParameters } from "../ai/parameter-resolver";
+import { AI_RATE_LIMITS, DEFAULT_AGENT_LIMITS, type AgentLimits } from "../config";
 import { nowIso } from "../db";
 import { recordAudit } from "../http/audit";
 import { authOf } from "../http/context";
@@ -26,6 +29,15 @@ import { sendOutcome } from "../http/respond";
 import type { RateLimit } from "../http/security-controls";
 import { getAiSelection, upsertAiSelection } from "../repositories/ai";
 
+function parseStoredOverrides(json: string | undefined): AiParameterOverrides {
+  if (!json) return {};
+  try {
+    return aiParameterOverridesSchema.parse(JSON.parse(json));
+  } catch {
+    return {};
+  }
+}
+
 export function registerAiRoutes(
   app: FastifyInstance,
   deps: {
@@ -33,9 +45,11 @@ export function registerAiRoutes(
     requireAuth: preHandlerHookHandler;
     rateLimit: RateLimit;
     ai: AiRuntime;
+    limits?: AgentLimits;
   }
 ): void {
   const { db, requireAuth, rateLimit, ai } = deps;
+  const agentLimits = deps.limits ?? DEFAULT_AGENT_LIMITS;
 
   app.get("/v1/ai/status", { preHandler: requireAuth }, async (request, reply) => {
     const auth = authOf(request);
@@ -45,8 +59,32 @@ export function registerAiRoutes(
     const selection = selectionRow
       ? { provider: selectionRow.provider, model: selectionRow.model }
       : null;
+    const mode = selectionRow?.mode ?? "auto";
+    const overrides = parseStoredOverrides(selectionRow?.overrides_json);
+    const parsed = aiStatusResponseSchema.parse({
+      providers,
+      selection: selection ? { ...selection, mode, overrides } : null
+    });
+    const selectedModel = selectionRow
+      ? ai.getModel(selectionRow.provider, selectionRow.model)
+      : undefined;
+    const model = {
+      reasoning: Boolean(selectedModel?.reasoning),
+      contextWindow: selectedModel?.contextWindow
+    };
+    const limits = { maxOutputTokens: agentLimits.maxOutputTokens };
+    const resolvedDefaults = {
+      quick: resolveStreamParameters({ model, mode: "quick", limits, selection: { mode, overrides } }),
+      chat: resolveStreamParameters({ model, mode: "chat", limits, selection: { mode, overrides } })
+    };
 
-    return aiStatusResponseSchema.parse({ providers, selection });
+    return {
+      ...parsed,
+      selection: parsed.selection ? { ...parsed.selection, reasoning: model.reasoning } : null,
+      mode,
+      overrides,
+      resolved_defaults: resolvedDefaults
+    };
   });
 
   app.get("/v1/ai/providers", { preHandler: requireAuth }, async () => {
@@ -306,26 +344,31 @@ export function registerAiRoutes(
             );
           }
 
-          upsertAiSelection(db, {
+          const stored = upsertAiSelection(db, {
             account_id: auth.accountId,
             provider: input.provider,
             model: input.model,
+            mode: input.mode,
+            overrides_json: input.overrides === undefined ? undefined : JSON.stringify(input.overrides),
             updated_at: nowIso()
           });
+          const overrides = parseStoredOverrides(stored.overrides_json);
 
           recordAudit(db, request, {
             action: "ai.selection.set",
             resourceType: "ai_selection",
             resourceId: auth.accountId,
             statusCode: 200,
-            details: { provider: input.provider, model: input.model }
+            details: { provider: input.provider, model: input.model, mode: stored.mode }
           });
 
           return {
             statusCode: 200,
             body: aiSelectionSchema.parse({
-              provider: input.provider,
-              model: input.model
+              provider: stored.provider,
+              model: stored.model,
+              mode: stored.mode,
+              ...(Object.keys(overrides).length > 0 ? { overrides } : {})
             })
           };
         }

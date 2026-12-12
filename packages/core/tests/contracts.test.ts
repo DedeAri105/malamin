@@ -1,21 +1,32 @@
 import { describe, expect, it } from "vitest";
 import {
+  aiModelInfoSchema,
+  aiParameterOverridesSchema,
+  aiSelectionModeSchema,
+  aiSelectionSchema,
   assistantProposalSchema,
   assistantStreamEventSchema,
   capturePreparationStepSchema,
+  commitmentSchema,
+  createCommitmentSchema,
+  createPairingTokenResponseSchema,
   createPlanDraftSchema,
   createPreparationStepInputSchema,
   createReplanRequestSchema,
   createTaskDraftSchema,
   errorEnvelopeSchema,
+  exchangePairingTokenRequestSchema,
   planConflictCodeSchema,
   planDecisionRequestSchema,
   planDraftInputStepSchema,
   registerSchema,
   reviseAssistantProposalRequestSchema,
+  saveAvailabilitySchema,
   sendAssistantMessageRequestSchema,
+  strategyPlanSchema,
   tagSchema,
-  tagsSchema
+  tagsSchema,
+  updateCommitmentSchema
 } from "../src/contracts";
 
 describe("canonical contracts", () => {
@@ -202,5 +213,229 @@ describe("canonical contracts", () => {
         data: { tool: "propose_reschedule", label: "Menyusun jadwal", status: "start" }
       }).event
     ).toBe("step");
+  });
+});
+
+describe("additive harness contracts", () => {
+  const TIMESTAMP = "2026-12-12T08:00:00Z";
+
+  it("keeps old commitment payloads parseable and defaults block_kind on create", () => {
+    const commitment = commitmentSchema.parse({
+      id: "cmt_1",
+      account_id: "usr_1",
+      title: "Rapat",
+      start_at: TIMESTAMP,
+      end_at: "2026-12-12T09:00:00Z",
+      source: "manual",
+      status: "active",
+      version: 1,
+      created_at: TIMESTAMP,
+      updated_at: TIMESTAMP
+    });
+    expect(commitment.block_kind).toBeUndefined();
+
+    const created = createCommitmentSchema.parse({
+      title: "Rapat",
+      start_at: TIMESTAMP,
+      end_at: "2026-12-12T09:00:00Z"
+    });
+    expect(created.block_kind).toBe("fixed");
+
+    const flexible = createCommitmentSchema.parse({
+      title: "Rapat",
+      start_at: TIMESTAMP,
+      end_at: "2026-12-12T09:00:00Z",
+      block_kind: "flexible"
+    });
+    expect(flexible.block_kind).toBe("flexible");
+  });
+
+  it("still rejects an empty commitment update after block_kind becomes optional", () => {
+    expect(() => updateCommitmentSchema.parse({})).toThrow();
+    expect(updateCommitmentSchema.parse({ block_kind: "flexible" }).block_kind).toBe("flexible");
+  });
+
+  it("keeps old availability payloads parseable and accepts focus profile fields", () => {
+    const oldPayload = {
+      timezone: "Asia/Jakarta",
+      sleep_start: "23:00",
+      sleep_end: "06:00",
+      quiet_hours_start: "22:00",
+      quiet_hours_end: "06:00",
+      weekly_windows: []
+    };
+    const parsedOld = saveAvailabilitySchema.parse(oldPayload);
+    expect(parsedOld.focus_start).toBeUndefined();
+    expect(parsedOld.preferred_session_minutes).toBeUndefined();
+
+    const parsed = saveAvailabilitySchema.parse({
+      ...oldPayload,
+      focus_start: "09:00",
+      focus_end: "12:00",
+      preferred_session_minutes: 50,
+      preferred_break_minutes: 10
+    });
+    expect(parsed.preferred_session_minutes).toBe(50);
+    expect(parsed.focus_start).toBe("09:00");
+  });
+
+  it("adds reasoning flags and AI parameter override contracts", () => {
+    expect(
+      aiModelInfoSchema.parse({ id: "m_1", name: "Model", contextWindow: 200000 }).reasoning
+    ).toBeUndefined();
+    expect(
+      aiModelInfoSchema.parse({ id: "m_1", name: "Model", contextWindow: 200000, reasoning: true })
+        .reasoning
+    ).toBe(true);
+
+    expect(aiSelectionModeSchema.parse("auto")).toBe("auto");
+    expect(aiSelectionModeSchema.parse("manual")).toBe("manual");
+    expect(
+      aiParameterOverridesSchema.parse({
+        temperature: 0.5,
+        max_output_tokens: 2048,
+        thinking_level: "low"
+      })
+    ).toEqual({ temperature: 0.5, max_output_tokens: 2048, thinking_level: "low" });
+    expect(
+      aiSelectionSchema.parse({
+        provider: "openai",
+        model: "gpt-5",
+        mode: "manual",
+        overrides: { temperature: 0.5 }
+      })
+    ).toEqual({
+      provider: "openai",
+      model: "gpt-5",
+      mode: "manual",
+      overrides: { temperature: 0.5 }
+    });
+    expect(aiSelectionSchema.parse({ provider: "openai", model: "gpt-5" }).mode).toBeUndefined();
+  });
+
+  it("parses strategy plans with a fixed anchor event and ordered blocks", () => {
+    const plan = strategyPlanSchema.parse({
+      anchor_event: {
+        kind: "fixed",
+        title: "Kuliah",
+        start_at: TIMESTAMP,
+        end_at: "2026-12-12T10:00:00Z"
+      },
+      blocks: [
+        {
+          title: "Belajar",
+          start_at: "2026-12-12T10:15:00Z",
+          end_at: "2026-12-12T11:05:00Z",
+          reason: "Deadline dekat",
+          order: 0
+        }
+      ]
+    });
+    expect(plan.anchor_event?.kind).toBe("fixed");
+    expect(plan.blocks[0]?.order).toBe(0);
+
+    const withoutAnchor = strategyPlanSchema.parse({ blocks: [] });
+    expect(withoutAnchor.anchor_event).toBeUndefined();
+    expect(
+      strategyPlanSchema.parse({
+        anchor_event: { title: "Rapat", start_at: TIMESTAMP, end_at: "2026-12-12T09:00:00Z" },
+        blocks: []
+      }).anchor_event?.kind
+    ).toBe("fixed");
+  });
+
+  it("parses QR pairing request and response contracts", () => {
+    const response = createPairingTokenResponseSchema.parse({
+      token: "pair_tok_1",
+      expires_at: TIMESTAMP,
+      pairing_url_hint: "https://malamin.local/pair"
+    });
+    expect(response.pairing_url_hint).toBe("https://malamin.local/pair");
+    expect(
+      createPairingTokenResponseSchema.parse({ token: "pair_tok_1", expires_at: TIMESTAMP })
+        .pairing_url_hint
+    ).toBeUndefined();
+
+    expect(exchangePairingTokenRequestSchema.parse({ token: "pair_tok_1" }).device_name).toBeUndefined();
+    expect(
+      exchangePairingTokenRequestSchema.parse({ token: "pair_tok_1", device_name: "Pixel 9" })
+        .device_name
+    ).toBe("Pixel 9");
+  });
+
+  it("keeps old SSE events and parses the new agent events", () => {
+    expect(
+      assistantStreamEventSchema.parse({
+        event: "activity",
+        data: { stage: "reading_input", label: "Membaca input" }
+      }).event
+    ).toBe("activity");
+    expect(
+      assistantStreamEventSchema.parse({ event: "final", data: { disposition: "draft_created" } })
+        .event
+    ).toBe("final");
+    expect(
+      assistantStreamEventSchema.parse({
+        event: "error",
+        data: {
+          code: "INTERNAL_ERROR",
+          message: "Permintaan gagal diproses.",
+          retryable: true,
+          requestId: "req_1"
+        }
+      }).event
+    ).toBe("error");
+
+    const ask = assistantStreamEventSchema.parse({
+      event: "ask_user",
+      data: {
+        session_id: "ses_1",
+        tool_call_id: "call_1",
+        questions: [
+          {
+            id: "q_1",
+            prompt: "Kapan kamu ingin belajar?",
+            options: ["Pagi", "Malam"],
+            allow_custom: true
+          }
+        ]
+      }
+    });
+    expect(ask.event).toBe("ask_user");
+
+    const proposal = assistantProposalSchema.parse({
+      id: "apr_1",
+      session_id: "ses_1",
+      message_id: "msg_1",
+      action_type: "reschedule_plan",
+      title: "Jadwal ulang",
+      summary: "Ringkasan",
+      diff: [],
+      proposal_hash: "hash_1",
+      expected_context_version: 1,
+      status: "pending",
+      applied_resource_id: null,
+      decided_at: null,
+      created_at: TIMESTAMP
+    });
+    expect(
+      assistantStreamEventSchema.parse({
+        event: "proposal_preview",
+        data: { session_id: "ses_1", proposal }
+      }).event
+    ).toBe("proposal_preview");
+
+    expect(
+      assistantStreamEventSchema.parse({
+        event: "receipt",
+        data: {
+          session_id: "ses_1",
+          receipt_id: "rcp_1",
+          status: "applied",
+          summary: "Proposal diterapkan.",
+          created_at: TIMESTAMP
+        }
+      }).event
+    ).toBe("receipt");
   });
 });

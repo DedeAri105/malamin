@@ -20,6 +20,10 @@ export type AgentCaptureSessionRow = {
   result_json: string | null;
   error_json: string | null;
   commit_token: string | null;
+  messages_json: string;
+  pending_tool_call_id: string | null;
+  pending_tool_name: string | null;
+  session_mode: string;
   created_at: string;
   updated_at: string;
 };
@@ -80,6 +84,10 @@ export function updateAgentCaptureSession(
     result?: unknown;
     error?: unknown;
     commitToken?: string | null;
+    messages?: unknown[];
+    pendingToolCallId?: string | null;
+    pendingToolName?: string | null;
+    sessionMode?: string;
     expectedStatus?: AgentCaptureStatus;
     expectedRound?: number;
     expectedCommitToken?: string | null;
@@ -93,6 +101,7 @@ export function updateAgentCaptureSession(
     "proposal_json = COALESCE(?, proposal_json)",
     "result_json = COALESCE(?, result_json)",
     "error_json = ?",
+    "messages_json = COALESCE(?, messages_json)",
     "updated_at = ?"
   ];
   const parameters: Array<string | number | null> = [
@@ -102,6 +111,7 @@ export function updateAgentCaptureSession(
     values.proposal === undefined ? null : JSON.stringify(values.proposal),
     values.result === undefined ? null : JSON.stringify(values.result),
     values.error === undefined ? null : JSON.stringify(values.error),
+    values.messages === undefined ? null : JSON.stringify(values.messages),
     values.updatedAt
   ];
   if (values.commitToken !== undefined) {
@@ -109,6 +119,18 @@ export function updateAgentCaptureSession(
     parameters.push(values.commitToken);
   }
 
+  if (values.pendingToolCallId !== undefined) {
+    assignments.push("pending_tool_call_id = ?");
+    parameters.push(values.pendingToolCallId);
+  }
+  if (values.pendingToolName !== undefined) {
+    assignments.push("pending_tool_name = ?");
+    parameters.push(values.pendingToolName);
+  }
+  if (values.sessionMode !== undefined) {
+    assignments.push("session_mode = ?");
+    parameters.push(values.sessionMode);
+  }
   const conditions = ["id = ?", "account_id = ?"];
   parameters.push(values.sessionId, values.accountId);
   if (values.expectedStatus !== undefined) {
@@ -144,5 +166,14 @@ export function parseAgentCaptureAnswers(row: AgentCaptureSessionRow): Record<st
     );
   } catch {
     return {};
+  }
+}
+
+export function parseAgentCaptureMessages(row: AgentCaptureSessionRow): unknown[] {
+  try {
+    const parsed = JSON.parse(row.messages_json) as unknown;
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
   }
 }

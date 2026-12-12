@@ -1,9 +1,23 @@
 import type { Database } from "bun:sqlite";
+import { storageFailure } from "@malamin/core";
+
+export type AiSelectionMode = "auto" | "manual";
 
 export type AiSelectionRow = {
   account_id: string;
   provider: string;
   model: string;
+  mode: AiSelectionMode;
+  overrides_json: string;
+  updated_at: string;
+};
+
+export type AiSelectionInput = {
+  account_id: string;
+  provider: string;
+  model: string;
+  mode?: AiSelectionMode;
+  overrides_json?: string;
   updated_at: string;
 };
 
@@ -32,16 +46,29 @@ export function getAiSelection(db: Database, accountId: string): AiSelectionRow 
   );
 }
 
-export function upsertAiSelection(db: Database, row: AiSelectionRow): AiSelectionRow {
+export function upsertAiSelection(db: Database, row: AiSelectionInput): AiSelectionRow {
   db.prepare(
-    `INSERT INTO ai_selections (account_id, provider, model, updated_at)
-     VALUES (?, ?, ?, ?)
+    `INSERT INTO ai_selections (account_id, provider, model, mode, overrides_json, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?)
      ON CONFLICT(account_id) DO UPDATE SET
        provider = excluded.provider,
        model = excluded.model,
+       mode = COALESCE(?, ai_selections.mode),
+       overrides_json = COALESCE(?, ai_selections.overrides_json),
        updated_at = excluded.updated_at`
-  ).run(row.account_id, row.provider, row.model, row.updated_at);
-  return row;
+  ).run(
+    row.account_id,
+    row.provider,
+    row.model,
+    row.mode ?? "auto",
+    row.overrides_json ?? "{}",
+    row.updated_at,
+    row.mode ?? null,
+    row.overrides_json ?? null
+  );
+  const stored = getAiSelection(db, row.account_id);
+  if (!stored) throw storageFailure(new Error("AI selection tidak tersimpan"));
+  return stored;
 }
 
 export function deleteAiSelection(db: Database, accountId: string): void {

@@ -8,6 +8,8 @@ import {
   type CommitmentStatus
 } from "@malamin/core";
 
+export type CommitmentBlockKind = "fixed" | "flexible";
+
 export type AvailabilityRow = {
   id: string;
   account_id: string;
@@ -17,6 +19,10 @@ export type AvailabilityRow = {
   quiet_hours_start: string;
   quiet_hours_end: string;
   weekly_windows: string;
+  focus_start: string | null;
+  focus_end: string | null;
+  preferred_session_minutes: number | null;
+  preferred_break_minutes: number | null;
   version: number;
   created_at: string;
   updated_at: string;
@@ -30,6 +36,7 @@ export type CommitmentRow = {
   end_at: string;
   source: string;
   status: string;
+  block_kind: CommitmentBlockKind;
   version: number;
   created_at: string;
   updated_at: string;
@@ -45,6 +52,10 @@ export type AvailabilityValues = {
   quiet_hours_start: string;
   quiet_hours_end: string;
   weekly_windows: Array<{ day: number; start: string; end: string }>;
+  focus_start?: string | null;
+  focus_end?: string | null;
+  preferred_session_minutes?: number | null;
+  preferred_break_minutes?: number | null;
   version: number;
   created_at: string;
   updated_at: string;
@@ -68,6 +79,10 @@ export function toAvailability(row: AvailabilityRow): Availability {
     quiet_hours_start: row.quiet_hours_start,
     quiet_hours_end: row.quiet_hours_end,
     weekly_windows: windows as Availability["weekly_windows"],
+    focus_start: row.focus_start ?? undefined,
+    focus_end: row.focus_end ?? undefined,
+    preferred_session_minutes: row.preferred_session_minutes ?? undefined,
+    preferred_break_minutes: row.preferred_break_minutes ?? undefined,
     version: row.version,
     created_at: row.created_at,
     updated_at: row.updated_at
@@ -83,6 +98,7 @@ export function toCommitment(row: CommitmentRow): Commitment {
     end_at: row.end_at,
     source: row.source as Commitment["source"],
     status: row.status as CommitmentStatus,
+    block_kind: row.block_kind,
     version: row.version,
     created_at: row.created_at,
     updated_at: row.updated_at
@@ -104,8 +120,9 @@ export function getAvailability(db: Database, accountId: string): AvailabilityRo
 export function insertAvailability(db: Database, values: AvailabilityValues): AvailabilityRow {
   db.prepare(
     `INSERT INTO availability
-      (id, account_id, timezone, sleep_start, sleep_end, quiet_hours_start, quiet_hours_end, weekly_windows, version, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      (id, account_id, timezone, sleep_start, sleep_end, quiet_hours_start, quiet_hours_end, weekly_windows,
+       focus_start, focus_end, preferred_session_minutes, preferred_break_minutes, version, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).run(
     values.id,
     values.account_id,
@@ -115,6 +132,10 @@ export function insertAvailability(db: Database, values: AvailabilityValues): Av
     values.quiet_hours_start,
     values.quiet_hours_end,
     JSON.stringify(values.weekly_windows),
+    values.focus_start ?? null,
+    values.focus_end ?? null,
+    values.preferred_session_minutes ?? null,
+    values.preferred_break_minutes ?? null,
     values.version,
     values.created_at,
     values.updated_at
@@ -126,12 +147,17 @@ export function insertAvailability(db: Database, values: AvailabilityValues): Av
 }
 
 export function updateAvailabilityRow(db: Database, values: AvailabilityValues): AvailabilityRow {
-  db.prepare(
-    `UPDATE availability
-     SET timezone = ?, sleep_start = ?, sleep_end = ?, quiet_hours_start = ?, quiet_hours_end = ?,
-         weekly_windows = ?, version = ?, updated_at = ?
-     WHERE account_id = ?`
-  ).run(
+  const assignments = [
+    "timezone = ?",
+    "sleep_start = ?",
+    "sleep_end = ?",
+    "quiet_hours_start = ?",
+    "quiet_hours_end = ?",
+    "weekly_windows = ?",
+    "version = ?",
+    "updated_at = ?"
+  ];
+  const parameters: Array<string | number | null> = [
     values.timezone,
     values.sleep_start,
     values.sleep_end,
@@ -139,9 +165,29 @@ export function updateAvailabilityRow(db: Database, values: AvailabilityValues):
     values.quiet_hours_end,
     JSON.stringify(values.weekly_windows),
     values.version,
-    values.updated_at,
-    values.account_id
-  );
+    values.updated_at
+  ];
+  if (values.focus_start !== undefined) {
+    assignments.push("focus_start = ?");
+    parameters.push(values.focus_start);
+  }
+  if (values.focus_end !== undefined) {
+    assignments.push("focus_end = ?");
+    parameters.push(values.focus_end);
+  }
+  if (values.preferred_session_minutes !== undefined) {
+    assignments.push("preferred_session_minutes = ?");
+    parameters.push(values.preferred_session_minutes);
+  }
+  if (values.preferred_break_minutes !== undefined) {
+    assignments.push("preferred_break_minutes = ?");
+    parameters.push(values.preferred_break_minutes);
+  }
+  parameters.push(values.account_id);
+
+  db.prepare(
+    `UPDATE availability SET ${assignments.join(", ")} WHERE account_id = ?`
+  ).run(...parameters);
 
   const row = getAvailability(db, values.account_id);
   if (!row) throw storageFailure(new Error("Availability hilang setelah update"));
@@ -175,11 +221,12 @@ export function insertCommitment(
     source: Commitment["source"];
     createdAt: string;
     captureOriginId?: string | null;
+    blockKind?: CommitmentBlockKind;
   }
 ): CommitmentRow {
   db.prepare(
-    `INSERT INTO commitments (id, account_id, title, start_at, end_at, source, status, version, created_at, updated_at, capture_origin_id)
-     VALUES (?, ?, ?, ?, ?, ?, 'active', 1, ?, ?, ?)`
+    `INSERT INTO commitments (id, account_id, title, start_at, end_at, source, status, block_kind, version, created_at, updated_at, capture_origin_id)
+     VALUES (?, ?, ?, ?, ?, ?, 'active', ?, 1, ?, ?, ?)`
   ).run(
     values.id,
     values.accountId,
@@ -187,6 +234,7 @@ export function insertCommitment(
     normalizeStoredInstant(values.startAt),
     normalizeStoredInstant(values.endAt),
     values.source,
+    values.blockKind ?? "fixed",
     values.createdAt,
     values.createdAt,
     values.captureOriginId ?? null
@@ -206,19 +254,21 @@ export function updateCommitmentRow(
     startAt: string;
     endAt: string;
     status: CommitmentStatus;
+    blockKind?: CommitmentBlockKind;
     version: number;
     updatedAt: string;
   }
 ): CommitmentRow {
   db.prepare(
     `UPDATE commitments
-     SET title = ?, start_at = ?, end_at = ?, status = ?, version = ?, updated_at = ?
+    SET title = ?, start_at = ?, end_at = ?, status = ?, block_kind = COALESCE(?, block_kind), version = ?, updated_at = ?
      WHERE account_id = ? AND id = ?`
   ).run(
     values.title,
     normalizeStoredInstant(values.startAt),
     normalizeStoredInstant(values.endAt),
     values.status,
+    values.blockKind ?? null,
     values.version,
     values.updatedAt,
     values.accountId,

@@ -113,7 +113,7 @@ describe("M4 AI Settings & BYOK", () => {
       payload: { provider: "openai", model: firstOpenAiModel }
     });
     expect(selRes.statusCode).toBe(200);
-    expect(selRes.json()).toEqual({ provider: "openai", model: firstOpenAiModel });
+    expect(selRes.json()).toMatchObject({ provider: "openai", model: firstOpenAiModel, mode: "auto" });
 
     const statusRes = await app.inject({
       method: "GET",
@@ -121,9 +121,15 @@ describe("M4 AI Settings & BYOK", () => {
       headers: bearer(token)
     });
     expect(statusRes.statusCode).toBe(200);
-    expect(statusRes.json()).toEqual({
+    expect(statusRes.json()).toMatchObject({
       providers: [{ provider: "openai", type: "api_key", configured: true }],
-      selection: { provider: "openai", model: firstOpenAiModel }
+      selection: { provider: "openai", model: firstOpenAiModel, reasoning: expect.any(Boolean) },
+      mode: "auto",
+      overrides: {},
+      resolved_defaults: {
+        quick: { maxTokens: expect.any(Number), thinkingLevel: expect.any(String) },
+        chat: { maxTokens: expect.any(Number), thinkingLevel: expect.any(String) }
+      }
     });
     expect(statusRes.body).not.toContain(sentinelKey);
 
@@ -149,6 +155,98 @@ describe("M4 AI Settings & BYOK", () => {
       headers: bearer(token)
     });
     expect(statusAfter.json().providers).toEqual([]);
+  });
+
+  it("persists manual selection parameters and resolves effective defaults", async () => {
+    context = await createTestApp();
+    const { app } = context;
+    const { token } = await registerAccount(app);
+
+    const modelsRes = await app.inject({
+      method: "GET",
+      url: "/v1/ai/models?provider=openai",
+      headers: bearer(token)
+    });
+    const modelsBody = modelsRes.json() as {
+      models: Array<{ id: string; reasoning?: boolean }>;
+    };
+    expect(modelsBody.models.every((model) => typeof model.reasoning === "boolean")).toBe(true);
+    const nonReasoning = modelsBody.models.find((model) => model.reasoning === false);
+    expect(nonReasoning).toBeDefined();
+
+    const initialStatus = await app.inject({
+      method: "GET",
+      url: "/v1/ai/status",
+      headers: bearer(token)
+    });
+    expect(initialStatus.json()).toMatchObject({
+      selection: null,
+      mode: "auto",
+      overrides: {},
+      resolved_defaults: {
+        quick: { thinkingLevel: "off", temperature: 0.2 },
+        chat: { thinkingLevel: "off", temperature: 0.4 }
+      }
+    });
+
+    const put = await app.inject({
+      method: "PUT",
+      url: "/v1/ai/selection",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("sel-params") },
+      payload: {
+        provider: "openai",
+        model: nonReasoning!.id,
+        mode: "manual",
+        overrides: { temperature: 1.1, max_output_tokens: 512, thinking_level: "high" }
+      }
+    });
+    expect(put.statusCode).toBe(200);
+    expect(put.json()).toMatchObject({
+      provider: "openai",
+      model: nonReasoning!.id,
+      mode: "manual",
+      overrides: { temperature: 1.1, max_output_tokens: 512, thinking_level: "high" }
+    });
+
+    const status = await app.inject({
+      method: "GET",
+      url: "/v1/ai/status",
+      headers: bearer(token)
+    });
+    const body = status.json();
+    expect(body.mode).toBe("manual");
+    expect(body.overrides).toEqual({
+      temperature: 1.1,
+      max_output_tokens: 512,
+      thinking_level: "high"
+    });
+    expect(body.selection).toMatchObject({
+      provider: "openai",
+      model: nonReasoning!.id,
+      reasoning: false
+    });
+    expect(body.resolved_defaults.quick).toMatchObject({
+      maxTokens: 512,
+      temperature: 1.1,
+      thinkingLevel: "high"
+    });
+    expect(body.resolved_defaults.chat).toMatchObject({
+      maxTokens: 512,
+      temperature: 1.1,
+      thinkingLevel: "high"
+    });
+
+    const putModelOnly = await app.inject({
+      method: "PUT",
+      url: "/v1/ai/selection",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("sel-params-model") },
+      payload: { provider: "openai", model: nonReasoning!.id }
+    });
+    expect(putModelOnly.statusCode).toBe(200);
+    expect(putModelOnly.json()).toMatchObject({
+      mode: "manual",
+      overrides: { temperature: 1.1, max_output_tokens: 512, thinking_level: "high" }
+    });
   });
 
   it("tests a configured model connection without exposing provider output or secrets", async () => {
@@ -2508,13 +2606,6 @@ describe("AI agent capture sessions", () => {
 
     const callsBeforeConfirm = faux.state.callCount;
 
-    faux.setResponses([
-      fauxAssistantMessage([fauxText("Baik, rencana akan disimpan.")]),
-      fauxAssistantMessage(
-        [fauxToolCall("commit_capture_plan", { approved: true }, { id: "tc_agent_commit" })],
-        { stopReason: "toolUse" }
-      )
-    ]);
 
     const confirmed = await app.inject({
       method: "POST",
@@ -2527,7 +2618,7 @@ describe("AI agent capture sessions", () => {
     expect(confirmedBody.status).toBe("completed");
     expect(confirmedBody.result.draft.title).toBe("Ujian SPK");
     expect(confirmedBody.result.draft.deadline).toBe("2026-12-04T09:30:00.000Z");
-    expect(faux.state.callCount).toBe(callsBeforeConfirm + 2);
+    expect(faux.state.callCount).toBe(callsBeforeConfirm);
   });
 
   it("reports the real conflict instead of a missing tool call when the range is already saved", async () => {
@@ -2552,10 +2643,6 @@ describe("AI agent capture sessions", () => {
         { stopReason: "toolUse" }
       ),
       fauxAssistantMessage("Tidak ada langkah persiapan tambahan."),
-      fauxAssistantMessage(
-        [fauxToolCall("commit_capture_plan", { approved: true }, { id: "tc_agent_dup_commit" })],
-        { stopReason: "toolUse" }
-      )
     ]);
 
     context = await createTestApp({
@@ -2608,10 +2695,10 @@ describe("AI agent capture sessions", () => {
       payload: { approved: true }
     });
     const confirmedBody = confirmed.json();
-    expect(confirmedBody.status).toBe("failed");
-    expect(confirmedBody.error.code).toBe("CONSTRAINT_VIOLATION");
-    expect(confirmedBody.error.message).toContain("sudah ada di Kalender");
-    expect(faux.state.callCount).toBe(callsBeforeConfirm + 1);
+    expect(confirmed.statusCode).toBe(409);
+    expect(confirmed.json().code).toBe("CONSTRAINT_VIOLATION");
+    expect(confirmed.json().message).toContain("sudah ada di Kalender");
+    expect(faux.state.callCount).toBe(callsBeforeConfirm);
   });
 });
 
@@ -2780,7 +2867,7 @@ describe("AI agent capture resilience", () => {
     expect(faux.state.callCount).toBe(0);
   });
 
-  it("claims a deadline-only confirmation once and coalesces same-key retries", async () => {
+  it("claims a deadline-only confirmation once and replays the same idempotency key", async () => {
     const { app, token, faux } = await setupConfiguredCapture();
     faux.setResponses([
       fauxAssistantMessage(
@@ -2806,26 +2893,16 @@ describe("AI agent capture resilience", () => {
     expect(session.status).toBe("waiting_for_confirmation");
     expect(session.proposal.estimate_minutes).toBeNull();
 
-    const { promise: gate, release } = createGate();
     const callsBeforeConfirm = faux.state.callCount;
-    faux.setResponses([
-      async () => {
-        await gate;
-        return fauxAssistantMessage(
-          [fauxToolCall("commit_capture_plan", { approved: true }, { id: "tc_deadline_commit" })],
-          { stopReason: "toolUse" }
-        );
-      }
-    ]);
-
     const confirmKey = idempotencyKey("deadline-confirm");
-    const first = app.inject({
+    const confirmed = await app.inject({
       method: "POST",
       url: `/v1/agent/capture-sessions/${session.session_id}/confirm`,
       headers: { ...bearer(token), "idempotency-key": confirmKey },
       payload: { approved: true }
     });
-    await vi.waitFor(() => expect(faux.state.callCount).toBe(callsBeforeConfirm + 1));
+    expect(confirmed.statusCode).toBe(200);
+    expect(confirmed.json().status).toBe("completed");
 
     const conflicting = await app.inject({
       method: "POST",
@@ -2835,20 +2912,15 @@ describe("AI agent capture resilience", () => {
     });
     expect(conflicting.statusCode).toBe(409);
 
-    const coalesced = app.inject({
+    const replayed = await app.inject({
       method: "POST",
       url: `/v1/agent/capture-sessions/${session.session_id}/confirm`,
       headers: { ...bearer(token), "idempotency-key": confirmKey },
       payload: { approved: true }
     });
-    release();
-    const [confirmed, replayed] = await Promise.all([first, coalesced]);
-
-    expect(confirmed.statusCode).toBe(200);
     expect(replayed.statusCode).toBe(200);
-    expect(confirmed.json().status).toBe("completed");
     expect(replayed.json()).toEqual(confirmed.json());
-    expect(faux.state.callCount).toBe(callsBeforeConfirm + 1);
+    expect(faux.state.callCount).toBe(callsBeforeConfirm);
     const drafts = await app.inject({ method: "GET", url: "/v1/task-drafts", headers: bearer(token) });
     expect(drafts.json().items).toHaveLength(1);
   });
@@ -2940,7 +3012,7 @@ describe("AI agent capture resilience", () => {
     }
   });
 
-  it("keeps approved proposals retryable after provider failure and records draft provenance", async () => {
+  it("confirms deterministically without another model call and replays idempotently", async () => {
     const { app, token, faux } = await setupConfiguredCapture();
     faux.setResponses([
       fauxAssistantMessage(
@@ -2968,36 +3040,29 @@ describe("AI agent capture resilience", () => {
     });
     const session = created.json();
     const callsBeforeConfirm = faux.state.callCount;
-    faux.setResponses([
-      fauxAssistantMessage("Belum memanggil tool."),
-      fauxAssistantMessage("Belum memanggil tool."),
-      fauxAssistantMessage("Belum memanggil tool.")
-    ]);
 
-    const failedKey = idempotencyKey("retry-provider-failure");
-    const failed = await app.inject({
+    const confirmKey = idempotencyKey("retry-provider-failure");
+    const confirmed = await app.inject({
       method: "POST",
       url: `/v1/agent/capture-sessions/${session.session_id}/confirm`,
-      headers: { ...bearer(token), "idempotency-key": failedKey },
+      headers: { ...bearer(token), "idempotency-key": confirmKey },
       payload: { approved: true }
     });
-    expect(failed.statusCode).toBe(200);
-    expect(failed.json()).toMatchObject({
-      status: "waiting_for_confirmation",
-      error: { code: "provider_error" }
-    });
-    expect(failed.json().proposal.title).toBe("Rapat dosen");
-    expect(failed.json().error.message).toContain("Coba setujui lagi");
-    expect(faux.state.callCount).toBe(callsBeforeConfirm + 3);
+    expect(confirmed.statusCode).toBe(200);
+    expect(confirmed.json().status).toBe("completed");
+    expect(confirmed.json().result.draft.title).toBe("Rapat dosen");
+    expect(faux.state.callCount).toBe(callsBeforeConfirm);
 
-    const replayedFailure = await app.inject({
+    const replayed = await app.inject({
       method: "POST",
       url: `/v1/agent/capture-sessions/${session.session_id}/confirm`,
-      headers: { ...bearer(token), "idempotency-key": failedKey },
+      headers: { ...bearer(token), "idempotency-key": confirmKey },
       payload: { approved: true }
     });
-    expect(replayedFailure.json()).toEqual(failed.json());
-    expect(faux.state.callCount).toBe(callsBeforeConfirm + 3);
+    expect(replayed.statusCode).toBe(200);
+    expect(replayed.json()).toEqual(confirmed.json());
+    expect(faux.state.callCount).toBe(callsBeforeConfirm);
+    const completed = confirmed.json();
 
     const db = openDatabase(context!.databasePath);
     try {
@@ -3008,23 +3073,6 @@ describe("AI agent capture resilience", () => {
       db.close();
     }
 
-    faux.setResponses([
-      fauxAssistantMessage(
-        [fauxToolCall("commit_capture_plan", { approved: true }, { id: "tc_retry_commit" })],
-        { stopReason: "toolUse" }
-      )
-    ]);
-    const retried = await app.inject({
-      method: "POST",
-      url: `/v1/agent/capture-sessions/${session.session_id}/confirm`,
-      headers: { ...bearer(token), "idempotency-key": idempotencyKey("retry-confirm-success") },
-      payload: { approved: true }
-    });
-    expect(retried.statusCode).toBe(200);
-    const completed = retried.json();
-    expect(completed.status).toBe("completed");
-    expect(completed.error).toBeNull();
-    expect(faux.state.callCount).toBe(callsBeforeConfirm + 4);
 
     const provenanceDb = openDatabase(context!.databasePath);
     try {

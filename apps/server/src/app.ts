@@ -14,6 +14,7 @@ import { installErrorHandling } from "./http/errors";
 import { createRateLimiter, enforceAllowedRequest } from "./http/security-controls";
 import { buildOpenApiDocument } from "./openapi";
 import { registerAiRoutes } from "./routes/ai";
+import { registerPairingRoutes } from "./routes/pairing";
 import { registerAssistantRoutes } from "./routes/assistant";
 import { registerAuthRoutes } from "./routes/auth";
 import { registerAvailabilityRoutes } from "./routes/availability";
@@ -119,6 +120,7 @@ export async function createApp(options: AppOptions = {}) {
     rateLimit,
     secureCookies: options.secureCookies ?? false
   });
+  registerPairingRoutes(app, { db, requireAuth, rateLimit });
   registerBootstrapRoutes(app, { db, requireAuth });
   registerOnboardingRoutes(app, { db, requireAuth });
   registerTaskDraftRoutes(app, { db, requireAuth });
@@ -131,7 +133,7 @@ export async function createApp(options: AppOptions = {}) {
   registerReminderRoutes(app, { db, requireAuth, clock });
   registerLifecycleRoutes(app, { db, requireAuth, clock });
   registerViewRoutes(app, { db, requireAuth, clock });
-  registerAiRoutes(app, { db, requireAuth, rateLimit, ai });
+  registerAiRoutes(app, { db, requireAuth, rateLimit, ai, limits });
   registerCaptureRoutes(app, { db, requireAuth, rateLimit, ai, limits, clock });
   registerAgentCaptureRoutes(app, { db, requireAuth, rateLimit, ai, limits, clock });
   registerAssistantRoutes(app, { db, requireAuth, rateLimit, ai, limits, clock });

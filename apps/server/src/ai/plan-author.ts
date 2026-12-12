@@ -23,6 +23,7 @@ import {
   normalizeIsoToUtc,
   type ProviderErrorClass
 } from "./agent-helpers";
+import { resolveStreamParameters } from "./parameter-resolver";
 import { redactString } from "./redaction";
 
 const MAX_PLAN_ATTEMPTS = 3;
@@ -197,11 +198,18 @@ export async function authorPlanSessions(input: {
     }
   ];
 
+
+  const parameters = resolveStreamParameters({
+    model: { reasoning: input.model.reasoning, contextWindow: input.model.contextWindow },
+    mode: "plan",
+    limits: { maxOutputTokens: input.limits.maxOutputTokens },
+    selection: { mode: "auto" }
+  });
   const agent = new Agent({
     initialState: {
       systemPrompt: SYSTEM_PROMPT,
       model: input.model,
-      thinkingLevel: input.model.reasoning ? "low" : "off",
+      thinkingLevel: parameters.thinkingLevel,
       tools
     },
     toolExecution: "sequential",
@@ -210,7 +218,8 @@ export async function authorPlanSessions(input: {
         ...options,
         sessionId: input.sessionId,
         identity: MALAMIN_AI_IDENTITY,
-        maxTokens: Math.max(input.limits.maxOutputTokens, 4096)
+        maxTokens: parameters.maxTokens,
+        ...(parameters.temperature !== undefined ? { temperature: parameters.temperature } : {})
       }),
     beforeToolCall: async (event) => {
       if (event.toolCall.name !== "submit_plan") {

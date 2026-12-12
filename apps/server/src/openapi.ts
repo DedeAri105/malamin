@@ -37,6 +37,8 @@ import {
   createAssistantSessionRequestSchema,
   createCaptureRequestSchema,
   createCommitmentSchema,
+  createPairingTokenResponseSchema,
+  exchangePairingTokenRequestSchema,
   createPlanDraftSchema,
   createPreparationProposalSchema,
   createReplanRequestSchema,
@@ -288,6 +290,32 @@ export function buildOpenApiDocument() {
     summary: "Mencabut sesi saat ini",
     security: bearer,
     responses: { 204: { description: "Sesi dicabut" }, ...errorResponses }
+  });
+
+  registry.registerPath({
+    method: "post",
+    path: "/v1/auth/pairing-tokens",
+    tags: ["Auth"],
+    summary: "Membuat token pairing perangkat sekali pakai",
+    security: bearer,
+    responses: {
+      200: { description: "Token pairing dibuat", ...json(createPairingTokenResponseSchema) },
+      ...errorResponses
+    }
+  });
+
+  registry.registerPath({
+    method: "post",
+    path: "/v1/auth/pair",
+    tags: ["Auth"],
+    summary: "Menukar token pairing menjadi sesi perangkat",
+    request: {
+      body: { content: { "application/json": { schema: exchangePairingTokenRequestSchema } } }
+    },
+    responses: {
+      201: { description: "Sesi perangkat dibuat", ...json(sessionResponseSchema) },
+      ...errorResponses
+    }
   });
 
   registry.registerPath({
@@ -1313,7 +1341,8 @@ export function buildOpenApiDocument() {
   const tokenIssuingPaths: Record<string, true> = {
     "/v1/auth/register": true,
     "/v1/auth/sessions": true,
-    "/v1/devices/pair": true
+    "/v1/devices/pair": true,
+    "/v1/auth/pair": true
   };
   const ifMatchSuffixes = [
     "/archive",

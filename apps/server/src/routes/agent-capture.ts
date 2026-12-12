@@ -18,7 +18,6 @@ import {
   type Priority
 } from "@malamin/core";
 import { runCaptureAgent, type ProposedCaptureDraft } from "../ai/capture-agent";
-import { runCaptureCommitAgent } from "../ai/capture-commit-agent";
 import { createAiSessionId, type AiRuntime } from "../ai/catalog";
 import { AI_RATE_LIMITS, type AgentLimits } from "../config";
 import { recordAudit } from "../http/audit";
@@ -34,7 +33,7 @@ import {
   updateAgentCaptureSession,
   type AgentCaptureSessionRow
 } from "../repositories/agent-capture";
-import type { AgentCaptureProposal } from "../services/capture-commit";
+import { commitAgentCaptureProposal, type AgentCaptureProposal } from "../services/capture-commit";
 
 const createAgentCaptureSchema = {
   parse(value: unknown) {
@@ -491,51 +490,20 @@ export function registerAgentCaptureRoutes(
             );
             claimToken = token;
 
-            const { model } = await resolveRuntime(auth.accountId);
-            const committed = await runCaptureCommitAgent({
+            const committedResponse = commitAgentCaptureProposal({
               db,
-              ai,
-              model,
-              sessionId: createAiSessionId(),
-              limits,
               request,
               accountId: auth.accountId,
               proposal,
-              providerStatus: proposal.provider.status === "partial" ? "partial" : "used",
+              providerStatus: proposal.provider.status,
               providerError: proposal.provider.error,
               provider: proposal.provider.provider,
-              modelName: proposal.provider.model,
+              model: proposal.provider.model,
               toolsUsed: proposal.provider.tools_used,
               blockedTools: proposal.provider.blocked_tools,
               estimatedCostUsd: proposal.provider.estimated_cost_usd,
               thinkingChars: proposal.provider.thinking_chars
             });
-            if (!committed.ok) {
-              const retryable = !committed.code || committed.code === "STORAGE_FAILURE";
-              return {
-                commit: () => {
-                  const updated = requireUpdatedSession(
-                    updateAgentCaptureSession(db, {
-                      accountId: auth.accountId,
-                      sessionId: row.id,
-                      status: retryable ? "waiting_for_confirmation" : "failed",
-                      commitToken: null,
-                      error: {
-                        code: committed.code ?? "provider_error",
-                        message: retryable
-                          ? `Penyimpanan belum selesai. ${committed.message} Coba setujui lagi untuk mencoba penyimpanan ulang.`
-                          : committed.message
-                      },
-                      expectedStatus: "waiting_for_confirmation",
-                      expectedRound: row.round,
-                      expectedCommitToken: token,
-                      updatedAt: clock().toISOString()
-                    })
-                  );
-                  return { statusCode: 200, body: responseBody(updated, proposal) };
-                }
-              };
-            }
             return {
               commit: () => {
                 const completed = requireUpdatedSession(
@@ -543,7 +511,7 @@ export function registerAgentCaptureRoutes(
                     accountId: auth.accountId,
                     sessionId: row.id,
                     status: "completed",
-                    result: committed.response,
+                    result: committedResponse,
                     error: null,
                     commitToken: null,
                     expectedStatus: "waiting_for_confirmation",

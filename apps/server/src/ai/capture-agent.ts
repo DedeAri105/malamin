@@ -39,6 +39,7 @@ import {
   normalizeIsoToUtc,
   normalizeLowerString
 } from "./agent-helpers";
+import { resolveStreamParameters } from "./parameter-resolver";
 import { redactString } from "./redaction";
 import { buildMalaminCaptureSystemPrompt } from "./skills/malamin-capture.skill";
 
@@ -702,6 +703,13 @@ export async function runCaptureAgent(input: {
     }
   ];
 
+
+  const parameters = resolveStreamParameters({
+    model: { reasoning: input.model.reasoning, contextWindow: input.model.contextWindow },
+    mode: "quick",
+    limits: { maxOutputTokens: input.limits.maxOutputTokens },
+    selection: { mode: "auto" }
+  });
   const activeTools = allTools.filter((tool) => allowedNames.has(tool.name));
 
   const agent = new Agent({
@@ -709,7 +717,7 @@ export async function runCaptureAgent(input: {
       systemPrompt: SYSTEM_PROMPT,
       model: input.model,
       tools: activeTools,
-      thinkingLevel: input.model.reasoning ? "low" : "off"
+      thinkingLevel: parameters.thinkingLevel
     },
     toolExecution: "sequential",
     streamFn: (model, context, options) =>
@@ -718,9 +726,8 @@ export async function runCaptureAgent(input: {
         sessionId: input.sessionId,
         // pi-agent-core injects Pi attribution; MalamIn must remain the visible client.
         identity: MALAMIN_AI_IDENTITY,
-        maxTokens: model.reasoning
-          ? Math.max(input.limits.maxOutputTokens, 4_096)
-          : input.limits.maxOutputTokens
+        maxTokens: parameters.maxTokens,
+        ...(parameters.temperature !== undefined ? { temperature: parameters.temperature } : {})
       }),
     beforeToolCall: async (ctx: BeforeToolCallContext) => {
       const toolName = ctx.toolCall.name;

@@ -72,6 +72,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/auth/pairing-tokens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Membuat token pairing perangkat sekali pakai */
+        post: operations["postAuthPairingTokens"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/pair": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Menukar token pairing menjadi sesi perangkat */
+        post: operations["postAuthPair"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/bootstrap": {
         parameters: {
             query?: never;
@@ -1227,6 +1261,10 @@ export interface components {
                 start: string;
                 end: string;
             }[];
+            focus_start?: string;
+            focus_end?: string;
+            preferred_session_minutes?: number;
+            preferred_break_minutes?: number;
             version: number;
             /** Format: date-time */
             created_at: string;
@@ -1244,6 +1282,10 @@ export interface components {
                 start: string;
                 end: string;
             }[];
+            focus_start?: string;
+            focus_end?: string;
+            preferred_session_minutes?: number;
+            preferred_break_minutes?: number;
         };
         Commitment: {
             id: string;
@@ -1257,6 +1299,8 @@ export interface components {
             source: "manual" | "calendar" | "import";
             /** @enum {string} */
             status: "active" | "cancelled";
+            /** @enum {string} */
+            block_kind?: "fixed" | "flexible";
             version: number;
             /** Format: date-time */
             created_at: string;
@@ -1271,6 +1315,11 @@ export interface components {
             end_at: string;
             /** @enum {string} */
             source?: "manual" | "calendar" | "import";
+            /**
+             * @default fixed
+             * @enum {string}
+             */
+            block_kind: "fixed" | "flexible";
         };
         UpdateCommitmentRequest: {
             title?: string;
@@ -1278,6 +1327,8 @@ export interface components {
             start_at?: string;
             /** Format: date-time */
             end_at?: string;
+            /** @enum {string} */
+            block_kind?: "fixed" | "flexible";
         };
         TimeResolutionRequest: {
             expression?: string;
@@ -1328,6 +1379,10 @@ export interface components {
                     start: string;
                     end: string;
                 }[];
+                focus_start?: string;
+                focus_end?: string;
+                preferred_session_minutes?: number;
+                preferred_break_minutes?: number;
                 version: number;
                 /** Format: date-time */
                 created_at: string;
@@ -1346,6 +1401,8 @@ export interface components {
                 source: "manual" | "calendar" | "import";
                 /** @enum {string} */
                 status: "active" | "cancelled";
+                /** @enum {string} */
+                block_kind?: "fixed" | "flexible";
                 version: number;
                 /** Format: date-time */
                 created_at: string;
@@ -2274,6 +2331,8 @@ export interface components {
                 source: "manual" | "calendar" | "import";
                 /** @enum {string} */
                 status: "active" | "cancelled";
+                /** @enum {string} */
+                block_kind?: "fixed" | "flexible";
                 version: number;
                 /** Format: date-time */
                 created_at: string;
@@ -2292,6 +2351,8 @@ export interface components {
                 source: "manual" | "calendar" | "import";
                 /** @enum {string} */
                 status: "active" | "cancelled";
+                /** @enum {string} */
+                block_kind?: "fixed" | "flexible";
                 version: number;
                 /** Format: date-time */
                 created_at: string;
@@ -2372,6 +2433,8 @@ export interface components {
                 source: "manual" | "calendar" | "import";
                 /** @enum {string} */
                 status: "active" | "cancelled";
+                /** @enum {string} */
+                block_kind?: "fixed" | "flexible";
                 version: number;
                 /** Format: date-time */
                 created_at: string;
@@ -2446,6 +2509,14 @@ export interface components {
         AiSelection: {
             provider: string;
             model: string;
+            /** @enum {string} */
+            mode?: "auto" | "manual";
+            overrides?: {
+                temperature?: number;
+                max_output_tokens?: number;
+                /** @enum {string} */
+                thinking_level?: "off" | "low" | "medium" | "high";
+            };
         };
         AiStatusResponse: {
             providers: {
@@ -2458,6 +2529,14 @@ export interface components {
             selection: {
                 provider: string;
                 model: string;
+                /** @enum {string} */
+                mode?: "auto" | "manual";
+                overrides?: {
+                    temperature?: number;
+                    max_output_tokens?: number;
+                    /** @enum {string} */
+                    thinking_level?: "off" | "low" | "medium" | "high";
+                };
             } | null;
         };
         AiProvidersResponse: {
@@ -2467,6 +2546,7 @@ export interface components {
             id: string;
             name: string;
             contextWindow: number;
+            reasoning?: boolean;
         };
         AiModelsResponse: {
             provider: string;
@@ -2474,6 +2554,7 @@ export interface components {
                 id: string;
                 name: string;
                 contextWindow: number;
+                reasoning?: boolean;
             }[];
         };
         AiConnectionTestRequest: {
@@ -2640,6 +2721,8 @@ export interface components {
                 source: "manual" | "calendar" | "import";
                 /** @enum {string} */
                 status: "active" | "cancelled";
+                /** @enum {string} */
+                block_kind?: "fixed" | "flexible";
                 version: number;
                 /** Format: date-time */
                 created_at: string;
@@ -4205,6 +4288,462 @@ export interface operations {
             };
         };
     };
+    postAuthPairingTokens: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Kunci idempotensi unik untuk replay aman pada mutasi. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Token pairing dibuat */
+            200: {
+                headers: {
+                    /** @description Request ID untuk tracing. */
+                    "X-Request-Id"?: string;
+                    /** @description Versi resource terbaru. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        token: string;
+                        /** Format: date-time */
+                        expires_at: string;
+                        pairing_url_hint?: string;
+                    };
+                };
+            };
+            /** @description Permintaan tidak valid */
+            400: {
+                headers: {
+                    /** @description Request ID untuk tracing. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                        message: string;
+                        retryable: boolean;
+                        /** @default {} */
+                        details: {
+                            [key: string]: unknown;
+                        };
+                        requestId: string;
+                    };
+                };
+            };
+            /** @description Autentikasi diperlukan atau sesi berakhir */
+            401: {
+                headers: {
+                    /** @description Request ID untuk tracing. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                        message: string;
+                        retryable: boolean;
+                        /** @default {} */
+                        details: {
+                            [key: string]: unknown;
+                        };
+                        requestId: string;
+                    };
+                };
+            };
+            /** @description Resource tidak ditemukan */
+            404: {
+                headers: {
+                    /** @description Request ID untuk tracing. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                        message: string;
+                        retryable: boolean;
+                        /** @default {} */
+                        details: {
+                            [key: string]: unknown;
+                        };
+                        requestId: string;
+                    };
+                };
+            };
+            /** @description Konflik domain atau idempotensi */
+            409: {
+                headers: {
+                    /** @description Request ID untuk tracing. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                        message: string;
+                        retryable: boolean;
+                        /** @default {} */
+                        details: {
+                            [key: string]: unknown;
+                        };
+                        requestId: string;
+                    };
+                };
+            };
+            /** @description Draft rencana kedaluwarsa */
+            410: {
+                headers: {
+                    /** @description Request ID untuk tracing. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                        message: string;
+                        retryable: boolean;
+                        /** @default {} */
+                        details: {
+                            [key: string]: unknown;
+                        };
+                        requestId: string;
+                    };
+                };
+            };
+            /** @description Versi resource tidak cocok */
+            412: {
+                headers: {
+                    /** @description Request ID untuk tracing. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                        message: string;
+                        retryable: boolean;
+                        /** @default {} */
+                        details: {
+                            [key: string]: unknown;
+                        };
+                        requestId: string;
+                    };
+                };
+            };
+            /** @description Validasi gagal */
+            422: {
+                headers: {
+                    /** @description Request ID untuk tracing. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                        message: string;
+                        retryable: boolean;
+                        /** @default {} */
+                        details: {
+                            [key: string]: unknown;
+                        };
+                        requestId: string;
+                    };
+                };
+            };
+            /** @description Terlalu banyak percobaan */
+            429: {
+                headers: {
+                    /** @description Request ID untuk tracing. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                        message: string;
+                        retryable: boolean;
+                        /** @default {} */
+                        details: {
+                            [key: string]: unknown;
+                        };
+                        requestId: string;
+                    };
+                };
+            };
+            /** @description Kesalahan internal atau penyimpanan */
+            500: {
+                headers: {
+                    /** @description Request ID untuk tracing. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                        message: string;
+                        retryable: boolean;
+                        /** @default {} */
+                        details: {
+                            [key: string]: unknown;
+                        };
+                        requestId: string;
+                    };
+                };
+            };
+        };
+    };
+    postAuthPair: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    token: string;
+                    device_name?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Sesi perangkat dibuat */
+            201: {
+                headers: {
+                    /** @description Request ID untuk tracing. */
+                    "X-Request-Id"?: string;
+                    /** @description Versi resource terbaru. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        token: string;
+                        /** Format: date-time */
+                        expires_at: string;
+                        account: {
+                            id: string;
+                            display_name: string;
+                            timezone: string;
+                            onboarding_completed: boolean;
+                            version: number;
+                            /** Format: date-time */
+                            created_at: string;
+                            /** Format: date-time */
+                            updated_at: string;
+                        };
+                    };
+                };
+            };
+            /** @description Permintaan tidak valid */
+            400: {
+                headers: {
+                    /** @description Request ID untuk tracing. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                        message: string;
+                        retryable: boolean;
+                        /** @default {} */
+                        details: {
+                            [key: string]: unknown;
+                        };
+                        requestId: string;
+                    };
+                };
+            };
+            /** @description Autentikasi diperlukan atau sesi berakhir */
+            401: {
+                headers: {
+                    /** @description Request ID untuk tracing. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                        message: string;
+                        retryable: boolean;
+                        /** @default {} */
+                        details: {
+                            [key: string]: unknown;
+                        };
+                        requestId: string;
+                    };
+                };
+            };
+            /** @description Resource tidak ditemukan */
+            404: {
+                headers: {
+                    /** @description Request ID untuk tracing. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                        message: string;
+                        retryable: boolean;
+                        /** @default {} */
+                        details: {
+                            [key: string]: unknown;
+                        };
+                        requestId: string;
+                    };
+                };
+            };
+            /** @description Konflik domain atau idempotensi */
+            409: {
+                headers: {
+                    /** @description Request ID untuk tracing. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                        message: string;
+                        retryable: boolean;
+                        /** @default {} */
+                        details: {
+                            [key: string]: unknown;
+                        };
+                        requestId: string;
+                    };
+                };
+            };
+            /** @description Draft rencana kedaluwarsa */
+            410: {
+                headers: {
+                    /** @description Request ID untuk tracing. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                        message: string;
+                        retryable: boolean;
+                        /** @default {} */
+                        details: {
+                            [key: string]: unknown;
+                        };
+                        requestId: string;
+                    };
+                };
+            };
+            /** @description Versi resource tidak cocok */
+            412: {
+                headers: {
+                    /** @description Request ID untuk tracing. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                        message: string;
+                        retryable: boolean;
+                        /** @default {} */
+                        details: {
+                            [key: string]: unknown;
+                        };
+                        requestId: string;
+                    };
+                };
+            };
+            /** @description Validasi gagal */
+            422: {
+                headers: {
+                    /** @description Request ID untuk tracing. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                        message: string;
+                        retryable: boolean;
+                        /** @default {} */
+                        details: {
+                            [key: string]: unknown;
+                        };
+                        requestId: string;
+                    };
+                };
+            };
+            /** @description Terlalu banyak percobaan */
+            429: {
+                headers: {
+                    /** @description Request ID untuk tracing. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                        message: string;
+                        retryable: boolean;
+                        /** @default {} */
+                        details: {
+                            [key: string]: unknown;
+                        };
+                        requestId: string;
+                    };
+                };
+            };
+            /** @description Kesalahan internal atau penyimpanan */
+            500: {
+                headers: {
+                    /** @description Request ID untuk tracing. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                        message: string;
+                        retryable: boolean;
+                        /** @default {} */
+                        details: {
+                            [key: string]: unknown;
+                        };
+                        requestId: string;
+                    };
+                };
+            };
+        };
+    };
     getBootstrap: {
         parameters: {
             query?: never;
@@ -4249,6 +4788,10 @@ export interface operations {
                                 start: string;
                                 end: string;
                             }[];
+                            focus_start?: string;
+                            focus_end?: string;
+                            preferred_session_minutes?: number;
+                            preferred_break_minutes?: number;
                             version: number;
                             /** Format: date-time */
                             created_at: string;
@@ -4267,6 +4810,8 @@ export interface operations {
                             source: "manual" | "calendar" | "import";
                             /** @enum {string} */
                             status: "active" | "cancelled";
+                            /** @enum {string} */
+                            block_kind?: "fixed" | "flexible";
                             version: number;
                             /** Format: date-time */
                             created_at: string;
@@ -7681,6 +8226,10 @@ export interface operations {
                             start: string;
                             end: string;
                         }[];
+                        focus_start?: string;
+                        focus_end?: string;
+                        preferred_session_minutes?: number;
+                        preferred_break_minutes?: number;
                         version: number;
                         /** Format: date-time */
                         created_at: string;
@@ -7905,6 +8454,10 @@ export interface operations {
                         start: string;
                         end: string;
                     }[];
+                    focus_start?: string;
+                    focus_end?: string;
+                    preferred_session_minutes?: number;
+                    preferred_break_minutes?: number;
                 };
             };
         };
@@ -7932,6 +8485,10 @@ export interface operations {
                             start: string;
                             end: string;
                         }[];
+                        focus_start?: string;
+                        focus_end?: string;
+                        preferred_session_minutes?: number;
+                        preferred_break_minutes?: number;
                         version: number;
                         /** Format: date-time */
                         created_at: string;
@@ -8167,6 +8724,8 @@ export interface operations {
                             source: "manual" | "calendar" | "import";
                             /** @enum {string} */
                             status: "active" | "cancelled";
+                            /** @enum {string} */
+                            block_kind?: "fixed" | "flexible";
                             version: number;
                             /** Format: date-time */
                             created_at: string;
@@ -8389,6 +8948,11 @@ export interface operations {
                     end_at: string;
                     /** @enum {string} */
                     source?: "manual" | "calendar" | "import";
+                    /**
+                     * @default fixed
+                     * @enum {string}
+                     */
+                    block_kind?: "fixed" | "flexible";
                 };
             };
         };
@@ -8415,6 +8979,8 @@ export interface operations {
                         source: "manual" | "calendar" | "import";
                         /** @enum {string} */
                         status: "active" | "cancelled";
+                        /** @enum {string} */
+                        block_kind?: "fixed" | "flexible";
                         version: number;
                         /** Format: date-time */
                         created_at: string;
@@ -8636,6 +9202,8 @@ export interface operations {
                     start_at?: string;
                     /** Format: date-time */
                     end_at?: string;
+                    /** @enum {string} */
+                    block_kind?: "fixed" | "flexible";
                 };
             };
         };
@@ -8662,6 +9230,8 @@ export interface operations {
                         source: "manual" | "calendar" | "import";
                         /** @enum {string} */
                         status: "active" | "cancelled";
+                        /** @enum {string} */
+                        block_kind?: "fixed" | "flexible";
                         version: number;
                         /** Format: date-time */
                         created_at: string;
@@ -8899,6 +9469,8 @@ export interface operations {
                         source: "manual" | "calendar" | "import";
                         /** @enum {string} */
                         status: "active" | "cancelled";
+                        /** @enum {string} */
+                        block_kind?: "fixed" | "flexible";
                         version: number;
                         /** Format: date-time */
                         created_at: string;
@@ -14963,6 +15535,8 @@ export interface operations {
                             source: "manual" | "calendar" | "import";
                             /** @enum {string} */
                             status: "active" | "cancelled";
+                            /** @enum {string} */
+                            block_kind?: "fixed" | "flexible";
                             version: number;
                             /** Format: date-time */
                             created_at: string;
@@ -14981,6 +15555,8 @@ export interface operations {
                             source: "manual" | "calendar" | "import";
                             /** @enum {string} */
                             status: "active" | "cancelled";
+                            /** @enum {string} */
+                            block_kind?: "fixed" | "flexible";
                             version: number;
                             /** Format: date-time */
                             created_at: string;
@@ -15278,6 +15854,8 @@ export interface operations {
                             source: "manual" | "calendar" | "import";
                             /** @enum {string} */
                             status: "active" | "cancelled";
+                            /** @enum {string} */
+                            block_kind?: "fixed" | "flexible";
                             version: number;
                             /** Format: date-time */
                             created_at: string;
@@ -15565,6 +16143,14 @@ export interface operations {
                         selection: {
                             provider: string;
                             model: string;
+                            /** @enum {string} */
+                            mode?: "auto" | "manual";
+                            overrides?: {
+                                temperature?: number;
+                                max_output_tokens?: number;
+                                /** @enum {string} */
+                                thinking_level?: "off" | "low" | "medium" | "high";
+                            };
                         } | null;
                     };
                 };
@@ -16002,6 +16588,7 @@ export interface operations {
                             id: string;
                             name: string;
                             contextWindow: number;
+                            reasoning?: boolean;
                         }[];
                     };
                 };
@@ -16895,6 +17482,14 @@ export interface operations {
                 "application/json": {
                     provider: string;
                     model: string;
+                    /** @enum {string} */
+                    mode?: "auto" | "manual";
+                    overrides?: {
+                        temperature?: number;
+                        max_output_tokens?: number;
+                        /** @enum {string} */
+                        thinking_level?: "off" | "low" | "medium" | "high";
+                    };
                 };
             };
         };
@@ -16912,6 +17507,14 @@ export interface operations {
                     "application/json": {
                         provider: string;
                         model: string;
+                        /** @enum {string} */
+                        mode?: "auto" | "manual";
+                        overrides?: {
+                            temperature?: number;
+                            max_output_tokens?: number;
+                            /** @enum {string} */
+                            thinking_level?: "off" | "low" | "medium" | "high";
+                        };
                     };
                 };
             };
@@ -17229,6 +17832,8 @@ export interface operations {
                             source: "manual" | "calendar" | "import";
                             /** @enum {string} */
                             status: "active" | "cancelled";
+                            /** @enum {string} */
+                            block_kind?: "fixed" | "flexible";
                             version: number;
                             /** Format: date-time */
                             created_at: string;
@@ -17577,6 +18182,8 @@ export interface operations {
                                 source: "manual" | "calendar" | "import";
                                 /** @enum {string} */
                                 status: "active" | "cancelled";
+                                /** @enum {string} */
+                                block_kind?: "fixed" | "flexible";
                                 version: number;
                                 /** Format: date-time */
                                 created_at: string;
@@ -17933,6 +18540,8 @@ export interface operations {
                                 source: "manual" | "calendar" | "import";
                                 /** @enum {string} */
                                 status: "active" | "cancelled";
+                                /** @enum {string} */
+                                block_kind?: "fixed" | "flexible";
                                 version: number;
                                 /** Format: date-time */
                                 created_at: string;
@@ -18287,6 +18896,8 @@ export interface operations {
                                 source: "manual" | "calendar" | "import";
                                 /** @enum {string} */
                                 status: "active" | "cancelled";
+                                /** @enum {string} */
+                                block_kind?: "fixed" | "flexible";
                                 version: number;
                                 /** Format: date-time */
                                 created_at: string;

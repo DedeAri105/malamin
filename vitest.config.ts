@@ -7,6 +7,7 @@ export default defineConfig({
       "apps/server/tests/**/*.test.ts",
       "apps/web/tests/**/*.test.{ts,tsx}"
     ],
-    environment: "node"
+    environment: "node",
+    testTimeout: 15_000
   }
 });

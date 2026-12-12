@@ -56,6 +56,7 @@ import { recordAudit } from "../http/audit";
 import { authOf } from "../http/context";
 import { executeIdempotent, executeIdempotentAsync, type IdempotentOutcome } from "../http/idempotency";
 import { sendOutcome } from "../http/respond";
+import { writeSseRaw, type SseEventName } from "../http/sse";
 import { sha256Hex } from "../http/security";
 import type { RateLimit } from "../http/security-controls";
 import { getAiSelection } from "../repositories/ai";
@@ -339,12 +340,9 @@ export function registerAssistantRoutes(
       }
 
       const stream = (request.query as { stream?: string } | undefined)?.stream === "true";
-      const writeSse = (
-        event: "activity" | "thinking" | "text" | "step" | "final" | "error",
-        data: unknown
-      ) => {
-        if (!stream || reply.raw.writableEnded || reply.raw.destroyed) return;
-        reply.raw.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+      const writeSse = (event: SseEventName, data: unknown) => {
+        if (!stream) return;
+        writeSseRaw(reply.raw, event, data);
       };
       if (stream) {
         reply.hijack();

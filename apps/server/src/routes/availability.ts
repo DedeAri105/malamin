@@ -22,6 +22,33 @@ import {
   updateAvailabilityRow
 } from "../repositories/routine";
 
+const FOCUS_PROFILE_FIELDS = [
+  "focus_start",
+  "focus_end",
+  "preferred_session_minutes",
+  "preferred_break_minutes"
+] as const;
+
+/**
+ * `null` means "clear this focus field" while an absent field keeps the stored
+ * value on update (backward compatible with clients that predate the profile).
+ */
+function normalizeFocusProfileInput(body: unknown): {
+  body: Record<string, unknown>;
+  cleared: Set<string>;
+} {
+  const normalized =
+    body !== null && typeof body === "object" ? { ...(body as Record<string, unknown>) } : {};
+  const cleared = new Set<string>();
+  for (const field of FOCUS_PROFILE_FIELDS) {
+    if (normalized[field] === null) {
+      cleared.add(field);
+      delete normalized[field];
+    }
+  }
+  return { body: normalized, cleared };
+}
+
 export function registerAvailabilityRoutes(
   app: FastifyInstance,
   deps: { db: Database; requireAuth: preHandlerHookHandler }
@@ -39,7 +66,8 @@ export function registerAvailabilityRoutes(
 
   app.put("/v1/availability", { preHandler: requireAuth }, async (request, reply) => {
     const auth = authOf(request);
-    const input = saveAvailabilitySchema.parse(request.body);
+    const { body, cleared } = normalizeFocusProfileInput(request.body);
+    const input = saveAvailabilitySchema.parse(body);
     if (!isValidIanaZone(input.timezone)) {
       throw validationFailed("Timezone IANA tidak valid.", { field: "timezone" });
     }
@@ -51,6 +79,16 @@ export function registerAvailabilityRoutes(
       () => {
         const existing = getAvailability(db, auth.accountId);
         const updatedAt = nowIso();
+        const focusProfile = {
+          focus_start: cleared.has("focus_start") ? null : input.focus_start,
+          focus_end: cleared.has("focus_end") ? null : input.focus_end,
+          preferred_session_minutes: cleared.has("preferred_session_minutes")
+            ? null
+            : input.preferred_session_minutes,
+          preferred_break_minutes: cleared.has("preferred_break_minutes")
+            ? null
+            : input.preferred_break_minutes
+        };
 
         if (!existing) {
           if (request.headers["if-match"] !== undefined) {
@@ -69,6 +107,7 @@ export function registerAvailabilityRoutes(
             weekly_windows: input.weekly_windows,
             version: 1,
             created_at: updatedAt,
+            ...focusProfile,
             updated_at: updatedAt
           });
 
@@ -104,7 +143,8 @@ export function registerAvailabilityRoutes(
           weekly_windows: input.weekly_windows,
           version: existing.version + 1,
           created_at: existing.created_at,
-          updated_at: updatedAt
+          updated_at: updatedAt,
+          ...focusProfile
         });
 
         bumpPlanningContextVersion(db, auth.accountId, updatedAt);

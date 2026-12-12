@@ -1,0 +1,437 @@
+import {
+  createModels,
+  fauxAssistantMessage,
+  fauxProvider,
+  fauxToolCall,
+  type FauxProviderHandle,
+  type TranscriptContext
+} from "@earendil-works/pi-ai";
+import { describe, expect, it } from "vitest";
+import type { Model } from "@earendil-works/pi-ai";
+import type { Api } from "@earendil-works/pi-ai";
+import { DEFAULT_AGENT_LIMITS } from "../src/config";
+import type { AiRuntime } from "../src/ai/catalog";
+import {
+  MALAMIN_UNIFIED_SKILL,
+  buildUnifiedSystemPrompt
+} from "../src/ai/skills/malamin-unified.skill";
+import {
+  createMemoryTurnStore,
+  resumeUnifiedTurn,
+  runUnifiedTurn,
+  type UnifiedResumeInput,
+  type UnifiedTurnInput
+} from "../src/ai/unified-harness";
+import { createSseEmitter } from "../src/http/sse";
+
+const NOW = "2026-12-12T03:00:00Z"; // Sabtu 10.00 WIB
+const TIMEZONE = "Asia/Jakarta";
+
+type Harness = {
+  faux: FauxProviderHandle;
+  runtime: AiRuntime;
+  chunks: string[];
+  sseText: () => string;
+};
+
+function createHarness(): Harness {
+  const faux = fauxProvider({
+    provider: "faux-ai",
+    models: [{ id: "faux-chat-1", name: "Faux Chat 1", contextWindow: 32_000 }],
+    tokensPerSecond: 100_000
+  });
+  const models = createModels();
+  models.setProvider(faux.provider);
+  const runtime: AiRuntime = {
+    credentials: {} as AiRuntime["credentials"],
+    models,
+    listProviders: () => ["faux-ai"],
+    hasProvider: () => true,
+    listModels: () => [],
+    getModel: () => faux.getModel(),
+    listConfiguredCredentials: async () => [],
+    hasConfiguredCredential: async () => true
+  };
+  const chunks: string[] = [];
+  return {
+    faux,
+    runtime,
+    chunks,
+    sseText: () => chunks.join("")
+  };
+}
+
+function turnInput(harness: Harness, overrides: Partial<UnifiedTurnInput> = {}): UnifiedTurnInput {
+  return {
+    ai: harness.runtime,
+    model: harness.faux.getModel() as unknown as Model<Api>,
+    mode: "chat",
+    content: "Halo",
+    timezone: TIMEZONE,
+    nowIso: NOW,
+    profile: {
+      sleep_start: "23:00",
+      sleep_end: "06:00",
+      focus_start: "08:00",
+      focus_end: "17:00",
+      preferred_session_minutes: 45
+    },
+    workspace: { events: [], sessions: [], commitments: [] },
+    limits: DEFAULT_AGENT_LIMITS,
+    sessionId: "ags_unified_test",
+    emit: createSseEmitter({
+      write(chunk: string) {
+        harness.chunks.push(chunk);
+        return true;
+      }
+    }),
+    ...overrides
+  };
+}
+
+function resumeInput(
+  harness: Harness,
+  overrides: Partial<UnifiedResumeInput> = {}
+): UnifiedResumeInput {
+  const { content: _content, history: _history, ...base } = turnInput(harness);
+  return { ...base, answer: "Kamis 13.00", ...overrides };
+}
+
+describe("unified harness", () => {
+  it("auto-applies a free fixed event and emits a receipt with undo", async () => {
+    const harness = createHarness();
+    harness.faux.setResponses([
+      fauxAssistantMessage(
+        fauxToolCall("upsert_event", {
+          title: "Kondangan",
+          start_at: "2026-12-13T02:00:00Z", // Minggu 09.00 WIB
+          end_at: "2026-12-13T04:00:00Z",
+          kind: "fixed"
+        })
+      ),
+      fauxAssistantMessage(
+        "Kondangan besok 09.00–11.00 sudah masuk jadwal. Bisa dibatalkan lewat tombol Batalkan."
+      )
+    ]);
+
+    const result = await runUnifiedTurn(
+      turnInput(harness, { content: "Besok kondangan jam 9 sampai 11" })
+    );
+
+    expect(result.status).toBe("completed");
+    expect(result.receipts).toHaveLength(1);
+    expect(result.receipts[0]).toMatchObject({ status: "applied", undoable: true });
+    expect(result.proposals).toEqual([]);
+    expect(result.applied_changes).toHaveLength(1);
+    expect(result.applied_changes[0]).toMatchObject({
+      action: "added",
+      after: { title: "Kondangan", kind: "fixed" }
+    });
+    expect(result.diagnostics.tools_used).toEqual(["upsert_event"]);
+    expect(harness.sseText()).toContain("event: receipt");
+    expect(harness.sseText()).not.toContain("event: proposal_preview");
+  });
+
+  it("auto-applies a light text edit but requires approval to shift a block", async () => {
+    const harness = createHarness();
+    harness.faux.setResponses([
+      fauxAssistantMessage(
+        fauxToolCall("manage_schedule", {
+          target: "event",
+          target_id: "evt_belajar",
+          action: "update_details",
+          title: "Belajar UAS Basis Data"
+        })
+      ),
+      fauxAssistantMessage(
+        fauxToolCall("manage_schedule", {
+          target: "event",
+          target_id: "evt_belajar",
+          action: "shift",
+          start_at: "2026-12-12T07:00:00Z",
+          end_at: "2026-12-12T08:00:00Z",
+          reason: "Pindah ke sore"
+        })
+      ),
+      fauxAssistantMessage("Judul sudah diperbarui; pergeseran jam menunggu persetujuanmu.")
+    ]);
+
+    const result = await runUnifiedTurn(
+      turnInput(harness, {
+        content: "Ganti judul blok belajar jadi Belajar UAS Basis Data, lalu geser ke jam 14.00",
+        workspace: {
+          events: [
+            {
+              id: "evt_belajar",
+              title: "Belajar",
+              start_at: "2026-12-12T05:00:00Z",
+              end_at: "2026-12-12T06:00:00Z",
+              kind: "flexible"
+            }
+          ],
+          sessions: [],
+          commitments: []
+        }
+      })
+    );
+
+    expect(result.status).toBe("completed");
+    expect(result.receipts).toHaveLength(1);
+    expect(result.receipts[0]).toMatchObject({ status: "applied", undoable: true });
+    expect(result.applied_changes[0]).toMatchObject({
+      action: "updated",
+      after: { title: "Belajar UAS Basis Data" }
+    });
+    expect(result.proposals).toHaveLength(1);
+    expect(result.proposals[0]).toMatchObject({
+      kind: "schedule_change",
+      action_type: "reschedule_plan",
+      requires_approval: true
+    });
+    expect(result.proposals[0]?.payload).toMatchObject({
+      action: "shift",
+      after: { start_at: "2026-12-12T07:00:00.000Z", end_at: "2026-12-12T08:00:00.000Z" }
+    });
+    expect(harness.sseText()).toContain("event: receipt");
+    expect(harness.sseText()).toContain("event: proposal_preview");
+  });
+
+  it("pauses on ask_user and resumes by injecting the answer into the same tool_result", async () => {
+    const harness = createHarness();
+    const store = createMemoryTurnStore();
+    const resumedContexts: TranscriptContext[] = [];
+    harness.faux.setResponses([
+      fauxAssistantMessage(
+        fauxToolCall(
+          "ask_user",
+          {
+            questions: [
+              {
+                prompt: "Ujian hari apa dan jam berapa?",
+                options: ["Senin 08.00", "Kamis 13.00"],
+                allow_custom: true
+              }
+            ]
+          },
+          { id: "call_ask_1" }
+        )
+      ),
+      (context) => {
+        resumedContexts.push(context);
+        return fauxAssistantMessage("Baik, ujian Kamis 13.00 sudah aku catat.");
+      }
+    ]);
+
+    const first = await runUnifiedTurn(
+      turnInput(harness, { content: "Aku ada ujian minggu depan", store })
+    );
+
+    expect(first.status).toBe("awaiting_user");
+    if (first.status !== "awaiting_user") return;
+    expect(first.pending_tool_call_id).toBe("call_ask_1");
+    expect(first.questions[0]?.prompt).toContain("Ujian");
+    expect(harness.sseText()).toContain("event: ask_user");
+
+    const saved = await store.load();
+    expect(saved?.pending_tool_call_id).toBe("call_ask_1");
+    expect(
+      saved?.messages.some(
+        (message) => message.role === "toolResult" && message.toolCallId === "call_ask_1"
+      )
+    ).toBe(true);
+
+    const second = await resumeUnifiedTurn(resumeInput(harness, { store }));
+
+    expect(second.status).toBe("completed");
+    const resumedToolResult = resumedContexts[0]?.messages.find(
+      (message) => message.role === "toolResult" && message.toolCallId === "call_ask_1"
+    );
+    expect(resumedToolResult?.role).toBe("toolResult");
+    if (resumedToolResult?.role === "toolResult") {
+      expect(resumedToolResult.content).toEqual([{ type: "text", text: "Kamis 13.00" }]);
+    }
+    expect(await store.load()).toBeNull();
+  });
+
+  it("retries a conflicting strategy plan once with suggested free slots, then stages a proposal", async () => {
+    const harness = createHarness();
+    harness.faux.setResponses([
+      fauxAssistantMessage(
+        fauxToolCall("propose_strategy_plan", {
+          anchor_event: {
+            title: "Ujian Basis Data",
+            start_at: "2026-12-17T02:00:00Z",
+            end_at: "2026-12-17T04:00:00Z"
+          },
+          blocks: [
+            {
+              title: "Belajar",
+              start_at: "2026-12-13T02:30:00Z", // bentrok dengan kuliah 09.00-11.00 WIB
+              end_at: "2026-12-13T03:30:00Z",
+              reason: "Latihan soal"
+            }
+          ],
+          summary: "Rencana ujian"
+        })
+      ),
+      fauxAssistantMessage(
+        fauxToolCall("propose_strategy_plan", {
+          anchor_event: {
+            title: "Ujian Basis Data",
+            start_at: "2026-12-17T02:00:00Z",
+            end_at: "2026-12-17T04:00:00Z"
+          },
+          blocks: [
+            {
+              title: "Belajar",
+              start_at: "2026-12-13T05:00:00Z", // 12.00-13.00 WIB, bebas
+              end_at: "2026-12-13T06:00:00Z",
+              reason: "Latihan soal di jam fokus siang"
+            }
+          ],
+          summary: "Rencana ujian"
+        })
+      ),
+      fauxAssistantMessage("Rencana ujian sudah disusun dan menunggu persetujuanmu.")
+    ]);
+
+    const result = await runUnifiedTurn(
+      turnInput(harness, {
+        content: "Ujian Basis Data Kamis, tolong susun rencana belajarnya",
+        workspace: {
+          events: [],
+          sessions: [],
+          commitments: [
+            {
+              title: "Kuliah Algoritma",
+              start_at: "2026-12-13T02:00:00Z",
+              end_at: "2026-12-13T04:00:00Z",
+              block_kind: "fixed"
+            }
+          ]
+        }
+      })
+    );
+
+    expect(result.status).toBe("completed");
+    if (result.status !== "completed") return;
+    expect(result.proposals).toHaveLength(1);
+    expect(result.proposals[0]).toMatchObject({
+      kind: "strategy_plan",
+      requires_approval: true
+    });
+    expect(result.proposals[0]?.payload).toMatchObject({
+      anchor_event: { kind: "fixed", title: "Ujian Basis Data" }
+    });
+    expect(result.receipts).toEqual([]);
+
+    const conflictResult = result.messages.find(
+      (message) =>
+        message.role === "toolResult" && JSON.stringify(message.content).includes("conflicts_detected")
+    );
+    expect(conflictResult?.role).toBe("toolResult");
+    if (conflictResult?.role === "toolResult") {
+      const payload = JSON.parse(
+        conflictResult.content
+          .map((block) => (block.type === "text" ? block.text : ""))
+          .join("")
+      ) as { suggested_free_slots?: unknown[]; retry_allowed?: boolean };
+      expect(payload.retry_allowed).toBe(true);
+      expect((payload.suggested_free_slots ?? []).length).toBeGreaterThan(0);
+    }
+    expect(harness.sseText()).toContain("event: proposal_preview");
+  });
+
+  it("requires approval instead of auto-applying when an event conflicts with an existing block", async () => {
+    const harness = createHarness();
+    harness.faux.setResponses([
+      fauxAssistantMessage(
+        fauxToolCall("upsert_event", {
+          title: "Draft laporan",
+          start_at: "2026-12-12T03:30:00Z", // bentrok dengan rapat 10.00-11.00 WIB
+          end_at: "2026-12-12T04:30:00Z",
+          kind: "flexible"
+        })
+      ),
+      fauxAssistantMessage("Blok itu bentrok, jadi aku menyiapkan pratinjau untuk kamu setujui.")
+    ]);
+
+    const result = await runUnifiedTurn(
+      turnInput(harness, {
+        content: "Tolong jadwalkan draft laporan jam 10.30 selama satu jam",
+        workspace: {
+          events: [
+            {
+              id: "evt_rapat",
+              title: "Rapat proyek",
+              start_at: "2026-12-12T03:00:00Z",
+              end_at: "2026-12-12T04:00:00Z",
+              kind: "fixed"
+            }
+          ],
+          sessions: [],
+          commitments: []
+        }
+      })
+    );
+
+    expect(result.status).toBe("completed");
+    if (result.status !== "completed") return;
+    expect(result.receipts).toEqual([]);
+    expect(result.applied_changes).toEqual([]);
+    expect(result.proposals).toHaveLength(1);
+    expect(result.proposals[0]?.requires_approval).toBe(true);
+    expect(harness.sseText()).toContain("event: proposal_preview");
+
+    const toolResult = result.messages.find((message) => message.role === "toolResult");
+    expect(toolResult?.role).toBe("toolResult");
+    if (toolResult?.role === "toolResult") {
+      const text = toolResult.content.map((block) => (block.type === "text" ? block.text : "")).join("");
+      expect(text).toContain("requires_approval");
+      expect(text).toContain("suggested_free_slots");
+    }
+  });
+
+  it("lets the model refuse out-of-scope requests with zero tool calls", async () => {
+    const harness = createHarness();
+    harness.faux.setResponses([
+      fauxAssistantMessage(
+        "MalamIn tidak mengerjakan tugas atau mengirim ke LMS. Saya bisa membantu memecah langkah dan menjadwalkannya."
+      )
+    ]);
+
+    const result = await runUnifiedTurn(
+      turnInput(harness, { content: "Kumpulkan tugas ke LMS sekarang" })
+    );
+
+    expect(result.status).toBe("completed");
+    if (result.status !== "completed") return;
+    expect(result.text).toContain("MalamIn");
+    expect(result.diagnostics.tools_used).toEqual([]);
+    expect(result.receipts).toEqual([]);
+    expect(result.proposals).toEqual([]);
+    expect(harness.faux.state.callCount).toBe(1);
+  });
+});
+
+describe("unified skill prompt", () => {
+  it("carries all six pillars, the five archetypes, and the mode marker", () => {
+    const quick = buildUnifiedSystemPrompt("quick");
+    expect(MALAMIN_UNIFIED_SKILL.allowlistedTools).toHaveLength(6);
+    expect(quick).toContain("MODE: quick");
+    for (const heading of [
+      "## 1. IDENTITAS & SCOPE",
+      "## 2. LIMA ARKETIPE KEGIATAN",
+      "## 3. ATURAN `ask_user`",
+      "## 4. PEMILIHAN JAM NATURAL",
+      "## 5. KEJUJURAN STATUS",
+      "## 6. FEW-SHOT"
+    ]) {
+      expect(quick).toContain(heading);
+    }
+    expect(quick).toContain("Contoh A");
+    expect(quick).toContain("Contoh D");
+    expect(quick).toMatch(/nol tool call/i);
+    expect(buildUnifiedSystemPrompt("chat")).toContain("MODE: chat");
+  });
+});

@@ -288,7 +288,7 @@ export function registerCaptureRoutes(
 
       const stream = (request.query as { stream?: string } | undefined)?.stream === "true";
       const writeSse = (
-        event: "activity" | "thinking" | "text" | "step" | "final" | "error",
+        event: "activity" | "thinking" | "text" | "step" | "final" | "error" | "ask_user" | "proposal_preview" | "receipt",
         data: unknown
       ) => {
         if (!stream || reply.raw.writableEnded || reply.raw.destroyed) return;
