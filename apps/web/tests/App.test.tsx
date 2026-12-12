@@ -1,6 +1,6 @@
 import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { Account, SessionResponse, TodayResponse } from "@malamin/core";
+import type { Account, PlanDraft, SessionResponse, TodayResponse } from "@malamin/core";
 
 const { harness, apiMocks, clearAuthTokenMock } = vi.hoisted(() => ({
   harness: {
@@ -105,6 +105,8 @@ import { AppShell } from "../src/components/AppShell";
 import { ErrorBanner } from "../src/components/ui";
 import { AuthScreen } from "../src/screens/AuthScreen";
 import { TodayScreen } from "../src/screens/TodayScreen";
+import { PlanPreviewModal } from "../src/components/PlanPreviewModal";
+import { ReplanModal } from "../src/components/ReplanModal";
 
 const account: Account = {
   id: "usr_1",
@@ -199,6 +201,33 @@ describe("App logout", () => {
     expect(findElement(view, AuthScreen)).toBeTruthy();
     expect(clearAuthTokenMock).toHaveBeenCalledTimes(1);
     expect(apiMocks.logout).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("App replan state", () => {
+  it("clears replan state on logout so it cannot reopen after re-authentication", async () => {
+    apiMocks.logout.mockResolvedValue(undefined);
+    let view = renderAuthenticatedApp();
+
+    findElement(view, TodayScreen).props.onOpenReplan();
+    view = renderApp();
+    expect(findElement(view, ReplanModal).props.open).toBe(true);
+
+    findElement(view, ReplanModal).props.onDraft({} as PlanDraft);
+    view = renderApp();
+    expect(findElement(view, PlanPreviewModal).props.open).toBe(true);
+
+    findElement(view, AppShell).props.onLogout();
+    await flushAsyncUpdates();
+    view = renderApp();
+    expect(findElement(view, AuthScreen)).toBeTruthy();
+
+    findElement(view, AuthScreen).props.onAuthenticated(session);
+    harness.states[3] = false;
+    harness.states[4] = false;
+    view = renderApp();
+    expect(findElement(view, ReplanModal).props.open).toBe(false);
+    expect(findElement(view, PlanPreviewModal).props.open).toBe(false);
   });
 });
 

@@ -1354,6 +1354,16 @@ export function computeDeterministicPlan(input: PlannerInput): PlannerOutput {
         const chunkCount = chunks.length;
         const targetDayKey = targetDayByItem.get(item);
 
+        // Snapshot item-scoped state so a failed chunk leaves no partial sessions behind.
+        const sessionsStart = sessions.length;
+        const blockedStart = placedBlockedIntervals.length;
+        const placedStart = unpinnedPlacedSessions.length;
+        const conflictsStart = conflicts.length;
+        const counterStart = sessionCounter;
+        const lastEndStart: number | null = lastSessionEndMs;
+        const usedFallbackStart: boolean = usedFallbackSlot;
+        const usedPriorityStart: boolean = usedPriorityOverride;
+        const slotRestores: Array<{ slot: IntervalMs; startMs: number }> = [];
         let itemFailed = chunks.length === 0;
         for (let chunkIdx = 0; chunkIdx < chunkCount; chunkIdx++) {
           const durationMin = chunks[chunkIdx]!;
@@ -1453,12 +1463,25 @@ export function computeDeterministicPlan(input: PlannerInput): PlannerOutput {
           unpinnedPlacedSessions.push({ item, startMs: sessionStartMs });
           lastSessionEndMs = sessionEndMs;
           if (slot) {
+            slotRestores.push({ slot, startMs: slot.startMs });
             // Preserve any remaining time after sessionEndMs; earlier skipped slots stay unusable chronologically
             slot.startMs = sessionEndMs;
           }
         }
 
         if (itemFailed) {
+          sessions.length = sessionsStart;
+          placedBlockedIntervals.length = blockedStart;
+          unpinnedPlacedSessions.length = placedStart;
+          conflicts.length = conflictsStart;
+          sessionCounter = counterStart;
+          lastSessionEndMs = lastEndStart;
+          usedFallbackSlot = usedFallbackStart;
+          usedPriorityOverride = usedPriorityStart;
+          for (let restoreIdx = slotRestores.length - 1; restoreIdx >= 0; restoreIdx -= 1) {
+            const restore = slotRestores[restoreIdx]!;
+            restore.slot.startMs = restore.startMs;
+          }
           unscheduledItems.push(item);
         }
       }

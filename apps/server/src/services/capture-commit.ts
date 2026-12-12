@@ -19,7 +19,12 @@ import { nowIso, withTransaction } from "../db";
 import { recordAudit } from "../http/audit";
 import { getOrCreateDefaultAreaId } from "../repositories/areas";
 import { insertTaskDraft, toTaskDraft } from "../repositories/drafts";
-import { bumpPlanningContextVersion, getPlanningContextVersion } from "../repositories/planning";
+import {
+  bumpPlanningContextVersion,
+  getActivePlanRevision,
+  getPlanningContextVersion,
+  toPlanRevision
+} from "../repositories/planning";
 import { insertCommitment, listActiveCommitmentsInRange, toCommitment } from "../repositories/routine";
 
 export type AgentCaptureProposal = {
@@ -110,6 +115,25 @@ export function commitAgentCaptureProposal(input: {
             commitment_id: conflict.id,
             start_at: conflict.start_at,
             end_at: conflict.end_at
+          }
+        );
+      }
+      const activeRevisionRow = getActivePlanRevision(db, accountId);
+      const activeRevision = activeRevisionRow ? toPlanRevision(activeRevisionRow) : null;
+      const rangeStart = Date.parse(proposal.start_at);
+      const rangeEnd = Date.parse(proposal.end_at);
+      const overlappingSession = (activeRevision?.sessions ?? []).find(
+        (session) =>
+          Date.parse(session.start_at) < rangeEnd && Date.parse(session.end_at) > rangeStart
+      );
+      if (overlappingSession) {
+        throw constraintViolation(
+          `Rentang waktu bertabrakan dengan jadwal “${overlappingSession.title}” pada rencana aktif. Pilih waktu lain sebelum menyimpan.`,
+          {
+            session_id: overlappingSession.id,
+            task_id: overlappingSession.task_id,
+            start_at: overlappingSession.start_at,
+            end_at: overlappingSession.end_at
           }
         );
       }

@@ -1,4 +1,4 @@
-import type { FastifyReply, FastifyRequest, preHandlerHookHandler } from "fastify";
+import type { FastifyReply, FastifyRequest } from "fastify";
 import { invalidRequest, rateLimited } from "@malamin/core";
 import { isAllowedHost, isAllowedOrigin } from "../lib/network";
 
@@ -27,10 +27,17 @@ type RateLimitRule = {
   windowMs: number;
 };
 
-export type RateLimit = ((rule: RateLimitRule) => preHandlerHookHandler) & {
+export type RateLimitHandler = (
+  request: FastifyRequest,
+  reply: FastifyReply
+) => Promise<void>;
+
+export type RateLimit = ((rule: RateLimitRule) => RateLimitHandler) & {
   /**
-   * Clears the counters for the caller's IP after an authenticated success, so a legitimate
-   * user reopening the app is never throttled by their own earlier successful sign-ins.
+   * Clears the counter for the caller's IP on the current route after an
+   * authenticated success, so a legitimate user reopening the app is never
+   * throttled by their own earlier successful sign-ins. Other routes keep
+   * their counters: a login must not lift the AI, capture, or assistant limits.
    */
   resetForRequest: (request: FastifyRequest) => void;
 };
@@ -46,14 +53,17 @@ export const AUTH_RATE_LIMITS = {
   devicePair: { max: 10, windowMs: 15 * 60 * 1000 }
 } satisfies Record<string, RateLimitRule>;
 
+const bucketKey = (request: FastifyRequest): string =>
+  `${request.routeOptions.url ?? request.url}|${request.ip}`;
+
 export function createRateLimiter(): RateLimit {
   const buckets = new Map<string, Bucket>();
 
-  const limit = (rule: RateLimitRule): preHandlerHookHandler =>
+  const limit = (rule: RateLimitRule): RateLimitHandler =>
     async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
       const now = Date.now();
 
-      const key = `${request.routeOptions.url ?? request.url}|${request.ip}`;
+      const key = bucketKey(request);
       const bucket = buckets.get(key);
       if (!bucket || bucket.resetAt <= now) {
         buckets.set(key, { count: 1, resetAt: now + rule.windowMs });
@@ -68,10 +78,7 @@ export function createRateLimiter(): RateLimit {
     };
 
   const resetForRequest = (request: FastifyRequest): void => {
-    const suffix = `|${request.ip}`;
-    for (const key of [...buckets.keys()]) {
-      if (key.endsWith(suffix)) buckets.delete(key);
-    }
+    buckets.delete(bucketKey(request));
   };
 
   return Object.assign(limit, { resetForRequest });

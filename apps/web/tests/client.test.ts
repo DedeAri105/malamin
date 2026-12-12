@@ -76,6 +76,78 @@ describe("Web API idempotency keys", () => {
     const secondHeaders = fetchMock.mock.calls[1]?.[1]?.headers as Record<string, string>;
     expect(secondHeaders["Idempotency-Key"]).not.toBe(firstHeaders["Idempotency-Key"]);
   });
+
+  it("uses a fresh key once the retried mutation succeeds", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError("network unavailable"))
+      .mockResolvedValueOnce(draftResponseObject())
+      .mockResolvedValueOnce(draftResponseObject());
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { api } = await import("../src/api/client");
+
+    await expect(api.createTaskDraft(draftPayload)).rejects.toMatchObject({ status: 0 });
+    await api.createTaskDraft(draftPayload);
+    await api.createTaskDraft(draftPayload);
+
+    const keys = fetchMock.mock.calls.map(
+      (call) => (call[1]?.headers as Record<string, string>)["Idempotency-Key"]
+    );
+    expect(keys[1]).toBe(keys[0]);
+    expect(keys[2]).not.toBe(keys[0]);
+  });
+
+  it("expires a kept retry key instead of reusing it forever", async () => {
+    vi.useFakeTimers();
+    try {
+      const fetchMock = vi
+        .fn()
+        .mockRejectedValueOnce(new TypeError("network unavailable"))
+        .mockResolvedValueOnce(draftResponseObject());
+      vi.stubGlobal("fetch", fetchMock);
+
+      const { api } = await import("../src/api/client");
+
+      await expect(api.createTaskDraft(draftPayload)).rejects.toMatchObject({ status: 0 });
+      vi.advanceTimersByTime(5 * 60_000 + 1);
+      await api.createTaskDraft(draftPayload);
+
+      const firstHeaders = fetchMock.mock.calls[0]?.[1]?.headers as Record<string, string>;
+      const secondHeaders = fetchMock.mock.calls[1]?.[1]?.headers as Record<string, string>;
+      expect(secondHeaders["Idempotency-Key"]).not.toBe(firstHeaders["Idempotency-Key"]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("uses a fresh key after a non-retryable failure", async () => {
+    const validationError = new Response(
+      JSON.stringify({
+        code: "VALIDATION_FAILED",
+        message: "Judul wajib diisi",
+        retryable: false,
+        requestId: "req_validation"
+      }),
+      { status: 422, headers: { "content-type": "application/json" } }
+    );
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(validationError)
+      .mockResolvedValueOnce(draftResponseObject());
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { api } = await import("../src/api/client");
+
+    await expect(api.createTaskDraft(draftPayload)).rejects.toMatchObject({
+      code: "VALIDATION_FAILED"
+    });
+    await api.createTaskDraft(draftPayload);
+
+    const firstHeaders = fetchMock.mock.calls[0]?.[1]?.headers as Record<string, string>;
+    const secondHeaders = fetchMock.mock.calls[1]?.[1]?.headers as Record<string, string>;
+    expect(secondHeaders["Idempotency-Key"]).not.toBe(firstHeaders["Idempotency-Key"]);
+  });
 });
 
 describe("Optimistic concurrency", () => {

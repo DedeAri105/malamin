@@ -260,8 +260,18 @@ interface RequestOptions {
 type PendingMutation = {
   key: string;
   pending: number;
-  keep: boolean;
+  settled: boolean;
+  cancelExpiry: (() => void) | null;
 };
+
+// A retryable failure keeps its idempotency key only long enough for an immediate retry.
+const RETRY_KEY_TTL_MS = 5 * 60_000;
+
+function unrefTimer(timer: unknown): void {
+  if (typeof timer !== "object" || timer === null || !("unref" in timer)) return;
+  const unref = timer.unref;
+  if (typeof unref === "function") unref.call(timer);
+}
 
 const pendingMutations = new Map<string, PendingMutation>();
 
@@ -436,8 +446,11 @@ async function request<T>(options: RequestOptions): Promise<T> {
       pendingAction = pendingMutations.get(actionKey!) ?? {
         key: generateId("idem"),
         pending: 0,
-        keep: false
+        settled: false,
+        cancelExpiry: null
       };
+      pendingAction.cancelExpiry?.();
+      pendingAction.cancelExpiry = null;
       pendingAction.pending += 1;
       pendingMutations.set(actionKey!, pendingAction);
       headers["Idempotency-Key"] = pendingAction.key;
@@ -462,6 +475,7 @@ async function request<T>(options: RequestOptions): Promise<T> {
         signal
       });
     } catch (err) {
+      keepPendingKey = !signal?.aborted;
       throw new ApiError({
         status: 0,
         code: "INTERNAL_ERROR",
@@ -508,7 +522,7 @@ async function request<T>(options: RequestOptions): Promise<T> {
         details: parsedEnvelope?.details ?? {},
         requestId: parsedEnvelope?.requestId ?? responseRequestId
       });
-      keepPendingKey = apiError.retryable;
+      keepPendingKey = apiError.retryable && !signal?.aborted;
 
       if (
         authenticated &&
@@ -529,7 +543,7 @@ async function request<T>(options: RequestOptions): Promise<T> {
         keepPendingKey = false;
         return result;
       } catch (err) {
-        if (err instanceof ApiError) keepPendingKey = err.retryable;
+        if (err instanceof ApiError) keepPendingKey = err.retryable && !signal?.aborted;
         throw err;
       }
     }
@@ -549,11 +563,26 @@ async function request<T>(options: RequestOptions): Promise<T> {
     keepPendingKey = false;
     return parsed;
   } finally {
+    if (signal?.aborted) keepPendingKey = false;
     if (pendingAction) {
       pendingAction.pending -= 1;
-      if (keepPendingKey) pendingAction.keep = true;
-      if (pendingAction.pending === 0 && !pendingAction.keep) {
-        pendingMutations.delete(actionKey!);
+      if (!keepPendingKey) pendingAction.settled = true;
+      if (pendingAction.pending === 0) {
+        pendingAction.cancelExpiry?.();
+        pendingAction.cancelExpiry = null;
+        if (keepPendingKey && !pendingAction.settled) {
+          const keyToExpire = actionKey!;
+          const timer = setTimeout(() => {
+            const current = pendingMutations.get(keyToExpire);
+            if (current === pendingAction && current.pending === 0) {
+              pendingMutations.delete(keyToExpire);
+            }
+          }, RETRY_KEY_TTL_MS);
+          unrefTimer(timer);
+          pendingAction.cancelExpiry = () => clearTimeout(timer);
+        } else {
+          pendingMutations.delete(actionKey!);
+        }
       }
     }
   }

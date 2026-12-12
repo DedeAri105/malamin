@@ -768,6 +768,22 @@ describe("M4.5 Phase B Assistant Sessions & Diff Approval Cards", () => {
     });
     expect(revAfter.json().items).toHaveLength(1);
     expect(revAfter.json().items[0].sessions.length).toBeGreaterThanOrEqual(1);
+
+    const versions = app.db
+      .query(
+        `SELECT pc.context_version AS context_version,
+                pr.context_version AS revision_version,
+                a.expected_context_version AS approval_version
+         FROM planning_contexts pc
+         JOIN plan_revisions pr ON pr.account_id = pc.account_id AND pr.id = ?
+         JOIN approvals a ON a.id = pr.approval_id`
+      )
+      .get(revAfter.json().items[0].id) as
+      | { context_version: number; revision_version: number; approval_version: number }
+      | null;
+    if (!versions) throw new Error("plan revision not persisted");
+    expect(versions.revision_version).toBe(versions.context_version);
+    expect(versions.approval_version).toBe(versions.context_version);
   });
 
   it("exposes scheduled sessions in buildWorkspaceSnapshot, nudges once on empty text, and falls back honestly if text remains empty", async () => {

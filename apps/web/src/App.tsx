@@ -230,6 +230,8 @@ export function App() {
     setComposerOpen(false);
     setPlanPreviewTask(null);
     setPlanPreviewInitialSteps(null);
+    setReplanOpen(false);
+    setReplanDraft(null);
     setOnboardingProgress({ step: 0, routineSkipped: false, mobileSkipped: false });
     invalidatePendingLoads();
   }, [invalidatePendingLoads]);

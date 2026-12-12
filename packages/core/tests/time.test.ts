@@ -215,6 +215,17 @@ describe("time resolver: Indonesian expressions", () => {
     expect(result.status).toBe("needs_clarification");
     expect(result.source_window).toBeNull();
   });
+
+  it("states that resolution follows the routine timezone when it differs from the request", () => {
+    const result = resolveTimeWindow(
+      { expression: "malam ini", now: NOW, timezone: "UTC" },
+      contextWith(JAKARTA)
+    );
+
+    expect(result.status).toBe("resolved");
+    expect(result.requires_confirmation).toBe(true);
+    expect(result.assumptions.join(" ")).toContain("resolusi memakai Asia/Jakarta");
+  });
 });
 
 describe("time resolver: cross-midnight and DST", () => {

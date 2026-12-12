@@ -1222,6 +1222,14 @@ export function PlanPreviewModal({
                       variant="secondary"
                       disabled={computingDraft || updatingOverrides || updatingDistribution}
                       loading={computingDraft}
+                      onClick={() => {
+                        const note = revisionNote.trim();
+                        if (!note) {
+                          setError("Tulis instruksi perubahan terlebih dahulu.");
+                          return;
+                        }
+                        void handleComputePreview(note);
+                      }}
                     >
                       <RefreshIcon size={14} /> Minta AI ubah
                     </Button>

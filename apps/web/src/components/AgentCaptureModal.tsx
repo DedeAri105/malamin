@@ -1,3 +1,4 @@
+import { useEffect, useRef, type KeyboardEvent } from "react";
 import type { CaptureController } from "../hooks/useCaptureController";
 
 function formatRange(start: string | null, end: string | null, timezone: string): string {
@@ -30,16 +31,42 @@ export function AgentCaptureModal({
   timezone: string;
 }) {
   const agent = controller.agentCapture;
+  const open = agent !== null;
+  const dialogRef = useRef<HTMLElement | null>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    previousFocusRef.current =
+      typeof document !== "undefined" ? (document.activeElement as HTMLElement | null) : null;
+    dialogRef.current?.focus();
+    return () => {
+      previousFocusRef.current?.focus?.();
+    };
+  }, [open]);
+
   if (!agent) return null;
   const proposal = agent.session.proposal;
   const questions = agent.session.questions;
 
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== "Escape") return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (!controller.submitting) controller.reset({ keepText: true });
+  };
+
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-ink/40 p-4 sm:items-center">
+    <div
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-ink/40 p-4 sm:items-center"
+      onKeyDown={handleKeyDown}
+    >
       <section
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-label="Konfirmasi AI MalamIn"
+        tabIndex={-1}
         className="w-full max-w-lg rounded-xl border border-border bg-surface p-5 shadow-xl"
       >
         <div className="flex items-start justify-between gap-3">

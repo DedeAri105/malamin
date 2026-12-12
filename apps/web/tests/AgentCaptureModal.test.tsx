@@ -1,5 +1,30 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+
+const { harness } = vi.hoisted(() => ({
+  harness: {
+    active: false,
+    hookIndex: 0,
+    refs: [] as Array<{ current: unknown }>
+  }
+}));
+
+vi.mock("react", async () => {
+  const actual = await vi.importActual<typeof import("react")>("react");
+  return {
+    ...actual,
+    useRef<T>(initial: T) {
+      if (!harness.active) return actual.useRef(initial);
+      const index = harness.hookIndex++;
+      if (!(index in harness.refs)) harness.refs[index] = { current: initial };
+      return harness.refs[index] as { current: T };
+    },
+    useEffect(effect: () => void | (() => void), deps?: unknown[]) {
+      if (!harness.active) return actual.useEffect(effect, deps);
+      harness.hookIndex++;
+    }
+  };
+});
 import type { CaptureController } from "../src/hooks/useCaptureController";
 import { AgentCaptureModal } from "../src/components/AgentCaptureModal";
 
@@ -25,6 +50,32 @@ function controller(
     submitCapture: vi.fn().mockResolvedValue(undefined),
     reset: vi.fn()
   };
+}
+
+interface ModalKeyEvent {
+  key: string;
+  preventDefault: () => void;
+  stopPropagation: () => void;
+}
+
+function findKeyDownHandler(node: unknown): ((event: ModalKeyEvent) => void) | null {
+  if (!node || typeof node !== "object") return null;
+  const element = node as {
+    props?: {
+      children?: unknown;
+      onKeyDown?: (event: ModalKeyEvent) => void;
+    };
+  };
+  if (element.props?.onKeyDown) return element.props.onKeyDown;
+  const children = element.props?.children;
+  if (Array.isArray(children)) {
+    for (const child of children) {
+      const found = findKeyDownHandler(child);
+      if (found) return found;
+    }
+    return null;
+  }
+  return findKeyDownHandler(children);
 }
 
 describe("AgentCaptureModal", () => {
@@ -85,5 +136,47 @@ describe("AgentCaptureModal", () => {
     expect(html).toContain("Ujian SPK");
     expect(html).toContain("Review materi SPK");
     expect(html).toContain("Setujui &amp; minta AI simpan");
+  });
+
+  it("closes on Escape unless the agent submission is in flight", () => {
+    const session = {
+      session_id: "ags_escape",
+      status: "waiting_for_user" as const,
+      questions: [],
+      proposal: null,
+      result: null,
+      error: null
+    };
+
+    harness.active = true;
+    harness.hookIndex = 0;
+    const idle = controller(session);
+    const tree = AgentCaptureModal({ controller: idle, timezone: "Asia/Jakarta" });
+    harness.active = false;
+
+    const handler = findKeyDownHandler(tree);
+    expect(handler).not.toBeNull();
+    const event: ModalKeyEvent = {
+      key: "Escape",
+      preventDefault: vi.fn(),
+      stopPropagation: vi.fn()
+    };
+    handler!(event);
+
+    expect(event.preventDefault).toHaveBeenCalled();
+    expect(idle.reset).toHaveBeenCalledWith({ keepText: true });
+
+    harness.active = true;
+    harness.hookIndex = 0;
+    const busy = { ...controller(session), submitting: true };
+    const busyTree = AgentCaptureModal({ controller: busy, timezone: "Asia/Jakarta" });
+    harness.active = false;
+
+    findKeyDownHandler(busyTree)!({
+      key: "Escape",
+      preventDefault: vi.fn(),
+      stopPropagation: vi.fn()
+    });
+    expect(busy.reset).not.toHaveBeenCalled();
   });
 });

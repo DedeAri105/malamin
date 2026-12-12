@@ -122,9 +122,11 @@ export function deriveRemindersFromRevision(input: {
 
   for (const session of input.revision.sessions) {
     const sessionStart = DateTime.fromISO(session.start_at, { setZone: true }).toUTC();
+    // Sessions that already started (or passed) must not produce a past-dated reminder.
+    if (sessionStart <= nowDt) continue;
     let candidate = sessionStart.minus({ minutes: leadMinutes });
     if (candidate < nowDt) {
-      candidate = sessionStart > nowDt ? nowDt : sessionStart;
+      candidate = nowDt;
     }
 
     const scheduledAt = shiftOutOfQuietHours(toIsoUtc(candidate), input.quietHours);

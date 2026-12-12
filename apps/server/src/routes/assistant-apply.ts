@@ -922,6 +922,9 @@ export function applyProposalActionInTx(params: {
         policy,
         expected_context_version: currentContextVersion
       });
+      // Bump before writing the applied rows so the revision and its approval reference
+      // the context version that is current once this transaction commits.
+      const nextContextVersion = bumpPlanningContextVersion(db, accountId, now);
 
       insertPlanDraft(db, {
         id: draftId,
@@ -956,7 +959,7 @@ export function applyProposalActionInTx(params: {
         account_id: accountId,
         draft_id: draftId,
         plan_hash: finalPlanHash,
-        expected_context_version: currentContextVersion,
+        expected_context_version: nextContextVersion,
         scope: "assistant_reschedule",
         status: "consumed",
         token_hash: sha256Hex(proposalRow.proposal_hash),
@@ -974,7 +977,7 @@ export function applyProposalActionInTx(params: {
         source_draft_id: draftId,
         approval_id: approvalId,
         plan_hash: finalPlanHash,
-        context_version: currentContextVersion,
+        context_version: nextContextVersion,
         status: "active",
         planning_source: "deterministic",
         window_start_at: finalWindow.start_at,
@@ -1002,7 +1005,6 @@ export function applyProposalActionInTx(params: {
       markPreparationStepsScheduled(db, accountId, scheduledStepIds, now);
       cancelActiveRemindersForAccount(db, accountId, now);
       deriveRemindersForRevision(db, accountId, toPlanRevision(insertedRev), now);
-      bumpPlanningContextVersion(db, accountId, now);
 
       appliedResourceId = revisionId;
       undoSnapshot = {

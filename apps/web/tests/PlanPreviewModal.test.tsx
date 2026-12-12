@@ -409,6 +409,70 @@ describe("PlanPreviewModal W2 planner simplification and direct overrides", () =
     expect(payload.session_overrides).toEqual([activePin]);
   });
 
+  it("sends the typed revision note from the Minta AI ubah button", async () => {
+    harness.states[0] = "preview";
+    harness.states[1] = [];
+    harness.states[2] = false;
+    harness.states[3] = "2026-11-27T09:00";
+    harness.states[4] = "2026-11-27T13:00";
+    harness.states[5] = false;
+    harness.states[6] = makePlanDraft();
+    harness.states[14] = null;
+    harness.states[15] = "Geser sesi kedua ke akhir pekan";
+    createPlanDraftMock.mockResolvedValueOnce(makePlanDraft({ planning_source: "ai" }));
+
+    harness.active = true;
+    harness.hookIndex = 0;
+    const tree = PlanPreviewModal({
+      open: true,
+      task: sampleTask,
+      timezone: "Asia/Jakarta",
+      currentContextVersion: 1,
+      onClose: () => undefined,
+      onPlanApplied: () => undefined
+    });
+    harness.active = false;
+
+    const revisionButton = findElementWithClick(tree, "Minta AI ubah");
+    expect(revisionButton).not.toBeNull();
+    await revisionButton!.props.onClick!();
+
+    const payload = createPlanDraftMock.mock.calls[0]![0];
+    expect(payload.planning_mode).toBe("ai");
+    expect(payload.planning_note).toBe("Geser sesi kedua ke akhir pekan");
+  });
+
+  it("rejects an empty revision note without requesting a new draft", async () => {
+    harness.states[0] = "preview";
+    harness.states[1] = [];
+    harness.states[2] = false;
+    harness.states[3] = "2026-11-27T09:00";
+    harness.states[4] = "2026-11-27T13:00";
+    harness.states[5] = false;
+    harness.states[6] = makePlanDraft();
+    harness.states[14] = null;
+    harness.states[15] = "   ";
+
+    harness.active = true;
+    harness.hookIndex = 0;
+    const tree = PlanPreviewModal({
+      open: true,
+      task: sampleTask,
+      timezone: "Asia/Jakarta",
+      currentContextVersion: 1,
+      onClose: () => undefined,
+      onPlanApplied: () => undefined
+    });
+    harness.active = false;
+
+    const revisionButton = findElementWithClick(tree, "Minta AI ubah");
+    expect(revisionButton).not.toBeNull();
+    await revisionButton!.props.onClick!();
+
+    expect(createPlanDraftMock).not.toHaveBeenCalled();
+    expect(harness.states[14]).toBe("Tulis instruksi perubahan terlebih dahulu.");
+  });
+
   it("renders auto-schedule multi-day summary, datetime-local inputs, manual override badge, and allows PINNED_CONFLICT approval", async () => {
     const overriddenDraft = makePlanDraft({
       planning_source: "ai",

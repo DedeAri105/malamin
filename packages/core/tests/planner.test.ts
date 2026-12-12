@@ -154,6 +154,29 @@ describe("deterministic planner", () => {
     expect(result.sessions.reduce((acc, s) => acc + s.duration_minutes, 0)).toBe(120);
   });
 
+  it("rolls back partially placed chunks when a later chunk cannot fit", () => {
+    const input = baseInput({
+      preparation_steps: [],
+      window: {
+        start_at: "2026-11-26T10:00:00Z",
+        end_at: "2026-11-26T11:00:00Z",
+        timezone: "Asia/Jakarta"
+      }
+    });
+
+    const result = computeDeterministicPlan(input);
+
+    // 90 menit terbagi menjadi dua chunk 45 menit; hanya chunk pertama yang muat.
+    expect(result.sessions).toEqual([]);
+    expect(result.conflicts).toContainEqual(
+      expect.objectContaining({
+        code: "INSUFFICIENT_CAPACITY",
+        severity: "blocking",
+        details: expect.objectContaining({ required_minutes: 90 })
+      })
+    );
+  });
+
   it("keeps 25/30 minute work exact and reports 31 minutes as unschedulable", () => {
     const policy = { ...DEFAULT_POLICY, max_session_minutes: 30 };
     for (const minutes of [25, 30, 31]) {
@@ -542,6 +565,53 @@ describe("reminder derivation and quiet hours", () => {
     });
 
     expect(reminders).toEqual([]);
+  });
+
+  it("skips reminders for sessions that already started", () => {
+    const reminders = deriveRemindersFromRevision({
+      revision: {
+        id: "rev_started",
+        status: "active",
+        sessions: [
+          {
+            id: "ses_started",
+            task_id: "tsk_started",
+            preparation_step_id: null,
+            title: "Sesi sudah mulai",
+            start_at: "2026-11-26T08:50:00Z",
+            end_at: "2026-11-26T09:40:00Z",
+            duration_minutes: 50,
+            chunk_index: 1,
+            chunk_count: 1,
+            energy_requirement: "medium",
+            reason: "Sesi sudah berjalan"
+          },
+          {
+            id: "ses_upcoming",
+            task_id: "tsk_upcoming",
+            preparation_step_id: null,
+            title: "Sesi berikutnya",
+            start_at: "2026-11-26T10:00:00Z",
+            end_at: "2026-11-26T10:50:00Z",
+            duration_minutes: 50,
+            chunk_index: 1,
+            chunk_count: 1,
+            energy_requirement: "medium",
+            reason: "Sesi berikutnya"
+          }
+        ],
+        window: {
+          start_at: "2026-11-26T08:50:00Z",
+          end_at: "2026-11-26T10:50:00Z",
+          timezone: "Asia/Jakarta"
+        }
+      },
+      quietHours: null,
+      now: BASE_NOW,
+      leadMinutes: 15
+    });
+
+    expect(reminders.map((reminder) => reminder.session_id)).toEqual(["ses_upcoming"]);
   });
 
   it("derives actionable reminders from an active revision without leaking raw notes", () => {

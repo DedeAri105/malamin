@@ -583,7 +583,7 @@ export function TodayScreen({
                   Tambahkan jadwal tetap seperti kuliah, rapat, atau janji agar planner tidak
                   menabraknya.
                 </p>
-                <Button variant="secondary" size="sm" onClick={openSettingsRoutine}>
+                <Button variant="secondary" size="sm" onClick={() => onNavigate("calendar")}>
                   Tambah Komitmen
                 </Button>
               </div>

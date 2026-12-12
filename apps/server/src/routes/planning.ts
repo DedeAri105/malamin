@@ -50,6 +50,7 @@ import {
 } from "../config";
 import { recordAudit } from "../http/audit";
 import { authOf } from "../http/context";
+import { withClientDisconnect } from "../http/disconnect";
 import { requireIfMatch, resourceEtag } from "../http/etag";
 import { executeIdempotent, executeIdempotentAsync } from "../http/idempotency";
 import { toPage } from "../http/pagination";
@@ -602,16 +603,18 @@ export function registerPlanningRoutes(
               ]
             };
           } else {
-            const authored = await authorPlanSessions({
-              ai,
-              model,
-              plannerInput,
-              limits,
-              provider: selection.provider,
-              sessionId: createAiSessionId(),
-              instruction: input.planning_note,
-              signal: request.raw.signal
-            });
+            const authored = await withClientDisconnect(reply.raw, (signal) =>
+              authorPlanSessions({
+                ai,
+                model,
+                plannerInput,
+                limits,
+                provider: selection.provider,
+                sessionId: createAiSessionId(),
+                instruction: input.planning_note,
+                signal
+              })
+            );
 
             if (!authored.ok) {
               if (input.planning_mode === "ai") {

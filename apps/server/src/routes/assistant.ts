@@ -638,7 +638,7 @@ export function registerAssistantRoutes(
                 if (retryMessageIds.length > 0) {
                   deleteAssistantMessagesByIds(db, auth.accountId, session.id, retryMessageIds);
                 }
-                const userCreatedAt = nowIso();
+                const userCreatedAt = clock().toISOString();
                 const assistantCreatedAt = new Date(Date.parse(userCreatedAt) + 1).toISOString();
 
                 const userMsg = insertAssistantMessage(db, {

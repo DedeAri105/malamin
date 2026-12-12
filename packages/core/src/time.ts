@@ -407,7 +407,9 @@ export function resolveTimeWindow(
   let requiresConfirmation = false;
 
   if (routineZone !== zone) {
-    assumptions.push(`Rutinitas disimpan pada timezone ${routineZone}; resolusi memakai ${zone}.`);
+    assumptions.push(
+      `Zona rutinitas ${routineZone} berbeda dari zona permintaan ${zone}; resolusi memakai ${routineZone} karena jam rutinitas dihitung pada zona itu.`
+    );
     requiresConfirmation = true;
   }
 

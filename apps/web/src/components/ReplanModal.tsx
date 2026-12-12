@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { PlanDraft, PlanRevision } from "@malamin/core";
 import { api, ApiError } from "../api/client";
 import { Button, ErrorBanner, INPUT_CLASSES, LABEL_CLASSES } from "./ui";
@@ -33,10 +33,15 @@ export function ReplanModal({
 
   useEffect(() => {
     if (!open) return;
+    const previousFocus =
+      typeof document !== "undefined" ? (document.activeElement as HTMLElement | null) : null;
     setReason("");
     setError(null);
     setSubmitting(false);
     dialogRef.current?.focus();
+    return () => {
+      previousFocus?.focus?.();
+    };
   }, [open]);
 
   if (!open) return null;
@@ -74,10 +79,18 @@ export function ReplanModal({
     }
   };
 
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== "Escape") return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (!submitting) onClose();
+  };
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-ink/35 p-4"
       role="presentation"
+      onKeyDown={handleKeyDown}
       onClick={(event) => {
         if (event.target === event.currentTarget && !submitting) onClose();
       }}
