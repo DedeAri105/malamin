@@ -22,7 +22,7 @@ import { createAiSessionId, type AiRuntime } from "../ai/catalog";
 import { AI_RATE_LIMITS, type AgentLimits } from "../config";
 import { recordAudit } from "../http/audit";
 import { authOf } from "../http/context";
-import { executeIdempotentAsync } from "../http/idempotency";
+import { executeIdempotent, executeIdempotentAsync } from "../http/idempotency";
 import { sendOutcome } from "../http/respond";
 import type { RateLimit } from "../http/security-controls";
 import { getAiSelection } from "../repositories/ai";
@@ -33,6 +33,7 @@ import {
   updateAgentCaptureSession,
   type AgentCaptureSessionRow
 } from "../repositories/agent-capture";
+import { createAssistantSession, insertAssistantMessage } from "../repositories/assistant";
 import { commitAgentCaptureProposal, type AgentCaptureProposal } from "../services/capture-commit";
 
 const createAgentCaptureSchema = {
@@ -65,6 +66,19 @@ const confirmAgentCaptureSchema = {
   parse(value: unknown) {
     const body = (value ?? {}) as { approved?: unknown };
     return { approved: body.approved === true };
+  }
+};
+
+const reviseAgentCaptureSchema = {
+  parse(value: unknown) {
+    const body = (value ?? {}) as { instruction?: unknown };
+    if (typeof body.instruction !== "string" || body.instruction.trim().length === 0) {
+      throw validationFailed("Instruksi revisi wajib diisi.", { field: "instruction" });
+    }
+    if (body.instruction.length > 2000) {
+      throw validationFailed("Instruksi revisi maksimal 2000 karakter.", { field: "instruction" });
+    }
+    return { instruction: body.instruction.trim() };
   }
 };
 
@@ -544,6 +558,133 @@ export function registerAgentCaptureRoutes(
         }
         throw error;
       }
+    }
+  );
+  app.post(
+    "/v1/agent/capture-sessions/:sessionId/revise",
+    { preHandler: [requireAuth, rateLimit(AI_RATE_LIMITS.capture)] },
+    async (request, reply) => {
+      const auth = authOf(request);
+      const params = request.params as { sessionId: string };
+      const input = reviseAgentCaptureSchema.parse(request.body);
+      const outcome = await executeIdempotentAsync(
+        db,
+        request,
+        {
+          method: "POST",
+          path: `/v1/agent/capture-sessions/${params.sessionId}/revise`,
+          payload: input,
+          required: true
+        },
+        async () => {
+          const row = getAgentCaptureSession(db, auth.accountId, params.sessionId);
+          if (!row) throw notFound("Sesi capture AI tidak ditemukan.");
+          if (row.status !== "waiting_for_confirmation") {
+            throw new AppError(409, "CONSTRAINT_VIOLATION", "Rencana ini tidak menunggu persetujuan.");
+          }
+          const { selection, model } = await resolveRuntime(auth.accountId);
+          const run = await runAgentTurn({
+            accountId: auth.accountId,
+            text: `${row.original_text}\n\nRevisi pengguna:\n${input.instruction}\n\nSusun ulang rancangan sesuai revisi. Pertahankan informasi yang tidak diubah.`,
+            timezone: row.timezone,
+            intent: "capture_task",
+            model
+          });
+          if (!run.ok || !run.proposedDraft) {
+            throw new AppError(
+              503,
+              "PROVIDER_UNAVAILABLE",
+              !run.ok ? run.errorMessage : "AI belum menghasilkan rancangan kegiatan."
+            );
+          }
+          const proposal = toProposal(run.proposedDraft, run, selection);
+          const questions = questionsFromDraft(run.proposedDraft);
+          return {
+            commit: () => {
+              const updated = requireUpdatedSession(
+                updateAgentCaptureSession(db, {
+                  accountId: auth.accountId,
+                  sessionId: row.id,
+                  status: questions.length > 0 ? "waiting_for_user" : "waiting_for_confirmation",
+                  round: row.round + 1,
+                  proposal,
+                  expectedStatus: "waiting_for_confirmation",
+                  expectedRound: row.round,
+                  expectedCommitToken: null,
+                  updatedAt: clock().toISOString()
+                })
+              );
+              return { statusCode: 200, body: responseBody(updated, proposal) };
+            }
+          };
+        }
+      );
+      return sendOutcome(reply, outcome);
+    }
+  );
+
+  app.post(
+    "/v1/agent/capture-sessions/:sessionId/escalate",
+    { preHandler: [requireAuth] },
+    async (request, reply) => {
+      const auth = authOf(request);
+      const params = request.params as { sessionId: string };
+      const outcome = executeIdempotent(
+        db,
+        request,
+        {
+          method: "POST",
+          path: `/v1/agent/capture-sessions/${params.sessionId}/escalate`,
+          payload: {},
+          required: true
+        },
+        () => {
+          const row = getAgentCaptureSession(db, auth.accountId, params.sessionId);
+          if (!row) throw notFound("Sesi capture AI tidak ditemukan.");
+          const proposal = parseStoredProposal(row);
+          const createdAt = clock().toISOString();
+          const session = createAssistantSession(db, {
+            id: createId("asx"),
+            accountId: auth.accountId,
+            title: proposal ? `Lanjut: ${proposal.title}` : "Lanjut dari Quick Prompt",
+            createdAt,
+            updatedAt: createdAt
+          });
+          insertAssistantMessage(db, {
+            id: createId("ams"),
+            sessionId: session.id,
+            accountId: auth.accountId,
+            role: "user",
+            content: row.original_text,
+            providerStatus: "not_used",
+            toolsUsed: [],
+            createdAt
+          });
+          if (proposal) {
+            insertAssistantMessage(db, {
+              id: createId("ams"),
+              sessionId: session.id,
+              accountId: auth.accountId,
+              role: "assistant",
+              content: `Rancangan terakhir: ${proposal.title}. Status sesi: ${row.status}.`,
+              providerStatus: "not_used",
+              toolsUsed: [],
+              createdAt: new Date(Date.parse(createdAt) + 1).toISOString()
+            });
+          }
+          recordAudit(db, request, {
+            action: "capture.escalate",
+            resourceType: "assistant_session",
+            resourceId: session.id,
+            statusCode: 201
+          });
+          return {
+            statusCode: 201,
+            body: { assistant_session_id: session.id, title: session.title }
+          };
+        }
+      );
+      return sendOutcome(reply, outcome);
     }
   );
 }

@@ -509,6 +509,7 @@ export function registerAssistantRoutes(
             let inputTokens: number | null = null;
             let contextWindow: number | null = null;
             let stopReason: string | null = null;
+            let wasAborted = false;
 
             const selection = getAiSelection(db, auth.accountId);
             if (selection) {
@@ -516,6 +517,7 @@ export function registerAssistantRoutes(
               if (model) {
                 const abortController = new AbortController();
                 const onClose = () => {
+                  wasAborted = true;
                   if (!reply.raw.writableEnded) abortController.abort();
                 };
                 reply.raw.on("close", onClose);
@@ -631,6 +633,9 @@ export function registerAssistantRoutes(
               stagedProposals = fallback.stagedProposals;
             }
 
+            if (wasAborted) {
+              throw new AppError(409, "CONSTRAINT_VIOLATION", "Permintaan dibatalkan oleh klien.");
+            }
             return {
               commit: () => {
                 if (retryMessageIds.length > 0) {
