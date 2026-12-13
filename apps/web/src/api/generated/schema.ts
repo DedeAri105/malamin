@@ -904,8 +904,42 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Setujui proposal; agen memanggil tool commit_capture_plan */
+        /** Setujui proposal; penerapan deterministik tanpa memanggil LLM */
         post: operations["postAgentCaptureSessionsSessionIdConfirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agent/capture-sessions/{sessionId}/revise": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revisi proposal dengan konteks percakapan penuh (mendukung SSE stream=true) */
+        post: operations["postAgentCaptureSessionsSessionIdRevise"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agent/capture-sessions/{sessionId}/escalate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lanjutkan sesi Quick Prompt ke Chat dengan transkrip dan usulan aktif */
+        post: operations["postAgentCaptureSessionsSessionIdEscalate"];
         delete?: never;
         options?: never;
         head?: never;
@@ -18041,7 +18075,9 @@ export interface operations {
     };
     postAgentCaptureSessions: {
         parameters: {
-            query?: never;
+            query?: {
+                stream?: "true" | "false";
+            };
             header: {
                 /** @description Kunci idempotensi unik untuk replay aman pada mutasi. */
                 "Idempotency-Key": string;
@@ -18095,111 +18131,14 @@ export interface operations {
                                 estimated_minutes: number;
                                 order: number;
                             }[];
+                            unified?: unknown;
                         } | null;
-                        result: {
-                            /** @enum {string} */
-                            disposition: "draft_created" | "needs_clarification" | "out_of_scope";
-                            /** @enum {string} */
-                            intent: "capture_task" | "clarify_task" | "propose_preparation" | "propose_plan" | "explain_plan" | "apply_plan" | "record_outcome" | "replan" | "schedule_reminder" | "manage_preference" | "export_data" | "out_of_scope";
-                            /** @enum {string} */
-                            provider_status: "not_used" | "not_configured" | "used" | "partial" | "unavailable";
-                            provider_error: {
-                                /** @enum {string} */
-                                code: "rate_limited" | "auth" | "model_access_disabled" | "model_unavailable" | "timeout" | "provider_error";
-                                message: string;
-                            } | null;
-                            clarification_id: string | null;
-                            questions: {
-                                id: string;
-                                /** @enum {string} */
-                                code: "MISSING_DEADLINE" | "MISSING_ESTIMATE" | "AMBIGUOUS_TIME_WINDOW" | "CLARIFY_DETAILS";
-                                question: string;
-                                /** @enum {string} */
-                                field: "deadline" | "estimate_minutes" | "time_window" | "notes";
-                                options?: string[];
-                            }[];
-                            /** Format: date-time */
-                            expires_at: string | null;
-                            explanation: string | null;
-                            nearest_action: string | null;
-                            draft: {
-                                id: string;
-                                account_id: string;
-                                title: string;
-                                tags: string[];
-                                /** Format: date-time */
-                                deadline: string | null;
-                                estimate_minutes: number | null;
-                                progress: number;
-                                /** @enum {string} */
-                                priority: "low" | "medium" | "high";
-                                /** @enum {string} */
-                                energy_requirement: "low" | "medium" | "high";
-                                commitment_id: string | null;
-                                notes: string;
-                                missing_fields: string[];
-                                assumed_fields: string[];
-                                /** @enum {string} */
-                                source: "manual" | "capture" | "import";
-                                /** @enum {string} */
-                                status: "draft" | "incomplete" | "ready" | "staged" | "discarded";
-                                version: number;
-                                /** Format: date-time */
-                                created_at: string;
-                                /** Format: date-time */
-                                updated_at: string;
-                            } | null;
-                            proposal: {
-                                /** @enum {string} */
-                                source: "ai_proposal";
-                                /** @enum {string} */
-                                status: "proposed";
-                                steps: {
-                                    title: string;
-                                    description: string;
-                                    estimated_minutes: number;
-                                    order: number;
-                                    /**
-                                     * @default medium
-                                     * @enum {string}
-                                     */
-                                    energy_requirement: "low" | "medium" | "high";
-                                    /** @enum {string} */
-                                    source: "ai_proposal";
-                                    /** @enum {boolean} */
-                                    needs_confirmation: true;
-                                }[];
-                            } | null;
-                            applied_commitment?: {
-                                id: string;
-                                account_id: string;
-                                title: string;
-                                /** Format: date-time */
-                                start_at: string;
-                                /** Format: date-time */
-                                end_at: string;
-                                /** @enum {string} */
-                                source: "manual" | "calendar" | "import";
-                                /** @enum {string} */
-                                status: "active" | "cancelled";
-                                /** @enum {string} */
-                                block_kind?: "fixed" | "flexible";
-                                version: number;
-                                /** Format: date-time */
-                                created_at: string;
-                                /** Format: date-time */
-                                updated_at: string;
-                            } | null;
-                            expected_context_version?: number | null;
-                            assumptions: string[];
-                            requires_confirmation: boolean;
-                            clarification_questions: string[];
-                            tools_used: string[];
-                        } | null;
+                        result?: unknown;
                         error: {
                             code?: string;
                             message?: string;
                         } | null;
+                        unified?: unknown;
                     };
                 };
             };
@@ -18396,7 +18335,9 @@ export interface operations {
     };
     postAgentCaptureSessionsSessionIdAnswers: {
         parameters: {
-            query?: never;
+            query?: {
+                stream?: "true" | "false";
+            };
             header: {
                 /** @description Kunci idempotensi unik untuk replay aman pada mutasi. */
                 "Idempotency-Key": string;
@@ -18453,111 +18394,14 @@ export interface operations {
                                 estimated_minutes: number;
                                 order: number;
                             }[];
+                            unified?: unknown;
                         } | null;
-                        result: {
-                            /** @enum {string} */
-                            disposition: "draft_created" | "needs_clarification" | "out_of_scope";
-                            /** @enum {string} */
-                            intent: "capture_task" | "clarify_task" | "propose_preparation" | "propose_plan" | "explain_plan" | "apply_plan" | "record_outcome" | "replan" | "schedule_reminder" | "manage_preference" | "export_data" | "out_of_scope";
-                            /** @enum {string} */
-                            provider_status: "not_used" | "not_configured" | "used" | "partial" | "unavailable";
-                            provider_error: {
-                                /** @enum {string} */
-                                code: "rate_limited" | "auth" | "model_access_disabled" | "model_unavailable" | "timeout" | "provider_error";
-                                message: string;
-                            } | null;
-                            clarification_id: string | null;
-                            questions: {
-                                id: string;
-                                /** @enum {string} */
-                                code: "MISSING_DEADLINE" | "MISSING_ESTIMATE" | "AMBIGUOUS_TIME_WINDOW" | "CLARIFY_DETAILS";
-                                question: string;
-                                /** @enum {string} */
-                                field: "deadline" | "estimate_minutes" | "time_window" | "notes";
-                                options?: string[];
-                            }[];
-                            /** Format: date-time */
-                            expires_at: string | null;
-                            explanation: string | null;
-                            nearest_action: string | null;
-                            draft: {
-                                id: string;
-                                account_id: string;
-                                title: string;
-                                tags: string[];
-                                /** Format: date-time */
-                                deadline: string | null;
-                                estimate_minutes: number | null;
-                                progress: number;
-                                /** @enum {string} */
-                                priority: "low" | "medium" | "high";
-                                /** @enum {string} */
-                                energy_requirement: "low" | "medium" | "high";
-                                commitment_id: string | null;
-                                notes: string;
-                                missing_fields: string[];
-                                assumed_fields: string[];
-                                /** @enum {string} */
-                                source: "manual" | "capture" | "import";
-                                /** @enum {string} */
-                                status: "draft" | "incomplete" | "ready" | "staged" | "discarded";
-                                version: number;
-                                /** Format: date-time */
-                                created_at: string;
-                                /** Format: date-time */
-                                updated_at: string;
-                            } | null;
-                            proposal: {
-                                /** @enum {string} */
-                                source: "ai_proposal";
-                                /** @enum {string} */
-                                status: "proposed";
-                                steps: {
-                                    title: string;
-                                    description: string;
-                                    estimated_minutes: number;
-                                    order: number;
-                                    /**
-                                     * @default medium
-                                     * @enum {string}
-                                     */
-                                    energy_requirement: "low" | "medium" | "high";
-                                    /** @enum {string} */
-                                    source: "ai_proposal";
-                                    /** @enum {boolean} */
-                                    needs_confirmation: true;
-                                }[];
-                            } | null;
-                            applied_commitment?: {
-                                id: string;
-                                account_id: string;
-                                title: string;
-                                /** Format: date-time */
-                                start_at: string;
-                                /** Format: date-time */
-                                end_at: string;
-                                /** @enum {string} */
-                                source: "manual" | "calendar" | "import";
-                                /** @enum {string} */
-                                status: "active" | "cancelled";
-                                /** @enum {string} */
-                                block_kind?: "fixed" | "flexible";
-                                version: number;
-                                /** Format: date-time */
-                                created_at: string;
-                                /** Format: date-time */
-                                updated_at: string;
-                            } | null;
-                            expected_context_version?: number | null;
-                            assumptions: string[];
-                            requires_confirmation: boolean;
-                            clarification_questions: string[];
-                            tools_used: string[];
-                        } | null;
+                        result?: unknown;
                         error: {
                             code?: string;
                             message?: string;
                         } | null;
+                        unified?: unknown;
                     };
                 };
             };
@@ -18809,111 +18653,498 @@ export interface operations {
                                 estimated_minutes: number;
                                 order: number;
                             }[];
+                            unified?: unknown;
                         } | null;
-                        result: {
-                            /** @enum {string} */
-                            disposition: "draft_created" | "needs_clarification" | "out_of_scope";
-                            /** @enum {string} */
-                            intent: "capture_task" | "clarify_task" | "propose_preparation" | "propose_plan" | "explain_plan" | "apply_plan" | "record_outcome" | "replan" | "schedule_reminder" | "manage_preference" | "export_data" | "out_of_scope";
-                            /** @enum {string} */
-                            provider_status: "not_used" | "not_configured" | "used" | "partial" | "unavailable";
-                            provider_error: {
-                                /** @enum {string} */
-                                code: "rate_limited" | "auth" | "model_access_disabled" | "model_unavailable" | "timeout" | "provider_error";
-                                message: string;
-                            } | null;
-                            clarification_id: string | null;
-                            questions: {
-                                id: string;
-                                /** @enum {string} */
-                                code: "MISSING_DEADLINE" | "MISSING_ESTIMATE" | "AMBIGUOUS_TIME_WINDOW" | "CLARIFY_DETAILS";
-                                question: string;
-                                /** @enum {string} */
-                                field: "deadline" | "estimate_minutes" | "time_window" | "notes";
-                                options?: string[];
-                            }[];
-                            /** Format: date-time */
-                            expires_at: string | null;
-                            explanation: string | null;
-                            nearest_action: string | null;
-                            draft: {
-                                id: string;
-                                account_id: string;
-                                title: string;
-                                tags: string[];
-                                /** Format: date-time */
-                                deadline: string | null;
-                                estimate_minutes: number | null;
-                                progress: number;
-                                /** @enum {string} */
-                                priority: "low" | "medium" | "high";
-                                /** @enum {string} */
-                                energy_requirement: "low" | "medium" | "high";
-                                commitment_id: string | null;
-                                notes: string;
-                                missing_fields: string[];
-                                assumed_fields: string[];
-                                /** @enum {string} */
-                                source: "manual" | "capture" | "import";
-                                /** @enum {string} */
-                                status: "draft" | "incomplete" | "ready" | "staged" | "discarded";
-                                version: number;
-                                /** Format: date-time */
-                                created_at: string;
-                                /** Format: date-time */
-                                updated_at: string;
-                            } | null;
-                            proposal: {
-                                /** @enum {string} */
-                                source: "ai_proposal";
-                                /** @enum {string} */
-                                status: "proposed";
-                                steps: {
-                                    title: string;
-                                    description: string;
-                                    estimated_minutes: number;
-                                    order: number;
-                                    /**
-                                     * @default medium
-                                     * @enum {string}
-                                     */
-                                    energy_requirement: "low" | "medium" | "high";
-                                    /** @enum {string} */
-                                    source: "ai_proposal";
-                                    /** @enum {boolean} */
-                                    needs_confirmation: true;
-                                }[];
-                            } | null;
-                            applied_commitment?: {
-                                id: string;
-                                account_id: string;
-                                title: string;
-                                /** Format: date-time */
-                                start_at: string;
-                                /** Format: date-time */
-                                end_at: string;
-                                /** @enum {string} */
-                                source: "manual" | "calendar" | "import";
-                                /** @enum {string} */
-                                status: "active" | "cancelled";
-                                /** @enum {string} */
-                                block_kind?: "fixed" | "flexible";
-                                version: number;
-                                /** Format: date-time */
-                                created_at: string;
-                                /** Format: date-time */
-                                updated_at: string;
-                            } | null;
-                            expected_context_version?: number | null;
-                            assumptions: string[];
-                            requires_confirmation: boolean;
-                            clarification_questions: string[];
-                            tools_used: string[];
-                        } | null;
+                        result?: unknown;
                         error: {
                             code?: string;
                             message?: string;
                         } | null;
+                        unified?: unknown;
+                    };
+                };
+            };
+            /** @description Permintaan tidak valid */
+            400: {
+                headers: {
+                    /** @description Request ID untuk tracing. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                        message: string;
+                        retryable: boolean;
+                        /** @default {} */
+                        details: {
+                            [key: string]: unknown;
+                        };
+                        requestId: string;
+                    };
+                };
+            };
+            /** @description Autentikasi diperlukan atau sesi berakhir */
+            401: {
+                headers: {
+                    /** @description Request ID untuk tracing. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                        message: string;
+                        retryable: boolean;
+                        /** @default {} */
+                        details: {
+                            [key: string]: unknown;
+                        };
+                        requestId: string;
+                    };
+                };
+            };
+            /** @description Resource tidak ditemukan */
+            404: {
+                headers: {
+                    /** @description Request ID untuk tracing. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                        message: string;
+                        retryable: boolean;
+                        /** @default {} */
+                        details: {
+                            [key: string]: unknown;
+                        };
+                        requestId: string;
+                    };
+                };
+            };
+            /** @description Konflik domain atau idempotensi */
+            409: {
+                headers: {
+                    /** @description Request ID untuk tracing. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                        message: string;
+                        retryable: boolean;
+                        /** @default {} */
+                        details: {
+                            [key: string]: unknown;
+                        };
+                        requestId: string;
+                    };
+                };
+            };
+            /** @description Draft rencana kedaluwarsa */
+            410: {
+                headers: {
+                    /** @description Request ID untuk tracing. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                        message: string;
+                        retryable: boolean;
+                        /** @default {} */
+                        details: {
+                            [key: string]: unknown;
+                        };
+                        requestId: string;
+                    };
+                };
+            };
+            /** @description Versi resource tidak cocok */
+            412: {
+                headers: {
+                    /** @description Request ID untuk tracing. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                        message: string;
+                        retryable: boolean;
+                        /** @default {} */
+                        details: {
+                            [key: string]: unknown;
+                        };
+                        requestId: string;
+                    };
+                };
+            };
+            /** @description Validasi gagal */
+            422: {
+                headers: {
+                    /** @description Request ID untuk tracing. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                        message: string;
+                        retryable: boolean;
+                        /** @default {} */
+                        details: {
+                            [key: string]: unknown;
+                        };
+                        requestId: string;
+                    };
+                };
+            };
+            /** @description Terlalu banyak percobaan */
+            429: {
+                headers: {
+                    /** @description Request ID untuk tracing. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                        message: string;
+                        retryable: boolean;
+                        /** @default {} */
+                        details: {
+                            [key: string]: unknown;
+                        };
+                        requestId: string;
+                    };
+                };
+            };
+            /** @description Kesalahan internal atau penyimpanan */
+            500: {
+                headers: {
+                    /** @description Request ID untuk tracing. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                        message: string;
+                        retryable: boolean;
+                        /** @default {} */
+                        details: {
+                            [key: string]: unknown;
+                        };
+                        requestId: string;
+                    };
+                };
+            };
+        };
+    };
+    postAgentCaptureSessionsSessionIdRevise: {
+        parameters: {
+            query?: {
+                stream?: "true" | "false";
+            };
+            header: {
+                /** @description Kunci idempotensi unik untuk replay aman pada mutasi. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    instruction: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Proposal hasil revisi */
+            200: {
+                headers: {
+                    /** @description Request ID untuk tracing. */
+                    "X-Request-Id"?: string;
+                    /** @description Versi resource terbaru. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        session_id: string;
+                        /** @enum {string} */
+                        status: "waiting_for_user" | "waiting_for_confirmation" | "completed" | "failed" | "cancelled";
+                        questions: {
+                            id: string;
+                            code: string;
+                            question: string;
+                            field: string;
+                            options?: string[];
+                        }[];
+                        proposal: {
+                            title: string;
+                            tags: string[];
+                            deadline: string | null;
+                            start_at: string | null;
+                            end_at: string | null;
+                            estimate_minutes: number | null;
+                            priority: string;
+                            notes: string;
+                            assumptions: string[];
+                            steps: {
+                                title: string;
+                                description: string | null;
+                                estimated_minutes: number;
+                                order: number;
+                            }[];
+                            unified?: unknown;
+                        } | null;
+                        result?: unknown;
+                        error: {
+                            code?: string;
+                            message?: string;
+                        } | null;
+                        unified?: unknown;
+                    };
+                };
+            };
+            /** @description Permintaan tidak valid */
+            400: {
+                headers: {
+                    /** @description Request ID untuk tracing. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                        message: string;
+                        retryable: boolean;
+                        /** @default {} */
+                        details: {
+                            [key: string]: unknown;
+                        };
+                        requestId: string;
+                    };
+                };
+            };
+            /** @description Autentikasi diperlukan atau sesi berakhir */
+            401: {
+                headers: {
+                    /** @description Request ID untuk tracing. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                        message: string;
+                        retryable: boolean;
+                        /** @default {} */
+                        details: {
+                            [key: string]: unknown;
+                        };
+                        requestId: string;
+                    };
+                };
+            };
+            /** @description Resource tidak ditemukan */
+            404: {
+                headers: {
+                    /** @description Request ID untuk tracing. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                        message: string;
+                        retryable: boolean;
+                        /** @default {} */
+                        details: {
+                            [key: string]: unknown;
+                        };
+                        requestId: string;
+                    };
+                };
+            };
+            /** @description Konflik domain atau idempotensi */
+            409: {
+                headers: {
+                    /** @description Request ID untuk tracing. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                        message: string;
+                        retryable: boolean;
+                        /** @default {} */
+                        details: {
+                            [key: string]: unknown;
+                        };
+                        requestId: string;
+                    };
+                };
+            };
+            /** @description Draft rencana kedaluwarsa */
+            410: {
+                headers: {
+                    /** @description Request ID untuk tracing. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                        message: string;
+                        retryable: boolean;
+                        /** @default {} */
+                        details: {
+                            [key: string]: unknown;
+                        };
+                        requestId: string;
+                    };
+                };
+            };
+            /** @description Versi resource tidak cocok */
+            412: {
+                headers: {
+                    /** @description Request ID untuk tracing. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                        message: string;
+                        retryable: boolean;
+                        /** @default {} */
+                        details: {
+                            [key: string]: unknown;
+                        };
+                        requestId: string;
+                    };
+                };
+            };
+            /** @description Validasi gagal */
+            422: {
+                headers: {
+                    /** @description Request ID untuk tracing. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                        message: string;
+                        retryable: boolean;
+                        /** @default {} */
+                        details: {
+                            [key: string]: unknown;
+                        };
+                        requestId: string;
+                    };
+                };
+            };
+            /** @description Terlalu banyak percobaan */
+            429: {
+                headers: {
+                    /** @description Request ID untuk tracing. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                        message: string;
+                        retryable: boolean;
+                        /** @default {} */
+                        details: {
+                            [key: string]: unknown;
+                        };
+                        requestId: string;
+                    };
+                };
+            };
+            /** @description Kesalahan internal atau penyimpanan */
+            500: {
+                headers: {
+                    /** @description Request ID untuk tracing. */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "INVALID_REQUEST" | "AUTH_REQUIRED" | "SESSION_EXPIRED" | "OUT_OF_SCOPE_INTENT" | "NOT_FOUND" | "CONTEXT_VERSION_CONFLICT" | "APPROVAL_REQUIRED" | "CONSTRAINT_VIOLATION" | "SYNC_CONFLICT" | "IDEMPOTENCY_CONFLICT" | "PLAN_EXPIRED" | "INVALID_TIME_WINDOW" | "VALIDATION_FAILED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "PROVIDER_UNAVAILABLE" | "PROVIDER_NOT_CONFIGURED" | "INTEGRATION_AUTH_REQUIRED" | "STORAGE_FAILURE";
+                        message: string;
+                        retryable: boolean;
+                        /** @default {} */
+                        details: {
+                            [key: string]: unknown;
+                        };
+                        requestId: string;
+                    };
+                };
+            };
+        };
+    };
+    postAgentCaptureSessionsSessionIdEscalate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Kunci idempotensi unik untuk replay aman pada mutasi. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sesi asisten baru berisi konteks Quick Prompt */
+            201: {
+                headers: {
+                    /** @description Request ID untuk tracing. */
+                    "X-Request-Id"?: string;
+                    /** @description Versi resource terbaru. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        assistant_session_id: string;
+                        title: string;
+                        proposal_ids?: string[];
+                        pending_tool_call_id?: string | null;
                     };
                 };
             };
@@ -20593,7 +20824,9 @@ export interface operations {
     };
     postAssistantSessionsSessionIdMessages: {
         parameters: {
-            query?: never;
+            query?: {
+                stream?: "true" | "false";
+            };
             header: {
                 /** @description Kunci idempotensi unik untuk replay aman pada mutasi. */
                 "Idempotency-Key": string;

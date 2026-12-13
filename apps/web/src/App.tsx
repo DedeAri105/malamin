@@ -774,6 +774,13 @@ export function App() {
     },
     [handleNavigate]
   );
+  const handleOpenAssistantSession = useCallback(
+    async (sessionId: string) => {
+      handleNavigate("assistant");
+      await assistantController.selectSession(sessionId);
+    },
+    [assistantController, handleNavigate]
+  );
 
   const handleAskAssistant = useCallback(
     (prompt: string) => {
@@ -1137,6 +1144,7 @@ export function App() {
                 await refreshThreeCanvases();
               }}
               onOpenReplan={() => setReplanOpen(true)}
+              onOpenAssistantSession={handleOpenAssistantSession}
             />
           )}
 

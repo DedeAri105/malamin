@@ -269,4 +269,82 @@ describe("AssistantScreen", () => {
     expect(html).not.toContain("<b>sedang disiapkan</b>");
     expect(html).not.toContain("<script>alert(1)</script>");
   });
+
+  it("renders ask_user, proposal preview, and receipt cards from the controller", () => {
+    const previewProposal: AssistantProposal = {
+      ...sampleProposal,
+      id: "prop_preview",
+      action_type: "reschedule_plan",
+      title: "Rencana belajar",
+      summary: "Ada bentrok dengan jadwal lain.",
+      diff: [
+        { field: "blok", label: "Blok strategi", before: null, after: "Latihan soal" }
+      ],
+      schedule_diff: {
+        timezone: "Asia/Jakarta",
+        changes: [
+          {
+            key: "s1",
+            task_id: "tsk_1",
+            preparation_step_id: null,
+            title: "Latihan soal",
+            change: "moved",
+            before: {
+              start_at: "2026-12-14T02:00:00Z",
+              end_at: "2026-12-14T03:00:00Z"
+            },
+            after: {
+              start_at: "2026-12-14T04:00:00Z",
+              end_at: "2026-12-14T05:00:00Z"
+            }
+          }
+        ]
+      }
+    };
+    const html = renderToStaticMarkup(
+      <AssistantScreen
+        controller={createStubController({
+          sessions: [sampleSession],
+          activeSessionId: sampleSession.id,
+          messages: sampleMessages,
+          pendingAskUser: {
+            sessionId: sampleSession.id,
+            toolCallId: "tc_1",
+            questions: [
+              {
+                id: "q1",
+                prompt: "Hari ujian?",
+                options: ["Senin", "Kamis"],
+                allow_custom: true
+              }
+            ]
+          },
+          proposalPreview: previewProposal,
+          receipts: [
+            {
+              receiptId: "rct_1",
+              title: "Belajar kalkulus",
+              startAt: "2026-12-14T02:00:00Z",
+              endAt: "2026-12-14T03:00:00Z",
+              flexibility: "fixed",
+              summary: "Blok belajar tercatat.",
+              undoable: true,
+              proposalId: "prop_1"
+            }
+          ]
+        })}
+        onOpenAiSettings={() => undefined}
+      />
+    );
+
+    expect(html).toContain("Hari ujian?");
+    expect(html).toContain("Lanjutkan");
+    expect(html).toContain("Rencana belajar");
+    expect(html).toContain("Latihan soal");
+    expect(html).toContain("Ada bentrok dengan jadwal lain");
+    expect(html).toContain("1 jadwal lama akan tergeser");
+    expect(html).toContain("Tercatat");
+    expect(html).toContain("Belajar kalkulus");
+    expect(html).toContain("Batalkan");
+  });
 });

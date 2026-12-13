@@ -1,20 +1,10 @@
-import type { FastifyInstance } from "fastify";
-import {
-  fauxAssistantMessage,
-  fauxProvider,
-  fauxToolCall,
-  type FauxProviderHandle
-} from "@earendil-works/pi-ai";
-import { builtinModels } from "@earendil-works/pi-ai/providers/all";
 import { afterEach, describe, expect, it } from "vitest";
-import { EncryptedCredentialStore } from "../src/ai/credential-store";
-import { createEnvMasterKeyProtector } from "../src/ai/env-key-protector";
+import { createAgentCaptureSession } from "../src/repositories/agent-capture";
 import {
   bearer,
   createTestApp,
   idempotencyKey,
   registerAccount,
-  TEST_MASTER_KEY,
   TEST_TIMEZONE,
   type TestApp
 } from "./support";
@@ -26,124 +16,63 @@ afterEach(async () => {
   context = null;
 });
 
-function createFauxRuntime(credentialsDir: string) {
-  const credentials = new EncryptedCredentialStore(
-    credentialsDir,
-    createEnvMasterKeyProtector(TEST_MASTER_KEY)
-  );
-  const faux = fauxProvider({
+const PROPOSAL = {
+  title: "Ujian SPK",
+  tags: ["kuliah"],
+  deadline: "2026-12-04T09:30:00.000Z",
+  start_at: null,
+  end_at: null,
+  estimate_minutes: 90,
+  priority: "high",
+  notes: null,
+  assumptions: [],
+  steps: [],
+  clarification_questions: [],
+  provider: {
     provider: "faux-ai",
-    models: [
-      { id: "faux-chat-1", name: "Faux Chat 1", contextWindow: 32_000 },
-      { id: "faux-reason-1", name: "Faux Reason 1", reasoning: true, contextWindow: 32_000 }
-    ],
-    tokensPerSecond: 100_000
-  });
-  const models = builtinModels({ credentials });
-  models.setProvider(faux.provider);
-  return { credentials, faux, models };
-}
+    model: "faux-chat-1",
+    status: "ok",
+    error: null,
+    tools_used: ["stage_task"],
+    blocked_tools: [],
+    estimated_cost_usd: null,
+    thinking_chars: 0
+  }
+};
 
-async function setup() {
-  const base = await createTestApp();
-  const { credentials, faux, models } = createFauxRuntime(base.credentialsDir);
-  await base.close();
-
-  context = await createTestApp({
-    credentials,
-    models,
-    clock: () => new Date("2026-11-27T03:00:00Z")
-  });
+async function setupSession() {
+  context = await createTestApp();
   const { app } = context;
   const { token } = await registerAccount(app);
-
-  await app.inject({
-    method: "PUT",
-    url: "/v1/ai/credentials/faux-ai",
-    headers: { ...bearer(token), "idempotency-key": idempotencyKey("revise-cred") },
-    payload: { api_key: "sk-faux-revise-1234567890" }
+  const account = app.db.query("SELECT id FROM users LIMIT 1").get() as { id: string };
+  const row = createAgentCaptureSession(app.db, {
+    accountId: account.id,
+    status: "waiting_for_confirmation",
+    originalText: "Ujian SPK 4 Des 16.30",
+    timezone: TEST_TIMEZONE,
+    proposal: PROPOSAL,
+    createdAt: new Date().toISOString()
   });
-  await app.inject({
-    method: "PUT",
-    url: "/v1/ai/selection",
-    headers: { ...bearer(token), "idempotency-key": idempotencyKey("revise-sel") },
-    payload: { provider: "faux-ai", model: "faux-chat-1" }
-  });
-
-  return { app, token, faux };
-}
-
-async function createWaitingSession(
-  app: FastifyInstance,
-  token: string,
-  faux: FauxProviderHandle,
-  title: string,
-  key: string
-) {
-  faux.setResponses([
-    fauxAssistantMessage(
-      [
-        fauxToolCall(
-          "stage_task",
-          { title, deadline: "2026-12-04T09:30:00Z", assumptions: [] },
-          { id: `tc_${key}` }
-        )
-      ],
-      { stopReason: "toolUse" }
-    ),
-    fauxAssistantMessage("Tidak ada langkah persiapan tambahan.")
-  ]);
-  const created = await app.inject({
-    method: "POST",
-    url: "/v1/agent/capture-sessions",
-    headers: { ...bearer(token), "idempotency-key": idempotencyKey(`${key}-create`) },
-    payload: { text: `${title} 4 Des 16.30`, timezone: TEST_TIMEZONE }
-  });
-  const body = created.json();
-  expect(created.statusCode).toBe(200);
-  expect(body.status).toBe("waiting_for_confirmation");
-  return body as { session_id: string; proposal: { title: string; deadline: string | null } };
+  return { app, token, sessionId: row.id };
 }
 
 describe("agent capture revise and escalate", () => {
-  it("revises a waiting proposal with the user instruction", async () => {
-    const { app, token, faux } = await setup();
-    const session = await createWaitingSession(app, token, faux, "Ujian SPK", "revise");
-
-    faux.setResponses([
-      fauxAssistantMessage(
-        [
-          fauxToolCall(
-            "stage_task",
-            { title: "Ujian SPK Revisi", deadline: "2026-12-05T09:30:00Z", assumptions: [] },
-            { id: "tc_revise_second" }
-          )
-        ],
-        { stopReason: "toolUse" }
-      ),
-      fauxAssistantMessage("Tidak ada langkah persiapan tambahan.")
-    ]);
-
-    const revised = await app.inject({
+  it("rejects an empty revision instruction", async () => {
+    const { app, token, sessionId } = await setupSession();
+    const response = await app.inject({
       method: "POST",
-      url: `/v1/agent/capture-sessions/${session.session_id}/revise`,
-      headers: { ...bearer(token), "idempotency-key": idempotencyKey("revise-call") },
-      payload: { instruction: "Geser ke 5 Desember" }
+      url: `/v1/agent/capture-sessions/${sessionId}/revise`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("revise-empty") },
+      payload: { instruction: "   " }
     });
-    expect(revised.statusCode).toBe(200);
-    const body = revised.json();
-    expect(body.status).toBe("waiting_for_confirmation");
-    expect(body.proposal.title).toBe("Ujian SPK Revisi");
-    expect(body.proposal.deadline).toBe("2026-12-05T09:30:00.000Z");
+    expect(response.statusCode).toBe(422);
   });
 
   it("escalates a capture session into a chat session carrying the transcript", async () => {
-    const { app, token, faux } = await setup();
-    const session = await createWaitingSession(app, token, faux, "Ujian SPK", "escalate");
-
+    const { app, token, sessionId } = await setupSession();
     const escalated = await app.inject({
       method: "POST",
-      url: `/v1/agent/capture-sessions/${session.session_id}/escalate`,
+      url: `/v1/agent/capture-sessions/${sessionId}/escalate`,
       headers: { ...bearer(token), "idempotency-key": idempotencyKey("escalate-call") }
     });
     expect(escalated.statusCode).toBe(201);

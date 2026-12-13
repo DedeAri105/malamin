@@ -399,4 +399,69 @@ describe("Assistant API client", () => {
     const headers = fetchMock.mock.calls[0]?.[1]?.headers as Record<string, string>;
     expect(headers.Accept).toBe("text/event-stream");
   });
+
+  it("forwards ask_user, proposal_preview and receipt frames while final still resolves", async () => {
+    const encoder = new TextEncoder();
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(
+          encoder.encode(
+            'event: ask_user\ndata: {"session_id":"asess_1","tool_call_id":"tc_1","questions":[{"id":"q1","prompt":"Hari ujian?","options":["Senin","Kamis"],"allow_custom":true}]}\n\n'
+          )
+        );
+        controller.enqueue(
+          encoder.encode(
+            'event: proposal_preview\ndata: {"session_id":"asess_1","proposal":{"id":"aprop_1","session_id":"asess_1","message_id":"amsg_1","action_type":"reschedule_plan","title":"Rencana belajar","summary":"3 blok menunggu persetujuan.","diff":[],"schedule_diff":null,"auto_applied":false,"can_undo":false,"proposal_hash":"sha256:abc","expected_context_version":2,"status":"pending","applied_resource_id":null,"decided_at":null,"created_at":"2026-11-26T00:00:00Z"}}\n\n'
+          )
+        );
+        controller.enqueue(
+          encoder.encode(
+            'event: receipt\ndata: {"session_id":"asess_1","receipt_id":"rct_1","status":"applied","summary":"1 perubahan diterapkan."}\n\n'
+          )
+        );
+        controller.enqueue(
+          encoder.encode(
+            'event: final\ndata: {"session":{"id":"asess_1"},"proposals":[],"provider_status":"not_configured","provider_error":null,"tools_used":[]}\n\n'
+          )
+        );
+        controller.close();
+      }
+    });
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(stream, {
+        status: 200,
+        headers: { "content-type": "text/event-stream" }
+      })
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { api } = await import("../src/api/client");
+    const events: Array<{ event: string; data: Record<string, unknown> }> = [];
+    const result = await api.sendAssistantMessage(
+      "asess_1",
+      {
+        content: "Bantu susun jadwal belajar",
+        timezone: "Asia/Jakarta",
+        execution_mode: "smart_auto"
+      },
+      undefined,
+      undefined,
+      (event) => events.push(event as { event: string; data: Record<string, unknown> })
+    );
+
+    expect(result.session.id).toBe("asess_1");
+    expect(events.map((event) => event.event)).toEqual([
+      "ask_user",
+      "proposal_preview",
+      "receipt"
+    ]);
+    const askUser = events[0]!.data as {
+      questions: Array<{ prompt: string; options: string[] }>;
+    };
+    expect(askUser.questions[0]?.prompt).toBe("Hari ujian?");
+    expect(askUser.questions[0]?.options).toEqual(["Senin", "Kamis"]);
+    const preview = events[1]!.data as { proposal: { id: string; title: string } };
+    expect(preview.proposal).toMatchObject({ id: "aprop_1", title: "Rencana belajar" });
+    expect(events[2]!.data).toMatchObject({ receipt_id: "rct_1", status: "applied" });
+  });
 });

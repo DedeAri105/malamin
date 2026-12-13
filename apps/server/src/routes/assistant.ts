@@ -1,5 +1,6 @@
 import type { Database } from "bun:sqlite";
-import type { FastifyInstance, preHandlerHookHandler } from "fastify";
+import type { AgentMessage } from "@earendil-works/pi-agent-core";
+import type { FastifyInstance, FastifyRequest, preHandlerHookHandler } from "fastify";
 import {
   AppError,
   approvalRequired,
@@ -49,6 +50,12 @@ import {
   runAssistantAgent,
   type StagedAssistantProposal
 } from "../ai/assistant-agent";
+import {
+  resumeUnifiedTurn,
+  runUnifiedTurn,
+  type UnifiedTurnResult,
+  type UnifiedQuestion,
+} from "../ai/unified-harness";
 import { createAiSessionId, type AiRuntime } from "../ai/catalog";
 import { AI_RATE_LIMITS, DEFAULT_PLANNER_POLICY, type AgentLimits } from "../config";
 import { nowIso } from "../db";
@@ -56,7 +63,7 @@ import { recordAudit } from "../http/audit";
 import { authOf } from "../http/context";
 import { executeIdempotent, executeIdempotentAsync, type IdempotentOutcome } from "../http/idempotency";
 import { sendOutcome } from "../http/respond";
-import { writeSseRaw, type SseEventName } from "../http/sse";
+import { createSseEmitter, writeSseRaw, type SseEventName } from "../http/sse";
 import { sha256Hex } from "../http/security";
 import type { RateLimit } from "../http/security-controls";
 import { getAiSelection } from "../repositories/ai";
@@ -79,7 +86,11 @@ import {
   touchAssistantSession,
   updateAssistantProposalPayloadAndStatus,
   updateAssistantProposalStatus,
-  updateAssistantSessionTitle
+  updateAssistantSessionTitle,
+  parseAssistantSessionMessages,
+  parseAssistantSessionPendingQuestions,
+  type AssistantProposalRow,
+  updateAssistantSessionHarnessState,
 } from "../repositories/assistant";
 import { getTask } from "../repositories/drafts";
 import { getPlanningContextVersion } from "../repositories/planning";
@@ -88,6 +99,8 @@ import {
   parseUndoSnapshot,
   undoProposalActionInTx
 } from "./assistant-apply";
+import { applyUnifiedProposalIds } from "../services/unified-apply";
+import { buildUnifiedTurnContext, unifiedAppliedChangeProposal } from "./agent-capture";
 
 const DEFAULT_SESSION_TITLES = new Set(["Sesi Baru", "Konsultasi Baru"]);
 
@@ -226,6 +239,80 @@ export function registerAssistantRoutes(
   }
 ): void {
   const { db, requireAuth, rateLimit, ai, limits, clock } = deps;
+
+  const stageUnifiedAssistantTurn = (input: {
+    request: FastifyRequest;
+    accountId: string;
+    sessionId: string;
+    messageId: string;
+    result: UnifiedTurnResult;
+    contextVersion: number;
+    now: string;
+  }): { proposals: AssistantProposalRow[]; receipt: unknown } => {
+    const proposalIds = input.result.proposals.map(
+      (proposal) =>
+        insertAssistantProposal(db, {
+          id: createId("apr"),
+          sessionId: input.sessionId,
+          messageId: input.messageId,
+          accountId: input.accountId,
+          actionType: proposal.action_type,
+          title: proposal.title,
+          summary: proposal.summary,
+          payloadJson: JSON.stringify(proposal.payload),
+          diff: proposal.diff,
+          proposalHash: proposal.proposal_hash,
+          expectedContextVersion: input.contextVersion,
+          status: "pending",
+          createdAt: input.now
+        }).id
+    );
+    const appliedProposalIds = input.result.applied_changes.map((change) => {
+      const staged = unifiedAppliedChangeProposal(change);
+      return insertAssistantProposal(db, {
+        id: createId("apr"),
+        sessionId: input.sessionId,
+        messageId: input.messageId,
+        accountId: input.accountId,
+        actionType: staged.actionType,
+        title: staged.title,
+        summary: staged.summary,
+        payloadJson: JSON.stringify(staged.payload),
+        diff: [],
+        proposalHash: `sha256:${createId("unh")}`,
+        expectedContextVersion: input.contextVersion,
+        status: "pending",
+        createdAt: input.now
+      }).id;
+    });
+    const receipt =
+      appliedProposalIds.length > 0
+        ? applyUnifiedProposalIds(db, {
+            accountId: input.accountId,
+            proposalIds: appliedProposalIds,
+            request: input.request,
+            now: input.now
+          }).receipt
+        : null;
+    updateAssistantSessionHarnessState(db, {
+      accountId: input.accountId,
+      sessionId: input.sessionId,
+      ...(input.result.status !== "failed" ? { messages: input.result.messages } : {}),
+      pendingToolCallId:
+        input.result.status === "awaiting_user" ? input.result.pending_tool_call_id : null,
+      pendingToolName: input.result.status === "awaiting_user" ? "ask_user" : null,
+      pendingQuestions:
+        input.result.status === "awaiting_user" ? input.result.questions : null,
+      updatedAt: input.now
+    });
+    return {
+      proposals: [...proposalIds, ...appliedProposalIds].flatMap((id) => {
+        const row = getAssistantProposal(db, input.accountId, id);
+        return row ? [row] : [];
+      }),
+      receipt
+    };
+  };
 
   app.get("/v1/assistant/sessions", { preHandler: requireAuth }, async (request) => {
     const auth = authOf(request);
@@ -409,6 +496,153 @@ export function registerAssistantRoutes(
 
               effectiveContent = prevUserMsg.content;
               retryMessageIds = [prevUserMsg.id, targetMsg.id];
+            }
+
+            // Unified sessions (escalated from Quick Prompt or already resumed
+            // through the harness) use the shared harness instead of the legacy
+            // assistant agent. Legacy sessions keep their existing contract.
+            const unifiedActive =
+              session.pending_tool_call_id !== null || session.messages_json !== "[]";
+            const unifiedSelection = unifiedActive ? getAiSelection(db, auth.accountId) : null;
+            const unifiedModel = unifiedSelection
+              ? ai.getModel(unifiedSelection.provider, unifiedSelection.model)
+              : null;
+            if (
+              unifiedActive &&
+              unifiedSelection &&
+              unifiedModel &&
+              (await ai.hasConfiguredCredential(unifiedSelection.provider))
+            ) {
+              const context = buildUnifiedTurnContext(db, auth.accountId, runNowIso);
+              const emit = stream ? createSseEmitter(reply.raw) : undefined;
+              const turn = session.pending_tool_call_id
+                ? await resumeUnifiedTurn({
+                    ai,
+                    model: unifiedModel,
+                    mode: "chat",
+                    answer: effectiveContent,
+                    timezone: input.timezone,
+                    nowIso: runNowIso,
+                    workspace: context.workspace,
+                    limits,
+                    sessionId: session.id,
+                    contextVersion: context.contextVersion,
+                    snapshot: {
+                      messages: parseAssistantSessionMessages(session) as AgentMessage[],
+                      pending_tool_call_id: session.pending_tool_call_id,
+                      pending_tool_name: session.pending_tool_name ?? "ask_user",
+                      pending_questions: parseAssistantSessionPendingQuestions(
+                        session
+                      ) as UnifiedQuestion[]
+                    },
+                    ...(context.profile ? { profile: context.profile } : {}),
+                    ...(emit ? { emit } : {})
+                  })
+                : await runUnifiedTurn({
+                    ai,
+                    model: unifiedModel,
+                    mode: "chat",
+                    content: effectiveContent,
+                    timezone: input.timezone,
+                    nowIso: runNowIso,
+                    workspace: context.workspace,
+                    limits,
+                    sessionId: session.id,
+                    contextVersion: context.contextVersion,
+                    history: parseAssistantSessionMessages(session) as AgentMessage[],
+                    ...(context.profile ? { profile: context.profile } : {}),
+                    ...(emit ? { emit } : {})
+                  });
+              return {
+                commit: () => {
+                  if (retryMessageIds.length > 0) {
+                    deleteAssistantMessagesByIds(db, auth.accountId, session.id, retryMessageIds);
+                  }
+                  const userCreatedAt = clock().toISOString();
+                  const assistantCreatedAt = new Date(Date.parse(userCreatedAt) + 1).toISOString();
+                  const userMsg = insertAssistantMessage(db, {
+                    id: createId("ams"),
+                    sessionId: session.id,
+                    accountId: auth.accountId,
+                    role: "user",
+                    content: effectiveContent,
+                    providerStatus: "not_used",
+                    toolsUsed: [],
+                    createdAt: userCreatedAt
+                  });
+                  const assistantText =
+                    turn.status === "completed"
+                      ? turn.text
+                      : turn.status === "awaiting_user"
+                        ? `Aku perlu jawabanmu: ${turn.questions.map((question) => question.prompt).join(" ")}`
+                        : turn.errorMessage;
+                  const assistantMsg = insertAssistantMessage(db, {
+                    id: createId("ams"),
+                    sessionId: session.id,
+                    accountId: auth.accountId,
+                    role: "assistant",
+                    content: assistantText,
+                    providerStatus: turn.status === "failed" ? "unavailable" : "used",
+                    toolsUsed: turn.diagnostics.tools_used,
+                    createdAt: assistantCreatedAt
+                  });
+                  const staged = stageUnifiedAssistantTurn({
+                    request,
+                    accountId: auth.accountId,
+                    sessionId: session.id,
+                    messageId: assistantMsg.id,
+                    result: turn,
+                    contextVersion: context.contextVersion,
+                    now: assistantCreatedAt
+                  });
+                  if (DEFAULT_SESSION_TITLES.has(session.title)) {
+                    updateAssistantSessionTitle(
+                      db,
+                      auth.accountId,
+                      session.id,
+                      deriveSessionTitle(effectiveContent),
+                      assistantCreatedAt
+                    );
+                  } else {
+                    touchAssistantSession(db, auth.accountId, session.id, assistantCreatedAt);
+                  }
+                  recordAudit(db, request, {
+                    action: input.retry_of_message_id
+                      ? "assistant.message.retry"
+                      : "assistant.message",
+                    resourceType: "assistant_session",
+                    resourceId: session.id,
+                    statusCode: 200,
+                    details: {
+                      intent: "unified",
+                      provider_status: turn.status === "failed" ? "unavailable" : "used",
+                      provider: unifiedSelection.provider,
+                      model: unifiedSelection.model,
+                      tools_used: turn.diagnostics.tools_used,
+                      blocked_tools: turn.diagnostics.blocked_tools,
+                      proposals_created: staged.proposals.length,
+                      steps_executed: turn.diagnostics.steps_executed,
+                      estimated_cost_usd: turn.diagnostics.estimated_cost_usd,
+                      receipt: staged.receipt
+                    }
+                  });
+                  const summary = getAssistantSessionSummary(db, auth.accountId, session.id);
+                  if (!summary) throw notFound("Sesi asisten tidak ditemukan.");
+                  const body = sendAssistantMessageResponseSchema.parse({
+                    session: summary,
+                    user_message: toAssistantMessage(userMsg),
+                    assistant_message: toAssistantMessage(assistantMsg),
+                    proposals: staged.proposals.map(toAssistantProposal),
+                    provider_status: turn.status === "failed" ? "unavailable" : "used",
+                    provider_error:
+                      turn.status === "failed"
+                        ? { code: turn.errorCode, message: turn.errorMessage.slice(0, 300) }
+                        : null,
+                    tools_used: turn.diagnostics.tools_used
+                  });
+                  return { statusCode: 200, body };
+                }
+              };
             }
 
             // Step 1: Deterministic intent router — runs BEFORE any model or tool call.

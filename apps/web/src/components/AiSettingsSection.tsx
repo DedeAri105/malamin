@@ -2,10 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import type {
   AiConnectionTestResponse,
   AiModelInfo,
+  AiParameterOverrides,
   AiProviderCredentialStatus,
   AiSelection
 } from "@malamin/core";
-import { api, ApiError } from "../api/client";
+import { api, ApiError, updateAiSelectionSettings } from "../api/client";
 import { CheckCircleIcon, ClockIcon, SearchIcon, ShieldIcon, TrashIcon } from "./Icons";
 import {
   Button,
@@ -40,6 +41,86 @@ const PROVIDER_LABELS: Record<string, string> = {
   deepseek: "DeepSeek",
   cerebras: "Cerebras"
 };
+
+export interface ResolvedAiParameters {
+  maxTokens: number;
+  temperature?: number;
+  thinkingLevel: "off" | "low" | "medium" | "high";
+  contextProfile: "compact" | "standard";
+}
+
+export interface AiPolicyState {
+  mode: "auto" | "manual";
+  overrides: AiParameterOverrides;
+  resolvedDefaults: Partial<Record<"quick" | "chat", ResolvedAiParameters>> | null;
+  reasoning: boolean;
+  contextWindow?: number;
+}
+
+type AiSelectionExtras = AiSelection & { reasoning?: boolean; contextWindow?: number };
+
+interface AiStatusExtras {
+  mode?: "auto" | "manual";
+  overrides?: AiParameterOverrides;
+  selection?: AiSelectionExtras | null;
+  resolved_defaults?: Partial<Record<"quick" | "chat", ResolvedAiParameters>>;
+}
+
+const EMPTY_AI_POLICY: AiPolicyState = {
+  mode: "auto",
+  overrides: {},
+  resolvedDefaults: null,
+  reasoning: false
+};
+
+/** Reads the policy fields the AI status endpoint adds on top of the contract schema. */
+export function readAiStatusPolicy(status: unknown): AiPolicyState {
+  const value = (status ?? {}) as AiStatusExtras;
+  const selection = value.selection ?? null;
+  return {
+    mode: value.mode ?? selection?.mode ?? "auto",
+    overrides: value.overrides ?? selection?.overrides ?? {},
+    resolvedDefaults: value.resolved_defaults ?? null,
+    reasoning: Boolean(selection?.reasoning),
+    contextWindow: selection?.contextWindow
+  };
+}
+
+export function formatContextWindow(tokens?: number): string | null {
+  if (!tokens || tokens <= 0) return null;
+  if (tokens >= 1_000_000) return `${(tokens / 1_000_000).toFixed(1)}M token`;
+  if (tokens >= 1000) return `${Math.round(tokens / 1000)}K token`;
+  return `${tokens} token`;
+}
+
+export function normalizeAiOverrides(
+  overrides: AiParameterOverrides,
+  reasoning: boolean
+): AiParameterOverrides {
+  const next: AiParameterOverrides = {};
+  if (
+    !reasoning &&
+    typeof overrides.temperature === "number" &&
+    Number.isFinite(overrides.temperature)
+  ) {
+    next.temperature = overrides.temperature;
+  }
+  if (
+    typeof overrides.max_output_tokens === "number" &&
+    Number.isFinite(overrides.max_output_tokens)
+  ) {
+    next.max_output_tokens = Math.round(overrides.max_output_tokens);
+  }
+  if (overrides.thinking_level) next.thinking_level = overrides.thinking_level;
+  return next;
+}
+
+export function describeResolvedParameters(params: ResolvedAiParameters): string {
+  const parts = [`thinking ${params.thinkingLevel}`, `maks ${params.maxTokens} token`];
+  if (params.temperature !== undefined) parts.push(`suhu ${params.temperature}`);
+  parts.push(params.contextProfile === "compact" ? "konteks ringkas" : "konteks standar");
+  return parts.join(" · ");
+}
 
 export function sortProvidersPopularFirst(list: readonly string[]): string[] {
   const rank = new Map<string, number>(
@@ -106,6 +187,9 @@ export function AiSettingsSection() {
   const [deletingKey, setDeletingKey] = useState(false);
   const [testingConnection, setTestingConnection] = useState(false);
   const [connectionResult, setConnectionResult] = useState<AiConnectionTestResponse | null>(null);
+  const [aiPolicy, setAiPolicy] = useState<AiPolicyState>(EMPTY_AI_POLICY);
+  const [advancedOpen, setAdvancedOpen] = useState(true);
+  const [savingPolicy, setSavingPolicy] = useState(false);
   const modelsRequestIdRef = useRef(0);
 
   const loadModelsForProvider = useCallback(async (provider: string, preferredModel?: string) => {
@@ -152,6 +236,7 @@ export function AiSettingsSection() {
       setProviders(sortedProviders);
       setConfiguredProviders(statusRes.providers);
       setSavedSelection(statusRes.selection);
+      setAiPolicy(readAiStatusPolicy(statusRes));
 
       const initialProvider =
         statusRes.selection?.provider ??
@@ -220,6 +305,7 @@ export function AiSettingsSection() {
       const statusRes = await api.getAiStatus();
       setConfiguredProviders(statusRes.providers);
       setSavedSelection(statusRes.selection);
+      setAiPolicy(readAiStatusPolicy(statusRes));
       setConnectionResult(null);
       setSuccess(
         autoSelectedModel
@@ -277,6 +363,35 @@ export function AiSettingsSection() {
     }
   };
 
+  const handleSaveAiPolicy = async () => {
+    if (!selectedProvider || !selectedModel || savingPolicy) return;
+    const manual = aiPolicy.mode === "manual";
+    const overrides = manual
+      ? normalizeAiOverrides(aiPolicy.overrides, aiPolicy.reasoning || Boolean(selectedModelInfo?.reasoning))
+      : undefined;
+    setSavingPolicy(true);
+    setError(null);
+    setSuccess(null);
+    try {
+      await updateAiSelectionSettings({
+        provider: selectedProvider,
+        model: selectedModel,
+        mode: aiPolicy.mode,
+        ...(overrides ? { overrides } : {})
+      });
+      setAiPolicy((prev) => ({ ...prev, overrides: overrides ?? {} }));
+      setSuccess(
+        manual
+          ? "Mode manual aktif: override parameter AI disimpan."
+          : "Mode auto aktif: parameter mengikuti default aman dari kapabilitas model."
+      );
+    } catch (err) {
+      setError(err instanceof ApiError ? err : "Gagal menyimpan parameter AI.");
+    } finally {
+      setSavingPolicy(false);
+    }
+  };
+
   const handleConfirmDeleteKey = async () => {
     if (!deleteTargetProvider || deletingKey) return;
     setDeletingKey(true);
@@ -289,6 +404,7 @@ export function AiSettingsSection() {
       setConnectionResult(null);
       const statusRes = await api.getAiStatus();
       setConfiguredProviders(statusRes.providers);
+      setAiPolicy(readAiStatusPolicy(statusRes));
       setSavedSelection(statusRes.selection);
       setSuccess(`Kunci API untuk ${providerLabel(deleteTargetProvider)} dihapus dari server lokal.`);
     } catch (err) {
@@ -312,6 +428,13 @@ export function AiSettingsSection() {
         savedSelection.provider !== selectedProvider ||
         savedSelection.model !== selectedModel)
   );
+  const selectedModelInfo = models.find((model) => model.id === selectedModel);
+  const reasoningModel = aiPolicy.reasoning || Boolean(selectedModelInfo?.reasoning);
+  const contextWindowLabel = formatContextWindow(
+    aiPolicy.contextWindow ?? selectedModelInfo?.contextWindow
+  );
+  const resolvedQuick = aiPolicy.resolvedDefaults?.quick;
+  const resolvedChat = aiPolicy.resolvedDefaults?.chat;
   const filteredProviders = useMemo(() => {
     const query = providerQuery.trim().toLowerCase();
     if (!query) return providers;
@@ -498,6 +621,14 @@ export function AiSettingsSection() {
                         ))
                       )}
                     </select>
+                    {(reasoningModel || contextWindowLabel) && (
+                      <div className="mt-2 flex flex-wrap gap-2" aria-label="Kemampuan model">
+                        {reasoningModel && <StatusPill tone="primary">Reasoning</StatusPill>}
+                        {contextWindowLabel && (
+                          <StatusPill tone="neutral">Konteks {contextWindowLabel}</StatusPill>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -522,6 +653,200 @@ export function AiSettingsSection() {
                     </Button>
                   </div>
                 </form>
+
+                <div
+                  aria-label="Parameter model AI"
+                  className="rounded-xl border border-border bg-canvas p-4 space-y-3"
+                >
+                  <div>
+                    <h4 className="text-sm font-semibold text-ink">Mode Parameter AI</h4>
+                    <p className="mt-0.5 text-xs leading-5 text-muted">
+                      Auto memakai default aman dari kapabilitas model. Manual membuka override
+                      temperature, batas output, dan tingkat berpikir.
+                    </p>
+                  </div>
+
+                  <div
+                    role="group"
+                    aria-label="Mode parameter AI"
+                    className="inline-flex rounded-lg border border-border bg-sand p-1"
+                  >
+                    <button
+                      type="button"
+                      aria-pressed={aiPolicy.mode === "auto"}
+                      onClick={() => setAiPolicy((prev) => ({ ...prev, mode: "auto" }))}
+                      className={`min-h-8 rounded-md px-3 py-1 text-xs font-semibold cursor-pointer ${
+                        aiPolicy.mode === "auto"
+                          ? "border border-border bg-surface text-primary"
+                          : "border border-transparent text-muted hover:text-ink"
+                      }`}
+                    >
+                      Auto (Recommended)
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={aiPolicy.mode === "manual"}
+                      onClick={() => setAiPolicy((prev) => ({ ...prev, mode: "manual" }))}
+                      className={`min-h-8 rounded-md px-3 py-1 text-xs font-semibold cursor-pointer ${
+                        aiPolicy.mode === "manual"
+                          ? "border border-border bg-surface text-primary"
+                          : "border border-transparent text-muted hover:text-ink"
+                      }`}
+                    >
+                      Manual (Advanced)
+                    </button>
+                  </div>
+
+                  {aiPolicy.mode === "auto" ? (
+                    <div aria-label="Ringkasan default otomatis" className="rounded-lg bg-sand p-3">
+                      {resolvedQuick || resolvedChat ? (
+                        <dl className="grid gap-2 text-xs sm:grid-cols-2">
+                          <div>
+                            <dt className="font-semibold text-ink">Quick</dt>
+                            <dd className="mt-0.5 font-mono text-[11px] text-muted">
+                              {resolvedQuick
+                                ? describeResolvedParameters(resolvedQuick)
+                                : "Belum tersedia"}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt className="font-semibold text-ink">Chat</dt>
+                            <dd className="mt-0.5 font-mono text-[11px] text-muted">
+                              {resolvedChat
+                                ? describeResolvedParameters(resolvedChat)
+                                : "Belum tersedia"}
+                            </dd>
+                          </div>
+                        </dl>
+                      ) : (
+                        <p className="text-xs text-muted">
+                          Ringkasan default belum tersedia dari server.
+                        </p>
+                      )}
+                      <p className="mt-2 text-[11px] text-muted">
+                        Mode auto mengabaikan override manual.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      <button
+                        type="button"
+                        aria-expanded={advancedOpen}
+                        onClick={() => setAdvancedOpen((open) => !open)}
+                        className="flex w-full items-center justify-between rounded-lg bg-sand px-3 py-2 text-left text-xs font-semibold text-ink cursor-pointer"
+                      >
+                        Advanced Overrides
+                        <span aria-hidden="true" className="font-mono text-muted">
+                          {advancedOpen ? "−" : "+"}
+                        </span>
+                      </button>
+
+                      {advancedOpen && (
+                        <div className="grid gap-3 sm:grid-cols-3">
+                          <div>
+                            <label htmlFor="ai-override-temperature" className={LABEL_CLASSES}>
+                              Temperature
+                            </label>
+                            <input
+                              id="ai-override-temperature"
+                              type="number"
+                              min={0}
+                              max={2}
+                              step={0.1}
+                              disabled={reasoningModel}
+                              value={aiPolicy.overrides.temperature ?? ""}
+                              onChange={(event) =>
+                                setAiPolicy((prev) => ({
+                                  ...prev,
+                                  overrides: {
+                                    ...prev.overrides,
+                                    temperature:
+                                      event.target.value === ""
+                                        ? undefined
+                                        : Number(event.target.value)
+                                  }
+                                }))
+                              }
+                              className={INPUT_CLASSES}
+                            />
+                            {reasoningModel && (
+                              <p className="mt-1 text-[11px] leading-4 text-muted">
+                                Model reasoning tidak memakai temperature; nilai ini dinonaktifkan.
+                              </p>
+                            )}
+                          </div>
+                          <div>
+                            <label htmlFor="ai-override-max-tokens" className={LABEL_CLASSES}>
+                              Max output tokens
+                            </label>
+                            <input
+                              id="ai-override-max-tokens"
+                              type="number"
+                              min={256}
+                              max={16384}
+                              step={256}
+                              value={aiPolicy.overrides.max_output_tokens ?? ""}
+                              onChange={(event) =>
+                                setAiPolicy((prev) => ({
+                                  ...prev,
+                                  overrides: {
+                                    ...prev.overrides,
+                                    max_output_tokens:
+                                      event.target.value === ""
+                                        ? undefined
+                                        : Number(event.target.value)
+                                  }
+                                }))
+                              }
+                              className={INPUT_CLASSES}
+                            />
+                          </div>
+                          <div>
+                            <label htmlFor="ai-override-thinking" className={LABEL_CLASSES}>
+                              Thinking level
+                            </label>
+                            <select
+                              id="ai-override-thinking"
+                              value={aiPolicy.overrides.thinking_level ?? ""}
+                              onChange={(event) =>
+                                setAiPolicy((prev) => ({
+                                  ...prev,
+                                  overrides: {
+                                    ...prev.overrides,
+                                    thinking_level:
+                                      event.target.value === ""
+                                        ? undefined
+                                        : (event.target
+                                            .value as AiParameterOverrides["thinking_level"])
+                                  }
+                                }))
+                              }
+                              className={INPUT_CLASSES}
+                            >
+                              <option value="">Ikuti default</option>
+                              <option value="off">Off</option>
+                              <option value="low">Low</option>
+                              <option value="medium">Medium</option>
+                              <option value="high">High</option>
+                            </select>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="flex justify-end">
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      onClick={() => handleSaveAiPolicy()}
+                      loading={savingPolicy}
+                      disabled={!selectedModel || savingPolicy}
+                    >
+                      Simpan Parameter AI
+                    </Button>
+                  </div>
+                </div>
 
                 <div className="rounded-xl border border-border bg-canvas p-4 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">

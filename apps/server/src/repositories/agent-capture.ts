@@ -23,6 +23,9 @@ export type AgentCaptureSessionRow = {
   messages_json: string;
   pending_tool_call_id: string | null;
   pending_tool_name: string | null;
+  proposal_ids_json: string;
+  receipt_json: string | null;
+  pending_questions_json: string | null;
   session_mode: string;
   created_at: string;
   updated_at: string;
@@ -36,6 +39,9 @@ export function createAgentCaptureSession(
     originalText: string;
     timezone: string;
     proposal?: unknown;
+    proposalIds?: unknown[];
+    receipt?: unknown;
+    pendingQuestions?: unknown;
     createdAt: string;
   }
 ): AgentCaptureSessionRow {
@@ -43,8 +49,9 @@ export function createAgentCaptureSession(
   db.query(
     `INSERT INTO agent_capture_sessions
       (id, account_id, status, original_text, timezone, answers_json, proposal_json,
-       result_json, error_json, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, '{}', ?, NULL, NULL, ?, ?)`
+       result_json, error_json, proposal_ids_json, receipt_json, pending_questions_json,
+       created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, '{}', ?, NULL, NULL, ?, ?, ?, ?, ?)`
   ).run(
     id,
     values.accountId,
@@ -52,6 +59,9 @@ export function createAgentCaptureSession(
     values.originalText,
     values.timezone,
     values.proposal === undefined ? null : JSON.stringify(values.proposal),
+    JSON.stringify(values.proposalIds ?? []),
+    values.receipt === undefined ? null : JSON.stringify(values.receipt),
+    values.pendingQuestions === undefined ? null : JSON.stringify(values.pendingQuestions),
     values.createdAt,
     values.createdAt
   );
@@ -87,6 +97,9 @@ export function updateAgentCaptureSession(
     messages?: unknown[];
     pendingToolCallId?: string | null;
     pendingToolName?: string | null;
+    proposalIds?: unknown[];
+    receipt?: unknown;
+    pendingQuestions?: unknown;
     sessionMode?: string;
     expectedStatus?: AgentCaptureStatus;
     expectedRound?: number;
@@ -131,6 +144,20 @@ export function updateAgentCaptureSession(
     assignments.push("session_mode = ?");
     parameters.push(values.sessionMode);
   }
+  if (values.proposalIds !== undefined) {
+    assignments.push("proposal_ids_json = ?");
+    parameters.push(JSON.stringify(values.proposalIds));
+  }
+  if (values.receipt !== undefined) {
+    assignments.push("receipt_json = ?");
+    parameters.push(values.receipt === null ? null : JSON.stringify(values.receipt));
+  }
+  if (values.pendingQuestions !== undefined) {
+    assignments.push("pending_questions_json = ?");
+    parameters.push(
+      values.pendingQuestions === null ? null : JSON.stringify(values.pendingQuestions)
+    );
+  }
   const conditions = ["id = ?", "account_id = ?"];
   parameters.push(values.sessionId, values.accountId);
   if (values.expectedStatus !== undefined) {
@@ -172,6 +199,36 @@ export function parseAgentCaptureAnswers(row: AgentCaptureSessionRow): Record<st
 export function parseAgentCaptureMessages(row: AgentCaptureSessionRow): unknown[] {
   try {
     const parsed = JSON.parse(row.messages_json) as unknown;
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function parseAgentCaptureProposalIds(row: AgentCaptureSessionRow): string[] {
+  try {
+    const parsed = JSON.parse(row.proposal_ids_json) as unknown;
+    return Array.isArray(parsed)
+      ? parsed.filter((value): value is string => typeof value === "string")
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+export function parseAgentCaptureReceipt(row: AgentCaptureSessionRow): unknown | null {
+  if (!row.receipt_json) return null;
+  try {
+    return JSON.parse(row.receipt_json) as unknown;
+  } catch {
+    return null;
+  }
+}
+
+export function parseAgentCapturePendingQuestions(row: AgentCaptureSessionRow): unknown[] {
+  if (!row.pending_questions_json) return [];
+  try {
+    const parsed = JSON.parse(row.pending_questions_json) as unknown;
     return Array.isArray(parsed) ? parsed : [];
   } catch {
     return [];

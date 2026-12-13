@@ -9,7 +9,6 @@ import {
   createId,
   createTaskDraftSchema,
   deriveDraftReadiness,
-  deriveRemindersFromRevision,
   energySchema,
   expandAwakeSlots,
   isEndAfterStart,
@@ -40,7 +39,6 @@ import {
 } from "@malamin/core";
 import {
   DEFAULT_PLANNER_POLICY,
-  DEFAULT_REMINDER_LEAD_MINUTES,
   PLAN_DRAFT_TTL_MINUTES
 } from "../config";
 import { buildPartialRescheduleInput } from "../ai/assistant-agent";
@@ -68,7 +66,6 @@ import {
   insertApproval,
   insertPlanDraft,
   insertPlanRevision,
-  insertReminder,
   markPreparationStepsScheduled,
   markTasksScheduled,
   nextPlanRevisionNumber,
@@ -89,6 +86,14 @@ import {
   updateAvailabilityRow,
   updateCommitmentRow
 } from "../repositories/routine";
+import {
+  applyUnifiedProposalRowInTx,
+  deriveRemindersForRevision,
+  isUnifiedHarnessPayload,
+  isUnifiedUndoSnapshot,
+  undoUnifiedSnapshot,
+  type UnifiedUndoSnapshot
+} from "../services/unified-apply";
 
 type ProposalRow = NonNullable<ReturnType<typeof getAssistantProposal>>;
 
@@ -176,7 +181,8 @@ export type AssistantUndoSnapshot =
       previous_revision_id: string | null;
       preparation_steps: UndoPreparationStepState[];
       reminders: UndoReminderState[];
-    };
+    }
+  | UnifiedUndoSnapshot;
 
 const UNDO_KINDS = new Set([
   "update_availability",
@@ -184,7 +190,10 @@ const UNDO_KINDS = new Set([
   "create_task_draft",
   "update_task",
   "reschedule_plan",
-  "schedule_direct_block"
+  "schedule_direct_block",
+  "unified_commitment",
+  "unified_strategy_plan",
+  "unified_schedule_change"
 ]);
 
 export function parseUndoSnapshot(payload: Record<string, unknown>): AssistantUndoSnapshot | null {
@@ -396,53 +405,6 @@ function sortSessions(sessions: PlanSession[]): PlanSession[] {
   );
 }
 
-function deriveRemindersForRevision(
-  db: Database,
-  accountId: string,
-  revision: ReturnType<typeof toPlanRevision>,
-  now: string
-): void {
-  const availabilityRow = getAvailability(db, accountId);
-  const quietHours = availabilityRow
-    ? {
-        timezone: availabilityRow.timezone,
-        quiet_hours_start: availabilityRow.quiet_hours_start,
-        quiet_hours_end: availabilityRow.quiet_hours_end
-      }
-    : null;
-  const derived = deriveRemindersFromRevision({
-    revision: {
-      id: revision.id,
-      status: "active",
-      sessions: revision.sessions,
-      window: revision.window
-    },
-    quietHours,
-    now,
-    leadMinutes: DEFAULT_REMINDER_LEAD_MINUTES
-  });
-  for (const rem of derived) {
-    insertReminder(db, {
-      id: createId("rem"),
-      account_id: accountId,
-      revision_id: rem.revision_id,
-      task_id: rem.task_id,
-      preparation_step_id: rem.preparation_step_id,
-      session_id: rem.session_id,
-      kind: rem.kind,
-      title: rem.title,
-      action_label: rem.action_label,
-      scheduled_at: rem.scheduled_at,
-      next_attempt_at: rem.next_attempt_at,
-      status: "scheduled",
-      retry_count: 0,
-      version: 1,
-      created_at: now,
-      updated_at: now
-    });
-  }
-}
-
 function setTaskStatus(db: Database, row: TaskRow, status: TaskStatus, now: string): void {
   updateTask(db, {
     id: row.id,
@@ -480,6 +442,28 @@ export function applyProposalActionInTx(params: {
   allowApprovedConflicts?: boolean;
 }): { appliedResourceId: string; undoSnapshot: AssistantUndoSnapshot | null } {
   const { db, accountId, proposalRow, payload, now } = params;
+
+  if (isUnifiedHarnessPayload(payload)) {
+    const outcome = applyUnifiedProposalRowInTx({
+      db,
+      accountId,
+      proposalRow,
+      payload,
+      now,
+      expectedContextVersion: params.expectedContextVersion,
+      allowApprovedConflicts: params.allowApprovedConflicts === true
+    });
+    if (outcome.status !== "applied") {
+      throw approvalRequired(
+        "Jadwal bertabrakan dengan data terbaru. Tinjau ulang usulan sebelum menyetujui.",
+        { conflicts: outcome.conflicts }
+      );
+    }
+    return {
+      appliedResourceId: outcome.appliedResourceId,
+      undoSnapshot: outcome.undoSnapshot
+    };
+  }
   let appliedResourceId = "";
   let undoSnapshot: AssistantUndoSnapshot | null = null;
   let planningRelevant = true;
@@ -1339,6 +1323,11 @@ export function undoProposalActionInTx(params: {
   now: string;
 }): void {
   const { db, accountId, snapshot, now } = params;
+
+  if (isUnifiedUndoSnapshot(snapshot)) {
+    undoUnifiedSnapshot({ db, accountId, snapshot, now });
+    return;
+  }
   switch (snapshot.kind) {
     case "update_availability": {
       const existing = getAvailability(db, accountId);

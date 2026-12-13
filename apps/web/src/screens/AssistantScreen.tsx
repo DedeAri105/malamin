@@ -11,6 +11,13 @@ import { AgentThinkingPanel } from "../components/AgentThinkingPanel";
 import { ThreeDotsWave } from "../components/AgentWorkingIndicator";
 import { AssistantProposalCard } from "../components/AssistantProposalCard";
 import { MarkdownMessage } from "../components/MarkdownMessage";
+import { AskUserCard } from "../components/hybrid/AskUserCard";
+import { AutoAppliedReceiptCard } from "../components/hybrid/AutoAppliedReceiptCard";
+import { ProposalPreviewCard } from "../components/hybrid/ProposalPreviewCard";
+import {
+  askUserQuestionsFromCore,
+  proposalPreviewFromAssistant
+} from "../components/hybrid/viewModels";
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -28,6 +35,7 @@ import {
   StatusPill
 } from "../components/ui";
 import type { AssistantController } from "../hooks/useAssistantController";
+import { detectLocalTimezone } from "../utils/time";
 
 export type { AssistantController } from "../hooks/useAssistantController";
 export type { AssistantProposalActionType, AssistantProposalStatus };
@@ -35,6 +43,7 @@ export type { AssistantProposalActionType, AssistantProposalStatus };
 export interface AssistantScreenProps {
   controller: AssistantController;
   onOpenAiSettings: () => void;
+  timezone?: string;
   onOpenProposalDetail?: (proposal: AssistantProposal) => void;
 }
 
@@ -85,6 +94,7 @@ function formatTokenCount(value: number): string {
 export function AssistantScreen({
   controller,
   onOpenAiSettings,
+  timezone = detectLocalTimezone(),
   onOpenProposalDetail
 }: AssistantScreenProps) {
   const {
@@ -117,8 +127,21 @@ export function AssistantScreen({
     retryFailedSend,
     approveProposal,
     undoProposal,
-    rejectProposal
+    rejectProposal,
+    pendingAskUser,
+    proposalPreview,
+    receipts,
+    answeringAskUser,
+    revisingPreview,
+    undoingReceiptId,
+    receiptError,
+    answerAskUser,
+    applyProposalPreview,
+    reviseProposalPreview,
+    dismissProposalPreview,
+    undoReceipt
   } = controller;
+  const errorText = typeof error === "string" ? error : error?.message ?? null;
 
   // Context footprint is the last assistant turn's prompt size; older rows stay null.
   let contextUsage: { used: number; window: number; percent: number } | null = null;
@@ -696,6 +719,39 @@ export function AssistantScreen({
                       ))}
                     </div>
                   )}
+
+                  {proposalPreview && (
+                    <ProposalPreviewCard
+                      preview={proposalPreviewFromAssistant(proposalPreview)}
+                      timezone={timezone}
+                      revising={revisingPreview}
+                      error={errorText}
+                      onApply={() => void applyProposalPreview?.()}
+                      onRevise={(instruction) => void reviseProposalPreview?.(instruction)}
+                      onCancel={() => void dismissProposalPreview?.()}
+                    />
+                  )}
+
+                  {pendingAskUser && (
+                    <AskUserCard
+                      questions={askUserQuestionsFromCore(pendingAskUser.questions)}
+                      submitting={answeringAskUser}
+                      error={errorText}
+                      onSubmit={(answers) => void answerAskUser?.(answers)}
+                    />
+                  )}
+
+                  {(receipts ?? []).map((receipt) => (
+                    <AutoAppliedReceiptCard
+                      key={receipt.receiptId}
+                      receipt={receipt}
+                      timezone={timezone}
+                      undoing={undoingReceiptId === receipt.receiptId}
+                      undoError={receiptError}
+                      onUndo={(receiptId) => void undoReceipt?.(receiptId)}
+                      onEdit={() => setDraftInput(`Ubah jadwal "${receipt.title}": `)}
+                    />
+                  ))}
 
                   {sending && (
                     <AgentThinkingPanel

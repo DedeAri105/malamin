@@ -1,55 +1,43 @@
 import { useEffect, useState, type FormEvent } from "react";
-import type { Availability, Commitment } from "@malamin/core";
-import { api, ApiError } from "../api/client";
-import {
-  AlertIcon,
-  CalendarClockIcon,
-  CheckCircleIcon,
-  EditIcon,
-  PlusIcon,
-  TrashIcon
-} from "../components/Icons";
+import type { Availability } from "@malamin/core";
+import { api, ApiError, updateAvailabilityProfile } from "../api/client";
+import { AlertIcon, CheckCircleIcon, PlusIcon, TrashIcon } from "../components/Icons";
 import {
   Button,
-  ConfirmDialog,
-  EmptyState,
   ErrorBanner,
   INPUT_CLASSES,
   LABEL_CLASSES,
-  LoadingSkeleton,
   StatusPill,
   SuccessBanner
 } from "../components/ui";
 import {
   COMMON_TIMEZONES,
   DAY_LABELS,
-  formatDateTimeInZone,
   getDayLabel,
-  isValidTimezone,
-  localDateTimeToUtcIso,
-  utcIsoToLocalDateTimeInput
+  isValidTimezone
 } from "../utils/time";
 
-type CommitmentFilter = "active" | "cancelled" | "all";
+function isAvailabilityRecord(value: unknown): value is Availability {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "version" in value &&
+    "timezone" in value
+  );
+}
 
 export interface RoutineCommitmentsScreenProps {
   accountTimezone: string;
   availability: Availability | null;
-  commitments: Commitment[];
-  loading: boolean;
   onAvailabilitySaved: (availability: Availability) => void;
   onCommitmentsChanged: () => Promise<void>;
-  showCommitments?: boolean;
 }
 
 export function RoutineCommitmentsScreen({
   accountTimezone,
   availability,
-  commitments,
-  loading,
   onAvailabilitySaved,
-  onCommitmentsChanged,
-  showCommitments = false
+  onCommitmentsChanged
 }: RoutineCommitmentsScreenProps) {
   // Availability state
   const [timezone, setTimezone] = useState(availability?.timezone ?? accountTimezone);
@@ -63,6 +51,15 @@ export function RoutineCommitmentsScreen({
     availability?.weekly_windows ?? []
   );
   const [savingRoutine, setSavingRoutine] = useState(false);
+  const [focusStart, setFocusStart] = useState(availability?.focus_start ?? "");
+  const [focusEnd, setFocusEnd] = useState(availability?.focus_end ?? "");
+  const [preferredSessionMinutes, setPreferredSessionMinutes] = useState(
+    availability?.preferred_session_minutes?.toString() ?? ""
+  );
+  const [preferredBreakMinutes, setPreferredBreakMinutes] = useState(
+    availability?.preferred_break_minutes?.toString() ?? ""
+  );
+  const [savingFocusProfile, setSavingFocusProfile] = useState(false);
 
   // Sync form when server availability updates externally
   useEffect(() => {
@@ -73,25 +70,11 @@ export function RoutineCommitmentsScreen({
     setQuietHoursStart(availability.quiet_hours_start);
     setQuietHoursEnd(availability.quiet_hours_end);
     setWindows(availability.weekly_windows);
+    setFocusStart(availability.focus_start ?? "");
+    setFocusEnd(availability.focus_end ?? "");
+    setPreferredSessionMinutes(availability.preferred_session_minutes?.toString() ?? "");
+    setPreferredBreakMinutes(availability.preferred_break_minutes?.toString() ?? "");
   }, [availability]);
-
-  // Commitment filter & create form
-  const [filter, setFilter] = useState<CommitmentFilter>("active");
-  const [commitTitle, setCommitTitle] = useState("");
-  const [commitStartLocal, setCommitStartLocal] = useState("");
-  const [commitEndLocal, setCommitEndLocal] = useState("");
-  const [creatingCommit, setCreatingCommit] = useState(false);
-
-  // Edit commitment
-  const [editingCommit, setEditingCommit] = useState<Commitment | null>(null);
-  const [editTitle, setEditTitle] = useState("");
-  const [editStartLocal, setEditStartLocal] = useState("");
-  const [editEndLocal, setEditEndLocal] = useState("");
-  const [savingCommitEdit, setSavingCommitEdit] = useState(false);
-
-  // Cancel commitment dialog
-  const [cancelTarget, setCancelTarget] = useState<Commitment | null>(null);
-  const [cancelling, setCancelling] = useState(false);
 
   const [error, setError] = useState<ApiError | string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -145,117 +128,46 @@ export function RoutineCommitmentsScreen({
     }
   };
 
-  const handleCreateCommitment = async (event: FormEvent) => {
+  const handleSaveFocusProfile = async (event: FormEvent) => {
     event.preventDefault();
     setError(null);
     setSuccess(null);
 
-    const trimmed = commitTitle.trim();
-    if (!trimmed) {
-      setError("Nama komitmen wajib diisi.");
+    const sessionMinutes =
+      preferredSessionMinutes.trim() === "" ? null : Number(preferredSessionMinutes);
+    const breakMinutes =
+      preferredBreakMinutes.trim() === "" ? null : Number(preferredBreakMinutes);
+    if (
+      sessionMinutes !== null &&
+      (!Number.isInteger(sessionMinutes) || sessionMinutes < 5 || sessionMinutes > 240)
+    ) {
+      setError("Durasi sesi fokus harus bilangan bulat 5-240 menit.");
+      return;
+    }
+    if (
+      breakMinutes !== null &&
+      (!Number.isInteger(breakMinutes) || breakMinutes < 1 || breakMinutes > 120)
+    ) {
+      setError("Durasi istirahat harus bilangan bulat 1-120 menit.");
       return;
     }
 
-    const startUtc = localDateTimeToUtcIso(commitStartLocal, activeTz);
-    const endUtc = localDateTimeToUtcIso(commitEndLocal, activeTz);
-    if (!startUtc || !endUtc) {
-      setError("Waktu mulai dan selesai komitmen wajib diisi dengan format yang valid.");
-      return;
-    }
-    if (new Date(endUtc).getTime() <= new Date(startUtc).getTime()) {
-      setError("Waktu selesai komitmen harus setelah waktu mulai.");
-      return;
-    }
-
-    setCreatingCommit(true);
+    setSavingFocusProfile(true);
     try {
-      const created = await api.createCommitment({
-        title: trimmed,
-        start_at: startUtc,
-        end_at: endUtc,
-        source: "manual"
+      const saved = await updateAvailabilityProfile({
+        focus_start: focusStart || null,
+        focus_end: focusEnd || null,
+        preferred_session_minutes: sessionMinutes,
+        preferred_break_minutes: breakMinutes
       });
-      setCommitTitle("");
-      setCommitStartLocal("");
-      setCommitEndLocal("");
-      setSuccess(`Komitmen "${created.title}" berhasil ditambahkan.`);
-      await onCommitmentsChanged();
+      setSuccess("Profil fokus dan ritme kerja berhasil disimpan.");
+      if (isAvailabilityRecord(saved)) onAvailabilitySaved(saved);
     } catch (err) {
-      setError(err instanceof ApiError ? err : "Gagal menambahkan komitmen.");
+      setError(err instanceof ApiError ? err : "Gagal menyimpan profil fokus.");
     } finally {
-      setCreatingCommit(false);
+      setSavingFocusProfile(false);
     }
   };
-
-  const openEditCommitment = (commitment: Commitment) => {
-    setError(null);
-    setSuccess(null);
-    setEditingCommit(commitment);
-    setEditTitle(commitment.title);
-    setEditStartLocal(utcIsoToLocalDateTimeInput(commitment.start_at, activeTz));
-    setEditEndLocal(utcIsoToLocalDateTimeInput(commitment.end_at, activeTz));
-  };
-
-  const handleSaveCommitEdit = async (event: FormEvent) => {
-    event.preventDefault();
-    if (!editingCommit) return;
-    setError(null);
-    setSuccess(null);
-
-    const trimmed = editTitle.trim();
-    if (!trimmed) {
-      setError("Nama komitmen tidak boleh kosong.");
-      return;
-    }
-    const startUtc = localDateTimeToUtcIso(editStartLocal, activeTz);
-    const endUtc = localDateTimeToUtcIso(editEndLocal, activeTz);
-    if (!startUtc || !endUtc) {
-      setError("Waktu mulai dan selesai komitmen wajib valid.");
-      return;
-    }
-    if (new Date(endUtc).getTime() <= new Date(startUtc).getTime()) {
-      setError("Waktu selesai komitmen harus setelah waktu mulai.");
-      return;
-    }
-
-    setSavingCommitEdit(true);
-    try {
-      const updated = await api.updateCommitment(editingCommit.id, editingCommit.version, {
-        title: trimmed,
-        start_at: startUtc,
-        end_at: endUtc
-      });
-      setEditingCommit(null);
-      setSuccess(`Komitmen "${updated.title}" berhasil diperbarui.`);
-      await onCommitmentsChanged();
-    } catch (err) {
-      setError(err instanceof ApiError ? err : "Gagal memperbarui komitmen.");
-    } finally {
-      setSavingCommitEdit(false);
-    }
-  };
-
-  const handleConfirmCancel = async () => {
-    if (!cancelTarget) return;
-    setError(null);
-    setSuccess(null);
-    setCancelling(true);
-    try {
-      const cancelled = await api.cancelCommitment(cancelTarget.id, cancelTarget.version);
-      setCancelTarget(null);
-      setSuccess(`Komitmen "${cancelled.title}" telah dibatalkan.`);
-      await onCommitmentsChanged();
-    } catch (err) {
-      setCancelTarget(null);
-      setError(err instanceof ApiError ? err : "Gagal membatalkan komitmen.");
-    } finally {
-      setCancelling(false);
-    }
-  };
-
-  const filteredCommitments = commitments
-    .filter((c) => (filter === "all" ? true : c.status === filter))
-    .sort((a, b) => new Date(a.start_at).getTime() - new Date(b.start_at).getTime());
 
   return (
     <div className="space-y-6">
@@ -481,247 +393,95 @@ export function RoutineCommitmentsScreen({
         </form>
       </section>
 
-      {/* Section 2: Commitments (managed from Kalender) */}
-      {showCommitments ? (
-      <div className="grid gap-6 lg:grid-cols-[360px_1fr]">
-        <section className="rounded-xl border border-border bg-surface p-5 h-fit">
-          <h2 className="text-base font-semibold text-ink">Tambah Komitmen Tetap</h2>
+      {/* Section 2: Focus profile & work rhythm */}
+      <section className="rounded-xl border border-border bg-surface p-5 space-y-4">
+        <div>
+          <h2 className="text-base font-semibold text-ink">Profil Fokus &amp; Ritme Kerja</h2>
           <p className="mt-1 text-xs leading-5 text-muted">
-            Jadwal tetap (kuliah, rapat, janji) tidak boleh ditabrak oleh resolusi waktu maupun
-            rencana. Waktu dimasukkan dalam zona <span className="font-mono">{activeTz}</span>.
+            Jendela fokus dan durasi sesi dipakai perencana untuk menyusun blok kerja yang
+            realistis. Kosongkan field untuk memakai default server.
           </p>
+        </div>
 
-          <form onSubmit={handleCreateCommitment} className="mt-4 space-y-3.5" noValidate>
+        <form
+          onSubmit={handleSaveFocusProfile}
+          aria-label="Profil fokus dan ritme kerja"
+          className="space-y-4"
+        >
+          <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label htmlFor="commit-title" className={LABEL_CLASSES}>
-                Nama komitmen
+              <label htmlFor="focus-start" className={LABEL_CLASSES}>
+                Mulai fokus
               </label>
               <input
-                id="commit-title"
-                type="text"
-                maxLength={160}
-                required
-                disabled={creatingCommit}
-                value={commitTitle}
-                onChange={(e) => setCommitTitle(e.target.value)}
-                placeholder="Contoh: Kuliah Etika Profesi"
-                className={INPUT_CLASSES}
-              />
-            </div>
-
-            <div>
-              <label htmlFor="commit-start" className={LABEL_CLASSES}>
-                Mulai ({activeTz})
-              </label>
-              <input
-                id="commit-start"
-                type="datetime-local"
-                required
-                disabled={creatingCommit}
-                value={commitStartLocal}
-                onChange={(e) => setCommitStartLocal(e.target.value)}
+                id="focus-start"
+                type="time"
+                value={focusStart}
+                onChange={(e) => setFocusStart(e.target.value)}
+                disabled={savingFocusProfile}
                 className={`${INPUT_CLASSES} tabular-time`}
               />
             </div>
-
             <div>
-              <label htmlFor="commit-end" className={LABEL_CLASSES}>
-                Selesai ({activeTz})
+              <label htmlFor="focus-end" className={LABEL_CLASSES}>
+                Selesai fokus
               </label>
               <input
-                id="commit-end"
-                type="datetime-local"
-                required
-                disabled={creatingCommit}
-                value={commitEndLocal}
-                onChange={(e) => setCommitEndLocal(e.target.value)}
+                id="focus-end"
+                type="time"
+                value={focusEnd}
+                onChange={(e) => setFocusEnd(e.target.value)}
+                disabled={savingFocusProfile}
                 className={`${INPUT_CLASSES} tabular-time`}
               />
-            </div>
-
-            <Button type="submit" variant="primary" loading={creatingCommit} className="w-full">
-              <PlusIcon size={16} />
-              <span>{creatingCommit ? "Menyimpan..." : "Simpan Komitmen"}</span>
-            </Button>
-          </form>
-        </section>
-
-        <section className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-base font-semibold text-ink">
-              Daftar Komitmen ({filteredCommitments.length})
-            </h2>
-            <div
-              role="group"
-              aria-label="Filter status komitmen"
-              className="inline-flex rounded-lg border border-border bg-sand p-1"
-            >
-              {(
-                [
-                  { id: "active", label: "Aktif" },
-                  { id: "cancelled", label: "Dibatalkan" },
-                  { id: "all", label: "Semua" }
-                ] as const
-              ).map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setFilter(tab.id)}
-                  aria-pressed={filter === tab.id}
-                  className={`min-h-8 rounded-md px-3 py-1 text-xs font-semibold cursor-pointer ${
-                    filter === tab.id
-                      ? "bg-surface text-primary border border-border"
-                      : "text-muted hover:text-ink border border-transparent"
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
             </div>
           </div>
 
-          {loading ? (
-            <LoadingSkeleton rows={3} />
-          ) : filteredCommitments.length === 0 ? (
-            <EmptyState
-              icon={<CalendarClockIcon size={20} />}
-              title="Belum ada komitmen pada filter ini"
-              description="Tambahkan jadwal tetap agar sistem selalu menghormati waktu yang sudah terpakai."
-            />
-          ) : (
-            <div className="space-y-3">
-              {filteredCommitments.map((commitment) => {
-                const isEditing = editingCommit?.id === commitment.id;
-                return (
-                  <article
-                    key={commitment.id}
-                    className="rounded-xl border border-border bg-surface p-4"
-                  >
-                    {isEditing ? (
-                      <form onSubmit={handleSaveCommitEdit} className="space-y-3">
-                        <div>
-                          <label htmlFor={`edit-c-title-${commitment.id}`} className={LABEL_CLASSES}>
-                            Nama komitmen
-                          </label>
-                          <input
-                            id={`edit-c-title-${commitment.id}`}
-                            type="text"
-                            maxLength={160}
-                            value={editTitle}
-                            onChange={(e) => setEditTitle(e.target.value)}
-                            disabled={savingCommitEdit}
-                            className={INPUT_CLASSES}
-                          />
-                        </div>
-                        <div className="grid gap-3 sm:grid-cols-2">
-                          <div>
-                            <label htmlFor={`edit-c-start-${commitment.id}`} className={LABEL_CLASSES}>
-                              Mulai ({activeTz})
-                            </label>
-                            <input
-                              id={`edit-c-start-${commitment.id}`}
-                              type="datetime-local"
-                              value={editStartLocal}
-                              onChange={(e) => setEditStartLocal(e.target.value)}
-                              disabled={savingCommitEdit}
-                              className={`${INPUT_CLASSES} tabular-time`}
-                            />
-                          </div>
-                          <div>
-                            <label htmlFor={`edit-c-end-${commitment.id}`} className={LABEL_CLASSES}>
-                              Selesai ({activeTz})
-                            </label>
-                            <input
-                              id={`edit-c-end-${commitment.id}`}
-                              type="datetime-local"
-                              value={editEndLocal}
-                              onChange={(e) => setEditEndLocal(e.target.value)}
-                              disabled={savingCommitEdit}
-                              className={`${INPUT_CLASSES} tabular-time`}
-                            />
-                          </div>
-                        </div>
-                        <div className="flex flex-wrap justify-end gap-2">
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            onClick={() => setEditingCommit(null)}
-                            disabled={savingCommitEdit}
-                          >
-                            Batal
-                          </Button>
-                          <Button
-                            type="submit"
-                            variant="primary"
-                            size="sm"
-                            loading={savingCommitEdit}
-                          >
-                            Simpan Perubahan
-                          </Button>
-                        </div>
-                      </form>
-                    ) : (
-                      <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div className="min-w-0 flex-1 space-y-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <h3 className="text-sm font-semibold text-ink break-words">
-                              {commitment.title}
-                            </h3>
-                            <StatusPill
-                              tone={commitment.status === "active" ? "primary" : "neutral"}
-                            >
-                              {commitment.status === "active" ? "Aktif" : "Dibatalkan"}
-                            </StatusPill>
-                          </div>
-                          <p className="tabular-time text-xs text-muted">
-                            {formatDateTimeInZone(commitment.start_at, activeTz)} —{" "}
-                            {formatDateTimeInZone(commitment.end_at, activeTz)}
-                          </p>
-                          <p className="font-mono text-[11px] text-muted">
-                            id: {commitment.id} · v{commitment.version} · sumber: {commitment.source}
-                          </p>
-                        </div>
-
-                        {commitment.status === "active" && (
-                          <div className="flex flex-wrap gap-2 shrink-0">
-                            <Button
-                              variant="secondary"
-                              size="sm"
-                              onClick={() => openEditCommitment(commitment)}
-                            >
-                              <EditIcon size={14} />
-                              <span>Ubah</span>
-                            </Button>
-                            <Button
-                              variant="danger-outline"
-                              size="sm"
-                              onClick={() => setCancelTarget(commitment)}
-                            >
-                              Batalkan
-                            </Button>
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </article>
-                );
-              })}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label htmlFor="focus-session-minutes" className={LABEL_CLASSES}>
+                Durasi sesi fokus (menit)
+              </label>
+              <input
+                id="focus-session-minutes"
+                type="number"
+                min={5}
+                max={240}
+                value={preferredSessionMinutes}
+                onChange={(e) => setPreferredSessionMinutes(e.target.value)}
+                disabled={savingFocusProfile}
+                className={INPUT_CLASSES}
+              />
             </div>
-          )}
-        </section>
-      </div>
-      ) : null}
+            <div>
+              <label htmlFor="focus-break-minutes" className={LABEL_CLASSES}>
+                Durasi istirahat (menit)
+              </label>
+              <input
+                id="focus-break-minutes"
+                type="number"
+                min={1}
+                max={120}
+                value={preferredBreakMinutes}
+                onChange={(e) => setPreferredBreakMinutes(e.target.value)}
+                disabled={savingFocusProfile}
+                className={INPUT_CLASSES}
+              />
+            </div>
+          </div>
 
-      <ConfirmDialog
-        open={cancelTarget !== null}
-        title={`Batalkan komitmen "${cancelTarget?.title ?? ""}"?`}
-        description="Komitmen yang dibatalkan tidak lagi dianggap sebagai blok jadwal tetap oleh resolusi waktu."
-        impactNote="Riwayat komitmen tetap tersimpan dengan status Dibatalkan."
-        confirmLabel="Ya, Batalkan Komitmen"
-        loading={cancelling}
-        onConfirm={handleConfirmCancel}
-        onCancel={() => setCancelTarget(null)}
-      />
+          <div className="flex justify-end">
+            <Button
+              type="submit"
+              variant="primary"
+              loading={savingFocusProfile}
+              disabled={savingFocusProfile}
+            >
+              Simpan Profil Fokus
+            </Button>
+          </div>
+        </form>
+      </section>
     </div>
   );
 }

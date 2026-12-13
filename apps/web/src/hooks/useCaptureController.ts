@@ -6,6 +6,8 @@ import type {
   CaptureResponse
 } from "@malamin/core";
 import { api, ApiError, type AgentCaptureSessionResponse } from "../api/client";
+import { receiptFromCapture } from "../components/hybrid/viewModels";
+import type { ReceiptCardModel } from "../components/hybrid/types";
 
 export type { CaptureResponse } from "@malamin/core";
 
@@ -53,8 +55,15 @@ export interface CaptureController {
   setAnswer: (questionId: string, value: string) => void;
   agentCapture: AgentCaptureState | null;
   setAgentAnswer: (questionId: string, value: string) => void;
-  submitAgentAnswers: () => Promise<void>;
+  submitAgentAnswers: (answers?: Record<string, string>) => Promise<void>;
   confirmAgentCapture: (approved: boolean) => Promise<void>;
+  revisingAgentProposal?: boolean;
+  reviseAgentProposal?: (instruction: string) => Promise<void>;
+  escalateAgentCapture?: () => Promise<string | null>;
+  receipts?: ReceiptCardModel[];
+  undoingReceiptId?: string | null;
+  receiptError?: string | null;
+  undoReceipt?: (receiptId: string) => Promise<boolean>;
   outOfScope: OutOfScopeState | null;
   clearOutOfScope: () => void;
   submitCapture: () => Promise<void>;
@@ -85,6 +94,10 @@ export function useCaptureController(options: UseCaptureControllerOptions): Capt
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [outOfScope, setOutOfScope] = useState<OutOfScopeState | null>(null);
   const [agentCapture, setAgentCapture] = useState<AgentCaptureState | null>(null);
+  const [receipts, setReceipts] = useState<ReceiptCardModel[]>([]);
+  const [undoingReceiptId, setUndoingReceiptId] = useState<string | null>(null);
+  const [receiptError, setReceiptError] = useState<string | null>(null);
+  const [revisingAgentProposal, setRevisingAgentProposal] = useState(false);
 
   const submittingRef = useRef(false);
   const runGenerationRef = useRef(0);
@@ -93,6 +106,7 @@ export function useCaptureController(options: UseCaptureControllerOptions): Capt
   const createActionKeyRef = useRef<AgentActionKey | null>(null);
   const answerActionKeyRef = useRef<AgentActionKey | null>(null);
   const confirmActionKeyRef = useRef<AgentActionKey | null>(null);
+  const lastSessionIdRef = useRef<string | null>(null);
 
   const stateRef = useRef({ text, clarification, answers });
   stateRef.current = { text, clarification, answers };
@@ -132,13 +146,32 @@ export function useCaptureController(options: UseCaptureControllerOptions): Capt
   }, []);
 
   const applyAgentSession = useCallback(async (session: AgentCaptureSessionResponse) => {
+    lastSessionIdRef.current = session.session_id;
     if (session.status === "completed" && session.result) {
+      const result = session.result;
+      const unified = session.proposal?.unified;
+      const rawReceipts =
+        result.receipts ?? (result.receipt ? [result.receipt] : unified?.receipts ?? []);
+      if (rawReceipts.length > 0) {
+        const models = rawReceipts.map((receipt) =>
+          receiptFromCapture({
+            receipt,
+            appliedChanges: result.applied_changes ?? unified?.applied_changes ?? [],
+            proposals: unified?.proposals ?? [],
+            ...(result.text ? { fallbackTitle: result.text } : {})
+          })
+        );
+        setReceipts((prev) => {
+          const seen = new Set(prev.map((item) => item.receiptId));
+          return [...prev, ...models.filter((item) => !seen.has(item.receiptId))];
+        });
+      }
       setTextState("");
       setAgentCapture(null);
       setClarification(null);
       setAnswers({});
-      await latestOptionsRef.current.onDraftCreated(session.result);
-      latestOptionsRef.current.onSettled?.({ kind: "draft_created", response: session.result });
+      await latestOptionsRef.current.onDraftCreated(result);
+      latestOptionsRef.current.onSettled?.({ kind: "draft_created", response: result });
       return;
     }
     if (session.status === "cancelled") {
@@ -156,11 +189,12 @@ export function useCaptureController(options: UseCaptureControllerOptions): Capt
     setAgentCapture((prev) => ({ session, answers: prev?.answers ?? {} }));
   }, []);
 
-  const submitAgentAnswers = useCallback(async () => {
+  const submitAgentAnswers = useCallback(async (explicitAnswers?: Record<string, string>) => {
     const current = agentCapture;
     if (!current || submittingRef.current) return;
+    const answersToSend = explicitAnswers ?? current.answers;
     const identity = `${current.session.session_id}:${JSON.stringify(
-      Object.entries(current.answers).sort(([left], [right]) => left.localeCompare(right))
+      Object.entries(answersToSend).sort(([left], [right]) => left.localeCompare(right))
     )}`;
     const action = nextAgentActionKey(answerActionKeyRef.current, identity);
     answerActionKeyRef.current = action;
@@ -170,7 +204,7 @@ export function useCaptureController(options: UseCaptureControllerOptions): Capt
     try {
       const session = await api.answerAgentCaptureSession(
         current.session.session_id,
-        current.answers,
+        answersToSend,
         action.key
       );
       if (answerActionKeyRef.current?.key === action.key) answerActionKeyRef.current = null;
@@ -219,6 +253,68 @@ export function useCaptureController(options: UseCaptureControllerOptions): Capt
     [agentCapture, applyAgentSession]
   );
 
+  const reviseAgentProposal = useCallback(
+    async (instruction: string) => {
+      const current = agentCapture;
+      if (!current || submittingRef.current || instruction.trim().length === 0) return;
+      submittingRef.current = true;
+      setSubmitting(true);
+      setRevisingAgentProposal(true);
+      setError(null);
+      try {
+        const session = await api.reviseAgentCapture(
+          current.session.session_id,
+          instruction.trim()
+        );
+        await applyAgentSession(session);
+      } catch (err) {
+        setError(err instanceof ApiError ? err : "Gagal meminta AI mengubah usulan.");
+      } finally {
+        submittingRef.current = false;
+        setSubmitting(false);
+        setRevisingAgentProposal(false);
+      }
+    },
+    [agentCapture, applyAgentSession]
+  );
+
+  const escalateAgentCapture = useCallback(async (): Promise<string | null> => {
+    const sessionId = agentCapture?.session.session_id ?? lastSessionIdRef.current;
+    if (!sessionId) return null;
+    try {
+      const result = await api.escalateAgentCapture(sessionId);
+      return result.assistant_session_id;
+    } catch (err) {
+      setError(err instanceof ApiError ? err : "Gagal melanjutkan sesi ke Chat.");
+      return null;
+    }
+  }, [agentCapture]);
+
+  const undoReceipt = useCallback(
+    async (receiptId: string): Promise<boolean> => {
+      const receipt = receipts.find((item) => item.receiptId === receiptId);
+      if (!receipt?.proposalId) {
+        setReceiptError("Perubahan ini belum bisa dibatalkan otomatis.");
+        return false;
+      }
+      setUndoingReceiptId(receiptId);
+      setReceiptError(null);
+      try {
+        await api.undoAssistantProposal(receipt.proposalId);
+        setReceipts((prev) => prev.filter((item) => item.receiptId !== receiptId));
+        return true;
+      } catch (err) {
+        setReceiptError(
+          err instanceof ApiError ? err.message : "Gagal membatalkan perubahan."
+        );
+        return false;
+      } finally {
+        setUndoingReceiptId(null);
+      }
+    },
+    [receipts]
+  );
+
   const reset = useCallback((resetOptions?: { keepText?: boolean }) => {
     runGenerationRef.current += 1;
     submittingRef.current = false;
@@ -232,6 +328,11 @@ export function useCaptureController(options: UseCaptureControllerOptions): Capt
     setError(null);
     setOutOfScope(null);
     setAgentCapture(null);
+    lastSessionIdRef.current = null;
+    setReceipts([]);
+    setReceiptError(null);
+    setUndoingReceiptId(null);
+    setRevisingAgentProposal(false);
     if (!resetOptions?.keepText) {
       setTextState("");
     }
@@ -278,6 +379,7 @@ export function useCaptureController(options: UseCaptureControllerOptions): Capt
           );
           if (createActionKeyRef.current?.key === action.key) createActionKeyRef.current = null;
           if (runGenerationRef.current !== runId) return;
+          lastSessionIdRef.current = agentSession.session_id;
           if ("disposition" in agentSession) {
             const response = agentSession as unknown as CaptureResponse;
             setAgentCapture(null);
@@ -293,16 +395,7 @@ export function useCaptureController(options: UseCaptureControllerOptions): Capt
             return;
           }
           if (agentSession.status === "completed" && agentSession.result) {
-            setTextState("");
-            setAgentCapture(null);
-            setClarification(null);
-            setAnswers({});
-            setOutOfScope(null);
-            void latestOptionsRef.current.onDraftCreated(agentSession.result);
-            latestOptionsRef.current.onSettled?.({
-              kind: "draft_created",
-              response: agentSession.result
-            });
+            await applyAgentSession(agentSession);
             return;
           }
           setAgentCapture({ session: agentSession, answers: {} });
@@ -421,6 +514,13 @@ export function useCaptureController(options: UseCaptureControllerOptions): Capt
     setAgentAnswer,
     submitAgentAnswers,
     confirmAgentCapture,
+    revisingAgentProposal,
+    reviseAgentProposal,
+    escalateAgentCapture,
+    receipts,
+    undoingReceiptId,
+    receiptError,
+    undoReceipt,
     outOfScope,
     clearOutOfScope,
     submitCapture,

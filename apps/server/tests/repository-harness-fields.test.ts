@@ -5,6 +5,9 @@ import {
   createAgentCaptureSession,
   getAgentCaptureSession,
   parseAgentCaptureMessages,
+  parseAgentCapturePendingQuestions,
+  parseAgentCaptureProposalIds,
+  parseAgentCaptureReceipt,
   updateAgentCaptureSession
 } from "../src/repositories/agent-capture";
 import { getAiSelection, upsertAiSelection } from "../src/repositories/ai";
@@ -16,6 +19,13 @@ import {
   updateAvailabilityRow,
   updateCommitmentRow
 } from "../src/repositories/routine";
+import {
+  createAssistantSession,
+  getAssistantSessionRow,
+  parseAssistantSessionMessages,
+  parseAssistantSessionPendingQuestions,
+  updateAssistantSessionHarnessState
+} from "../src/repositories/assistant";
 
 const NOW = "2026-12-01T10:00:00.000Z";
 
@@ -238,5 +248,116 @@ describe("AI selection mode and overrides", () => {
     expect(preserved.mode).toBe("manual");
     expect(preserved.overrides_json).toBe('{"temperature":0.2}');
     expect(getAiSelection(db, "usr_repo")?.model).toBe("faux-chat-1");
+  });
+});
+
+describe("agent capture unified wiring fields", () => {
+  it("defaults proposal ids, receipt, and pending questions for old rows", () => {
+    const created = createAgentCaptureSession(db, {
+      accountId: "usr_repo",
+      status: "waiting_for_user",
+      originalText: "catat rapat besok",
+      timezone: "Asia/Jakarta",
+      createdAt: NOW
+    });
+
+    expect(created.proposal_ids_json).toBe("[]");
+    expect(created.receipt_json).toBeNull();
+    expect(created.pending_questions_json).toBeNull();
+    expect(parseAgentCaptureProposalIds(created)).toEqual([]);
+    expect(parseAgentCaptureReceipt(created)).toBeNull();
+    expect(parseAgentCapturePendingQuestions(created)).toEqual([]);
+  });
+
+  it("persists proposal ids, receipt, and pending questions and can clear them", () => {
+    const created = createAgentCaptureSession(db, {
+      accountId: "usr_repo",
+      status: "waiting_for_user",
+      originalText: "catat rapat besok",
+      timezone: "Asia/Jakarta",
+      createdAt: NOW
+    });
+    const receipt = { receipt_id: "rct_1", status: "applied", undoable: true };
+    const questions = [{ id: "q1", prompt: "Jam berapa?", allow_custom: true }];
+
+    const updated = updateAgentCaptureSession(db, {
+      accountId: "usr_repo",
+      sessionId: created.id,
+      status: "waiting_for_user",
+      proposalIds: ["prp_1", "prp_2"],
+      receipt,
+      pendingQuestions: questions,
+      updatedAt: NOW
+    });
+
+    expect(parseAgentCaptureProposalIds(updated!)).toEqual(["prp_1", "prp_2"]);
+    expect(parseAgentCaptureReceipt(updated!)).toEqual(receipt);
+    expect(parseAgentCapturePendingQuestions(updated!)).toEqual(questions);
+
+    const cleared = updateAgentCaptureSession(db, {
+      accountId: "usr_repo",
+      sessionId: created.id,
+      status: "waiting_for_user",
+      proposalIds: [],
+      receipt: null,
+      pendingQuestions: null,
+      updatedAt: NOW
+    });
+    expect(parseAgentCaptureProposalIds(cleared!)).toEqual([]);
+    expect(cleared?.receipt_json).toBeNull();
+    expect(cleared?.pending_questions_json).toBeNull();
+  });
+});
+
+describe("assistant session unified wiring fields", () => {
+  it("defaults to an empty conversation and persists pending tool state", () => {
+    createAssistantSession(db, {
+      id: "ass_repo",
+      accountId: "usr_repo",
+      title: "Asisten",
+      createdAt: NOW,
+      updatedAt: NOW
+    });
+
+    const created = getAssistantSessionRow(db, "usr_repo", "ass_repo")!;
+    expect(created.messages_json).toBe("[]");
+    expect(created.pending_tool_call_id).toBeNull();
+    expect(created.pending_tool_name).toBeNull();
+    expect(created.pending_questions_json).toBeNull();
+    expect(parseAssistantSessionMessages(created)).toEqual([]);
+    expect(parseAssistantSessionPendingQuestions(created)).toEqual([]);
+
+    const messages = [
+      { role: "user", content: "halo" },
+      { role: "assistant", content: null, toolCallId: "call_1" }
+    ];
+    const questions = [{ id: "q1", prompt: "Mau jam berapa?", allow_custom: true }];
+    const updated = updateAssistantSessionHarnessState(db, {
+      accountId: "usr_repo",
+      sessionId: "ass_repo",
+      messages,
+      pendingToolCallId: "call_1",
+      pendingToolName: "ask_user",
+      pendingQuestions: questions,
+      updatedAt: NOW
+    });
+
+    expect(parseAssistantSessionMessages(updated!)).toEqual(messages);
+    expect(updated?.pending_tool_call_id).toBe("call_1");
+    expect(updated?.pending_tool_name).toBe("ask_user");
+    expect(parseAssistantSessionPendingQuestions(updated!)).toEqual(questions);
+
+    const cleared = updateAssistantSessionHarnessState(db, {
+      accountId: "usr_repo",
+      sessionId: "ass_repo",
+      pendingToolCallId: null,
+      pendingToolName: null,
+      pendingQuestions: null,
+      updatedAt: NOW
+    });
+    expect(cleared?.pending_tool_call_id).toBeNull();
+    expect(cleared?.pending_tool_name).toBeNull();
+    expect(cleared?.pending_questions_json).toBeNull();
+    expect(cleared?.messages_json).toBe(JSON.stringify(messages));
   });
 });

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
 import type { CaptureController } from "../src/hooks/useCaptureController";
 
 vi.mock("react", async () => {
@@ -89,5 +90,145 @@ describe("TodayScreen commitments", () => {
     addCommitment!.props.onClick!();
 
     expect(onNavigate).toHaveBeenCalledWith("calendar");
+  });
+
+  it("renders hybrid proposal and receipt cards inline under the composer", () => {
+    const html = renderToStaticMarkup(
+      <TodayScreen
+        today={null}
+        loading={false}
+        error={null}
+        tasks={[]}
+        onRetry={vi.fn()}
+        onNavigate={vi.fn()}
+        onQuickCreateActivity={vi.fn()}
+        captureController={{
+          ...captureController(),
+          agentCapture: {
+            session: {
+              session_id: "acs_1",
+              status: "waiting_for_confirmation",
+              questions: [],
+              proposal: {
+                title: "Rencana belajar",
+                tags: [],
+                deadline: null,
+                start_at: "2026-12-14T02:00:00Z",
+                end_at: "2026-12-14T03:00:00Z",
+                estimate_minutes: 60,
+                priority: "medium",
+                notes: "Fokus malam",
+                assumptions: [],
+                steps: [],
+                unified: {
+                  unified: true,
+                  assistant_session_id: "asx_1",
+                  assistant_message_id: "ams_1",
+                  proposal_ids: ["aprop_1"],
+                  applied_proposal_ids: [],
+                  proposals: [
+                    {
+                      id: "aprop_1",
+                      kind: "strategy_plan",
+                      action_type: "reschedule_plan",
+                      title: "Strategi belajar",
+                      summary: "1 blok menunggu persetujuan.",
+                      payload: {
+                        anchor_event: {
+                          kind: "fixed",
+                          title: "Ujian SPK",
+                          start_at: "2026-12-14T02:00:00Z",
+                          end_at: "2026-12-14T04:00:00Z"
+                        },
+                        blocks: [
+                          {
+                            title: "Latihan soal",
+                            start_at: "2026-12-14T04:30:00Z",
+                            end_at: "2026-12-14T05:30:00Z",
+                            reason: "Setelah ujian agar materi masih segar.",
+                            order: 0
+                          }
+                        ]
+                      },
+                      diff: [],
+                      proposal_hash: "sha256:abc",
+                      created_at: "2026-12-14T01:00:00Z"
+                    }
+                  ],
+                  receipts: [],
+                  applied_changes: [],
+                  text: ""
+                }
+              },
+              result: null,
+              error: null
+            },
+            answers: {}
+          },
+          receipts: [
+            {
+              receiptId: "rct_1",
+              title: "Belajar kalkulus",
+              startAt: "2026-12-14T02:00:00Z",
+              endAt: "2026-12-14T03:00:00Z",
+              flexibility: "fixed",
+              summary: "Blok belajar tercatat.",
+              undoable: true,
+              proposalId: "aprop_2"
+            }
+          ]
+        }}
+        onOpenPlanPreview={vi.fn()}
+      />
+    );
+
+    expect(html).toContain("Acara Tetap");
+    expect(html).toContain("Ujian SPK");
+    expect(html).toContain("Latihan soal");
+    expect(html).toContain("Setelah ujian agar materi masih segar.");
+    expect(html).toContain("Terapkan ke Kalender");
+    expect(html).toContain("Tercatat");
+    expect(html).toContain("Belajar kalkulus");
+    expect(html).toContain("Batalkan");
+  });
+
+  it("escalates a quick-prompt receipt to Chat through the navigation prop", async () => {
+    const onOpenAssistantSession = vi.fn();
+    const escalateAgentCapture = vi.fn().mockResolvedValue("asx_9");
+    const tree = TodayScreen({
+      today: null,
+      loading: false,
+      error: null,
+      tasks: [],
+      onRetry: vi.fn(),
+      onNavigate: vi.fn(),
+      onQuickCreateActivity: vi.fn(),
+      captureController: {
+        ...captureController(),
+        escalateAgentCapture,
+        receipts: [
+          {
+            receiptId: "rct_1",
+            title: "Belajar kalkulus",
+            startAt: null,
+            endAt: null,
+            flexibility: "flexible",
+            undoable: false,
+            proposalId: null
+          }
+        ]
+      },
+      onOpenPlanPreview: vi.fn(),
+      onOpenAssistantSession
+    });
+
+    const link = findElementWithClick(tree, "Lanjut diskusi di Chat");
+    expect(link).not.toBeNull();
+    link!.props.onClick!();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(escalateAgentCapture).toHaveBeenCalledTimes(1);
+    expect(onOpenAssistantSession).toHaveBeenCalledWith("asx_9");
   });
 });

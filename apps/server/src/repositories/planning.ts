@@ -295,6 +295,7 @@ export type PlanDraftRow = {
   expires_at: string;
   created_at: string;
   updated_at: string;
+  strategy_json?: string;
 };
 
 function parseJson<T>(raw: string): T {
@@ -350,8 +351,8 @@ export function insertPlanDraft(db: Database, row: PlanDraftRow): PlanDraftRow {
       (id, account_id, status, planning_source, distribution, session_overrides_json, version, plan_hash, expected_context_version,
        window_start_at, window_end_at, window_timezone, current_energy, policy_json,
        task_ids_json, preparation_steps_json, sessions_json, reasons_json, assumptions_json,
-       conflicts_json, alternatives_json, diff_json, expires_at, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+       conflicts_json, alternatives_json, diff_json, expires_at, created_at, updated_at, strategy_json)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).run(
     row.id,
     row.account_id,
@@ -377,7 +378,8 @@ export function insertPlanDraft(db: Database, row: PlanDraftRow): PlanDraftRow {
     row.diff_json,
     row.expires_at,
     row.created_at,
-    row.updated_at
+    row.updated_at,
+    row.strategy_json ?? "{}"
   );
 
   const stored = getPlanDraft(db, row.account_id, row.id);
@@ -555,6 +557,7 @@ export type PlanRevisionRow = {
   assumptions_json: string;
   created_at: string;
   superseded_at: string | null;
+  strategy_json?: string;
 };
 
 export function toPlanRevision(row: PlanRevisionRow): PlanRevision {
@@ -668,8 +671,8 @@ export function insertPlanRevision(db: Database, row: PlanRevisionRow): PlanRevi
     `INSERT INTO plan_revisions
       (id, account_id, revision_number, source_draft_id, approval_id, plan_hash, context_version,
        status, planning_source, window_start_at, window_end_at, window_timezone, task_ids_json,
-       preparation_steps_json, sessions_json, reasons_json, assumptions_json, created_at, superseded_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+       preparation_steps_json, sessions_json, reasons_json, assumptions_json, created_at, superseded_at, strategy_json)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).run(
     row.id,
     row.account_id,
@@ -689,12 +692,47 @@ export function insertPlanRevision(db: Database, row: PlanRevisionRow): PlanRevi
     row.reasons_json,
     row.assumptions_json,
     row.created_at,
-    row.superseded_at
+    row.superseded_at,
+    row.strategy_json ?? "{}"
   );
 
   const stored = getPlanRevisionById(db, row.account_id, row.id);
   if (!stored) throw storageFailure(new Error("PlanRevision tidak tersimpan"));
   return stored;
+}
+
+export function updatePlanRevisionSchedule(
+  db: Database,
+  values: {
+    id: string;
+    accountId: string;
+    sessionsJson: string;
+    windowStartAt: string;
+    windowEndAt: string;
+    reasonsJson?: string;
+    strategyJson?: string;
+  }
+): PlanRevisionRow {
+  db.prepare(
+    `UPDATE plan_revisions
+     SET sessions_json = ?,
+         window_start_at = ?,
+         window_end_at = ?,
+         reasons_json = COALESCE(?, reasons_json),
+         strategy_json = COALESCE(?, strategy_json)
+     WHERE account_id = ? AND id = ?`
+  ).run(
+    values.sessionsJson,
+    values.windowStartAt,
+    values.windowEndAt,
+    values.reasonsJson ?? null,
+    values.strategyJson ?? null,
+    values.accountId,
+    values.id
+  );
+  const row = getPlanRevisionById(db, values.accountId, values.id);
+  if (!row) throw storageFailure(new Error("PlanRevision hilang setelah update"));
+  return row;
 }
 
 export function listPlanRevisions(

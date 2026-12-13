@@ -2546,28 +2546,31 @@ describe("M4 Capture Agent harness normalization, tolerance, and early terminati
 });
 
 describe("AI agent capture sessions", () => {
-  it("pauses for confirmation, then the AI commit tool stores the sanitized draft", async () => {
+  it("pauses for confirmation on a strategy plan, then applies it deterministically", async () => {
     const tempBase = await createTestApp();
     const { credentials, faux, models } = createFauxRuntime(tempBase.credentialsDir);
     await tempBase.close();
 
     faux.setResponses([
       fauxAssistantMessage(
-        [
-          fauxToolCall(
-            "stage_task",
+        fauxToolCall("propose_strategy_plan", {
+          anchor_event: {
+            title: "Ujian SPK",
+            start_at: "2026-12-04T09:30:00Z",
+            end_at: "2026-12-04T11:00:00Z"
+          },
+          blocks: [
             {
-              title: "Ok saya ada ujian SPK",
-              deadline: "2026-12-04T09:30:00Z",
-              priority: "high",
-              assumptions: []
-            },
-            { id: "tc_agent_capture" }
-          )
-        ],
-        { stopReason: "toolUse" }
+              title: "Belajar SPK",
+              start_at: "2026-12-03T05:00:00Z",
+              end_at: "2026-12-03T06:00:00Z",
+              reason: "Latihan soal"
+            }
+          ],
+          summary: "Rencana Ujian SPK"
+        })
       ),
-      fauxAssistantMessage("Tidak ada langkah persiapan tambahan.")
+      fauxAssistantMessage("Rencana menunggu persetujuan.")
     ]);
 
     context = await createTestApp({
@@ -2595,18 +2598,15 @@ describe("AI agent capture sessions", () => {
       method: "POST",
       url: "/v1/agent/capture-sessions",
       headers: { ...bearer(token), "idempotency-key": idempotencyKey("agent-capture-create") },
-      payload: { text: "Ok saya ada ujian SPK 4 Des 16.30", timezone: TEST_TIMEZONE }
+      payload: { text: "Ujian SPK 4 Des 16.30", timezone: TEST_TIMEZONE }
     });
     expect(created.statusCode).toBe(200);
     const createdBody = created.json();
     expect(createdBody.status).toBe("waiting_for_confirmation");
-    expect(createdBody.proposal.title).toBe("Ujian SPK");
-    expect(createdBody.proposal.deadline).toBe("2026-12-04T09:30:00.000Z");
-    expect(createdBody.result).toBeNull();
+    expect(createdBody.proposal.unified.proposals[0].kind).toBe("strategy_plan");
+    expect(createdBody.result.receipts).toEqual([]);
 
     const callsBeforeConfirm = faux.state.callCount;
-
-
     const confirmed = await app.inject({
       method: "POST",
       url: `/v1/agent/capture-sessions/${createdBody.session_id}/confirm`,
@@ -2616,33 +2616,37 @@ describe("AI agent capture sessions", () => {
     expect(confirmed.statusCode).toBe(200);
     const confirmedBody = confirmed.json();
     expect(confirmedBody.status).toBe("completed");
-    expect(confirmedBody.result.draft.title).toBe("Ujian SPK");
-    expect(confirmedBody.result.draft.deadline).toBe("2026-12-04T09:30:00.000Z");
+    expect(confirmedBody.result.receipt.status).toBe("applied");
     expect(faux.state.callCount).toBe(callsBeforeConfirm);
+
+    const db = openDatabase(context!.databasePath);
+    try {
+      expect(
+        db.query("SELECT status FROM tasks LIMIT 1").get()
+      ).toMatchObject({ status: "scheduled" });
+      expect(
+        db.query("SELECT COUNT(*) AS count FROM plan_revisions WHERE status = 'active'").get()
+      ).toEqual({ count: 1 });
+    } finally {
+      db.close();
+    }
   });
 
-  it("reports the real conflict instead of a missing tool call when the range is already saved", async () => {
+  it("keeps a conflicting event proposal pending instead of inventing a missing tool call", async () => {
     const tempBase = await createTestApp();
     const { credentials, faux, models } = createFauxRuntime(tempBase.credentialsDir);
     await tempBase.close();
 
     faux.setResponses([
       fauxAssistantMessage(
-        [
-          fauxToolCall(
-            "stage_task",
-            {
-              title: "Ujian SPK",
-              start_at: "2026-12-04T09:30:00Z",
-              end_at: "2026-12-04T11:00:00Z",
-              priority: "high"
-            },
-            { id: "tc_agent_dup_capture" }
-          )
-        ],
-        { stopReason: "toolUse" }
+        fauxToolCall("upsert_event", {
+          title: "Ujian SPK ulang",
+          start_at: "2026-12-04T09:30:00Z",
+          end_at: "2026-12-04T11:00:00Z",
+          kind: "flexible"
+        })
       ),
-      fauxAssistantMessage("Tidak ada langkah persiapan tambahan."),
+      fauxAssistantMessage("Blok itu bentrok, jadi aku menyiapkan pratinjau untuk kamu setujui.")
     ]);
 
     context = await createTestApp({
@@ -2665,6 +2669,17 @@ describe("AI agent capture sessions", () => {
       headers: { ...bearer(token), "idempotency-key": idempotencyKey("agent-dup-sel") },
       payload: { provider: "faux-ai", model: "faux-chat-1" }
     });
+    const existing = await app.inject({
+      method: "POST",
+      url: "/v1/commitments",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("agent-dup-cmt") },
+      payload: {
+        title: "Ujian SPK",
+        start_at: "2026-12-04T09:30:00Z",
+        end_at: "2026-12-04T11:00:00Z"
+      }
+    });
+    expect(existing.statusCode).toBe(201);
 
     const created = await app.inject({
       method: "POST",
@@ -2676,17 +2691,6 @@ describe("AI agent capture sessions", () => {
     expect(createdBody.status).toBe("waiting_for_confirmation");
     expect(createdBody.proposal.start_at).toBe("2026-12-04T09:30:00.000Z");
 
-    await app.inject({
-      method: "POST",
-      url: "/v1/commitments",
-      headers: { ...bearer(token), "idempotency-key": idempotencyKey("agent-dup-cmt") },
-      payload: {
-        title: "Ujian SPK",
-        start_at: "2026-12-04T09:30:00Z",
-        end_at: "2026-12-04T11:00:00Z"
-      }
-    });
-
     const callsBeforeConfirm = faux.state.callCount;
     const confirmed = await app.inject({
       method: "POST",
@@ -2694,38 +2698,38 @@ describe("AI agent capture sessions", () => {
       headers: { ...bearer(token), "idempotency-key": idempotencyKey("agent-dup-confirm") },
       payload: { approved: true }
     });
+    expect(confirmed.statusCode).toBe(200);
     const confirmedBody = confirmed.json();
-    expect(confirmed.statusCode).toBe(409);
-    expect(confirmed.json().code).toBe("CONSTRAINT_VIOLATION");
-    expect(confirmed.json().message).toContain("sudah ada di Kalender");
+    expect(confirmedBody.status).toBe("waiting_for_confirmation");
+    expect(confirmedBody.result.receipt.status).toBe("pending");
+    expect(confirmedBody.result.receipt.pending_proposals).toHaveLength(1);
     expect(faux.state.callCount).toBe(callsBeforeConfirm);
   });
 });
 
 describe("AI agent capture answers", () => {
-  it("sends popup answers back to the agent instead of merging them in the server", async () => {
+  it("sends ask_user answers back through the pending tool result", async () => {
     const tempBase = await createTestApp();
     const { credentials, faux, models } = createFauxRuntime(tempBase.credentialsDir);
     await tempBase.close();
 
     faux.setResponses([
       fauxAssistantMessage(
-        [
-          fauxToolCall(
-            "stage_task",
-            {
-              title: "Ujian SPK",
-              deadline: "2026-12-04T09:30:00Z",
-              priority: "high",
-              clarification_questions: [
-                { question: "Ujian selesai jam berapa?", options: ["17.00", "18.00"] }
-              ]
-            },
-            { id: "tc_agent_question" }
-          )
-        ],
-        { stopReason: "toolUse" }
-      )
+        fauxToolCall(
+          "ask_user",
+          {
+            questions: [
+              {
+                prompt: "Ujian selesai jam berapa?",
+                options: ["17.00", "18.00"],
+                allow_custom: true
+              }
+            ]
+          },
+          { id: "tc_agent_question" }
+        )
+      ),
+      fauxAssistantMessage("Baik, ujian 17.00 sudah dicatat.")
     ]);
 
     context = await createTestApp({
@@ -2759,26 +2763,6 @@ describe("AI agent capture answers", () => {
     expect(createdBody.status).toBe("waiting_for_user");
     expect(createdBody.questions[0].question).toContain("selesai jam berapa");
 
-    faux.setResponses([
-      fauxAssistantMessage(
-        [
-          fauxToolCall(
-            "stage_task",
-            {
-              title: "Ujian SPK",
-              deadline: "2026-12-04T09:30:00Z",
-              start_at: "2026-12-04T09:30:00Z",
-              end_at: "2026-12-04T10:30:00Z",
-              priority: "high"
-            },
-            { id: "tc_agent_answered" }
-          )
-        ],
-        { stopReason: "toolUse" }
-      ),
-      fauxAssistantMessage("Tidak ada langkah persiapan tambahan.")
-    ]);
-
     const answered = await app.inject({
       method: "POST",
       url: `/v1/agent/capture-sessions/${createdBody.session_id}/answers`,
@@ -2787,9 +2771,8 @@ describe("AI agent capture answers", () => {
     });
     expect(answered.statusCode).toBe(200);
     const answeredBody = answered.json();
-    expect(answeredBody.status).toBe("waiting_for_confirmation");
-     expect(answeredBody.proposal.start_at).toBe("2026-12-04T09:30:00.000Z");
-    expect(answeredBody.proposal.end_at).toBe("2026-12-04T10:30:00.000Z");
+    expect(answeredBody.status).toBe("completed");
+    expect(answeredBody.result.text).toContain("17.00");
   });
 });
 
@@ -2845,8 +2828,13 @@ describe("AI agent capture resilience", () => {
     expect(response.statusCode).toBe(400);
   });
 
-  it("returns bounded out-of-scope guidance before resolving a provider with zero model calls", async () => {
+  it("lets the unified model refuse out-of-scope prompts with zero tool calls", async () => {
     const { app, token, faux } = await setupConfiguredCapture();
+    faux.setResponses([
+      fauxAssistantMessage(
+        "MalamIn tidak mengerjakan soal. Aku bisa membantu menjadwalkan belajarnya."
+      )
+    ]);
 
     const response = await app.inject({
       method: "POST",
@@ -2856,31 +2844,35 @@ describe("AI agent capture resilience", () => {
     });
 
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toMatchObject({
-      disposition: "out_of_scope",
-      intent: "out_of_scope",
-      provider_status: "not_used",
-      draft: null,
-      tools_used: []
-    });
-    expect(response.json().explanation.length).toBeGreaterThan(10);
-    expect(faux.state.callCount).toBe(0);
+    const body = response.json();
+    expect(body.status).toBe("completed");
+    expect(body.result.receipts).toEqual([]);
+    expect(body.result.applied_changes).toEqual([]);
+    expect(faux.state.callCount).toBe(1);
   });
 
-  it("claims a deadline-only confirmation once and replays the same idempotency key", async () => {
+  it("applies a pending strategy once and replays the same idempotency key", async () => {
     const { app, token, faux } = await setupConfiguredCapture();
     faux.setResponses([
       fauxAssistantMessage(
-        [
-          fauxToolCall(
-            "stage_task",
-            { title: "Kumpulkan laporan", deadline: "2026-12-04T09:30:00Z", assumptions: [] },
-            { id: "tc_deadline_capture" }
-          )
-        ],
-        { stopReason: "toolUse" }
+        fauxToolCall("propose_strategy_plan", {
+          anchor_event: {
+            title: "Kumpulkan laporan",
+            start_at: "2026-12-04T09:30:00Z",
+            end_at: "2026-12-04T10:30:00Z"
+          },
+          blocks: [
+            {
+              title: "Draft laporan",
+              start_at: "2026-12-03T05:00:00Z",
+              end_at: "2026-12-03T06:00:00Z",
+              reason: "Persiapan sebelum tenggat"
+            }
+          ],
+          summary: "Rencana Kumpulkan Laporan"
+        })
       ),
-      fauxAssistantMessage("Tidak ada langkah persiapan tambahan.")
+      fauxAssistantMessage("Rencana menunggu persetujuan.")
     ]);
     const created = await app.inject({
       method: "POST",
@@ -2891,7 +2883,6 @@ describe("AI agent capture resilience", () => {
     expect(created.statusCode).toBe(200);
     const session = created.json();
     expect(session.status).toBe("waiting_for_confirmation");
-    expect(session.proposal.estimate_minutes).toBeNull();
 
     const callsBeforeConfirm = faux.state.callCount;
     const confirmKey = idempotencyKey("deadline-confirm");
@@ -2903,6 +2894,7 @@ describe("AI agent capture resilience", () => {
     });
     expect(confirmed.statusCode).toBe(200);
     expect(confirmed.json().status).toBe("completed");
+    expect(confirmed.json().result.receipt.status).toBe("applied");
 
     const conflicting = await app.inject({
       method: "POST",
@@ -2921,25 +2913,25 @@ describe("AI agent capture resilience", () => {
     expect(replayed.statusCode).toBe(200);
     expect(replayed.json()).toEqual(confirmed.json());
     expect(faux.state.callCount).toBe(callsBeforeConfirm);
-    const drafts = await app.inject({ method: "GET", url: "/v1/task-drafts", headers: bearer(token) });
-    expect(drafts.json().items).toHaveLength(1);
+    const db = openDatabase(context!.databasePath);
+    try {
+      expect(db.query("SELECT COUNT(*) AS count FROM tasks").get()).toEqual({ count: 1 });
+    } finally {
+      db.close();
+    }
   });
 
   it("rejects a stale concurrent answer instead of overwriting the winning round", async () => {
     const { app, token, faux } = await setupConfiguredCapture();
     faux.setResponses([
       fauxAssistantMessage(
-        [
-          fauxToolCall(
-            "stage_task",
-            {
-              title: "Ujian SPK",
-              clarification_questions: [{ question: "Ujian selesai jam berapa?" }]
-            },
-            { id: "tc_answer_cas_question" }
-          )
-        ],
-        { stopReason: "toolUse" }
+        fauxToolCall(
+          "ask_user",
+          {
+            questions: [{ prompt: "Ujian selesai jam berapa?", allow_custom: true }]
+          },
+          { id: "tc_answer_cas_question" }
+        )
       )
     ]);
     const created = await app.inject({
@@ -2949,35 +2941,15 @@ describe("AI agent capture resilience", () => {
       payload: { text: "Ujian SPK 4 Des sore", timezone: TEST_TIMEZONE }
     });
     const session = created.json();
-    const questionId = session.questions[0].id;
+    const questionId = session.questions[0].id as string;
 
     const { promise: gate, release } = createGate();
     faux.setResponses([
       async () => {
         await gate;
-        return fauxAssistantMessage(
-          [
-            fauxToolCall(
-              "stage_task",
-              { title: "Ujian pertama", deadline: "2026-12-04T09:30:00Z" },
-              { id: "tc_answer_cas_first" }
-            )
-          ],
-          { stopReason: "toolUse" }
-        );
+        return fauxAssistantMessage("Jawaban pertama selesai.");
       },
-      fauxAssistantMessage("Selesai."),
-      fauxAssistantMessage(
-        [
-          fauxToolCall(
-            "stage_task",
-            { title: "Ujian kedua", deadline: "2026-12-04T10:30:00Z" },
-            { id: "tc_answer_cas_second" }
-          )
-        ],
-        { stopReason: "toolUse" }
-      ),
-      fauxAssistantMessage("Selesai.")
+      fauxAssistantMessage("Jawaban kedua selesai.")
     ]);
 
     const first = app.inject({
@@ -2986,7 +2958,7 @@ describe("AI agent capture resilience", () => {
       headers: { ...bearer(token), "idempotency-key": idempotencyKey("answer-cas-first") },
       payload: { answers: { [questionId]: "17.00" } }
     });
-    await vi.waitFor(() => expect(faux.getPendingResponseCount()).toBe(3));
+    await vi.waitFor(() => expect(faux.getPendingResponseCount()).toBe(1));
     const second = await app.inject({
       method: "POST",
       url: `/v1/agent/capture-sessions/${session.session_id}/answers`,
@@ -2994,7 +2966,7 @@ describe("AI agent capture resilience", () => {
       payload: { answers: { [questionId]: "18.00" } }
     });
     expect(second.statusCode).toBe(200);
-    expect(second.json().proposal.title).toBe("Ujian kedua");
+    expect(second.json().status).toBe("completed");
 
     release();
     const stale = await first;
@@ -3003,10 +2975,17 @@ describe("AI agent capture resilience", () => {
     const db = openDatabase(context!.databasePath);
     try {
       const persisted = db
-        .query("SELECT round, answers_json FROM agent_capture_sessions WHERE id = ?")
-        .get(session.session_id) as { round: number; answers_json: string };
+        .query(
+          "SELECT round, answers_json, pending_tool_call_id FROM agent_capture_sessions WHERE id = ?"
+        )
+        .get(session.session_id) as {
+        round: number;
+        answers_json: string;
+        pending_tool_call_id: string | null;
+      };
       expect(persisted.round).toBe(1);
       expect(JSON.parse(persisted.answers_json)).toEqual({ [questionId]: "18.00" });
+      expect(persisted.pending_tool_call_id).toBeNull();
     } finally {
       db.close();
     }
@@ -3016,21 +2995,24 @@ describe("AI agent capture resilience", () => {
     const { app, token, faux } = await setupConfiguredCapture();
     faux.setResponses([
       fauxAssistantMessage(
-        [
-          fauxToolCall(
-            "stage_task",
+        fauxToolCall("propose_strategy_plan", {
+          anchor_event: {
+            title: "Rapat dosen",
+            start_at: "2026-12-04T09:30:00Z",
+            end_at: "2026-12-04T10:30:00Z"
+          },
+          blocks: [
             {
-              title: "Rapat dosen",
-              start_at: "2026-12-04T09:30:00Z",
-              end_at: "2026-12-04T10:30:00Z",
-              assumptions: []
-            },
-            { id: "tc_retry_capture" }
-          )
-        ],
-        { stopReason: "toolUse" }
+              title: "Persiapan rapat",
+              start_at: "2026-12-03T02:00:00Z",
+              end_at: "2026-12-03T03:00:00Z",
+              reason: "Susun materi"
+            }
+          ],
+          summary: "Rencana Rapat Dosen"
+        })
       ),
-      fauxAssistantMessage("Tidak ada langkah persiapan tambahan.")
+      fauxAssistantMessage("Rencana menunggu persetujuan.")
     ]);
     const created = await app.inject({
       method: "POST",
@@ -3039,6 +3021,7 @@ describe("AI agent capture resilience", () => {
       payload: { text: "Rapat dosen 4 Des pukul 16.30 - 17.30", timezone: TEST_TIMEZONE }
     });
     const session = created.json();
+    expect(session.status).toBe("waiting_for_confirmation");
     const callsBeforeConfirm = faux.state.callCount;
 
     const confirmKey = idempotencyKey("retry-provider-failure");
@@ -3050,7 +3033,7 @@ describe("AI agent capture resilience", () => {
     });
     expect(confirmed.statusCode).toBe(200);
     expect(confirmed.json().status).toBe("completed");
-    expect(confirmed.json().result.draft.title).toBe("Rapat dosen");
+    expect(confirmed.json().result.receipt.status).toBe("applied");
     expect(faux.state.callCount).toBe(callsBeforeConfirm);
 
     const replayed = await app.inject({
@@ -3062,26 +3045,20 @@ describe("AI agent capture resilience", () => {
     expect(replayed.statusCode).toBe(200);
     expect(replayed.json()).toEqual(confirmed.json());
     expect(faux.state.callCount).toBe(callsBeforeConfirm);
-    const completed = confirmed.json();
 
     const db = openDatabase(context!.databasePath);
     try {
       expect(
-        db.query("SELECT commit_token FROM agent_capture_sessions WHERE id = ?").get(session.session_id)
+        db
+          .query("SELECT commit_token FROM agent_capture_sessions WHERE id = ?")
+          .get(session.session_id)
       ).toEqual({ commit_token: null });
+      expect(db.query("SELECT COUNT(*) AS count FROM tasks").get()).toEqual({ count: 1 });
+      expect(
+        db.query("SELECT COUNT(*) AS count FROM plan_revisions WHERE status = 'active'").get()
+      ).toEqual({ count: 1 });
     } finally {
       db.close();
-    }
-
-
-    const provenanceDb = openDatabase(context!.databasePath);
-    try {
-      const commitment = provenanceDb
-        .query("SELECT capture_origin_id FROM commitments WHERE id = ?")
-        .get(completed.result.applied_commitment.id) as { capture_origin_id: string | null };
-      expect(commitment.capture_origin_id).toBe(completed.result.draft.id);
-    } finally {
-      provenanceDb.close();
     }
   });
 });

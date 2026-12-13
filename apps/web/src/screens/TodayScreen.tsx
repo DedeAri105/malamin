@@ -8,6 +8,13 @@ import { CaptureConfirmationCard, type CaptureConfirmation } from "../components
 import { FocusSessionPanel, type FocusStartTarget } from "../components/FocusSessionPanel";
 import { PlanRevisionHistory } from "../components/PlanRevisionHistory";
 import { ReminderCenter } from "../components/ReminderCenter";
+import { AskUserCard } from "../components/hybrid/AskUserCard";
+import { AutoAppliedReceiptCard } from "../components/hybrid/AutoAppliedReceiptCard";
+import { ProposalPreviewCard } from "../components/hybrid/ProposalPreviewCard";
+import {
+  askUserQuestionsFromCapture,
+  proposalPreviewFromCapture
+} from "../components/hybrid/viewModels";
 import {
   CalendarClockIcon,
   CalendarGridIcon,
@@ -54,6 +61,7 @@ export interface TodayScreenProps {
   undoingCapture?: boolean;
   capturePlanError?: ApiError | string | null;
   captureUndoError?: ApiError | string | null;
+  onOpenAssistantSession?: (sessionId: string) => void;
 }
 
 type TimelineItem =
@@ -97,12 +105,36 @@ export function TodayScreen({
   onOpenRoutineSettings,
   onLifecycleChanged,
   onOpenReplan,
+  onOpenAssistantSession,
   preparingCapturePlan = false,
   undoingCapture = false,
   capturePlanError = null,
   captureUndoError = null
 }: TodayScreenProps) {
   const [focusTaskId, setFocusTaskId] = useState<string | null>(null);
+  const agentSession = captureController.agentCapture?.session ?? null;
+  const agentQuestions =
+    agentSession?.status === "waiting_for_user" ? agentSession.questions : [];
+  const agentProposal =
+    agentSession?.status === "waiting_for_confirmation" ? agentSession.proposal : null;
+  const unifiedProposal =
+    agentProposal?.unified?.proposals[agentProposal.unified.proposals.length - 1];
+  const agentPreview = agentProposal
+    ? proposalPreviewFromCapture(agentProposal, unifiedProposal)
+    : null;
+  const captureErrorText =
+    typeof captureController.error === "string"
+      ? captureController.error
+      : captureController.error?.message ?? null;
+  const escalateToChat = onOpenAssistantSession
+    ? () => {
+        const pending = captureController.escalateAgentCapture?.();
+        if (!pending) return;
+        void pending.then((sessionId) => {
+          if (sessionId) onOpenAssistantSession(sessionId);
+        });
+      }
+    : undefined;
 
   if (loading && !today) {
     return (
@@ -196,6 +228,61 @@ export function TodayScreen({
             onQuickCreateActivity={onQuickCreateActivity}
             onOpenSettings={openSettingsAi}
           />
+
+          {agentQuestions.length > 0 && (
+            <AskUserCard
+              questions={askUserQuestionsFromCapture(agentQuestions)}
+              submitting={captureController.submitting}
+              error={captureErrorText}
+              onSubmit={(answers) => void captureController.submitAgentAnswers(answers)}
+            />
+          )}
+
+          {agentPreview && (
+            <ProposalPreviewCard
+              preview={agentPreview}
+              timezone={timezone}
+              applying={captureController.submitting}
+              revising={captureController.revisingAgentProposal}
+              error={captureErrorText}
+              onApply={() => void captureController.confirmAgentCapture(true)}
+              onRevise={(instruction) => void captureController.reviseAgentProposal?.(instruction)}
+              onCancel={() => void captureController.confirmAgentCapture(false)}
+              onEscalateToChat={escalateToChat}
+            />
+          )}
+
+          {(captureController.receipts ?? []).map((receipt) => (
+            <AutoAppliedReceiptCard
+              key={receipt.receiptId}
+              receipt={receipt}
+              timezone={timezone}
+              undoing={captureController.undoingReceiptId === receipt.receiptId}
+              undoError={captureController.receiptError}
+              onUndo={(receiptId) => {
+                const pending = captureController.undoReceipt?.(receiptId);
+                if (!pending) return;
+                void pending.then((undone) => {
+                  if (undone) void onLifecycleChanged?.();
+                });
+              }}
+              onEdit={escalateToChat}
+            />
+          ))}
+
+          {escalateToChat &&
+            agentPreview === null &&
+            (agentQuestions.length > 0 || (captureController.receipts ?? []).length > 0) && (
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={escalateToChat}
+                  className="text-xs font-semibold text-primary hover:underline cursor-pointer"
+                >
+                  Lanjut diskusi di Chat →
+                </button>
+              </div>
+            )}
 
           {captureConfirmation && (
             <CaptureConfirmationCard

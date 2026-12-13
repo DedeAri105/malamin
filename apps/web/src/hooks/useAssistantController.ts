@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import type {
   ApproveAssistantProposalResponse,
+  AskUserQuestion,
   AssistantMessage,
   AssistantProposal,
   AssistantSessionSummary,
@@ -9,6 +10,8 @@ import type {
   SessionOverride
 } from "@malamin/core";
 import { api, ApiError } from "../api/client";
+import { receiptFromAssistant } from "../components/hybrid/viewModels";
+import type { ReceiptCardModel } from "../components/hybrid/types";
 
 export interface AssistantStreamStep {
   id: string;
@@ -125,6 +128,11 @@ function applyStreamEvent(
   };
 }
 
+export interface PendingAskUser {
+  sessionId: string;
+  toolCallId: string;
+  questions: AskUserQuestion[];
+}
 export type AssistantExecutionMode = "smart_auto" | "confirm_all";
 
 export interface UseAssistantControllerOptions {
@@ -176,6 +184,18 @@ export interface AssistantController {
     sessionOverrides: SessionOverride[]
   ) => Promise<AssistantProposal | null>;
   reset: () => void;
+  pendingAskUser?: PendingAskUser | null;
+  proposalPreview?: AssistantProposal | null;
+  receipts?: ReceiptCardModel[];
+  answeringAskUser?: boolean;
+  revisingPreview?: boolean;
+  undoingReceiptId?: string | null;
+  receiptError?: string | null;
+  answerAskUser?: (answers: Record<string, string>) => Promise<boolean>;
+  applyProposalPreview?: () => Promise<boolean>;
+  reviseProposalPreview?: (instruction: string) => Promise<boolean>;
+  dismissProposalPreview?: () => Promise<boolean>;
+  undoReceipt?: (receiptId: string) => Promise<boolean>;
 }
 
 function upsertSessionSummary(
@@ -223,6 +243,13 @@ export function useAssistantController(
   const [revisingProposalId, setRevisingProposalId] = useState<string | null>(null);
   const [deletingSessionId, setDeletingSessionId] = useState<string | null>(null);
   const [exportingSessionId, setExportingSessionId] = useState<string | null>(null);
+  const [pendingAskUser, setPendingAskUser] = useState<PendingAskUser | null>(null);
+  const [proposalPreview, setProposalPreview] = useState<AssistantProposal | null>(null);
+  const [receipts, setReceipts] = useState<ReceiptCardModel[]>([]);
+  const [answeringAskUser, setAnsweringAskUser] = useState(false);
+  const [revisingPreview, setRevisingPreview] = useState(false);
+  const [undoingReceiptId, setUndoingReceiptId] = useState<string | null>(null);
+  const [receiptError, setReceiptError] = useState<string | null>(null);
 
   const generationRef = useRef(0);
   const detailRequestIdRef = useRef(0);
@@ -236,6 +263,8 @@ export function useAssistantController(
   const executionModeRef = useRef<AssistantExecutionMode>("smart_auto");
   const lastFailedContentRef = useRef<string | null>(null);
   const latestOptionsRef = useRef(options);
+  const answeringRef = useRef(false);
+  const streamedProposalsRef = useRef<AssistantProposal[]>([]);
 
   latestOptionsRef.current = options;
   sessionsRef.current = sessions;
@@ -493,6 +522,36 @@ export function useAssistantController(
           },
           (rawEvent) => {
             if (generationRef.current !== gen) return;
+            if (rawEvent.event === "ask_user") {
+              setPendingAskUser({
+                sessionId: rawEvent.data.session_id,
+                toolCallId: rawEvent.data.tool_call_id,
+                questions: rawEvent.data.questions
+              });
+              return;
+            }
+            if (rawEvent.event === "proposal_preview") {
+              streamedProposalsRef.current = [
+                ...streamedProposalsRef.current.filter(
+                  (item) => item.id !== rawEvent.data.proposal.id
+                ),
+                rawEvent.data.proposal
+              ];
+              setProposalPreview(rawEvent.data.proposal);
+              return;
+            }
+            if (rawEvent.event === "receipt") {
+              const model = receiptFromAssistant(rawEvent.data, [
+                ...proposalsRef.current,
+                ...streamedProposalsRef.current
+              ]);
+              setReceipts((prev) =>
+                prev.some((item) => item.receiptId === model.receiptId)
+                  ? prev
+                  : [...prev, model]
+              );
+              return;
+            }
             const normalized = normalizeStreamEvent(rawEvent);
             if (!normalized) return;
             streamAcc = applyStreamEvent(streamAcc, normalized);
@@ -644,6 +703,36 @@ export function useAssistantController(
           },
           (rawEvent) => {
             if (generationRef.current !== gen) return;
+            if (rawEvent.event === "ask_user") {
+              setPendingAskUser({
+                sessionId: rawEvent.data.session_id,
+                toolCallId: rawEvent.data.tool_call_id,
+                questions: rawEvent.data.questions
+              });
+              return;
+            }
+            if (rawEvent.event === "proposal_preview") {
+              streamedProposalsRef.current = [
+                ...streamedProposalsRef.current.filter(
+                  (item) => item.id !== rawEvent.data.proposal.id
+                ),
+                rawEvent.data.proposal
+              ];
+              setProposalPreview(rawEvent.data.proposal);
+              return;
+            }
+            if (rawEvent.event === "receipt") {
+              const model = receiptFromAssistant(rawEvent.data, [
+                ...proposalsRef.current,
+                ...streamedProposalsRef.current
+              ]);
+              setReceipts((prev) =>
+                prev.some((item) => item.receiptId === model.receiptId)
+                  ? prev
+                  : [...prev, model]
+              );
+              return;
+            }
             const normalized = normalizeStreamEvent(rawEvent);
             if (!normalized) return;
             streamAcc = applyStreamEvent(streamAcc, normalized);
@@ -919,6 +1008,106 @@ export function useAssistantController(
     []
   );
 
+  const answerAskUser = useCallback(
+    async (answers: Record<string, string>): Promise<boolean> => {
+      const pending = pendingAskUser;
+      if (!pending || answeringRef.current) return false;
+      answeringRef.current = true;
+      setAnsweringAskUser(true);
+      setError(null);
+      try {
+        const res = await api.resumeAssistantAskUser(pending.sessionId, answers);
+        setPendingAskUser(null);
+        setSessions((prev) => upsertSessionSummary(prev, res.session, true));
+        setMessages((prev) => {
+          const seen = new Set(prev.map((item) => item.id));
+          const additions = [res.user_message, res.assistant_message].filter(
+            (item) => !seen.has(item.id)
+          );
+          return [...prev, ...additions];
+        });
+        if (res.proposals.length > 0) {
+          setProposals((prev) => {
+            const seen = new Set(prev.map((item) => item.id));
+            return [...prev, ...res.proposals.filter((item) => !seen.has(item.id))];
+          });
+        }
+        const autoApplied = res.proposals.filter((item) => item.auto_applied);
+        if (autoApplied.length > 0) {
+          await latestOptionsRef.current.onProposalsAutoApplied?.(autoApplied);
+        }
+        return true;
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 401) return false;
+        setError(err instanceof ApiError ? err : "Gagal mengirim jawaban ke Asisten.");
+        return false;
+      } finally {
+        answeringRef.current = false;
+        setAnsweringAskUser(false);
+      }
+    },
+    [pendingAskUser]
+  );
+
+  const applyProposalPreview = useCallback(async (): Promise<boolean> => {
+    const proposal = proposalPreview;
+    if (!proposal) return false;
+    const ok = await approveProposal(proposal);
+    if (ok) setProposalPreview(null);
+    return ok;
+  }, [proposalPreview, approveProposal]);
+
+  const dismissProposalPreview = useCallback(async (): Promise<boolean> => {
+    const proposal = proposalPreview;
+    if (!proposal) return false;
+    const ok = await rejectProposal(proposal);
+    if (ok) setProposalPreview(null);
+    return ok;
+  }, [proposalPreview, rejectProposal]);
+
+  const reviseProposalPreview = useCallback(
+    async (instruction: string): Promise<boolean> => {
+      const proposal = proposalPreview;
+      const trimmed = instruction.trim();
+      if (!proposal || trimmed.length === 0 || sendingRef.current) return false;
+      setRevisingPreview(true);
+      setProposalPreview(null);
+      try {
+        return await sendMessage(`Ubah usulan "${proposal.title}": ${trimmed}`);
+      } finally {
+        setRevisingPreview(false);
+      }
+    },
+    [proposalPreview, sendMessage]
+  );
+
+  const undoReceipt = useCallback(
+    async (receiptId: string): Promise<boolean> => {
+      const receipt = receipts.find((item) => item.receiptId === receiptId);
+      if (!receipt?.proposalId) {
+        setReceiptError("Perubahan ini belum bisa dibatalkan otomatis.");
+        return false;
+      }
+      setUndoingReceiptId(receiptId);
+      setReceiptError(null);
+      try {
+        const res = await api.undoAssistantProposal(receipt.proposalId);
+        setReceipts((prev) => prev.filter((item) => item.receiptId !== receiptId));
+        await latestOptionsRef.current.onProposalUndone?.(res.proposal);
+        return true;
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 401) return false;
+        setReceiptError(
+          err instanceof ApiError ? err.message : "Gagal membatalkan perubahan."
+        );
+        return false;
+      } finally {
+        setUndoingReceiptId(null);
+      }
+    },
+    [receipts]
+  );
+
   const reset = useCallback(() => {
     generationRef.current += 1;
     detailRequestIdRef.current += 1;
@@ -946,6 +1135,15 @@ export function useAssistantController(
     setDecidingProposalId(null);
     setRevisingProposalId(null);
     setDeletingSessionId(null);
+    answeringRef.current = false;
+    streamedProposalsRef.current = [];
+    setPendingAskUser(null);
+    setProposalPreview(null);
+    setReceipts([]);
+    setAnsweringAskUser(false);
+    setRevisingPreview(false);
+    setUndoingReceiptId(null);
+    setReceiptError(null);
     setExportingSessionId(null);
   }, [commitActiveSessionId]);
 
@@ -983,6 +1181,18 @@ export function useAssistantController(
     undoProposal,
     rejectProposal,
     reviseProposal,
+    pendingAskUser,
+    proposalPreview,
+    receipts,
+    answeringAskUser,
+    revisingPreview,
+    undoingReceiptId,
+    receiptError,
+    answerAskUser,
+    applyProposalPreview,
+    reviseProposalPreview,
+    dismissProposalPreview,
+    undoReceipt,
     reset
   };
 }

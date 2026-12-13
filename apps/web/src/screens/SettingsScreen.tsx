@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Account, Availability, Commitment, PlanRevision } from "@malamin/core";
 import { AiSettingsSection } from "../components/AiSettingsSection";
+import { MobilePairingSection } from "../components/MobilePairingSection";
 import { CheckCircleIcon, ClockIcon, LogOutIcon, SlidersIcon } from "../components/Icons";
 import { Button, StatusPill } from "../components/ui";
 import { formatDateTimeInZone } from "../utils/time";
@@ -35,7 +36,6 @@ export function SettingsScreen({
   account,
   availability,
   commitments,
-  commitmentsLoading = false,
   activeRevision,
   activeTab: controlledTab,
   onTabChange,
@@ -96,8 +96,6 @@ export function SettingsScreen({
           <RoutineCommitmentsScreen
             accountTimezone={account.timezone}
             availability={availability}
-            commitments={commitments}
-            loading={commitmentsLoading}
             onAvailabilitySaved={onAvailabilitySaved}
             onCommitmentsChanged={onCommitmentsChanged}
           />
@@ -194,6 +192,8 @@ export function SettingsScreen({
               )}
             </div>
           </section>
+
+          <MobilePairingSection />
 
           <details className="rounded-xl border border-border bg-surface p-5">
             <summary className="cursor-pointer select-none text-sm font-semibold text-ink">

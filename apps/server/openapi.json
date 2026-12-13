@@ -55992,6 +55992,29 @@
             "bearerAuth": []
           }
         ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            },
+            "required": false,
+            "name": "stream",
+            "in": "query"
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "Kunci idempotensi unik untuk replay aman pada mutasi.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -56145,7 +56168,8 @@
                               "order"
                             ]
                           }
-                        }
+                        },
+                        "unified": {}
                       },
                       "required": [
                         "title",
@@ -56160,494 +56184,7 @@
                         "steps"
                       ]
                     },
-                    "result": {
-                      "type": [
-                        "object",
-                        "null"
-                      ],
-                      "properties": {
-                        "disposition": {
-                          "type": "string",
-                          "enum": [
-                            "draft_created",
-                            "needs_clarification",
-                            "out_of_scope"
-                          ]
-                        },
-                        "intent": {
-                          "type": "string",
-                          "enum": [
-                            "capture_task",
-                            "clarify_task",
-                            "propose_preparation",
-                            "propose_plan",
-                            "explain_plan",
-                            "apply_plan",
-                            "record_outcome",
-                            "replan",
-                            "schedule_reminder",
-                            "manage_preference",
-                            "export_data",
-                            "out_of_scope"
-                          ]
-                        },
-                        "provider_status": {
-                          "type": "string",
-                          "enum": [
-                            "not_used",
-                            "not_configured",
-                            "used",
-                            "partial",
-                            "unavailable"
-                          ]
-                        },
-                        "provider_error": {
-                          "type": [
-                            "object",
-                            "null"
-                          ],
-                          "properties": {
-                            "code": {
-                              "type": "string",
-                              "enum": [
-                                "rate_limited",
-                                "auth",
-                                "model_access_disabled",
-                                "model_unavailable",
-                                "timeout",
-                                "provider_error"
-                              ]
-                            },
-                            "message": {
-                              "type": "string",
-                              "maxLength": 300
-                            }
-                          },
-                          "required": [
-                            "code",
-                            "message"
-                          ]
-                        },
-                        "clarification_id": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "minLength": 1,
-                          "maxLength": 128
-                        },
-                        "questions": {
-                          "type": "array",
-                          "items": {
-                            "type": "object",
-                            "properties": {
-                              "id": {
-                                "type": "string",
-                                "minLength": 1,
-                                "maxLength": 128
-                              },
-                              "code": {
-                                "type": "string",
-                                "enum": [
-                                  "MISSING_DEADLINE",
-                                  "MISSING_ESTIMATE",
-                                  "AMBIGUOUS_TIME_WINDOW",
-                                  "CLARIFY_DETAILS"
-                                ]
-                              },
-                              "question": {
-                                "type": "string",
-                                "minLength": 1,
-                                "maxLength": 300
-                              },
-                              "field": {
-                                "type": "string",
-                                "enum": [
-                                  "deadline",
-                                  "estimate_minutes",
-                                  "time_window",
-                                  "notes"
-                                ]
-                              },
-                              "options": {
-                                "type": "array",
-                                "items": {
-                                  "type": "string",
-                                  "minLength": 1,
-                                  "maxLength": 120
-                                },
-                                "maxItems": 5
-                              }
-                            },
-                            "required": [
-                              "id",
-                              "code",
-                              "question",
-                              "field"
-                            ]
-                          },
-                          "maxItems": 3
-                        },
-                        "expires_at": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "format": "date-time"
-                        },
-                        "explanation": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "nearest_action": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "draft": {
-                          "type": [
-                            "object",
-                            "null"
-                          ],
-                          "properties": {
-                            "id": {
-                              "type": "string",
-                              "minLength": 1,
-                              "maxLength": 128
-                            },
-                            "account_id": {
-                              "type": "string",
-                              "minLength": 1,
-                              "maxLength": 128
-                            },
-                            "title": {
-                              "type": "string"
-                            },
-                            "tags": {
-                              "type": "array",
-                              "items": {
-                                "type": "string"
-                              }
-                            },
-                            "deadline": {
-                              "type": [
-                                "string",
-                                "null"
-                              ],
-                              "format": "date-time"
-                            },
-                            "estimate_minutes": {
-                              "type": [
-                                "integer",
-                                "null"
-                              ],
-                              "minimum": 5,
-                              "maximum": 1440
-                            },
-                            "progress": {
-                              "type": "integer",
-                              "minimum": 0,
-                              "maximum": 100
-                            },
-                            "priority": {
-                              "type": "string",
-                              "enum": [
-                                "low",
-                                "medium",
-                                "high"
-                              ]
-                            },
-                            "energy_requirement": {
-                              "type": "string",
-                              "enum": [
-                                "low",
-                                "medium",
-                                "high"
-                              ]
-                            },
-                            "commitment_id": {
-                              "type": [
-                                "string",
-                                "null"
-                              ],
-                              "minLength": 1,
-                              "maxLength": 128
-                            },
-                            "notes": {
-                              "type": "string"
-                            },
-                            "missing_fields": {
-                              "type": "array",
-                              "items": {
-                                "type": "string"
-                              }
-                            },
-                            "assumed_fields": {
-                              "type": "array",
-                              "items": {
-                                "type": "string"
-                              }
-                            },
-                            "source": {
-                              "type": "string",
-                              "enum": [
-                                "manual",
-                                "capture",
-                                "import"
-                              ]
-                            },
-                            "status": {
-                              "type": "string",
-                              "enum": [
-                                "draft",
-                                "incomplete",
-                                "ready",
-                                "staged",
-                                "discarded"
-                              ]
-                            },
-                            "version": {
-                              "type": "integer",
-                              "exclusiveMinimum": 0
-                            },
-                            "created_at": {
-                              "type": "string",
-                              "format": "date-time"
-                            },
-                            "updated_at": {
-                              "type": "string",
-                              "format": "date-time"
-                            }
-                          },
-                          "required": [
-                            "id",
-                            "account_id",
-                            "title",
-                            "tags",
-                            "deadline",
-                            "estimate_minutes",
-                            "progress",
-                            "priority",
-                            "energy_requirement",
-                            "commitment_id",
-                            "notes",
-                            "missing_fields",
-                            "assumed_fields",
-                            "source",
-                            "status",
-                            "version",
-                            "created_at",
-                            "updated_at"
-                          ]
-                        },
-                        "proposal": {
-                          "type": [
-                            "object",
-                            "null"
-                          ],
-                          "properties": {
-                            "source": {
-                              "type": "string",
-                              "enum": [
-                                "ai_proposal"
-                              ]
-                            },
-                            "status": {
-                              "type": "string",
-                              "enum": [
-                                "proposed"
-                              ]
-                            },
-                            "steps": {
-                              "type": "array",
-                              "items": {
-                                "type": "object",
-                                "properties": {
-                                  "title": {
-                                    "type": "string",
-                                    "minLength": 1,
-                                    "maxLength": 240
-                                  },
-                                  "description": {
-                                    "type": "string",
-                                    "maxLength": 1000
-                                  },
-                                  "estimated_minutes": {
-                                    "type": "integer",
-                                    "minimum": 5,
-                                    "maximum": 1440
-                                  },
-                                  "order": {
-                                    "type": "integer",
-                                    "minimum": 1
-                                  },
-                                  "energy_requirement": {
-                                    "type": "string",
-                                    "enum": [
-                                      "low",
-                                      "medium",
-                                      "high"
-                                    ],
-                                    "default": "medium"
-                                  },
-                                  "source": {
-                                    "type": "string",
-                                    "enum": [
-                                      "ai_proposal"
-                                    ]
-                                  },
-                                  "needs_confirmation": {
-                                    "type": "boolean",
-                                    "enum": [
-                                      true
-                                    ]
-                                  }
-                                },
-                                "required": [
-                                  "title",
-                                  "description",
-                                  "estimated_minutes",
-                                  "order",
-                                  "source",
-                                  "needs_confirmation"
-                                ]
-                              },
-                              "minItems": 1,
-                              "maxItems": 20
-                            }
-                          },
-                          "required": [
-                            "source",
-                            "status",
-                            "steps"
-                          ]
-                        },
-                        "applied_commitment": {
-                          "type": [
-                            "object",
-                            "null"
-                          ],
-                          "properties": {
-                            "id": {
-                              "type": "string",
-                              "minLength": 1,
-                              "maxLength": 128
-                            },
-                            "account_id": {
-                              "type": "string",
-                              "minLength": 1,
-                              "maxLength": 128
-                            },
-                            "title": {
-                              "type": "string"
-                            },
-                            "start_at": {
-                              "type": "string",
-                              "format": "date-time"
-                            },
-                            "end_at": {
-                              "type": "string",
-                              "format": "date-time"
-                            },
-                            "source": {
-                              "type": "string",
-                              "enum": [
-                                "manual",
-                                "calendar",
-                                "import"
-                              ]
-                            },
-                            "status": {
-                              "type": "string",
-                              "enum": [
-                                "active",
-                                "cancelled"
-                              ]
-                            },
-                            "block_kind": {
-                              "type": "string",
-                              "enum": [
-                                "fixed",
-                                "flexible"
-                              ]
-                            },
-                            "version": {
-                              "type": "integer",
-                              "exclusiveMinimum": 0
-                            },
-                            "created_at": {
-                              "type": "string",
-                              "format": "date-time"
-                            },
-                            "updated_at": {
-                              "type": "string",
-                              "format": "date-time"
-                            }
-                          },
-                          "required": [
-                            "id",
-                            "account_id",
-                            "title",
-                            "start_at",
-                            "end_at",
-                            "source",
-                            "status",
-                            "version",
-                            "created_at",
-                            "updated_at"
-                          ]
-                        },
-                        "expected_context_version": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ],
-                          "exclusiveMinimum": 0
-                        },
-                        "assumptions": {
-                          "type": "array",
-                          "items": {
-                            "type": "string"
-                          }
-                        },
-                        "requires_confirmation": {
-                          "type": "boolean"
-                        },
-                        "clarification_questions": {
-                          "type": "array",
-                          "items": {
-                            "type": "string"
-                          },
-                          "maxItems": 3
-                        },
-                        "tools_used": {
-                          "type": "array",
-                          "items": {
-                            "type": "string"
-                          }
-                        }
-                      },
-                      "required": [
-                        "disposition",
-                        "intent",
-                        "provider_status",
-                        "provider_error",
-                        "clarification_id",
-                        "questions",
-                        "expires_at",
-                        "explanation",
-                        "nearest_action",
-                        "draft",
-                        "proposal",
-                        "assumptions",
-                        "requires_confirmation",
-                        "clarification_questions",
-                        "tools_used"
-                      ]
-                    },
+                    "result": {},
                     "error": {
                       "type": [
                         "object",
@@ -56661,14 +56198,14 @@
                           "type": "string"
                         }
                       }
-                    }
+                    },
+                    "unified": {}
                   },
                   "required": [
                     "session_id",
                     "status",
                     "questions",
                     "proposal",
-                    "result",
                     "error"
                   ]
                 }
@@ -57267,18 +56804,7 @@
           }
         },
         "x-order": 57,
-        "operationId": "postAgentCaptureSessions",
-        "parameters": [
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "required": true,
-            "description": "Kunci idempotensi unik untuk replay aman pada mutasi.",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ]
+        "operationId": "postAgentCaptureSessions"
       }
     },
     "/v1/agent/capture-sessions/{sessionId}/answers": {
@@ -57300,6 +56826,18 @@
             "required": true,
             "name": "sessionId",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            },
+            "required": false,
+            "name": "stream",
+            "in": "query"
           },
           {
             "name": "Idempotency-Key",
@@ -57463,7 +57001,8 @@
                               "order"
                             ]
                           }
-                        }
+                        },
+                        "unified": {}
                       },
                       "required": [
                         "title",
@@ -57478,494 +57017,7 @@
                         "steps"
                       ]
                     },
-                    "result": {
-                      "type": [
-                        "object",
-                        "null"
-                      ],
-                      "properties": {
-                        "disposition": {
-                          "type": "string",
-                          "enum": [
-                            "draft_created",
-                            "needs_clarification",
-                            "out_of_scope"
-                          ]
-                        },
-                        "intent": {
-                          "type": "string",
-                          "enum": [
-                            "capture_task",
-                            "clarify_task",
-                            "propose_preparation",
-                            "propose_plan",
-                            "explain_plan",
-                            "apply_plan",
-                            "record_outcome",
-                            "replan",
-                            "schedule_reminder",
-                            "manage_preference",
-                            "export_data",
-                            "out_of_scope"
-                          ]
-                        },
-                        "provider_status": {
-                          "type": "string",
-                          "enum": [
-                            "not_used",
-                            "not_configured",
-                            "used",
-                            "partial",
-                            "unavailable"
-                          ]
-                        },
-                        "provider_error": {
-                          "type": [
-                            "object",
-                            "null"
-                          ],
-                          "properties": {
-                            "code": {
-                              "type": "string",
-                              "enum": [
-                                "rate_limited",
-                                "auth",
-                                "model_access_disabled",
-                                "model_unavailable",
-                                "timeout",
-                                "provider_error"
-                              ]
-                            },
-                            "message": {
-                              "type": "string",
-                              "maxLength": 300
-                            }
-                          },
-                          "required": [
-                            "code",
-                            "message"
-                          ]
-                        },
-                        "clarification_id": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "minLength": 1,
-                          "maxLength": 128
-                        },
-                        "questions": {
-                          "type": "array",
-                          "items": {
-                            "type": "object",
-                            "properties": {
-                              "id": {
-                                "type": "string",
-                                "minLength": 1,
-                                "maxLength": 128
-                              },
-                              "code": {
-                                "type": "string",
-                                "enum": [
-                                  "MISSING_DEADLINE",
-                                  "MISSING_ESTIMATE",
-                                  "AMBIGUOUS_TIME_WINDOW",
-                                  "CLARIFY_DETAILS"
-                                ]
-                              },
-                              "question": {
-                                "type": "string",
-                                "minLength": 1,
-                                "maxLength": 300
-                              },
-                              "field": {
-                                "type": "string",
-                                "enum": [
-                                  "deadline",
-                                  "estimate_minutes",
-                                  "time_window",
-                                  "notes"
-                                ]
-                              },
-                              "options": {
-                                "type": "array",
-                                "items": {
-                                  "type": "string",
-                                  "minLength": 1,
-                                  "maxLength": 120
-                                },
-                                "maxItems": 5
-                              }
-                            },
-                            "required": [
-                              "id",
-                              "code",
-                              "question",
-                              "field"
-                            ]
-                          },
-                          "maxItems": 3
-                        },
-                        "expires_at": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "format": "date-time"
-                        },
-                        "explanation": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "nearest_action": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "draft": {
-                          "type": [
-                            "object",
-                            "null"
-                          ],
-                          "properties": {
-                            "id": {
-                              "type": "string",
-                              "minLength": 1,
-                              "maxLength": 128
-                            },
-                            "account_id": {
-                              "type": "string",
-                              "minLength": 1,
-                              "maxLength": 128
-                            },
-                            "title": {
-                              "type": "string"
-                            },
-                            "tags": {
-                              "type": "array",
-                              "items": {
-                                "type": "string"
-                              }
-                            },
-                            "deadline": {
-                              "type": [
-                                "string",
-                                "null"
-                              ],
-                              "format": "date-time"
-                            },
-                            "estimate_minutes": {
-                              "type": [
-                                "integer",
-                                "null"
-                              ],
-                              "minimum": 5,
-                              "maximum": 1440
-                            },
-                            "progress": {
-                              "type": "integer",
-                              "minimum": 0,
-                              "maximum": 100
-                            },
-                            "priority": {
-                              "type": "string",
-                              "enum": [
-                                "low",
-                                "medium",
-                                "high"
-                              ]
-                            },
-                            "energy_requirement": {
-                              "type": "string",
-                              "enum": [
-                                "low",
-                                "medium",
-                                "high"
-                              ]
-                            },
-                            "commitment_id": {
-                              "type": [
-                                "string",
-                                "null"
-                              ],
-                              "minLength": 1,
-                              "maxLength": 128
-                            },
-                            "notes": {
-                              "type": "string"
-                            },
-                            "missing_fields": {
-                              "type": "array",
-                              "items": {
-                                "type": "string"
-                              }
-                            },
-                            "assumed_fields": {
-                              "type": "array",
-                              "items": {
-                                "type": "string"
-                              }
-                            },
-                            "source": {
-                              "type": "string",
-                              "enum": [
-                                "manual",
-                                "capture",
-                                "import"
-                              ]
-                            },
-                            "status": {
-                              "type": "string",
-                              "enum": [
-                                "draft",
-                                "incomplete",
-                                "ready",
-                                "staged",
-                                "discarded"
-                              ]
-                            },
-                            "version": {
-                              "type": "integer",
-                              "exclusiveMinimum": 0
-                            },
-                            "created_at": {
-                              "type": "string",
-                              "format": "date-time"
-                            },
-                            "updated_at": {
-                              "type": "string",
-                              "format": "date-time"
-                            }
-                          },
-                          "required": [
-                            "id",
-                            "account_id",
-                            "title",
-                            "tags",
-                            "deadline",
-                            "estimate_minutes",
-                            "progress",
-                            "priority",
-                            "energy_requirement",
-                            "commitment_id",
-                            "notes",
-                            "missing_fields",
-                            "assumed_fields",
-                            "source",
-                            "status",
-                            "version",
-                            "created_at",
-                            "updated_at"
-                          ]
-                        },
-                        "proposal": {
-                          "type": [
-                            "object",
-                            "null"
-                          ],
-                          "properties": {
-                            "source": {
-                              "type": "string",
-                              "enum": [
-                                "ai_proposal"
-                              ]
-                            },
-                            "status": {
-                              "type": "string",
-                              "enum": [
-                                "proposed"
-                              ]
-                            },
-                            "steps": {
-                              "type": "array",
-                              "items": {
-                                "type": "object",
-                                "properties": {
-                                  "title": {
-                                    "type": "string",
-                                    "minLength": 1,
-                                    "maxLength": 240
-                                  },
-                                  "description": {
-                                    "type": "string",
-                                    "maxLength": 1000
-                                  },
-                                  "estimated_minutes": {
-                                    "type": "integer",
-                                    "minimum": 5,
-                                    "maximum": 1440
-                                  },
-                                  "order": {
-                                    "type": "integer",
-                                    "minimum": 1
-                                  },
-                                  "energy_requirement": {
-                                    "type": "string",
-                                    "enum": [
-                                      "low",
-                                      "medium",
-                                      "high"
-                                    ],
-                                    "default": "medium"
-                                  },
-                                  "source": {
-                                    "type": "string",
-                                    "enum": [
-                                      "ai_proposal"
-                                    ]
-                                  },
-                                  "needs_confirmation": {
-                                    "type": "boolean",
-                                    "enum": [
-                                      true
-                                    ]
-                                  }
-                                },
-                                "required": [
-                                  "title",
-                                  "description",
-                                  "estimated_minutes",
-                                  "order",
-                                  "source",
-                                  "needs_confirmation"
-                                ]
-                              },
-                              "minItems": 1,
-                              "maxItems": 20
-                            }
-                          },
-                          "required": [
-                            "source",
-                            "status",
-                            "steps"
-                          ]
-                        },
-                        "applied_commitment": {
-                          "type": [
-                            "object",
-                            "null"
-                          ],
-                          "properties": {
-                            "id": {
-                              "type": "string",
-                              "minLength": 1,
-                              "maxLength": 128
-                            },
-                            "account_id": {
-                              "type": "string",
-                              "minLength": 1,
-                              "maxLength": 128
-                            },
-                            "title": {
-                              "type": "string"
-                            },
-                            "start_at": {
-                              "type": "string",
-                              "format": "date-time"
-                            },
-                            "end_at": {
-                              "type": "string",
-                              "format": "date-time"
-                            },
-                            "source": {
-                              "type": "string",
-                              "enum": [
-                                "manual",
-                                "calendar",
-                                "import"
-                              ]
-                            },
-                            "status": {
-                              "type": "string",
-                              "enum": [
-                                "active",
-                                "cancelled"
-                              ]
-                            },
-                            "block_kind": {
-                              "type": "string",
-                              "enum": [
-                                "fixed",
-                                "flexible"
-                              ]
-                            },
-                            "version": {
-                              "type": "integer",
-                              "exclusiveMinimum": 0
-                            },
-                            "created_at": {
-                              "type": "string",
-                              "format": "date-time"
-                            },
-                            "updated_at": {
-                              "type": "string",
-                              "format": "date-time"
-                            }
-                          },
-                          "required": [
-                            "id",
-                            "account_id",
-                            "title",
-                            "start_at",
-                            "end_at",
-                            "source",
-                            "status",
-                            "version",
-                            "created_at",
-                            "updated_at"
-                          ]
-                        },
-                        "expected_context_version": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ],
-                          "exclusiveMinimum": 0
-                        },
-                        "assumptions": {
-                          "type": "array",
-                          "items": {
-                            "type": "string"
-                          }
-                        },
-                        "requires_confirmation": {
-                          "type": "boolean"
-                        },
-                        "clarification_questions": {
-                          "type": "array",
-                          "items": {
-                            "type": "string"
-                          },
-                          "maxItems": 3
-                        },
-                        "tools_used": {
-                          "type": "array",
-                          "items": {
-                            "type": "string"
-                          }
-                        }
-                      },
-                      "required": [
-                        "disposition",
-                        "intent",
-                        "provider_status",
-                        "provider_error",
-                        "clarification_id",
-                        "questions",
-                        "expires_at",
-                        "explanation",
-                        "nearest_action",
-                        "draft",
-                        "proposal",
-                        "assumptions",
-                        "requires_confirmation",
-                        "clarification_questions",
-                        "tools_used"
-                      ]
-                    },
+                    "result": {},
                     "error": {
                       "type": [
                         "object",
@@ -57979,14 +57031,14 @@
                           "type": "string"
                         }
                       }
-                    }
+                    },
+                    "unified": {}
                   },
                   "required": [
                     "session_id",
                     "status",
                     "questions",
                     "proposal",
-                    "result",
                     "error"
                   ]
                 }
@@ -58593,7 +57645,7 @@
         "tags": [
           "Captures"
         ],
-        "summary": "Setujui proposal; agen memanggil tool commit_capture_plan",
+        "summary": "Setujui proposal; penerapan deterministik tanpa memanggil LLM",
         "security": [
           {
             "bearerAuth": []
@@ -58767,7 +57819,8 @@
                               "order"
                             ]
                           }
-                        }
+                        },
+                        "unified": {}
                       },
                       "required": [
                         "title",
@@ -58782,494 +57835,7 @@
                         "steps"
                       ]
                     },
-                    "result": {
-                      "type": [
-                        "object",
-                        "null"
-                      ],
-                      "properties": {
-                        "disposition": {
-                          "type": "string",
-                          "enum": [
-                            "draft_created",
-                            "needs_clarification",
-                            "out_of_scope"
-                          ]
-                        },
-                        "intent": {
-                          "type": "string",
-                          "enum": [
-                            "capture_task",
-                            "clarify_task",
-                            "propose_preparation",
-                            "propose_plan",
-                            "explain_plan",
-                            "apply_plan",
-                            "record_outcome",
-                            "replan",
-                            "schedule_reminder",
-                            "manage_preference",
-                            "export_data",
-                            "out_of_scope"
-                          ]
-                        },
-                        "provider_status": {
-                          "type": "string",
-                          "enum": [
-                            "not_used",
-                            "not_configured",
-                            "used",
-                            "partial",
-                            "unavailable"
-                          ]
-                        },
-                        "provider_error": {
-                          "type": [
-                            "object",
-                            "null"
-                          ],
-                          "properties": {
-                            "code": {
-                              "type": "string",
-                              "enum": [
-                                "rate_limited",
-                                "auth",
-                                "model_access_disabled",
-                                "model_unavailable",
-                                "timeout",
-                                "provider_error"
-                              ]
-                            },
-                            "message": {
-                              "type": "string",
-                              "maxLength": 300
-                            }
-                          },
-                          "required": [
-                            "code",
-                            "message"
-                          ]
-                        },
-                        "clarification_id": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "minLength": 1,
-                          "maxLength": 128
-                        },
-                        "questions": {
-                          "type": "array",
-                          "items": {
-                            "type": "object",
-                            "properties": {
-                              "id": {
-                                "type": "string",
-                                "minLength": 1,
-                                "maxLength": 128
-                              },
-                              "code": {
-                                "type": "string",
-                                "enum": [
-                                  "MISSING_DEADLINE",
-                                  "MISSING_ESTIMATE",
-                                  "AMBIGUOUS_TIME_WINDOW",
-                                  "CLARIFY_DETAILS"
-                                ]
-                              },
-                              "question": {
-                                "type": "string",
-                                "minLength": 1,
-                                "maxLength": 300
-                              },
-                              "field": {
-                                "type": "string",
-                                "enum": [
-                                  "deadline",
-                                  "estimate_minutes",
-                                  "time_window",
-                                  "notes"
-                                ]
-                              },
-                              "options": {
-                                "type": "array",
-                                "items": {
-                                  "type": "string",
-                                  "minLength": 1,
-                                  "maxLength": 120
-                                },
-                                "maxItems": 5
-                              }
-                            },
-                            "required": [
-                              "id",
-                              "code",
-                              "question",
-                              "field"
-                            ]
-                          },
-                          "maxItems": 3
-                        },
-                        "expires_at": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "format": "date-time"
-                        },
-                        "explanation": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "nearest_action": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "draft": {
-                          "type": [
-                            "object",
-                            "null"
-                          ],
-                          "properties": {
-                            "id": {
-                              "type": "string",
-                              "minLength": 1,
-                              "maxLength": 128
-                            },
-                            "account_id": {
-                              "type": "string",
-                              "minLength": 1,
-                              "maxLength": 128
-                            },
-                            "title": {
-                              "type": "string"
-                            },
-                            "tags": {
-                              "type": "array",
-                              "items": {
-                                "type": "string"
-                              }
-                            },
-                            "deadline": {
-                              "type": [
-                                "string",
-                                "null"
-                              ],
-                              "format": "date-time"
-                            },
-                            "estimate_minutes": {
-                              "type": [
-                                "integer",
-                                "null"
-                              ],
-                              "minimum": 5,
-                              "maximum": 1440
-                            },
-                            "progress": {
-                              "type": "integer",
-                              "minimum": 0,
-                              "maximum": 100
-                            },
-                            "priority": {
-                              "type": "string",
-                              "enum": [
-                                "low",
-                                "medium",
-                                "high"
-                              ]
-                            },
-                            "energy_requirement": {
-                              "type": "string",
-                              "enum": [
-                                "low",
-                                "medium",
-                                "high"
-                              ]
-                            },
-                            "commitment_id": {
-                              "type": [
-                                "string",
-                                "null"
-                              ],
-                              "minLength": 1,
-                              "maxLength": 128
-                            },
-                            "notes": {
-                              "type": "string"
-                            },
-                            "missing_fields": {
-                              "type": "array",
-                              "items": {
-                                "type": "string"
-                              }
-                            },
-                            "assumed_fields": {
-                              "type": "array",
-                              "items": {
-                                "type": "string"
-                              }
-                            },
-                            "source": {
-                              "type": "string",
-                              "enum": [
-                                "manual",
-                                "capture",
-                                "import"
-                              ]
-                            },
-                            "status": {
-                              "type": "string",
-                              "enum": [
-                                "draft",
-                                "incomplete",
-                                "ready",
-                                "staged",
-                                "discarded"
-                              ]
-                            },
-                            "version": {
-                              "type": "integer",
-                              "exclusiveMinimum": 0
-                            },
-                            "created_at": {
-                              "type": "string",
-                              "format": "date-time"
-                            },
-                            "updated_at": {
-                              "type": "string",
-                              "format": "date-time"
-                            }
-                          },
-                          "required": [
-                            "id",
-                            "account_id",
-                            "title",
-                            "tags",
-                            "deadline",
-                            "estimate_minutes",
-                            "progress",
-                            "priority",
-                            "energy_requirement",
-                            "commitment_id",
-                            "notes",
-                            "missing_fields",
-                            "assumed_fields",
-                            "source",
-                            "status",
-                            "version",
-                            "created_at",
-                            "updated_at"
-                          ]
-                        },
-                        "proposal": {
-                          "type": [
-                            "object",
-                            "null"
-                          ],
-                          "properties": {
-                            "source": {
-                              "type": "string",
-                              "enum": [
-                                "ai_proposal"
-                              ]
-                            },
-                            "status": {
-                              "type": "string",
-                              "enum": [
-                                "proposed"
-                              ]
-                            },
-                            "steps": {
-                              "type": "array",
-                              "items": {
-                                "type": "object",
-                                "properties": {
-                                  "title": {
-                                    "type": "string",
-                                    "minLength": 1,
-                                    "maxLength": 240
-                                  },
-                                  "description": {
-                                    "type": "string",
-                                    "maxLength": 1000
-                                  },
-                                  "estimated_minutes": {
-                                    "type": "integer",
-                                    "minimum": 5,
-                                    "maximum": 1440
-                                  },
-                                  "order": {
-                                    "type": "integer",
-                                    "minimum": 1
-                                  },
-                                  "energy_requirement": {
-                                    "type": "string",
-                                    "enum": [
-                                      "low",
-                                      "medium",
-                                      "high"
-                                    ],
-                                    "default": "medium"
-                                  },
-                                  "source": {
-                                    "type": "string",
-                                    "enum": [
-                                      "ai_proposal"
-                                    ]
-                                  },
-                                  "needs_confirmation": {
-                                    "type": "boolean",
-                                    "enum": [
-                                      true
-                                    ]
-                                  }
-                                },
-                                "required": [
-                                  "title",
-                                  "description",
-                                  "estimated_minutes",
-                                  "order",
-                                  "source",
-                                  "needs_confirmation"
-                                ]
-                              },
-                              "minItems": 1,
-                              "maxItems": 20
-                            }
-                          },
-                          "required": [
-                            "source",
-                            "status",
-                            "steps"
-                          ]
-                        },
-                        "applied_commitment": {
-                          "type": [
-                            "object",
-                            "null"
-                          ],
-                          "properties": {
-                            "id": {
-                              "type": "string",
-                              "minLength": 1,
-                              "maxLength": 128
-                            },
-                            "account_id": {
-                              "type": "string",
-                              "minLength": 1,
-                              "maxLength": 128
-                            },
-                            "title": {
-                              "type": "string"
-                            },
-                            "start_at": {
-                              "type": "string",
-                              "format": "date-time"
-                            },
-                            "end_at": {
-                              "type": "string",
-                              "format": "date-time"
-                            },
-                            "source": {
-                              "type": "string",
-                              "enum": [
-                                "manual",
-                                "calendar",
-                                "import"
-                              ]
-                            },
-                            "status": {
-                              "type": "string",
-                              "enum": [
-                                "active",
-                                "cancelled"
-                              ]
-                            },
-                            "block_kind": {
-                              "type": "string",
-                              "enum": [
-                                "fixed",
-                                "flexible"
-                              ]
-                            },
-                            "version": {
-                              "type": "integer",
-                              "exclusiveMinimum": 0
-                            },
-                            "created_at": {
-                              "type": "string",
-                              "format": "date-time"
-                            },
-                            "updated_at": {
-                              "type": "string",
-                              "format": "date-time"
-                            }
-                          },
-                          "required": [
-                            "id",
-                            "account_id",
-                            "title",
-                            "start_at",
-                            "end_at",
-                            "source",
-                            "status",
-                            "version",
-                            "created_at",
-                            "updated_at"
-                          ]
-                        },
-                        "expected_context_version": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ],
-                          "exclusiveMinimum": 0
-                        },
-                        "assumptions": {
-                          "type": "array",
-                          "items": {
-                            "type": "string"
-                          }
-                        },
-                        "requires_confirmation": {
-                          "type": "boolean"
-                        },
-                        "clarification_questions": {
-                          "type": "array",
-                          "items": {
-                            "type": "string"
-                          },
-                          "maxItems": 3
-                        },
-                        "tools_used": {
-                          "type": "array",
-                          "items": {
-                            "type": "string"
-                          }
-                        }
-                      },
-                      "required": [
-                        "disposition",
-                        "intent",
-                        "provider_status",
-                        "provider_error",
-                        "clarification_id",
-                        "questions",
-                        "expires_at",
-                        "explanation",
-                        "nearest_action",
-                        "draft",
-                        "proposal",
-                        "assumptions",
-                        "requires_confirmation",
-                        "clarification_questions",
-                        "tools_used"
-                      ]
-                    },
+                    "result": {},
                     "error": {
                       "type": [
                         "object",
@@ -59283,14 +57849,14 @@
                           "type": "string"
                         }
                       }
-                    }
+                    },
+                    "unified": {}
                   },
                   "required": [
                     "session_id",
                     "status",
                     "questions",
                     "proposal",
-                    "result",
                     "error"
                   ]
                 }
@@ -59890,6 +58456,1496 @@
         },
         "x-order": 59,
         "operationId": "postAgentCaptureSessionsSessionIdConfirm"
+      }
+    },
+    "/v1/agent/capture-sessions/{sessionId}/revise": {
+      "post": {
+        "tags": [
+          "Captures"
+        ],
+        "summary": "Revisi proposal dengan konteks percakapan penuh (mendukung SSE stream=true)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "sessionId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            },
+            "required": false,
+            "name": "stream",
+            "in": "query"
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "Kunci idempotensi unik untuk replay aman pada mutasi.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "instruction": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "instruction"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Proposal hasil revisi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "session_id": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "waiting_for_user",
+                        "waiting_for_confirmation",
+                        "completed",
+                        "failed",
+                        "cancelled"
+                      ]
+                    },
+                    "questions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "question": {
+                            "type": "string"
+                          },
+                          "field": {
+                            "type": "string"
+                          },
+                          "options": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "code",
+                          "question",
+                          "field"
+                        ]
+                      }
+                    },
+                    "proposal": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "title": {
+                          "type": "string"
+                        },
+                        "tags": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "deadline": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "start_at": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "end_at": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "estimate_minutes": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "priority": {
+                          "type": "string"
+                        },
+                        "notes": {
+                          "type": "string"
+                        },
+                        "assumptions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "steps": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "title": {
+                                "type": "string"
+                              },
+                              "description": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "estimated_minutes": {
+                                "type": "number"
+                              },
+                              "order": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "title",
+                              "description",
+                              "estimated_minutes",
+                              "order"
+                            ]
+                          }
+                        },
+                        "unified": {}
+                      },
+                      "required": [
+                        "title",
+                        "tags",
+                        "deadline",
+                        "start_at",
+                        "end_at",
+                        "estimate_minutes",
+                        "priority",
+                        "notes",
+                        "assumptions",
+                        "steps"
+                      ]
+                    },
+                    "result": {},
+                    "error": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "unified": {}
+                  },
+                  "required": [
+                    "session_id",
+                    "status",
+                    "questions",
+                    "proposal",
+                    "error"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "description": "Versi resource terbaru.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Permintaan tidak valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autentikasi diperlukan atau sesi berakhir",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource tidak ditemukan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflik domain atau idempotensi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Draft rencana kedaluwarsa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Versi resource tidak cocok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validasi gagal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Terlalu banyak percobaan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan internal atau penyimpanan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "x-order": 60,
+        "operationId": "postAgentCaptureSessionsSessionIdRevise"
+      }
+    },
+    "/v1/agent/capture-sessions/{sessionId}/escalate": {
+      "post": {
+        "tags": [
+          "Captures"
+        ],
+        "summary": "Lanjutkan sesi Quick Prompt ke Chat dengan transkrip dan usulan aktif",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "sessionId",
+            "in": "path"
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "Kunci idempotensi unik untuk replay aman pada mutasi.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Sesi asisten baru berisi konteks Quick Prompt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "assistant_session_id": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "proposal_ids": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "pending_tool_call_id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "assistant_session_id",
+                    "title"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "description": "Versi resource terbaru.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Permintaan tidak valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autentikasi diperlukan atau sesi berakhir",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource tidak ditemukan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflik domain atau idempotensi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Draft rencana kedaluwarsa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Versi resource tidak cocok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validasi gagal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Terlalu banyak percobaan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan internal atau penyimpanan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "INVALID_REQUEST",
+                        "AUTH_REQUIRED",
+                        "SESSION_EXPIRED",
+                        "OUT_OF_SCOPE_INTENT",
+                        "NOT_FOUND",
+                        "CONTEXT_VERSION_CONFLICT",
+                        "APPROVAL_REQUIRED",
+                        "CONSTRAINT_VIOLATION",
+                        "SYNC_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "PLAN_EXPIRED",
+                        "INVALID_TIME_WINDOW",
+                        "VALIDATION_FAILED",
+                        "RATE_LIMITED",
+                        "INTERNAL_ERROR",
+                        "PROVIDER_UNAVAILABLE",
+                        "PROVIDER_NOT_CONFIGURED",
+                        "INTEGRATION_AUTH_REQUIRED",
+                        "STORAGE_FAILURE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "default": {}
+                    },
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "requestId"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request ID untuk tracing.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "x-order": 61,
+        "operationId": "postAgentCaptureSessionsSessionIdEscalate"
       }
     },
     "/v1/captures/{draftId}/undo": {
@@ -60567,7 +60623,7 @@
             }
           }
         },
-        "x-order": 60,
+        "x-order": 62,
         "operationId": "postCapturesDraftIdUndo"
       }
     },
@@ -61229,7 +61285,7 @@
             }
           }
         },
-        "x-order": 61,
+        "x-order": 63,
         "operationId": "getAssistantSessions"
       },
       "post": {
@@ -61894,7 +61950,7 @@
             }
           }
         },
-        "x-order": 62,
+        "x-order": 64,
         "operationId": "postAssistantSessions",
         "parameters": [
           {
@@ -62883,7 +62939,7 @@
             }
           }
         },
-        "x-order": 63,
+        "x-order": 65,
         "operationId": "getAssistantSessionsSessionId"
       },
       "delete": {
@@ -63505,7 +63561,7 @@
             }
           }
         },
-        "x-order": 64,
+        "x-order": 66,
         "operationId": "deleteAssistantSessionsSessionId"
       }
     },
@@ -64488,7 +64544,7 @@
             }
           }
         },
-        "x-order": 65,
+        "x-order": 67,
         "operationId": "getAssistantSessionsSessionIdExport"
       }
     },
@@ -64512,6 +64568,18 @@
             "required": true,
             "name": "sessionId",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            },
+            "required": false,
+            "name": "stream",
+            "in": "query"
           },
           {
             "name": "Idempotency-Key",
@@ -65631,7 +65699,7 @@
             }
           }
         },
-        "x-order": 66,
+        "x-order": 68,
         "operationId": "postAssistantSessionsSessionIdMessages"
       }
     },
@@ -66530,7 +66598,7 @@
             }
           }
         },
-        "x-order": 67,
+        "x-order": 69,
         "operationId": "postAssistantProposalsProposalIdApprove"
       }
     },
@@ -67407,7 +67475,7 @@
             }
           }
         },
-        "x-order": 68,
+        "x-order": 70,
         "operationId": "postAssistantProposalsProposalIdUndo"
       }
     },
@@ -68279,7 +68347,7 @@
             }
           }
         },
-        "x-order": 69,
+        "x-order": 71,
         "operationId": "postAssistantProposalsProposalIdReject"
       }
     },
@@ -69202,7 +69270,7 @@
             }
           }
         },
-        "x-order": 70,
+        "x-order": 72,
         "operationId": "postAssistantProposalsProposalIdRevise"
       }
     }

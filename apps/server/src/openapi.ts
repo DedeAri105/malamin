@@ -1023,6 +1023,8 @@ export function buildOpenApiDocument() {
 
   // --- AI-first capture sessions ---
 
+  const streamQuery = z.object({ stream: z.enum(["true", "false"]).optional() });
+
   const agentCaptureQuestionSchema = z.object({
     id: z.string(),
     code: z.string(),
@@ -1047,7 +1049,8 @@ export function buildOpenApiDocument() {
         estimated_minutes: z.number(),
         order: z.number()
       })
-    )
+    ),
+    unified: z.unknown().optional()
   });
   const agentCaptureSessionSchema = z.object({
     session_id: z.string(),
@@ -1060,8 +1063,9 @@ export function buildOpenApiDocument() {
     ]),
     questions: z.array(agentCaptureQuestionSchema),
     proposal: agentCaptureProposalSchema.nullable(),
-    result: captureResponseSchema.nullable(),
-    error: z.object({ code: z.string().optional(), message: z.string().optional() }).nullable()
+    result: z.unknown().nullable(),
+    error: z.object({ code: z.string().optional(), message: z.string().optional() }).nullable(),
+    unified: z.unknown().optional()
   });
 
   registry.registerPath({
@@ -1071,6 +1075,7 @@ export function buildOpenApiDocument() {
     summary: "Mulai sesi capture AI-first; pertanyaan/konfirmasi tampil sebagai popup",
     security: bearer,
     request: {
+      query: streamQuery,
       body: {
         content: {
           "application/json": {
@@ -1092,6 +1097,7 @@ export function buildOpenApiDocument() {
     summary: "Kembalikan jawaban popup ke agen AI yang sama",
     security: bearer,
     request: {
+      query: streamQuery,
       params: z.object({ sessionId: z.string() }),
       body: {
         content: {
@@ -1111,7 +1117,7 @@ export function buildOpenApiDocument() {
     method: "post",
     path: "/v1/agent/capture-sessions/{sessionId}/confirm",
     tags: ["Captures"],
-    summary: "Setujui proposal; agen memanggil tool commit_capture_plan",
+    summary: "Setujui proposal; penerapan deterministik tanpa memanggil LLM",
     security: bearer,
     request: {
       params: z.object({ sessionId: z.string() }),
@@ -1121,6 +1127,48 @@ export function buildOpenApiDocument() {
     },
     responses: {
       200: { description: "Hasil penyimpanan oleh agen", ...json(agentCaptureSessionSchema) },
+      ...errorResponses
+    }
+  });
+
+  registry.registerPath({
+    method: "post",
+    path: "/v1/agent/capture-sessions/{sessionId}/revise",
+    tags: ["Captures"],
+    summary: "Revisi proposal dengan konteks percakapan penuh (mendukung SSE stream=true)",
+    security: bearer,
+    request: {
+      query: streamQuery,
+      params: z.object({ sessionId: z.string() }),
+      body: {
+        content: { "application/json": { schema: z.object({ instruction: z.string() }) } }
+      }
+    },
+    responses: {
+      200: { description: "Proposal hasil revisi", ...json(agentCaptureSessionSchema) },
+      ...errorResponses
+    }
+  });
+
+  registry.registerPath({
+    method: "post",
+    path: "/v1/agent/capture-sessions/{sessionId}/escalate",
+    tags: ["Captures"],
+    summary: "Lanjutkan sesi Quick Prompt ke Chat dengan transkrip dan usulan aktif",
+    security: bearer,
+    request: { params: z.object({ sessionId: z.string() }) },
+    responses: {
+      201: {
+        description: "Sesi asisten baru berisi konteks Quick Prompt",
+        ...json(
+          z.object({
+            assistant_session_id: z.string(),
+            title: z.string(),
+            proposal_ids: z.array(z.string()).optional(),
+            pending_tool_call_id: z.string().nullable().optional()
+          })
+        )
+      },
       ...errorResponses
     }
   });
@@ -1216,6 +1264,7 @@ export function buildOpenApiDocument() {
     summary: "Mengirim pesan konsultasi ke asisten (mendukung SSE stream=true)",
     security: bearer,
     request: {
+      query: z.object({ stream: z.enum(["true", "false"]).optional() }),
       params: params("sessionId"),
       body: { content: { "application/json": { schema: sendAssistantMessageRequestSchema } } }
     },

@@ -17,6 +17,10 @@ export type AssistantSessionRow = {
   id: string;
   account_id: string;
   title: string;
+  messages_json: string;
+  pending_tool_call_id: string | null;
+  pending_tool_name: string | null;
+  pending_questions_json: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -239,6 +243,54 @@ export function touchAssistantSession(
      SET updated_at = ?
      WHERE account_id = ? AND id = ?`
   ).run(updatedAt, accountId, sessionId);
+}
+
+export function updateAssistantSessionHarnessState(
+  db: Database,
+  values: {
+    accountId: string;
+    sessionId: string;
+    messages?: unknown[];
+    pendingToolCallId?: string | null;
+    pendingToolName?: string | null;
+    pendingQuestions?: unknown;
+    updatedAt: string;
+  }
+): AssistantSessionRow | null {
+  const assignments = ["updated_at = ?"];
+  const parameters: Array<string | null> = [values.updatedAt];
+  if (values.messages !== undefined) {
+    assignments.push("messages_json = ?");
+    parameters.push(JSON.stringify(values.messages));
+  }
+  if (values.pendingToolCallId !== undefined) {
+    assignments.push("pending_tool_call_id = ?");
+    parameters.push(values.pendingToolCallId);
+  }
+  if (values.pendingToolName !== undefined) {
+    assignments.push("pending_tool_name = ?");
+    parameters.push(values.pendingToolName);
+  }
+  if (values.pendingQuestions !== undefined) {
+    assignments.push("pending_questions_json = ?");
+    parameters.push(
+      values.pendingQuestions === null ? null : JSON.stringify(values.pendingQuestions)
+    );
+  }
+  parameters.push(values.accountId, values.sessionId);
+  db.prepare(
+    `UPDATE assistant_sessions SET ${assignments.join(", ")} WHERE account_id = ? AND id = ?`
+  ).run(...parameters);
+  return getAssistantSessionRow(db, values.accountId, values.sessionId);
+}
+
+export function parseAssistantSessionMessages(row: AssistantSessionRow): unknown[] {
+  return parseJsonArray<unknown>(row.messages_json);
+}
+
+export function parseAssistantSessionPendingQuestions(row: AssistantSessionRow): unknown[] {
+  if (!row.pending_questions_json) return [];
+  return parseJsonArray<unknown>(row.pending_questions_json);
 }
 
 export function deleteAssistantSession(

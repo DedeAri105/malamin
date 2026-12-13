@@ -263,6 +263,9 @@ type PendingMutation = {
   settled: boolean;
   cancelExpiry: (() => void) | null;
 };
+type AskUserStreamEvent = Extract<AssistantStreamEvent, { event: "ask_user" }>;
+type ProposalPreviewStreamEvent = Extract<AssistantStreamEvent, { event: "proposal_preview" }>;
+type ReceiptStreamEvent = Extract<AssistantStreamEvent, { event: "receipt" }>;
 
 // A retryable failure keeps its idempotency key only long enough for an immediate retry.
 const RETRY_KEY_TTL_MS = 5 * 60_000;
@@ -351,6 +354,56 @@ async function consumeSse<T>(
       }
       return { done: false };
     }
+    if (eventName === "ask_user") {
+      const payload = data as {
+        session_id?: unknown;
+        tool_call_id?: unknown;
+        questions?: unknown;
+      };
+      if (
+        typeof payload.session_id === "string" &&
+        typeof payload.tool_call_id === "string" &&
+        Array.isArray(payload.questions)
+      ) {
+        onStream?.({
+          event: "ask_user",
+          data: payload as AskUserStreamEvent["data"]
+        });
+      }
+      return { done: false };
+    }
+    if (eventName === "proposal_preview") {
+      const payload = data as { session_id?: unknown; proposal?: unknown };
+      if (
+        typeof payload.session_id === "string" &&
+        payload.proposal !== null &&
+        typeof payload.proposal === "object"
+      ) {
+        onStream?.({
+          event: "proposal_preview",
+          data: payload as ProposalPreviewStreamEvent["data"]
+        });
+      }
+      return { done: false };
+    }
+    if (eventName === "receipt") {
+      const payload = data as {
+        session_id?: unknown;
+        receipt_id?: unknown;
+      };
+      if (
+        typeof payload.session_id === "string" &&
+        typeof payload.receipt_id === "string"
+      ) {
+        onStream?.({
+          event: "receipt",
+          data: payload as ReceiptStreamEvent["data"]
+        });
+      }
+      return { done: false };
+    }
+    // `final` is the source of truth: replayed ask_user/proposal_preview/receipt
+    // frames before it never end the stream, and the final payload wins.
     if (eventName === "final") {
       return { done: true, value: data as T };
     }
@@ -618,6 +671,58 @@ export interface AgentCaptureQuestion {
   options?: string[];
 }
 
+export interface AgentCaptureUnifiedProposal {
+  id: string;
+  kind: "event" | "strategy_plan" | "schedule_change";
+  action_type: string;
+  title: string;
+  summary: string;
+  payload: Record<string, unknown>;
+  diff: Array<{ field: string; label: string; before: string | null; after: string | null }>;
+  proposal_hash: string;
+  created_at: string;
+}
+
+export interface AgentCaptureAppliedChange {
+  receipt_id: string;
+  event_id: string;
+  action: "added" | "updated" | "removed" | "archived";
+  before: {
+    title: string;
+    start_at: string;
+    end_at: string;
+    kind?: string;
+  } | null;
+  after: {
+    title: string;
+    start_at: string;
+    end_at: string;
+    kind?: string;
+  } | null;
+}
+
+export interface AgentCaptureReceipt {
+  receipt_id: string;
+  status?: "applied" | "rejected" | "failed" | "pending";
+  summary?: string;
+  undoable?: boolean;
+  proposal_id?: string | null;
+  applied_proposal_ids?: string[];
+  created_at?: string;
+}
+
+export interface AgentCaptureUnifiedState {
+  unified: true;
+  assistant_session_id: string;
+  assistant_message_id: string;
+  proposal_ids: string[];
+  applied_proposal_ids: string[];
+  proposals: AgentCaptureUnifiedProposal[];
+  receipts: AgentCaptureReceipt[];
+  applied_changes: AgentCaptureAppliedChange[];
+  text: string;
+}
+
 export interface AgentCaptureProposalView {
   title: string;
   tags: string[];
@@ -634,15 +739,58 @@ export interface AgentCaptureProposalView {
     estimated_minutes: number;
     order: number;
   }>;
+  /** Present for unified-harness sessions; carries payloads the legacy view omits. */
+  unified?: AgentCaptureUnifiedState;
 }
+
+export type AgentCaptureResult = CaptureResponse & {
+  text?: string;
+  receipts?: AgentCaptureReceipt[];
+  applied_changes?: AgentCaptureAppliedChange[];
+  receipt?: AgentCaptureReceipt;
+};
 
 export interface AgentCaptureSessionResponse {
   session_id: string;
   status: "waiting_for_user" | "waiting_for_confirmation" | "completed" | "failed" | "cancelled";
   questions: AgentCaptureQuestion[];
   proposal: AgentCaptureProposalView | null;
-  result: CaptureResponse | null;
+  result: AgentCaptureResult | null;
   error: { code?: string; message?: string } | null;
+}
+
+export interface PairingTokenResult {
+  token: string;
+  expires_at: string;
+  pairing_url_hint?: string;
+}
+
+export interface AiSelectionSettingsInput {
+  provider: string;
+  model: string;
+  mode: "auto" | "manual";
+  overrides?: {
+    temperature?: number;
+    max_output_tokens?: number;
+    thinking_level?: "off" | "low" | "medium" | "high";
+  };
+}
+
+export interface AvailabilityProfileInput {
+  timezone?: string;
+  sleep_start?: string;
+  sleep_end?: string;
+  focus_start?: string | null;
+  focus_end?: string | null;
+  preferred_session_minutes?: number | null;
+  preferred_break_minutes?: number | null;
+}
+
+export interface AgentCaptureEscalation {
+  assistant_session_id: string;
+  title?: string;
+  proposal_ids?: string[];
+  pending_tool_call_id?: string | null;
 }
 
 export const api = {
@@ -685,6 +833,13 @@ export const api = {
     await request<void>({
       method: "DELETE",
       path: "/auth/sessions/current"
+    });
+  },
+
+  async createPairingToken(): Promise<PairingTokenResult> {
+    return request<PairingTokenResult>({
+      method: "POST",
+      path: "/auth/pairing-tokens"
     });
   },
 
@@ -874,6 +1029,39 @@ export const api = {
       body: payload,
       ifMatch: currentVersion !== undefined ? formatIfMatch(currentVersion) : undefined,
       ifNoneMatch: currentVersion === undefined ? "*" : undefined
+    });
+  },
+
+  /**
+   * Merges a partial profile update over the stored availability and saves it
+   * with optimistic concurrency, so callers never need to know the version.
+   */
+  async updateAvailabilityProfile(input: AvailabilityProfileInput): Promise<Availability> {
+    const current = await api.getAvailability();
+    const body = {
+      timezone: input.timezone ?? current?.timezone ?? "Asia/Jakarta",
+      sleep_start: input.sleep_start ?? current?.sleep_start ?? "22:00",
+      sleep_end: input.sleep_end ?? current?.sleep_end ?? "06:00",
+      quiet_hours_start: current?.quiet_hours_start ?? "21:00",
+      quiet_hours_end: current?.quiet_hours_end ?? "07:00",
+      weekly_windows: current?.weekly_windows ?? [],
+      focus_start: input.focus_start !== undefined ? input.focus_start : current?.focus_start,
+      focus_end: input.focus_end !== undefined ? input.focus_end : current?.focus_end,
+      preferred_session_minutes:
+        input.preferred_session_minutes !== undefined
+          ? input.preferred_session_minutes
+          : current?.preferred_session_minutes,
+      preferred_break_minutes:
+        input.preferred_break_minutes !== undefined
+          ? input.preferred_break_minutes
+          : current?.preferred_break_minutes
+    };
+    return request<Availability>({
+      method: "PUT",
+      path: "/availability",
+      body,
+      ifMatch: current ? formatIfMatch(current.version) : undefined,
+      ifNoneMatch: current ? undefined : "*"
     });
   },
 
@@ -1245,6 +1433,27 @@ export const api = {
     });
   },
 
+  async reviseAgentCapture(
+    sessionId: string,
+    instruction: string,
+    idempotencyKey?: string
+  ): Promise<AgentCaptureSessionResponse> {
+    return request<AgentCaptureSessionResponse>({
+      method: "POST",
+      path: `/agent/capture-sessions/${encodeURIComponent(sessionId)}/revise`,
+      body: { instruction },
+      idempotencyKey
+    });
+  },
+
+  async escalateAgentCapture(sessionId: string): Promise<AgentCaptureEscalation> {
+    return request<AgentCaptureEscalation>({
+      method: "POST",
+      path: `/agent/capture-sessions/${encodeURIComponent(sessionId)}/escalate`,
+      body: {}
+    });
+  },
+
   async undoCapture(
     draftId: string,
     expectedContextVersion: number,
@@ -1300,6 +1509,14 @@ export const api = {
       path: "/ai/selection",
       body: payload,
       idempotencyKey
+    });
+  },
+
+  async updateAiSelectionSettings(input: AiSelectionSettingsInput): Promise<AiSelection> {
+    return request<AiSelection>({
+      method: "PUT",
+      path: "/ai/selection",
+      body: input
     });
   },
 
@@ -1400,6 +1617,30 @@ export const api = {
     });
   },
 
+  /**
+   * Answers a Chat `ask_user` turn. The harness resumes from the next user
+   * message, so answers are joined into one message in question order.
+   */
+  async resumeAssistantAskUser(
+    sessionId: string,
+    answers: Record<string, string>
+  ): Promise<SendAssistantMessageResponse> {
+    const content =
+      Object.values(answers)
+        .map((value) => value.trim())
+        .filter((value) => value.length > 0)
+        .join("\n") || "Lanjutkan.";
+    const timezone =
+      typeof Intl !== "undefined"
+        ? Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Jakarta"
+        : "Asia/Jakarta";
+    return request<SendAssistantMessageResponse>({
+      method: "POST",
+      path: `/assistant/sessions/${encodeURIComponent(sessionId)}/messages`,
+      body: { content, timezone, execution_mode: "smart_auto" }
+    });
+  },
+
   async approveAssistantProposal(
     proposalId: string,
     payload: ApproveAssistantProposalRequest,
@@ -1450,3 +1691,41 @@ export const api = {
     });
   }
 };
+
+// Standalone contract exports: feature screens import these directly so the
+// six-entry surface stays stable while the `api` object keeps its methods.
+export function createPairingToken(): Promise<PairingTokenResult> {
+  return api.createPairingToken();
+}
+
+export function updateAiSelectionSettings(
+  input: AiSelectionSettingsInput
+): Promise<AiSelection> {
+  return api.updateAiSelectionSettings(input);
+}
+
+export function updateAvailabilityProfile(
+  input: AvailabilityProfileInput
+): Promise<Availability> {
+  return api.updateAvailabilityProfile(input);
+}
+
+export function reviseAgentCapture(
+  sessionId: string,
+  instruction: string
+): Promise<AgentCaptureSessionResponse> {
+  return api.reviseAgentCapture(sessionId, instruction);
+}
+
+export function escalateAgentCapture(
+  sessionId: string
+): Promise<AgentCaptureEscalation> {
+  return api.escalateAgentCapture(sessionId);
+}
+
+export function resumeAssistantAskUser(
+  sessionId: string,
+  answers: Record<string, string>
+): Promise<SendAssistantMessageResponse> {
+  return api.resumeAssistantAskUser(sessionId, answers);
+}
