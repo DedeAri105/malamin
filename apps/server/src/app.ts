@@ -19,7 +19,6 @@ import { registerAssistantRoutes } from "./routes/assistant";
 import { registerAuthRoutes } from "./routes/auth";
 import { registerAvailabilityRoutes } from "./routes/availability";
 import { registerBootstrapRoutes } from "./routes/bootstrap";
-import { registerCaptureRoutes } from "./routes/captures";
 import { registerAgentCaptureRoutes } from "./routes/agent-capture";
 import { registerCommitmentRoutes } from "./routes/commitments";
 import { registerDeviceRoutes } from "./routes/devices";
@@ -134,7 +133,6 @@ export async function createApp(options: AppOptions = {}) {
   registerLifecycleRoutes(app, { db, requireAuth, clock });
   registerViewRoutes(app, { db, requireAuth, clock });
   registerAiRoutes(app, { db, requireAuth, rateLimit, ai, limits });
-  registerCaptureRoutes(app, { db, requireAuth, rateLimit, ai, limits, clock });
   registerAgentCaptureRoutes(app, { db, requireAuth, rateLimit, ai, limits, clock });
   registerAssistantRoutes(app, { db, requireAuth, rateLimit, ai, limits, clock });
 

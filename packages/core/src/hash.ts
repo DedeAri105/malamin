@@ -7,7 +7,7 @@ import type {
   PlanningWindow
 } from "./contracts";
 
-export function canonicalizeValue(value: unknown): unknown {
+function canonicalizeValue(value: unknown): unknown {
   if (Array.isArray(value)) {
     return value.map(canonicalizeValue);
   }
@@ -26,7 +26,7 @@ export function canonicalJson(value: unknown): string {
   return JSON.stringify(canonicalizeValue(value));
 }
 
-export type PlanHashInput = {
+type PlanHashInput = {
   task_ids: readonly string[];
   preparation_steps: readonly (Omit<PlanDraftInputStep, "energy_requirement"> & {
     energy_requirement?: Energy;

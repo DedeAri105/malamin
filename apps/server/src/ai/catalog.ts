@@ -32,6 +32,8 @@ export type AiRuntime = {
   getModel: (providerId: string, modelId: string) => Model<Api> | undefined;
   listConfiguredCredentials: () => Promise<AiProviderCredentialStatus[]>;
   hasConfiguredCredential: (providerId: string) => Promise<boolean>;
+  /** Drops the cached credential-presence answer after a BYOK write/delete. */
+  invalidateConfiguredCredential: (providerId?: string) => void;
 };
 
 export function createAiRuntime(options: {
@@ -83,13 +85,23 @@ export function createAiRuntime(options: {
       .sort((a, b) => (a.provider < b.provider ? -1 : a.provider > b.provider ? 1 : 0));
   }
 
+  const configuredCache = new Map<string, boolean>();
+
   async function hasConfiguredCredential(providerId: string): Promise<boolean> {
+    const cached = configuredCache.get(providerId);
+    if (cached !== undefined) return cached;
     const stored = await credentials.read(providerId);
-    if (!stored) return false;
-    if (stored.type === "api_key") {
-      return typeof stored.key === "string" && stored.key.trim().length > 0;
-    }
-    return true;
+    const configured = stored
+      ? stored.type !== "api_key" ||
+        (typeof stored.key === "string" && stored.key.trim().length > 0)
+      : false;
+    configuredCache.set(providerId, configured);
+    return configured;
+  }
+
+  function invalidateConfiguredCredential(providerId?: string): void {
+    if (providerId === undefined) configuredCache.clear();
+    else configuredCache.delete(providerId);
   }
 
   return {
@@ -100,6 +112,7 @@ export function createAiRuntime(options: {
     listModels,
     getModel,
     listConfiguredCredentials,
-    hasConfiguredCredential
+    hasConfiguredCredential,
+    invalidateConfiguredCredential
   };
 }

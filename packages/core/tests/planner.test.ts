@@ -3,6 +3,7 @@ import {
   assertPlanDraftTransition,
   assertPreparationStepTransition,
   assertReminderTransition,
+  buildDefaultPreparationSteps,
   canonicalJson,
   computeDeterministicPlan,
   computePlanHash,
@@ -639,7 +640,7 @@ describe("reminder derivation and quiet hours", () => {
   });
 });
 
-describe("M2 domain transitions", () => {
+describe("domain transitions", () => {
   it("enforces legal transitions for preparation steps, plan drafts, and reminders", () => {
     expect(() => assertPreparationStepTransition("proposed", "confirmed")).not.toThrow();
     expect(() => assertPreparationStepTransition("completed", "proposed")).toThrow();
@@ -745,6 +746,126 @@ describe("multi-day distribution and tight deadline scheduling", () => {
     expect(new Set(dayKeys).size).toBe(1);
   });
 
+  it("never lets a same_day session cross local midnight", () => {
+    const plan = computeDeterministicPlan(
+      baseInput({
+        now: "2026-11-26T15:00:00Z",
+        window: {
+          start_at: "2026-11-26T16:00:00Z", // 23:00 WIB
+          end_at: "2026-11-26T18:00:00Z", // 01:00 WIB
+          timezone: "Asia/Jakarta"
+        },
+        tasks: [
+          {
+            id: "tsk_midnight",
+            title: "Tugas tengah malam",
+            deadline: null,
+            estimate_minutes: 90,
+            progress: 0,
+            priority: "medium",
+            energy_requirement: "medium"
+          }
+        ],
+        preparation_steps: [],
+        distribution: "same_day"
+      })
+    );
+
+    expect(plan.sessions.length).toBeGreaterThan(0);
+    for (const session of plan.sessions) {
+      const startDay = new Date(Date.parse(session.start_at) + 7 * 3600_000)
+        .toISOString()
+        .slice(0, 10);
+      const endDay = new Date(Date.parse(session.end_at) - 1 + 7 * 3600_000)
+        .toISOString()
+        .slice(0, 10);
+      expect(endDay).toBe(startDay);
+    }
+  });
+
+  it("rejects same_day sessions whose end crosses local midnight", () => {
+    const input = baseInput({
+      now: "2026-11-26T12:00:00Z",
+      tasks: [
+        {
+          id: "tsk_alpha",
+          title: "Tugas malam",
+          deadline: null,
+          estimate_minutes: 60,
+          progress: 0,
+          priority: "medium"
+        }
+      ],
+      preparation_steps: [],
+      window: {
+        start_at: "2026-11-26T13:00:00Z",
+        end_at: "2026-11-26T18:00:00Z",
+        timezone: "Asia/Jakarta"
+      },
+      distribution: "same_day"
+    });
+    const session = (startAt: string, endAt: string) => ({
+      id: "ses_same_day",
+      task_id: "tsk_alpha",
+      preparation_step_id: null,
+      title: "Sesi malam",
+      start_at: startAt,
+      end_at: endAt,
+      duration_minutes: 60,
+      chunk_index: 1,
+      chunk_count: 1,
+      energy_requirement: "medium" as const,
+      reason: "test"
+    });
+
+    const crossing = validatePlanSessions({
+      ...input,
+      // 23:30-00:30 WIB
+      sessions: [session("2026-11-26T16:30:00Z", "2026-11-26T17:30:00Z")]
+    });
+    expect(crossing.some((conflict) => conflict.message.includes("same_day"))).toBe(true);
+
+    const sameDay = validatePlanSessions({
+      ...input,
+      // 21:00-22:00 WIB
+      sessions: [session("2026-11-26T14:00:00Z", "2026-11-26T15:00:00Z")]
+    });
+    expect(sameDay.some((conflict) => conflict.message.includes("same_day"))).toBe(false);
+  });
+
+  it("ignores weekly availability windows that fall inside sleep hours", () => {
+    const plan = computeDeterministicPlan(
+      baseInput({
+        now: "2026-11-26T17:00:00Z",
+        window: {
+          start_at: "2026-11-26T18:00:00Z", // 01:00 WIB
+          end_at: "2026-11-26T22:00:00Z", // 05:00 WIB
+          timezone: "Asia/Jakarta"
+        },
+        availability: {
+          timezone: "Asia/Jakarta",
+          sleep_start: "22:00",
+          sleep_end: "06:00",
+          weekly_windows: [{ day: 4, start: "02:00", end: "04:00" }]
+        },
+        tasks: [
+          {
+            id: "tsk_alpha",
+            title: "Tugas pagi",
+            deadline: null,
+            estimate_minutes: 30,
+            progress: 0,
+            priority: "medium"
+          }
+        ],
+        preparation_steps: []
+      })
+    );
+
+    expect(plan.sessions).toHaveLength(0);
+    expect(plan.conflicts.some((conflict) => conflict.code === "NO_AVAILABLE_SLOTS")).toBe(true);
+  });
+
   it("uses auto as the default distribution and produces clear Indonesian reasons", () => {
     const defaultSpread = computeDeterministicPlan(
       baseInput({
@@ -826,7 +947,7 @@ describe("pinned sessions (manual date/time overrides)", () => {
     expect(pinnedPlan.plan_hash).not.toBe(basePlan.plan_hash);
   });
 
-  it("emits PINNED_CONFLICT warning when a pinned session overlaps an active commitment", () => {
+  it("emits a PINNED_CONFLICT warning when a pinned session overlaps an active commitment", () => {
     const plan = computeDeterministicPlan(
       baseInput({
         commitments: [
@@ -854,6 +975,59 @@ describe("pinned sessions (manual date/time overrides)", () => {
     const step1 = plan.sessions.find((s) => s.preparation_step_id === "step_1")!;
     expect(step1.start_at).toBe("2026-11-26T11:15:00Z");
     expect(step1.end_at).toBe("2026-11-26T11:55:00Z");
+  });
+
+  it("flags a PINNED_CONFLICT warning when two pinned sessions are closer than the break gap", () => {
+    const plan = computeDeterministicPlan(
+      baseInput({
+        pinned_sessions: [
+          {
+            task_id: "tsk_alpha",
+            preparation_step_id: "step_1",
+            start_at: "2026-11-26T10:00:00Z"
+          },
+          {
+            task_id: "tsk_alpha",
+            preparation_step_id: "step_2",
+            start_at: "2026-11-26T10:45:00Z"
+          }
+        ]
+      })
+    );
+
+    const pinnedConflict = plan.conflicts.find(
+      (conflict) => conflict.code === "PINNED_CONFLICT" && conflict.details.breaks_pinned_gap === true
+    );
+    expect(pinnedConflict).toBeDefined();
+    expect(pinnedConflict!.severity).toBe("warning");
+  });
+
+  it("flags a PINNED_CONFLICT warning when a pinned session is outside awake hours", () => {
+    const plan = computeDeterministicPlan(
+      baseInput({
+        availability: {
+          timezone: "Asia/Jakarta",
+          sleep_start: "22:00",
+          sleep_end: "06:00",
+          weekly_windows: [{ day: 4, start: "06:00", end: "09:00" }]
+        },
+        pinned_sessions: [
+          {
+            task_id: "tsk_alpha",
+            preparation_step_id: "step_1",
+            start_at: "2026-11-26T16:00:00Z"
+          }
+        ]
+      })
+    );
+
+    // 16:00Z = 23:00 WIB, inside the 22:00-06:00 sleep window.
+    const pinnedConflict = plan.conflicts.find(
+      (conflict) =>
+        conflict.code === "PINNED_CONFLICT" && conflict.details.outside_awake_slots === true
+    );
+    expect(pinnedConflict).toBeDefined();
+    expect(pinnedConflict!.severity).toBe("warning");
   });
 
   it("expands window and adds assumption when a pinned session lies outside the requested window", () => {
@@ -1237,6 +1411,42 @@ describe("Tier 3 priority stacking (PRIORITY_OVERRIDE)", () => {
     for (const s of plan.sessions) {
       expect(s.reason).not.toContain(";");
       expect(s.reason).toMatch(/\.$/);
+    }
+  });
+});
+
+describe("default preparation step templates", () => {
+  it("builds 0/2/3 deterministic steps according to deadline and estimate", () => {
+    expect(buildDefaultPreparationSteps("Belajar", 120, false)).toEqual([]);
+    expect(buildDefaultPreparationSteps("Belajar", 120, null)).toEqual([]);
+    expect(buildDefaultPreparationSteps("Belajar", 30, true)).toEqual([]);
+    expect(buildDefaultPreparationSteps("Belajar", 60, true)).toEqual([]);
+
+    const twoSteps = buildDefaultPreparationSteps("Presentasi Jaringan", 120, true);
+    expect(twoSteps).toHaveLength(2);
+    expect(twoSteps.map((s) => s.order)).toEqual([1, 2]);
+    expect(twoSteps.reduce((acc, s) => acc + s.estimated_minutes, 0)).toBe(120);
+
+    const threeSteps = buildDefaultPreparationSteps("Presentasi Jaringan", 180, true);
+    expect(threeSteps).toHaveLength(3);
+    expect(threeSteps.map((s) => s.order)).toEqual([1, 2, 3]);
+    expect(threeSteps.reduce((acc, s) => acc + s.estimated_minutes, 0)).toBe(180);
+
+    for (const estimate of [null, 30, 45, 60, 61, 90, 120, 150, 180]) {
+      for (const step of buildDefaultPreparationSteps("Tugas", estimate)) {
+        expect(step.estimated_minutes).toBeGreaterThanOrEqual(
+          DEFAULT_POLICY.min_session_minutes
+        );
+      }
+    }
+  });
+
+  it("never repeats the task title in template step titles", () => {
+    for (const step of buildDefaultPreparationSteps("Pergi ke pasar", 120, true)) {
+      expect(step.title.toLowerCase()).not.toContain("pergi ke pasar");
+    }
+    for (const step of buildDefaultPreparationSteps("Tugas SPK", 180, true)) {
+      expect(step.title.toLowerCase()).not.toContain("tugas spk");
     }
   });
 });

@@ -10,6 +10,49 @@ function normalizeValidTag(raw: string): string | null {
   return TAG_PATTERN.test(normalized) ? normalized : null;
 }
 
+export interface TagCommitResult {
+  tags: string[];
+  rejected: string[];
+  error: string | null;
+}
+
+/**
+ * Splits a comma-separated entry into tags. Valid tokens are kept even when a
+ * sibling token is invalid, so one typo never discards the rest of the input.
+ */
+export function resolveTagCommit(
+  tags: readonly string[],
+  rawText: string,
+  maxTags: number
+): TagCommitResult {
+  const tokens = rawText
+    .split(",")
+    .map((part) => part.trim())
+    .filter((part) => part.length > 0);
+
+  const next = [...tags];
+  const rejected: string[] = [];
+  let error: string | null = null;
+
+  for (const token of tokens) {
+    const normalized = normalizeValidTag(token);
+    if (!normalized) {
+      rejected.push(token);
+      error = "Tag harus diawali huruf/angka (1–32 karakter: huruf, angka, spasi, -, _).";
+      continue;
+    }
+    if (next.includes(normalized)) continue;
+    if (next.length >= maxTags) {
+      rejected.push(token);
+      error = `Maksimal ${maxTags} tag per kegiatan.`;
+      continue;
+    }
+    next.push(normalized);
+  }
+
+  return { tags: next, rejected, error };
+}
+
 export type TagSuggestion = string | { tag: string; count?: number };
 
 export interface TagInputProps {
@@ -59,41 +102,18 @@ export function TagInput({
     return filtered.slice(0, 8);
   }, [availableTags, tags, inputValue]);
 
-  const commitTokens = (rawText: string): boolean => {
-    const tokens = rawText
-      .split(",")
+  const commitTokens = (rawText: string, remainder = "") => {
+    const result = resolveTagCommit(tags, rawText, maxTags);
+
+    setValidationError(result.error);
+    if (result.tags.length !== tags.length) {
+      onChange(result.tags);
+    }
+    const leftover = [...result.rejected, remainder]
       .map((part) => part.trim())
-      .filter((part) => part.length > 0);
-
-    if (tokens.length === 0) {
-      setInputValue("");
-      setValidationError(null);
-      return false;
-    }
-
-    const next = [...tags];
-    for (const token of tokens) {
-      const normalized = normalizeValidTag(token);
-      if (!normalized) {
-        setValidationError(
-          "Tag harus diawali huruf/angka (1–32 karakter: huruf, angka, spasi, -, _)."
-        );
-        return false;
-      }
-      if (next.includes(normalized)) continue;
-      if (next.length >= maxTags) {
-        setValidationError(`Maksimal ${maxTags} tag per kegiatan.`);
-        return false;
-      }
-      next.push(normalized);
-    }
-
-    setValidationError(null);
-    setInputValue("");
-    if (next.length !== tags.length) {
-      onChange(next);
-    }
-    return true;
+      .filter((part) => part.length > 0)
+      .join(", ");
+    setInputValue(leftover);
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -119,13 +139,7 @@ export function TagInput({
     setValidationError(null);
     if (value.includes(",")) {
       const lastComma = value.lastIndexOf(",");
-      const readyPart = value.slice(0, lastComma);
-      const remainder = value.slice(lastComma + 1);
-      if (commitTokens(readyPart)) {
-        setInputValue(remainder);
-      } else {
-        setInputValue(value);
-      }
+      commitTokens(value.slice(0, lastComma), value.slice(lastComma + 1));
       return;
     }
     setInputValue(value);

@@ -1,15 +1,15 @@
-export interface ModelCapabilities {
+interface ModelCapabilities {
   reasoning: boolean;
   contextWindow?: number;
 }
 
-export interface ModelParameterLimits {
+interface ModelParameterLimits {
   maxOutputTokens: number;
 }
 
-export type AgentTaskMode = "quick" | "chat" | "plan";
+type AgentTaskMode = "quick" | "chat" | "plan";
 
-export type ThinkingLevel = "off" | "low" | "medium" | "high";
+type ThinkingLevel = "off" | "low" | "medium" | "high";
 
 export interface AiParameterOverrides {
   temperature?: number;
@@ -17,7 +17,7 @@ export interface AiParameterOverrides {
   thinking_level?: ThinkingLevel;
 }
 
-export interface ResolvedModelParameters {
+interface ResolvedModelParameters {
   maxTokens: number;
   temperature?: number;
   thinkingLevel: ThinkingLevel;

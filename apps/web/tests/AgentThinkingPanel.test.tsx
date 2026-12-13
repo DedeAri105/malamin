@@ -30,6 +30,11 @@ describe("AgentThinkingPanel", () => {
     expect(html).toContain("Lihat proses");
     expect(html).toContain('aria-expanded="false"');
     expect(html).toContain("Berikut ringkasan awal jadwalmu.");
+
+    // The ticking timer must not sit inside the live region.
+    const liveRegion = html.match(/<span[^>]*role="status"[^>]*>([^<]*)<\/span>/)?.[1] ?? "";
+    expect(liveRegion).toBe("Membaca jadwal minggu ini");
+    expect(liveRegion).not.toContain("dtk");
     expect(html).not.toContain("Mengecek slot kosong setelah jam kuliah.");
   });
 

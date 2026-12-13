@@ -162,6 +162,61 @@ export function ErrorBanner({
   );
 }
 
+export function isProviderNotConfigured(error: ApiError | string | null): boolean {
+  return error instanceof ApiError && error.code === "PROVIDER_NOT_CONFIGURED";
+}
+
+export function ProviderNotConfiguredCard({
+  error,
+  onOpenSettings,
+  onDismiss
+}: {
+  error: ApiError | string | null;
+  onOpenSettings?: () => void;
+  onDismiss?: () => void;
+}) {
+  if (!isProviderNotConfigured(error)) return null;
+
+  return (
+    <div
+      role="alert"
+      className="rounded-xl border border-warning bg-warning-soft p-4 text-ink-amber"
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex items-start gap-2.5 min-w-0">
+          <AlertIcon size={18} className="mt-0.5 shrink-0 text-ink-amber" />
+          <div className="space-y-1.5 min-w-0">
+            <p className="text-sm font-semibold leading-5 text-ink">
+              MalamIn membutuhkan API key AI (BYOK)
+            </p>
+            <p className="text-xs leading-5 text-ink-amber">
+              Hubungkan provider AI di Pengaturan → AI supaya Quick Prompt dan Chat bisa
+              berjalan. Tanpa API key, permintaanmu tidak diproses.
+            </p>
+          </div>
+        </div>
+        {onDismiss && (
+          <button
+            type="button"
+            onClick={onDismiss}
+            aria-label="Tutup pesan API key"
+            className="rounded-lg p-1.5 text-ink-amber hover:bg-surface/60 cursor-pointer shrink-0"
+          >
+            <CloseIcon size={16} />
+          </button>
+        )}
+      </div>
+      {onOpenSettings && (
+        <div className="mt-3 flex flex-wrap gap-2 pl-[30px]">
+          <Button variant="primary" size="sm" onClick={onOpenSettings}>
+            Buka Pengaturan → AI
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function SuccessBanner({
   message,
   onDismiss
@@ -307,14 +362,16 @@ export function ConfirmDialog({
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const cancelRef = useRef<HTMLButtonElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  const latestRef = useRef({ loading, onCancel });
+  latestRef.current = { loading, onCancel };
 
   useEffect(() => {
     if (!open) return;
     previousFocusRef.current = document.activeElement as HTMLElement | null;
     cancelRef.current?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !loading) {
-        onCancel();
+      if (event.key === "Escape" && !latestRef.current.loading) {
+        latestRef.current.onCancel();
         return;
       }
       trapFocusKeyDown(dialogRef.current, event);
@@ -324,7 +381,7 @@ export function ConfirmDialog({
       window.removeEventListener("keydown", onKeyDown);
       previousFocusRef.current?.focus();
     };
-  }, [open, loading, onCancel]);
+  }, [open]);
 
   if (!open) return null;
 

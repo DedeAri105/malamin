@@ -218,44 +218,6 @@ describe("Tags API client", () => {
   });
 });
 
-describe("Capture activity stream", () => {
-  it("parses real activity events and the final capture response", async () => {
-    const encoder = new TextEncoder();
-    const stream = new ReadableStream<Uint8Array>({
-      start(controller) {
-        controller.enqueue(encoder.encode(
-          'event: activity\ndata: {"stage":"preparing_draft","label":"Menyusun draft kegiatan"}\n\n'
-        ));
-        controller.enqueue(encoder.encode(
-          'event: final\ndata: {"disposition":"draft_created"}\n\n'
-        ));
-        controller.close();
-      }
-    });
-    const fetchMock = vi.fn().mockResolvedValue(new Response(stream, {
-      status: 200,
-      headers: { "content-type": "text/event-stream" }
-    }));
-    vi.stubGlobal("fetch", fetchMock);
-
-    const { api } = await import("../src/api/client");
-    const activities: unknown[] = [];
-    const result = await api.createCapture(
-      { text: "Presentasi besok", timezone: "Asia/Jakarta" },
-      undefined,
-      (activity) => activities.push(activity)
-    );
-
-    expect(result).toMatchObject({ disposition: "draft_created" });
-    expect(activities).toEqual([
-      { stage: "preparing_draft", label: "Menyusun draft kegiatan" }
-    ]);
-    expect(fetchMock.mock.calls[0]?.[0]).toContain("/captures?stream=true");
-    const headers = fetchMock.mock.calls[0]?.[1]?.headers as Record<string, string>;
-    expect(headers.Accept).toBe("text/event-stream");
-  });
-});
-
 describe("Assistant API client", () => {
   it("handles session creation with Idempotency-Key, proposal approval, rejection, and export", async () => {
     const sessionSummary = {

@@ -30,7 +30,9 @@ import {
   ConfirmDialog,
   ErrorBanner,
   LoadingSkeleton,
-  StatusPill
+  ProviderNotConfiguredCard,
+  StatusPill,
+  isProviderNotConfigured
 } from "../components/ui";
 import type { AssistantController } from "../hooks/useAssistantController";
 import { detectLocalTimezone } from "../utils/time";
@@ -55,12 +57,18 @@ const STARTER_PROMPTS = [
   "Ringkas tugas & jadwal saya minggu ini"
 ] as const;
 
+const ASSISTANT_THINKING_PHRASES = [
+  "Membaca konteks jadwal dan komitmenmu...",
+  "Menganalisis ruang waktu yang tersedia...",
+  "Menyiapkan saran atau kartu persetujuan..."
+] as const;
+
 function assistantProviderFootnote(status: CaptureProviderStatus): string | null {
   if (status === "not_configured") {
-    return "Ditangani dalam mode lokal tanpa AI.";
+    return "AI belum dikonfigurasi. Hubungkan provider di Pengaturan → AI.";
   }
   if (status === "unavailable") {
-    return "Provider AI tidak dapat dihubungi saat ini; respons disusun dalam mode lokal.";
+    return "Provider AI tidak dapat dihubungi saat ini. Periksa koneksi atau pengaturan AI.";
   }
   if (status === "partial") {
     return "Respons AI belum lengkap sepenuhnya; periksa detail usulan sebelum menyetujui.";
@@ -498,11 +506,11 @@ export function AssistantScreen({
               ) : (
                 <>
                   <div className="flex flex-wrap items-center gap-2 min-w-0">
-                    <StatusPill tone="neutral">Mode Lokal</StatusPill>
+                    <StatusPill tone="neutral">AI belum dikonfigurasi</StatusPill>
                     <span className="hidden sm:inline text-muted">
                       {aiStatusFailed
-                        ? "Konsultasi tetap berjalan secara lokal tanpa AI."
-                        : "Mode lokal bekerja rapi tanpa API key."}
+                        ? "Status AI tidak dapat dimuat. Buka Pengaturan untuk memeriksa koneksi."
+                        : "Hubungkan provider AI (BYOK) untuk memakai Chat."}
                     </span>
                   </div>
                   <button
@@ -614,11 +622,7 @@ export function AssistantScreen({
                       activity={activity}
                       streamingState={streamingState}
                       title="Asisten MalamIn sedang meninjau"
-                      fallbackPhrases={[
-                        "Membaca konteks jadwal dan komitmenmu...",
-                        "Menganalisis ruang waktu yang tersedia...",
-                        "Menyiapkan saran atau kartu persetujuan..."
-                      ]}
+                      fallbackPhrases={ASSISTANT_THINKING_PHRASES}
                     />
                   )}
                   <div ref={threadEndRef} />
@@ -756,11 +760,7 @@ export function AssistantScreen({
                       activity={activity}
                       streamingState={streamingState}
                       title="Asisten MalamIn sedang meninjau"
-                      fallbackPhrases={[
-                        "Membaca konteks jadwal dan komitmenmu...",
-                        "Menganalisis ruang waktu yang tersedia...",
-                        "Menyiapkan saran atau kartu persetujuan..."
-                      ]}
+                      fallbackPhrases={ASSISTANT_THINKING_PHRASES}
                     />
                   )}
                   <div ref={threadEndRef} />
@@ -783,11 +783,18 @@ export function AssistantScreen({
 
           {/* Sticky bottom composer footer */}
           <div className="shrink-0 border-t border-border bg-surface p-3 sm:p-4 space-y-2">
-            <ErrorBanner
+            {!isProviderNotConfigured(error) && (
+              <ErrorBanner
+                error={error}
+                onDismiss={clearError}
+                onRetry={lastFailedContent ? () => void retryFailedSend() : undefined}
+                retryLabel="Coba lagi"
+              />
+            )}
+            <ProviderNotConfiguredCard
               error={error}
+              onOpenSettings={onOpenAiSettings}
               onDismiss={clearError}
-              onRetry={lastFailedContent ? () => void retryFailedSend() : undefined}
-              retryLabel="Coba lagi"
             />
 
             <form onSubmit={handleSubmit} className="space-y-2" noValidate>

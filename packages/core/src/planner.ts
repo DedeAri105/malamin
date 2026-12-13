@@ -13,6 +13,7 @@ import type {
   Priority,
   SessionOverride
 } from "./contracts";
+import { DEFAULT_PLANNER_POLICY } from "./domain";
 import { invalidTimeWindow, validationFailed } from "./errors";
 import { computePlanHash } from "./hash";
 import { isValidIanaZone, type ResolverAvailability, type ResolverCommitment } from "./time";
@@ -45,7 +46,7 @@ export type PlannerInput = {
   preserved_session_priorities?: Readonly<Record<string, Priority>>;
 };
 
-export type PlannerOutput = {
+type PlannerOutput = {
   window: PlanningWindow;
   sessions: PlanSession[];
   reasons: string[];
@@ -58,6 +59,89 @@ export type PlannerOutput = {
 };
 
 export type IntervalMs = { startMs: number; endMs: number };
+
+export type TemplatePreparationStep = {
+  title: string;
+  description: string;
+  estimated_minutes: number;
+  order: number;
+  energy_requirement: Energy;
+};
+
+/**
+ * Shared deterministic preparation step template builder for explicit
+ * POST /v1/preparation-proposals requests and the Planning Plan template action.
+ *
+ * Returns:
+ * - `[]` when there is no deadline or `estimateMinutes <= 60`
+ * - 2 steps when `estimateMinutes` is 61..120 (or `null` with a deadline)
+ * - 3 steps when `estimateMinutes > 120`
+ */
+export function buildDefaultPreparationSteps(
+  taskTitle: string,
+  estimateMinutes: number | null,
+  hasDeadline: boolean | string | null = true
+): TemplatePreparationStep[] {
+  if (!hasDeadline) {
+    return [];
+  }
+  if (estimateMinutes !== null && estimateMinutes <= 60) {
+    return [];
+  }
+
+  const minSession = DEFAULT_PLANNER_POLICY.min_session_minutes;
+  const effectiveEstimate = estimateMinutes ?? 90;
+  const total = Math.max(minSession * 2, Math.min(1440, effectiveEstimate));
+
+  if (total <= 120) {
+    const part1 = Math.max(minSession, Math.round(total * 0.4));
+    const part2 = Math.max(minSession, total - part1);
+    return [
+      {
+        title: "Siapkan bahan & rencana kerja",
+        description: "Kumpulkan kebutuhan utama dan tentukan alur pengerjaan.",
+        estimated_minutes: part1,
+        order: 1,
+        energy_requirement: "medium"
+      },
+      {
+        title: "Kerjakan inti & periksa hasil",
+        description: "Selesaikan bagian utama lalu pastikan hasilnya siap sebelum tenggat.",
+        estimated_minutes: part2,
+        order: 2,
+        energy_requirement: "medium"
+      }
+    ];
+  }
+
+  const adjustedTotal = Math.max(minSession * 3, total);
+  const part1 = Math.max(minSession, Math.round(adjustedTotal * 0.25));
+  const part3 = Math.max(minSession, Math.round(adjustedTotal * 0.25));
+  const part2 = Math.max(minSession, adjustedTotal - part1 - part3);
+  return [
+    {
+      title: "Siapkan bahan & catatan awal",
+      description: "Kumpulkan referensi dan pahami kebutuhan utama.",
+      estimated_minutes: part1,
+      order: 1,
+      energy_requirement: "medium"
+    },
+    {
+      title: "Kerjakan bagian utama",
+      description: "Selesaikan bagian inti secara terfokus.",
+      estimated_minutes: part2,
+      order: 2,
+      energy_requirement: "medium"
+    },
+    {
+      title: "Periksa & rapikan hasil akhir",
+      description: "Cek kelengkapan dan rapikan hasil sebelum tenggat.",
+      estimated_minutes: part3,
+      order: 3,
+      energy_requirement: "medium"
+    }
+  ];
+}
 
 type WorkItem = {
   task: PlannerTaskInput;
@@ -131,6 +215,22 @@ function mergeIntervals(intervals: IntervalMs[]): IntervalMs[] {
     }
   }
   return merged;
+}
+
+function intersectIntervals(left: IntervalMs[], right: IntervalMs[]): IntervalMs[] {
+  const a = mergeIntervals(left);
+  const b = mergeIntervals(right);
+  const out: IntervalMs[] = [];
+  let i = 0;
+  let j = 0;
+  while (i < a.length && j < b.length) {
+    const startMs = Math.max(a[i]!.startMs, b[j]!.startMs);
+    const endMs = Math.min(a[i]!.endMs, b[j]!.endMs);
+    if (endMs > startMs) out.push({ startMs, endMs });
+    if (a[i]!.endMs <= b[j]!.endMs) i += 1;
+    else j += 1;
+  }
+  return out;
 }
 
 export function subtractIntervals(base: IntervalMs[], subtract: IntervalMs[]): IntervalMs[] {
@@ -604,18 +704,24 @@ export function validatePlanSessions(
       );
     }
     if (input.distribution === "same_day") {
-      const firstDay = DateTime.fromMillis(
+      const firstDay = getLocalDayKey(
         parseIsoUtcMs(sessions[0]!.start_at, "session.start_at"),
-        { zone: input.window.timezone }
-      ).toISODate();
-      const differentDay = sessions.some(
-        (session) =>
-          DateTime.fromMillis(parseIsoUtcMs(session.start_at, "session.start_at"), {
-            zone: input.window.timezone
-          }).toISODate() !== firstDay
+        input.window.timezone
       );
+      const differentDay = sessions.some((session) => {
+        const startMs = parseIsoUtcMs(session.start_at, "session.start_at");
+        const endMs = parseIsoUtcMs(session.end_at, "session.end_at");
+        return (
+          getLocalDayKey(startMs, input.window.timezone) !== firstDay ||
+          getLocalDayKey(endMs - 1, input.window.timezone) !== firstDay
+        );
+      });
       if (differentDay) {
-        pushConflict("INSUFFICIENT_CAPACITY", "Mode same_day mengharuskan satu task selesai di hari yang sama.", sessions[0]!);
+        pushConflict(
+          "INSUFFICIENT_CAPACITY",
+          "Mode same_day mengharuskan satu task selesai di hari yang sama.",
+          sessions[0]!
+        );
       }
     }
   }
@@ -789,10 +895,18 @@ export function computeDeterministicPlan(input: PlannerInput): PlannerOutput {
     ...preservedWithPriority.map((p) => ({ startMs: p.startMs, endMs: p.endMs }))
   ];
 
-  // Place pinned sessions first at their exact start_at and mark any commitment collisions as warnings
+  // Place pinned sessions first at their exact start_at and report the same conflicts the validator enforces.
   const sessions: PlanSession[] = [];
   const placedPinnedIntervals: IntervalMs[] = [];
   const pinnedBlockedIntervals: IntervalMs[] = [];
+  const pinnedAwakeSlots = input.availability
+    ? expandAwakeSlots(
+        effectiveWindowStartMs,
+        effectiveWindowEndMs,
+        input.window.timezone,
+        input.availability
+      )
+    : null;
 
   for (const entry of pinnedEntries) {
     const overlapsCommitment = commitmentIntervals.some(
@@ -801,10 +915,24 @@ export function computeDeterministicPlan(input: PlannerInput): PlannerOutput {
     const overlapsPinned = placedPinnedIntervals.some(
       (interval) => entry.startMs < interval.endMs && entry.endMs > interval.startMs
     );
-    if (overlapsCommitment || overlapsPinned) {
+    const breaksPinnedGap = placedPinnedIntervals.some((interval) => {
+      if (entry.startMs < interval.endMs && entry.endMs > interval.startMs) return false;
+      const gapMs = Math.max(interval.startMs - entry.endMs, entry.startMs - interval.endMs);
+      return gapMs < breakMs;
+    });
+    const outsideAwakeSlots =
+      pinnedAwakeSlots !== null &&
+      !pinnedAwakeSlots.some(
+        (slot) => entry.startMs >= slot.startMs && entry.endMs <= slot.endMs
+      );
+    if (overlapsCommitment || overlapsPinned || breaksPinnedGap || outsideAwakeSlots) {
       conflicts.push({
         code: "PINNED_CONFLICT",
-        message: `Sesi "${entry.item.title}" pada jadwal pilihanmu bertabrakan dengan commitment atau sesi lain yang sudah terjadwal.`,
+        message: outsideAwakeSlots
+          ? `Sesi "${entry.item.title}" pada jadwal pilihanmu berada di luar jam aktif/availability.`
+          : breaksPinnedGap
+            ? `Sesi "${entry.item.title}" pada jadwal pilihanmu terlalu berdekatan dengan sesi lain yang sudah terjadwal.`
+            : `Sesi "${entry.item.title}" pada jadwal pilihanmu bertabrakan dengan commitment atau sesi lain yang sudah terjadwal.`,
         task_id: entry.item.task.id,
         preparation_step_id: entry.item.step?.id ?? null,
         severity: "warning",
@@ -812,7 +940,9 @@ export function computeDeterministicPlan(input: PlannerInput): PlannerOutput {
           start_at: toIsoUtc(entry.startMs),
           end_at: toIsoUtc(entry.endMs),
           overlaps_commitment: overlapsCommitment,
-          overlaps_pinned: overlapsPinned
+          overlaps_pinned: overlapsPinned,
+          breaks_pinned_gap: breaksPinnedGap,
+          outside_awake_slots: outsideAwakeSlots
         }
       });
     }
@@ -913,12 +1043,6 @@ export function computeDeterministicPlan(input: PlannerInput): PlannerOutput {
     let hadBaseSlots = false;
 
     if (hasConfiguredAvailability && input.availability) {
-      const preferredBase = expandAvailabilitySlots(
-        effectiveStartMs,
-        effectiveWindowEndMs,
-        input.window.timezone,
-        input.availability
-      );
       const awakeBase = expandAwakeSlots(
         effectiveStartMs,
         effectiveWindowEndMs,
@@ -926,6 +1050,15 @@ export function computeDeterministicPlan(input: PlannerInput): PlannerOutput {
         input.availability
       );
       awakeOrWindowBase = awakeBase;
+      const preferredBase = intersectIntervals(
+        expandAvailabilitySlots(
+          effectiveStartMs,
+          effectiveWindowEndMs,
+          input.window.timezone,
+          input.availability
+        ),
+        awakeBase
+      );
       const fallbackBase = subtractIntervals(awakeBase, preferredBase);
       hadBaseSlots = awakeBase.some(
         (slot) => Math.floor((slot.endMs - slot.startMs) / 60_000) >= policy.min_session_minutes
@@ -1021,15 +1154,13 @@ export function computeDeterministicPlan(input: PlannerInput): PlannerOutput {
     } else {
       // Allocate unpinned sessions deterministically: preferred routine slots first, then empty awake calendar slots.
       const distribution: PlanDistributionMode = input.distribution ?? "auto";
-      const remainingPreferred = (
-        distribution === "same_day"
-          ? preferredFreeSlots
-          : splitSlotsAtLocalMidnight(preferredFreeSlots, input.window.timezone)
+      const remainingPreferred = splitSlotsAtLocalMidnight(
+        preferredFreeSlots,
+        input.window.timezone
       ).map((slot) => ({ ...slot }));
-      const remainingFallback = (
-        distribution === "same_day"
-          ? fallbackFreeSlots
-          : splitSlotsAtLocalMidnight(fallbackFreeSlots, input.window.timezone)
+      const remainingFallback = splitSlotsAtLocalMidnight(
+        fallbackFreeSlots,
+        input.window.timezone
       ).map((slot) => ({ ...slot }));
 
       const allCandidateSlots = [...remainingPreferred, ...remainingFallback];
@@ -1210,10 +1341,10 @@ export function computeDeterministicPlan(input: PlannerInput): PlannerOutput {
             ...higherOrEqualPreserved
           ]).filter((slot) => Math.floor((slot.endMs - slot.startMs) / 60_000) >= policy.min_session_minutes);
 
-          const overrideSlots =
-            distribution === "same_day"
-              ? overrideSlotsRaw
-              : splitSlotsAtLocalMidnight(overrideSlotsRaw, input.window.timezone);
+          const overrideSlots = splitSlotsAtLocalMidnight(
+            overrideSlotsRaw,
+            input.window.timezone
+          );
 
           const tryOverridePass = (dayPredicate: (dayKey: string) => boolean) => {
             for (const slot of overrideSlots) {

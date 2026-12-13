@@ -97,7 +97,3 @@ export function insertIdempotency(db: Database, row: IdempotencyRow): void {
 export function deleteIdempotency(db: Database, id: string): void {
   db.prepare("DELETE FROM idempotency_keys WHERE id = ?").run(id);
 }
-
-export function purgeExpiredIdempotency(db: Database, now: string): void {
-  db.prepare("DELETE FROM idempotency_keys WHERE expires_at <= ?").run(now);
-}

@@ -54,8 +54,6 @@ const REQUIRED_PATHS = [
   "/v1/ai/test-connection",
   "/v1/ai/credentials/{provider}",
   "/v1/ai/selection",
-  "/v1/captures",
-  "/v1/captures/{draftId}/undo",
   "/v1/agent/capture-sessions",
   "/v1/agent/capture-sessions/{sessionId}/answers",
   "/v1/agent/capture-sessions/{sessionId}/confirm",

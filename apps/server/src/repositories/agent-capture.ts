@@ -1,5 +1,5 @@
 import type { Database } from "bun:sqlite";
-import { createId } from "@malamin/core";
+import { createId, storageFailure } from "@malamin/core";
 
 export type AgentCaptureStatus =
   | "waiting_for_user"
@@ -182,55 +182,56 @@ export function updateAgentCaptureSession(
   return getAgentCaptureSession(db, values.accountId, values.sessionId);
 }
 
-export function parseAgentCaptureAnswers(row: AgentCaptureSessionRow): Record<string, string> {
+function parseSessionJson<T>(field: string, raw: string): T {
   try {
-    const parsed = JSON.parse(row.answers_json) as unknown;
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
-    return Object.fromEntries(
-      Object.entries(parsed as Record<string, unknown>).filter(
-        (entry): entry is [string, string] => typeof entry[1] === "string"
-      )
+    return JSON.parse(raw) as T;
+  } catch (error) {
+    // Corrupt persisted session state must fail closed instead of silently
+    // looking like an empty conversation or an unanswered session.
+    throw storageFailure(
+      new Error(`State sesi capture rusak pada ${field}: ${error instanceof Error ? error.message : String(error)}`)
     );
-  } catch {
-    return {};
   }
+}
+
+export function parseAgentCaptureAnswers(row: AgentCaptureSessionRow): Record<string, string> {
+  const parsed = parseSessionJson<unknown>("answers_json", row.answers_json);
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw storageFailure(new Error("State sesi capture rusak pada answers_json."));
+  }
+  return Object.fromEntries(
+    Object.entries(parsed as Record<string, unknown>).filter(
+      (entry): entry is [string, string] => typeof entry[1] === "string"
+    )
+  );
 }
 
 export function parseAgentCaptureMessages(row: AgentCaptureSessionRow): unknown[] {
-  try {
-    const parsed = JSON.parse(row.messages_json) as unknown;
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
+  const parsed = parseSessionJson<unknown>("messages_json", row.messages_json);
+  if (!Array.isArray(parsed)) {
+    throw storageFailure(new Error("State sesi capture rusak pada messages_json."));
   }
+  return parsed;
 }
 
 export function parseAgentCaptureProposalIds(row: AgentCaptureSessionRow): string[] {
-  try {
-    const parsed = JSON.parse(row.proposal_ids_json) as unknown;
-    return Array.isArray(parsed)
-      ? parsed.filter((value): value is string => typeof value === "string")
-      : [];
-  } catch {
-    return [];
+  const parsed = parseSessionJson<unknown>("proposal_ids_json", row.proposal_ids_json);
+  if (!Array.isArray(parsed)) {
+    throw storageFailure(new Error("State sesi capture rusak pada proposal_ids_json."));
   }
+  return parsed.filter((value): value is string => typeof value === "string");
 }
 
 export function parseAgentCaptureReceipt(row: AgentCaptureSessionRow): unknown | null {
   if (!row.receipt_json) return null;
-  try {
-    return JSON.parse(row.receipt_json) as unknown;
-  } catch {
-    return null;
-  }
+  return parseSessionJson<unknown>("receipt_json", row.receipt_json);
 }
 
 export function parseAgentCapturePendingQuestions(row: AgentCaptureSessionRow): unknown[] {
   if (!row.pending_questions_json) return [];
-  try {
-    const parsed = JSON.parse(row.pending_questions_json) as unknown;
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
+  const parsed = parseSessionJson<unknown>("pending_questions_json", row.pending_questions_json);
+  if (!Array.isArray(parsed)) {
+    throw storageFailure(new Error("State sesi capture rusak pada pending_questions_json."));
   }
+  return parsed;
 }

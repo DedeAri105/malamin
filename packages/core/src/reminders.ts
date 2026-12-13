@@ -3,13 +3,13 @@ import type { PlanRevision, ReminderKind } from "./contracts";
 import { constraintViolation, invalidTimeWindow } from "./errors";
 import { isValidIanaZone } from "./time";
 
-export type QuietHoursConfig = {
+type QuietHoursConfig = {
   timezone: string;
   quiet_hours_start: string;
   quiet_hours_end: string;
 };
 
-export type DerivedReminderDraft = {
+type DerivedReminderDraft = {
   revision_id: string;
   task_id: string;
   preparation_step_id: string | null;

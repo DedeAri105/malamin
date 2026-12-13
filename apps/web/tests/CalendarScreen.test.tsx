@@ -190,6 +190,15 @@ describe("CalendarScreen H1 agenda view and Tag migration", () => {
     expect(blocks[1]!.totalCols).toBe(2);
     expect(new Set(blocks.map((b) => b.colIndex))).toEqual(new Set([0, 1]));
 
+    // Blocks fully outside the 06:00-23:00 grid stay visible at the nearest edge.
+    const offGrid = layoutDayTimelineBlocks([
+      { id: "before", startMin: 4 * 60, endMin: 5 * 60, payload: null },
+      { id: "after", startMin: 23 * 60 + 40, endMin: 24 * 60 + 20, payload: null }
+    ]);
+    expect(offGrid.map((block) => block.id).sort()).toEqual(["after", "before"]);
+    expect(offGrid.find((block) => block.id === "before")!.startMin).toBe(6 * 60);
+    expect(offGrid.find((block) => block.id === "after")!.endMin).toBe(23 * 60);
+
     const weekDays: CalendarDayColumn[] = Array.from({ length: 7 }, (_, i) => ({
       isoDate: `2026-11-${23 + i}`,
       weekdayShort: ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"][i]!,

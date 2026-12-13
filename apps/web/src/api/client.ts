@@ -22,7 +22,6 @@ import type {
   CaptureResponse,
   CaptureActivity,
   CreateAssistantSessionRequest,
-  CreateCaptureRequest,
   DeleteAiCredentialResponse,
   Energy,
   ErrorCode,
@@ -30,7 +29,6 @@ import type {
   FinishFocusSessionRequest,
   FinishFocusSessionResponse,
   FocusSession,
-  FocusSessionListResponse,
   PlanDecisionRequest,
   PlanDecisionResponse,
   PlanDistributionMode,
@@ -40,7 +38,6 @@ import type {
   PlanningWindow,
   PlanRevision,
   PreparationProposal,
-  PreparationStep,
   PreparationStepSource,
   Priority,
   PutAiCredentialRequest,
@@ -95,7 +92,6 @@ type Task = ApiSchemas["Task"];
 type TaskDraft = ApiSchemas["TaskDraft"];
 type TimeResolution = ApiSchemas["TimeResolution"];
 
-export type TagCountItem = TagSummary;
 export type { TagSummary, TagsListResponse };
 
 export const API_BASE_PATH = "/v1";
@@ -982,13 +978,6 @@ export const api = {
     return normalizeCursorPage(data);
   },
 
-  async getTask(id: string): Promise<Task> {
-    return request<Task>({
-      method: "GET",
-      path: `/tasks/${encodeURIComponent(id)}`
-    });
-  },
-
   async updateTask(id: string, version: number, payload: UpdateTaskPayload): Promise<Task> {
     return request<Task>({
       method: "PATCH",
@@ -1016,7 +1005,6 @@ export const api = {
     });
   },
 
-  // Availability
   async getAvailability(): Promise<Availability | null> {
     try {
       const res = await request<Availability | null>({
@@ -1147,7 +1135,6 @@ export const api = {
     });
   },
 
-  // M3 Read Views (Hari Ini & Kalender)
   async getToday(timezone?: string, signal?: AbortSignal): Promise<TodayResponse> {
     return request<TodayResponse>({
       method: "GET",
@@ -1177,7 +1164,6 @@ export const api = {
     });
   },
 
-  // M2 Planning, Preparation Proposals, Unified Approval & Revisions
   async createPreparationProposal(
     payload: {
       task_id: string;
@@ -1197,27 +1183,6 @@ export const api = {
       path: "/preparation-proposals",
       body: payload,
       idempotencyKey
-    });
-  },
-
-  async updatePreparationStep(
-    stepId: string,
-    version: number,
-    payload: {
-      title?: string;
-      description?: string;
-      estimated_minutes?: number;
-      order?: number;
-      energy_requirement?: Energy;
-      status?: "proposed" | "confirmed" | "skipped";
-      needs_confirmation?: boolean;
-    }
-  ): Promise<PreparationStep> {
-    return request<PreparationStep>({
-      method: "PATCH",
-      path: `/preparation-steps/${encodeURIComponent(stepId)}`,
-      body: payload,
-      ifMatch: formatIfMatch(version)
     });
   },
 
@@ -1241,13 +1206,6 @@ export const api = {
       path: "/plans/drafts",
       body: payload,
       idempotencyKey
-    });
-  },
-
-  async getPlanDraft(draftId: string): Promise<PlanDraft> {
-    return request<PlanDraft>({
-      method: "GET",
-      path: `/plans/drafts/${encodeURIComponent(draftId)}`
     });
   },
 
@@ -1309,19 +1267,6 @@ export const api = {
       path: "/replans",
       body: payload,
       idempotencyKey
-    });
-  },
-
-  async listFocusSessions(params?: {
-    task_id?: string;
-    status?: "active" | "completed" | "cancelled";
-  }): Promise<FocusSessionListResponse> {
-    return request<FocusSessionListResponse>({
-      method: "GET",
-      path: `/focus-sessions${buildQuery({
-        task_id: params?.task_id,
-        status: params?.status
-      })}`
     });
   },
 
@@ -1388,25 +1333,6 @@ export const api = {
     });
   },
 
-  // M4 Natural-Language Capture & AI BYOK Settings
-  async createCapture(
-    payload: CreateCaptureRequest,
-    idempotencyKey?: string,
-    onActivity?: (activity: CaptureActivity) => void,
-    onStream?: (event: AssistantStreamEvent) => void
-  ): Promise<CaptureResponse> {
-    const wantsStream = onActivity !== undefined || onStream !== undefined;
-    return request<CaptureResponse>({
-      method: "POST",
-      path: `/captures${wantsStream ? "?stream=true" : ""}`,
-      body: payload,
-      idempotencyKey,
-      stream: wantsStream,
-      onActivity,
-      onStream
-    });
-  },
-
   // AI-first capture session: questions and confirmations are popups; writes happen through the agent.
   async createAgentCaptureSession(
     payload: { text: string; timezone: string },
@@ -1467,18 +1393,6 @@ export const api = {
     });
   },
 
-  async undoCapture(
-    draftId: string,
-    expectedContextVersion: number,
-    idempotencyKey?: string
-  ): Promise<{ draft_id: string; commitment_id: string | null; context_version: number }> {
-    return request({
-      method: "POST",
-      path: `/captures/${encodeURIComponent(draftId)}/undo`,
-      body: { expected_context_version: expectedContextVersion },
-      idempotencyKey
-    });
-  },
 
   async getAiStatus(signal?: AbortSignal): Promise<AiStatusResponse> {
     return request<AiStatusResponse>({
@@ -1557,7 +1471,6 @@ export const api = {
     });
   },
 
-  // M4.5 Phase B: Persistent Assistant Consultation & Diff Approval Cards
   async listAssistantSessions(signal?: AbortSignal): Promise<AssistantSessionListResponse> {
     return request<AssistantSessionListResponse>({
       method: "GET",

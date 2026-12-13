@@ -66,10 +66,6 @@ export function invalidTimeWindow(message: string, details: Record<string, unkno
   return new AppError(422, "INVALID_TIME_WINDOW", message, { details });
 }
 
-export function internalError(message = "Terjadi kesalahan internal."): AppError {
-  return new AppError(500, "INTERNAL_ERROR", message);
-}
-
 export function rateLimited(message = "Terlalu banyak percobaan. Coba lagi nanti."): AppError {
   return new AppError(429, "RATE_LIMITED", message, { retryable: true });
 }

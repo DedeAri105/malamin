@@ -8,8 +8,6 @@ import type {
 } from "fastify";
 import {
   AppError,
-  captureResponseSchema,
-  classifyIntent,
   createId,
   isValidIanaZone,
   notFound,
@@ -18,8 +16,10 @@ import {
   type AssistantProposalDiffItem,
   type CaptureClarificationQuestion,
   type CaptureProviderStatus,
+  type Energy,
+  type Priority
 } from "@malamin/core";
-import { buildWorkspaceSnapshot } from "../ai/assistant-agent";
+import { buildWorkspaceSnapshot } from "../services/workspace-context";
 import type { AiRuntime } from "../ai/catalog";
 import type { DigestProfile } from "../ai/context-digest";
 import {
@@ -34,6 +34,7 @@ import {
   type UnifiedWorkspaceSnapshot
 } from "../ai/unified-harness";
 import { AI_RATE_LIMITS, type AgentLimits } from "../config";
+import { withTransaction } from "../db";
 import { recordAudit } from "../http/audit";
 import { authOf } from "../http/context";
 import {
@@ -74,7 +75,6 @@ import {
   listActiveCommitmentsInRange,
   toCommitment
 } from "../repositories/routine";
-import type { AgentCaptureProposal } from "../services/capture-commit";
 import { applyUnifiedProposalIds } from "../services/unified-apply";
 
 const createAgentCaptureSchema = {
@@ -133,6 +133,25 @@ type UnifiedCaptureState = {
   receipts: UnifiedReceipt[];
   applied_changes: UnifiedAppliedChange[];
   text: string;
+};
+
+type AgentCaptureProposal = {
+  title: string;
+  tags: string[];
+  deadline: string | null;
+  start_at: string | null;
+  end_at: string | null;
+  estimate_minutes: number | null;
+  priority: Priority;
+  energy_requirement?: Energy;
+  notes: string;
+  assumptions: string[];
+  steps: Array<{
+    title: string;
+    description: string | null;
+    estimated_minutes: number;
+    order: number;
+  }>;
 };
 
 type StoredProposal = AgentCaptureProposal & {
@@ -464,14 +483,6 @@ export function registerAgentCaptureRoutes(
     return { selection, model };
   };
 
-  const tryResolveRuntime = async (accountId: string) => {
-    try {
-      return await resolveRuntime(accountId);
-    } catch (error) {
-      if (error instanceof AppError && error.statusCode === 412) return null;
-      throw error;
-    }
-  };
 
   const requireUpdatedSession = (row: AgentCaptureSessionRow | null): AgentCaptureSessionRow => {
     if (!row) {
@@ -731,52 +742,7 @@ export function registerAgentCaptureRoutes(
           },
           async () => {
             const nowIso = clock().toISOString().replace(/\.\d{3}Z$/, "Z");
-            const runtime = await tryResolveRuntime(auth.accountId);
-            if (!runtime) {
-              // Deterministic fallback only when no provider is configured.
-              const classification = classifyIntent(input.text);
-              if (classification.intent === "out_of_scope") {
-                const body = captureResponseSchema.parse({
-                  disposition: "out_of_scope",
-                  intent: "out_of_scope",
-                  provider_status: "not_used",
-                  provider_error: null,
-                  clarification_id: null,
-                  questions: [],
-                  expires_at: null,
-                  explanation: classification.out_of_scope.explanation,
-                  nearest_action: classification.out_of_scope.nearest_action,
-                  draft: null,
-                  proposal: null,
-                  assumptions: [],
-                  requires_confirmation: false,
-                  clarification_questions: [],
-                  tools_used: []
-                });
-                return {
-                  commit: () => {
-                    recordAudit(db, request, {
-                      action: "capture.out_of_scope",
-                      resourceType: "capture",
-                      resourceId: null,
-                      statusCode: 200,
-                      details: {
-                        intent: "out_of_scope",
-                        category: classification.out_of_scope.category,
-                        tools_used: [],
-                        provider_status: "not_used"
-                      }
-                    });
-                    return { statusCode: 200, body };
-                  }
-                };
-              }
-              throw new AppError(
-                412,
-                "PROVIDER_NOT_CONFIGURED",
-                "Capture AI memerlukan provider yang dipilih. Atur provider di Pengaturan → AI."
-              );
-            }
+            const runtime = await resolveRuntime(auth.accountId);
 
             const context = buildUnifiedTurnContext(db, auth.accountId, nowIso);
             const created = createAgentCaptureSession(db, {
@@ -1011,56 +977,57 @@ export function registerAgentCaptureRoutes(
               };
             }
             return {
-              commit: () => {
-                const now = clock().toISOString().replace(/\.\d{3}Z$/, "Z");
-                const applied = applyUnifiedProposalIds(db, {
-                  accountId: auth.accountId,
-                  proposalIds: unified.proposal_ids,
-                  request,
-                  now
-                });
-                const pendingRaw = applied.receipt.pending_proposals;
-                const pendingIds = Array.isArray(pendingRaw)
-                  ? pendingRaw.flatMap((item) => {
-                      if (item === null || typeof item !== "object" || !("proposal_id" in item)) {
-                        return [];
-                      }
-                      return typeof item.proposal_id === "string" ? [item.proposal_id] : [];
-                    })
-                  : [];
-                const remainingIds = unified.proposal_ids.filter((id) =>
-                  pendingIds.includes(id)
-                );
-                const completed = requireUpdatedSession(
-                  updateAgentCaptureSession(db, {
+              commit: () =>
+                withTransaction(db, () => {
+                  const now = clock().toISOString().replace(/\.\d{3}Z$/, "Z");
+                  const applied = applyUnifiedProposalIds(db, {
                     accountId: auth.accountId,
-                    sessionId: row.id,
-                    status:
-                      remainingIds.length > 0 ? "waiting_for_confirmation" : "completed",
-                    result: {
+                    proposalIds: unified.proposal_ids,
+                    request,
+                    now
+                  });
+                  const pendingRaw = applied.receipt.pending_proposals;
+                  const pendingIds = Array.isArray(pendingRaw)
+                    ? pendingRaw.flatMap((item) => {
+                        if (item === null || typeof item !== "object" || !("proposal_id" in item)) {
+                          return [];
+                        }
+                        return typeof item.proposal_id === "string" ? [item.proposal_id] : [];
+                      })
+                    : [];
+                  const remainingIds = unified.proposal_ids.filter((id) =>
+                    pendingIds.includes(id)
+                  );
+                  const completed = requireUpdatedSession(
+                    updateAgentCaptureSession(db, {
+                      accountId: auth.accountId,
+                      sessionId: row.id,
+                      status:
+                        remainingIds.length > 0 ? "waiting_for_confirmation" : "completed",
+                      result: {
+                        receipt: applied.receipt,
+                        applied_proposal_ids: applied.appliedProposalIds
+                      },
+                      proposalIds: remainingIds,
                       receipt: applied.receipt,
-                      applied_proposal_ids: applied.appliedProposalIds
-                    },
-                    proposalIds: remainingIds,
-                    receipt: applied.receipt,
-                    error: null,
-                    expectedStatus: "waiting_for_confirmation",
-                    expectedRound: row.round,
-                    updatedAt: now
-                  })
-                );
-                recordAudit(db, request, {
-                  action: "capture.unified.confirm",
-                  resourceType: "capture",
-                  resourceId: row.id,
-                  statusCode: 200,
-                  details: {
-                    applied_proposal_ids: applied.appliedProposalIds,
-                    receipt: applied.receipt
-                  }
-                });
-                return { statusCode: 200, body: responseBody(completed, proposal) };
-              }
+                      error: null,
+                      expectedStatus: "waiting_for_confirmation",
+                      expectedRound: row.round,
+                      updatedAt: now
+                    })
+                  );
+                  recordAudit(db, request, {
+                    action: "capture.unified.confirm",
+                    resourceType: "capture",
+                    resourceId: row.id,
+                    statusCode: 200,
+                    details: {
+                      applied_proposal_ids: applied.appliedProposalIds,
+                      receipt: applied.receipt
+                    }
+                  });
+                  return { statusCode: 200, body: responseBody(completed, proposal) };
+                })
             };
           }
         );

@@ -1,7 +1,5 @@
 import type {
-  ApprovalStatus,
   PlanDraftStatus,
-  PlanRevisionStatus,
   PlannerPolicy,
   PlanningDefaults,
   PreparationStepStatus,
@@ -24,9 +22,9 @@ export const DEFAULT_PLANNER_POLICY: PlannerPolicy = {
   min_lead_time_minutes: 5
 };
 
-export const TASK_DRAFT_TRANSITIONS: Record<TaskDraftStatus, readonly TaskDraftStatus[]> = {
-  draft: ["incomplete", "ready", "discarded"],
-  incomplete: ["ready", "discarded"],
+const TASK_DRAFT_TRANSITIONS: Record<TaskDraftStatus, readonly TaskDraftStatus[]> = {
+  draft: ["incomplete", "ready", "staged", "discarded"],
+  incomplete: ["ready", "staged", "discarded"],
   ready: ["staged", "discarded"],
   staged: [],
   discarded: []
@@ -46,7 +44,7 @@ export function assertTaskDraftTransition(from: TaskDraftStatus, to: TaskDraftSt
 }
 
 export function canStageTaskDraft(status: TaskDraftStatus): boolean {
-  return status === "draft" || status === "incomplete" || status === "ready";
+  return TASK_DRAFT_TRANSITIONS[status].includes("staged");
 }
 
 export function assertTaskDraftStageable(status: TaskDraftStatus): void {
@@ -55,7 +53,7 @@ export function assertTaskDraftStageable(status: TaskDraftStatus): void {
   }
 }
 
-export type DraftReadiness = {
+type DraftReadiness = {
   missing_fields: string[];
   assumed_fields: string[];
   status: "ready" | "incomplete";
@@ -78,7 +76,7 @@ export function isRecurringWindowCrossingMidnight(start: string, end: string): b
   return end <= start;
 }
 
-export const PREPARATION_STEP_TRANSITIONS: Record<
+const PREPARATION_STEP_TRANSITIONS: Record<
   PreparationStepStatus,
   readonly PreparationStepStatus[]
 > = {
@@ -89,7 +87,7 @@ export const PREPARATION_STEP_TRANSITIONS: Record<
   skipped: []
 };
 
-export function canTransitionPreparationStep(
+function canTransitionPreparationStep(
   from: PreparationStepStatus,
   to: PreparationStepStatus
 ): boolean {
@@ -108,7 +106,7 @@ export function assertPreparationStepTransition(
   }
 }
 
-export const PLAN_DRAFT_TRANSITIONS: Record<PlanDraftStatus, readonly PlanDraftStatus[]> = {
+const PLAN_DRAFT_TRANSITIONS: Record<PlanDraftStatus, readonly PlanDraftStatus[]> = {
   draft: ["awaiting_approval", "expired"],
   awaiting_approval: ["applied", "rejected", "expired", "draft"],
   rejected: [],
@@ -116,7 +114,7 @@ export const PLAN_DRAFT_TRANSITIONS: Record<PlanDraftStatus, readonly PlanDraftS
   applied: []
 };
 
-export function canTransitionPlanDraft(from: PlanDraftStatus, to: PlanDraftStatus): boolean {
+function canTransitionPlanDraft(from: PlanDraftStatus, to: PlanDraftStatus): boolean {
   return PLAN_DRAFT_TRANSITIONS[from].includes(to);
 }
 
@@ -129,24 +127,7 @@ export function assertPlanDraftTransition(from: PlanDraftStatus, to: PlanDraftSt
   }
 }
 
-export const APPROVAL_TRANSITIONS: Record<ApprovalStatus, readonly ApprovalStatus[]> = {
-  pending: ["approved", "rejected", "expired"],
-  approved: ["consumed", "expired"],
-  rejected: [],
-  expired: [],
-  consumed: []
-};
-
-export function canTransitionApproval(from: ApprovalStatus, to: ApprovalStatus): boolean {
-  return APPROVAL_TRANSITIONS[from].includes(to);
-}
-
-export const PLAN_REVISION_TRANSITIONS: Record<PlanRevisionStatus, readonly PlanRevisionStatus[]> = {
-  active: ["superseded"],
-  superseded: []
-};
-
-export const REMINDER_TRANSITIONS: Record<ReminderStatus, readonly ReminderStatus[]> = {
+const REMINDER_TRANSITIONS: Record<ReminderStatus, readonly ReminderStatus[]> = {
   scheduled: ["delivered", "snoozed", "dismissed", "cancelled", "failed"],
   snoozed: ["scheduled", "delivered", "dismissed", "cancelled", "failed"],
   delivered: ["dismissed", "snoozed", "cancelled"],
@@ -155,7 +136,7 @@ export const REMINDER_TRANSITIONS: Record<ReminderStatus, readonly ReminderStatu
   failed: ["scheduled", "cancelled"]
 };
 
-export function canTransitionReminder(from: ReminderStatus, to: ReminderStatus): boolean {
+function canTransitionReminder(from: ReminderStatus, to: ReminderStatus): boolean {
   return REMINDER_TRANSITIONS[from].includes(to);
 }
 

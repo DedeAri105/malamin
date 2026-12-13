@@ -158,7 +158,7 @@ describe("AssistantScreen", () => {
     expect(html).toContain(
       "Aku sudah menyiapkan usulan perubahan jam tidur. Silakan tinjau perbedaannya."
     );
-    expect(html).toContain("Ditangani dalam mode lokal tanpa AI.");
+    expect(html).toContain("AI belum dikonfigurasi. Hubungkan provider di Pengaturan → AI.");
     expect(html).toContain("Berpikir selama 3 dtk · Lihat proses");
     expect(html).toContain("Coba lagi");
     expect(html).toContain("Usulan AI");

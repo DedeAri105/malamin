@@ -359,7 +359,6 @@ export function TasksScreen({
       setEditingTaskId(null);
       setSuccess(`Kegiatan "${title}" diperbarui.`);
     } catch (err) {
-      setEditingTaskId(null);
       setError(err instanceof ApiError ? err : "Gagal memperbarui kegiatan.");
     } finally {
       setSavingTask(false);

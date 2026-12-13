@@ -20,10 +20,11 @@ import { requireIfMatch, resourceEtag } from "../http/etag";
 import { executeIdempotent } from "../http/idempotency";
 import { toPage } from "../http/pagination";
 import { sendOutcome } from "../http/respond";
-import { bumpPlanningContextVersion } from "../repositories/planning";
+import { bumpPlanningContextVersion, getActivePlanRevision, toPlanRevision } from "../repositories/planning";
 import {
   getCommitment,
   insertCommitment,
+  listActiveCommitmentsInRange,
   listCommitments,
   toCommitment,
   updateCommitmentRow
@@ -34,6 +35,52 @@ export function registerCommitmentRoutes(
   deps: { db: Database; requireAuth: preHandlerHookHandler }
 ): void {
   const { db, requireAuth } = deps;
+
+  // A commitment occupies real calendar time: reject ranges that collide with another
+  // active commitment or with a session of the active plan, on create and update.
+  const assertNoScheduleOverlap = (
+    accountId: string,
+    startAt: string,
+    endAt: string,
+    excludeCommitmentId?: string
+  ): void => {
+    const overlappingCommitment = listActiveCommitmentsInRange(
+      db,
+      accountId,
+      startAt,
+      endAt
+    ).find((row) => row.id !== excludeCommitmentId);
+    if (overlappingCommitment) {
+      throw constraintViolation(
+        `Rentang waktu bertabrakan dengan komitmen “${overlappingCommitment.title}”.`,
+        {
+          commitment_id: overlappingCommitment.id,
+          start_at: overlappingCommitment.start_at,
+          end_at: overlappingCommitment.end_at
+        }
+      );
+    }
+
+    const activeRevisionRow = getActivePlanRevision(db, accountId);
+    const activeRevision = activeRevisionRow ? toPlanRevision(activeRevisionRow) : null;
+    const rangeStart = Date.parse(startAt);
+    const rangeEnd = Date.parse(endAt);
+    const overlappingSession = (activeRevision?.sessions ?? []).find(
+      (session) =>
+        Date.parse(session.start_at) < rangeEnd && Date.parse(session.end_at) > rangeStart
+    );
+    if (overlappingSession) {
+      throw constraintViolation(
+        `Rentang waktu bertabrakan dengan jadwal “${overlappingSession.title}”.`,
+        {
+          session_id: overlappingSession.id,
+          task_id: overlappingSession.task_id,
+          start_at: overlappingSession.start_at,
+          end_at: overlappingSession.end_at
+        }
+      );
+    }
+  };
 
   app.get("/v1/commitments", { preHandler: requireAuth }, async (request) => {
     const auth = authOf(request);
@@ -62,6 +109,7 @@ export function registerCommitmentRoutes(
       request,
       { method: "POST", path: "/v1/commitments", payload: input, required: true },
       () => {
+        assertNoScheduleOverlap(auth.accountId, input.start_at, input.end_at);
         const createdAt = nowIso();
         const row = insertCommitment(db, {
           id: createId("cmt"),
@@ -123,6 +171,7 @@ export function registerCommitmentRoutes(
         if (!isEndAfterStart(startAt, endAt)) {
           throw validationFailed("end_at harus setelah start_at.", { field: "end_at" });
         }
+        assertNoScheduleOverlap(auth.accountId, startAt, endAt, row.id);
 
         const updatedAt = nowIso();
         const updated = updateCommitmentRow(db, {

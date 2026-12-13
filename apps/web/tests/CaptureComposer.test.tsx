@@ -4,7 +4,6 @@ import type { CaptureResponse, TaskDraft } from "@malamin/core";
 
 const {
   harness,
-  createCaptureMock,
   createAgentCaptureMock,
   answerAgentCaptureMock,
   confirmAgentCaptureMock
@@ -16,7 +15,6 @@ const {
       refs: [] as Array<{ current: unknown }>,
       callbacks: [] as Array<{ deps: unknown[] | undefined; fn: unknown }>
     },
-    createCaptureMock: vi.fn(),
     createAgentCaptureMock: vi.fn(),
     answerAgentCaptureMock: vi.fn(),
     confirmAgentCaptureMock: vi.fn()
@@ -80,7 +78,6 @@ vi.mock("../src/api/client", async () => {
     ...actual,
     api: {
       ...actual.api,
-      createCapture: createCaptureMock,
       createAgentCaptureSession: createAgentCaptureMock,
       answerAgentCaptureSession: answerAgentCaptureMock,
       confirmAgentCaptureSession: confirmAgentCaptureMock
@@ -88,7 +85,7 @@ vi.mock("../src/api/client", async () => {
   };
 });
 
-import { ApiError } from "../src/api/client";
+import { ApiError, type AgentCaptureSessionResponse } from "../src/api/client";
 import { useCaptureController, type CaptureController } from "../src/hooks/useCaptureController";
 import { CaptureComposer } from "../src/components/CaptureComposer";
 
@@ -175,7 +172,6 @@ function renderComposer(controller: CaptureController): string {
 describe("CaptureComposer + useCaptureController navigation persistence", () => {
   beforeEach(() => {
     resetHookHarness();
-    createCaptureMock.mockReset();
     createAgentCaptureMock.mockReset();
     answerAgentCaptureMock.mockReset();
     confirmAgentCaptureMock.mockReset();
@@ -191,8 +187,8 @@ describe("CaptureComposer + useCaptureController navigation persistence", () => 
   });
 
   it("delivers draft_created confirmation even when CaptureComposer unmounts before resolution and remounts later", async () => {
-    const deferred = createDeferred<CaptureResponse>();
-    createCaptureMock.mockReturnValueOnce(deferred.promise);
+    const deferred = createDeferred<AgentCaptureSessionResponse>();
+    createAgentCaptureMock.mockReturnValueOnce(deferred.promise);
 
     const onDraftCreated = vi.fn();
     const onSettled = vi.fn();
@@ -228,7 +224,14 @@ describe("CaptureComposer + useCaptureController navigation persistence", () => 
       disposition: "draft_created",
       draft: sampleDraft
     });
-    deferred.resolve(response);
+    deferred.resolve({
+      session_id: "ags_nav_1",
+      status: "completed",
+      questions: [],
+      proposal: null,
+      result: response,
+      error: null
+    });
     await pendingSubmit;
 
     controller = renderParent();
@@ -245,8 +248,8 @@ describe("CaptureComposer + useCaptureController navigation persistence", () => 
   });
 
   it("preserves capture error when CaptureComposer unmounts during failure and renders it upon remount", async () => {
-    const deferred = createDeferred<CaptureResponse>();
-    createCaptureMock.mockReturnValueOnce(deferred.promise);
+    const deferred = createDeferred<AgentCaptureSessionResponse>();
+    createAgentCaptureMock.mockReturnValueOnce(deferred.promise);
 
     const onDraftCreated = vi.fn();
     const onSettled = vi.fn();
@@ -294,9 +297,22 @@ describe("CaptureComposer + useCaptureController navigation persistence", () => 
     expect(remountedHtml).toContain("Rapat tim besok sore");
   });
 
-  it("preserves clarification state across unmount/remount and supports reset with or without keeping text", async () => {
-    const deferred = createDeferred<CaptureResponse>();
-    createCaptureMock.mockReturnValueOnce(deferred.promise);
+  it("preserves the agent capture session across unmount/remount and clears it on reset", async () => {
+    createAgentCaptureMock.mockResolvedValueOnce({
+      session_id: "ags_persist",
+      status: "waiting_for_user",
+      questions: [
+        {
+          id: "q_deadline",
+          code: "MISSING_DEADLINE",
+          field: "deadline",
+          question: "Kapan target selesainya?"
+        }
+      ],
+      proposal: null,
+      result: null,
+      error: null
+    });
 
     const renderParent = () =>
       renderControllerHook(() =>
@@ -310,41 +326,14 @@ describe("CaptureComposer + useCaptureController navigation persistence", () => 
     controller.setText("Siapkan rapat mingguan");
     controller = renderParent();
 
-    const pendingSubmit = controller.submitCapture();
+    await controller.submitCapture();
     controller = renderParent();
-
-    deferred.resolve(
-      makeCaptureResponse({
-        disposition: "needs_clarification",
-        intent: "clarify_task",
-        clarification_id: "clar_1",
-        questions: [
-          {
-            id: "q_deadline",
-            code: "MISSING_DEADLINE",
-            field: "deadline",
-            question: "Kapan target selesainya?"
-          }
-        ],
-        clarification_questions: ["Kapan target selesainya?"]
-      })
-    );
-    await pendingSubmit;
-
-    controller = renderParent();
-    const clarifiedHtml = renderComposer(controller);
-    expect(clarifiedHtml).toContain("Perlu klarifikasi singkat (1 pertanyaan)");
-    expect(clarifiedHtml).toContain("Kapan target selesainya?");
-    expect(clarifiedHtml).toContain("Batal &amp; ubah teks");
-    expect(clarifiedHtml).toContain("Kirim Jawaban &amp; Buat Draft");
-    expect(clarifiedHtml).not.toContain("Lanjutkan Draft");
-    expect(clarifiedHtml).not.toContain("Batal &amp; mulai baru");
-    expect(clarifiedHtml).not.toContain("Mulai Ulang");
+    expect(controller.agentCapture?.session.session_id).toBe("ags_persist");
 
     // Reset keeping text (as "Batal & ubah teks" does)
     controller.reset({ keepText: true });
     controller = renderParent();
-    expect(controller.clarification).toBeNull();
+    expect(controller.agentCapture).toBeNull();
     expect(controller.text).toBe("Siapkan rapat mingguan");
 
     // Full reset clears text as well
@@ -353,10 +342,63 @@ describe("CaptureComposer + useCaptureController navigation persistence", () => 
     expect(controller.text).toBe("");
   });
 
-  it("renders server-supplied clarification options as selectable buttons above the custom fallback input", async () => {
-    const deferred = createDeferred<CaptureResponse>();
-    createCaptureMock.mockReturnValueOnce(deferred.promise);
+  it("ignores a late agent answer that resolves after reset", async () => {
+    createAgentCaptureMock.mockResolvedValueOnce({
+      session_id: "ags_race",
+      status: "waiting_for_user",
+      questions: [
+        {
+          id: "q_deadline",
+          code: "MISSING_DEADLINE",
+          field: "deadline",
+          question: "Kapan target selesainya?"
+        }
+      ],
+      proposal: null,
+      result: null,
+      error: null
+    });
 
+    const onDraftCreated = vi.fn();
+    const renderParent = () =>
+      renderControllerHook(() =>
+        useCaptureController({ timezone: "Asia/Jakarta", onDraftCreated })
+      );
+
+    let controller = renderParent();
+    controller.setText("Rapat tim besok");
+    controller = renderParent();
+    await controller.submitCapture();
+    controller = renderParent();
+    expect(controller.agentCapture?.session.session_id).toBe("ags_race");
+
+    const deferred = createDeferred<AgentCaptureSessionResponse>();
+    answerAgentCaptureMock.mockReturnValueOnce(deferred.promise);
+    controller.setAgentAnswer("q_deadline", "besok sore");
+    controller = renderParent();
+    const pendingAnswer = controller.submitAgentAnswers();
+
+    // User starts over while the answer request is still in flight.
+    controller.reset({ keepText: true });
+    controller = renderParent();
+
+    deferred.resolve({
+      session_id: "ags_race",
+      status: "completed",
+      questions: [],
+      proposal: null,
+      result: makeCaptureResponse({ disposition: "draft_created", draft: sampleDraft }),
+      error: null
+    });
+    await pendingAnswer;
+
+    controller = renderParent();
+    expect(controller.agentCapture).toBeNull();
+    expect(controller.receipts).toEqual([]);
+    expect(onDraftCreated).not.toHaveBeenCalled();
+  });
+
+  it("shows BYOK guidance instead of falling back when no AI provider is configured", async () => {
     const renderParent = () =>
       renderControllerHook(() =>
         useCaptureController({
@@ -369,55 +411,17 @@ describe("CaptureComposer + useCaptureController navigation persistence", () => 
     controller.setText("Presentasi proyek akhir");
     controller = renderParent();
 
-    const pendingSubmit = controller.submitCapture();
+    await controller.submitCapture();
     controller = renderParent();
 
-    deferred.resolve(
-      makeCaptureResponse({
-        disposition: "needs_clarification",
-        intent: "clarify_task",
-        clarification_id: "clar_opts_1",
-        questions: [
-          {
-            id: "q_deadline",
-            code: "MISSING_DEADLINE",
-            field: "deadline",
-            question: "Kapan target selesainya?",
-            options: ["Jumat, 27 Nov", "Senin, 30 Nov"]
-          },
-          {
-            id: "q_notes",
-            code: "CLARIFY_DETAILS",
-            field: "notes",
-            question: "Ada catatan tambahan?"
-          }
-        ],
-        clarification_questions: ["Kapan target selesainya?", "Ada catatan tambahan?"]
-      })
-    );
-    await pendingSubmit;
+    expect(controller.error).toBeInstanceOf(ApiError);
+    expect((controller.error as ApiError).code).toBe("PROVIDER_NOT_CONFIGURED");
 
-    controller = renderParent();
-    const initialHtml = renderComposer(controller);
-    expect(initialHtml).toContain('role="group"');
-    expect(initialHtml).toContain("Jumat, 27 Nov");
-    expect(initialHtml).toContain("Senin, 30 Nov");
-    expect(initialHtml).toContain('aria-pressed="false"');
-    expect(initialHtml).toContain('placeholder="Atau tulis jawaban lain..."');
-    expect(initialHtml).toContain('placeholder="Tulis jawaban singkat..."');
-
-    // Options render before the custom fallback input for q_deadline
-    const groupPos = initialHtml.indexOf("Jumat, 27 Nov");
-    const fallbackInputPos = initialHtml.indexOf('id="clarify-q_deadline"');
-    expect(groupPos).toBeGreaterThan(-1);
-    expect(fallbackInputPos).toBeGreaterThan(groupPos);
-
-    // Selecting an option updates aria-pressed="true" and input value
-    controller.setAnswer("q_deadline", "Jumat, 27 Nov");
-    controller = renderParent();
-    const selectedHtml = renderComposer(controller);
-    expect(selectedHtml).toContain('aria-pressed="true"');
-    expect(selectedHtml).toContain('value="Jumat, 27 Nov"');
+    const html = renderComposer(controller);
+    expect(html).toContain("MalamIn membutuhkan API key AI (BYOK)");
+    expect(html).toContain("Buka Pengaturan → AI");
+    expect(html).not.toContain("Perlu klarifikasi singkat");
+    expect(html).not.toContain("Coba Kirim Lagi");
   });
 
   it("submits on Enter, preserves newline on Shift+Enter, ignores IME composition, and blurs on Escape", () => {
@@ -429,9 +433,6 @@ describe("CaptureComposer + useCaptureController navigation persistence", () => 
       activity: null,
       error: null,
       clearError: vi.fn(),
-      clarification: null,
-      answers: {},
-      setAnswer: vi.fn(),
       agentCapture: null,
       setAgentAnswer: vi.fn(),
       submitAgentAnswers: vi.fn().mockResolvedValue(undefined),

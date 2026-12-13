@@ -343,22 +343,6 @@ export function insertAssistantMessage(
   return row;
 }
 
-export function listAssistantMessagesForSession(
-  db: Database,
-  accountId: string,
-  sessionId: string
-): AssistantMessage[] {
-  const rows = db
-    .query(
-      `SELECT id, session_id, account_id, role, content, provider_status, tools_used, input_tokens, context_window, created_at
-       FROM assistant_messages
-       WHERE account_id = ? AND session_id = ?
-       ORDER BY created_at ASC, rowid ASC`
-    )
-    .all(accountId, sessionId) as AssistantMessageRow[];
-  return rows.map(toAssistantMessage);
-}
-
 export function deleteAssistantMessagesByIds(
   db: Database,
   accountId: string,

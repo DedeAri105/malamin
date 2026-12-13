@@ -1442,7 +1442,7 @@ describe("Unified Chat harness", () => {
     expect(counts).toEqual({ messages: 0, proposals: 0, idempotency: 0 });
   });
 
-  it("supports local deterministic consultation & routine proposal fallback when AI is not configured", async () => {
+  it("returns PROVIDER_NOT_CONFIGURED instead of a local fallback when AI is not configured", async () => {
     context = await createTestApp({ clock: () => new Date("2026-11-26T03:00:00Z") });
     const { app } = context;
     const { token } = await registerAccount(app);
@@ -1455,7 +1455,6 @@ describe("Unified Chat harness", () => {
     });
     const sessionId = sesRes.json().id as string;
 
-    // Consultation summary without AI
     const consultRes = await app.inject({
       method: "POST",
       url: `/v1/assistant/sessions/${sessionId}/messages`,
@@ -1465,12 +1464,9 @@ describe("Unified Chat harness", () => {
         timezone: TEST_TIMEZONE
       }
     });
-    expect(consultRes.statusCode).toBe(200);
-    expect(consultRes.json().provider_status).toBe("not_configured");
-    expect(consultRes.json().proposals).toEqual([]);
-    expect(consultRes.json().assistant_message.content).toContain("Ringkasan ruang kerjamu");
+    expect(consultRes.statusCode).toBe(412);
+    expect(consultRes.json().code).toBe("PROVIDER_NOT_CONFIGURED");
 
-    // Deterministic routine proposal without AI
     const routineRes = await app.inject({
       method: "POST",
       url: `/v1/assistant/sessions/${sessionId}/messages`,
@@ -1480,32 +1476,19 @@ describe("Unified Chat harness", () => {
         timezone: TEST_TIMEZONE
       }
     });
-    expect(routineRes.statusCode).toBe(200);
-    expect(routineRes.json().provider_status).toBe("not_configured");
-    expect(routineRes.json().proposals).toHaveLength(1);
-    const prop = routineRes.json().proposals[0];
-    expect(prop.action_type).toBe("update_availability");
+    expect(routineRes.statusCode).toBe(412);
+    expect(routineRes.json().code).toBe("PROVIDER_NOT_CONFIGURED");
 
-    // Approve local-mode proposal
-    const approveRes = await app.inject({
-      method: "POST",
-      url: `/v1/assistant/proposals/${prop.id}/approve`,
-      headers: { ...bearer(token), "idempotency-key": idempotencyKey("loc-app") },
-      payload: { proposal_hash: prop.proposal_hash }
+    const detailRes = await app.inject({
+      method: "GET",
+      url: `/v1/assistant/sessions/${sessionId}`,
+      headers: bearer(token)
     });
-    expect(approveRes.statusCode).toBe(200);
-    expect(approveRes.json().proposal.status).toBe("approved");
-
-    const avl = await app.inject({ method: "GET", url: "/v1/availability", headers: bearer(token) });
-    expect(avl.json()).toMatchObject({
-      sleep_start: "23:00",
-      sleep_end: "06:30",
-      quiet_hours_start: "22:00",
-      quiet_hours_end: "07:00"
-    });
+    expect(detailRes.json().messages).toEqual([]);
+    expect(detailRes.json().proposals).toEqual([]);
   });
 
-  it("falls back to local mode when the selected provider has no stored credential", async () => {
+  it("returns PROVIDER_NOT_CONFIGURED when the selected provider has no stored credential", async () => {
     const { app, token, faux } = await setup({ configureProvider: false });
     const selection = await app.inject({
       method: "PUT",
@@ -1519,9 +1502,8 @@ describe("Unified Chat harness", () => {
     const response = await sendMessage(app, token, sessionId, "missing-cred", {
       content: "Apa ringkasan jadwal dan kegiatanku hari ini?"
     });
-    expect(response.statusCode).toBe(200);
-    expect(response.json().provider_status).toBe("not_configured");
-    expect(response.json().assistant_message.content).toContain("Ringkasan ruang kerjamu");
+    expect(response.statusCode).toBe(412);
+    expect(response.json().code).toBe("PROVIDER_NOT_CONFIGURED");
     expect(faux.state.callCount).toBe(0);
   });
 });

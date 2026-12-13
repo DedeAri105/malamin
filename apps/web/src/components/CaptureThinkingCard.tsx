@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { CaptureActivity } from "@malamin/core";
 
 export interface CaptureThinkingCardProps {
@@ -22,6 +22,8 @@ export function CaptureThinkingCard({
 }: CaptureThinkingCardProps) {
   const [phraseIndex, setPhraseIndex] = useState(0);
   const [seconds, setSeconds] = useState(0);
+  const phrasesRef = useRef(fallbackPhrases);
+  phrasesRef.current = fallbackPhrases;
 
   useEffect(() => {
     const id = window.setInterval(() => setSeconds((prev) => prev + 1), 1000);
@@ -31,10 +33,10 @@ export function CaptureThinkingCard({
   useEffect(() => {
     if (activity?.label || fallbackPhrases.length <= 1) return;
     const id = window.setInterval(() => {
-      setPhraseIndex((prev) => (prev + 1) % fallbackPhrases.length);
+      setPhraseIndex((prev) => (prev + 1) % phrasesRef.current.length);
     }, 2400);
     return () => window.clearInterval(id);
-  }, [activity?.label, fallbackPhrases]);
+  }, [activity?.label, fallbackPhrases.length]);
 
   const label =
     activity?.label?.trim() ||
@@ -42,21 +44,26 @@ export function CaptureThinkingCard({
     DEFAULT_PHRASES[0];
 
   return (
-    <div
-      role="status"
-      aria-live="polite"
-      className="rounded-xl border border-primary/25 bg-primary-soft/50 px-3.5 py-3 space-y-2.5"
-    >
+    <div className="rounded-xl border border-primary/25 bg-primary-soft/50 px-3.5 py-3 space-y-2.5">
+      <span role="status" aria-live="polite" className="sr-only">
+        {label}
+      </span>
       <div className="flex items-center gap-2.5">
         <span
           aria-hidden="true"
           className="agent-pulse-soft h-2.5 w-2.5 shrink-0 rounded-full bg-primary"
         />
         <span className="text-xs font-semibold text-ink">{title}</span>
-        <span className="tabular-time ml-auto text-[11px] text-muted">{seconds} dtk</span>
+        <span aria-hidden="true" className="tabular-time ml-auto text-[11px] text-muted">
+          {seconds} dtk
+        </span>
       </div>
 
-      <p key={label} className="agent-label-fade text-xs leading-5 text-muted">
+      <p
+        key={label}
+        aria-hidden="true"
+        className="agent-label-fade text-xs leading-5 text-muted"
+      >
         {label}
       </p>
 

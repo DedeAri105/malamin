@@ -11,6 +11,11 @@ describe("CaptureThinkingCard", () => {
     expect(html).toContain("Membaca kegiatan yang kamu tulis...");
     expect(html).toContain("0 dtk");
     expect(html).toContain("agent-pulse-soft");
+
+    // The ticking timer must not sit inside the live region.
+    const liveRegion = html.match(/<span[^>]*role="status"[^>]*>([^<]*)<\/span>/)?.[1] ?? "";
+    expect(liveRegion).toBe("Membaca kegiatan yang kamu tulis...");
+    expect(liveRegion).not.toContain("dtk");
     expect(html).toContain("agent-shimmer-bar");
   });
 

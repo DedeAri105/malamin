@@ -37,21 +37,6 @@ export const SOURCE_WINDOW_LABELS: Record<
   now: "Waktu Saat Ini"
 };
 
-export const FIELD_LABELS: Record<string, string> = {
-  title: "Judul kegiatan",
-  tags: "Tag",
-  deadline: "Target / Deadline",
-  estimate_minutes: "Estimasi durasi",
-  progress: "Progres",
-  priority: "Prioritas",
-  commitment_id: "Komitmen terkait",
-  notes: "Catatan"
-};
-
-export function getFieldLabel(field: string): string {
-  return FIELD_LABELS[field] ?? field;
-}
-
 /**
  * Strips duplicated "<taskTitle>: " or "<taskTitle> — " prefix from a session title
  * so step/action labels read naturally without repeating the parent task title.

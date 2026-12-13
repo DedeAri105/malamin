@@ -97,8 +97,6 @@ export function App() {
   const [captureConfirmation, setCaptureConfirmation] = useState<CaptureConfirmation | null>(null);
   const [preparingCapturePlan, setPreparingCapturePlan] = useState(false);
   const [capturePlanError, setCapturePlanError] = useState<ApiError | string | null>(null);
-  const [undoingCapture, setUndoingCapture] = useState(false);
-  const [captureUndoError, setCaptureUndoError] = useState<ApiError | string | null>(null);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [allTasks, setAllTasks] = useState<Task[]>([]);
   const [tasksCursor, setTasksCursor] = useState<string | null>(null);
@@ -245,7 +243,6 @@ export function App() {
 
   const loadToday = useCallback(async (tz: string) => {
     const requestId = ++todayRequestRef.current;
-    setSyncing(false);
     setTodayLoading(true);
     setTodayError(null);
     try {
@@ -266,7 +263,6 @@ export function App() {
   const loadCalendar = useCallback(
     async (range: { startAtUtc: string; endAtUtc: string }, view: CalendarView, tz: string) => {
       const requestId = ++calendarRequestRef.current;
-      setSyncing(false);
       setCalendarLoading(true);
       setCalendarError(null);
       try {
@@ -295,7 +291,6 @@ export function App() {
     async (statusOverride?: TaskDraftStatus | "all") => {
       const requestId = ++draftsRequestRef.current;
       const activeStatus = statusOverride ?? draftStatusFilter;
-      setSyncing(false);
       setDraftsLoading(true);
       try {
         const page = await api.listTaskDrafts({
@@ -323,7 +318,6 @@ export function App() {
       taskPagesRequestRef.current += 1;
       const activeTag = overrides?.tag ?? taskTagFilter;
       const activeStatus = overrides?.status ?? taskStatusFilter;
-      setSyncing(false);
       setLoadingMoreTasks(false);
       setTasksLoading(true);
       try {
@@ -681,7 +675,6 @@ export function App() {
         explanation: response.explanation ?? null
       });
       setCapturePlanError(null);
-      setCaptureUndoError(null);
       await refreshThreeCanvases(undefined, { draftStatus: "all" });
     },
     [refreshThreeCanvases]
@@ -851,34 +844,6 @@ export function App() {
     void handlePrepareCapturePlan();
   }, [captureConfirmation, handlePrepareCapturePlan]);
 
-  const handleUndoCapture = useCallback(async () => {
-    if (
-      !captureConfirmation?.appliedCommitment ||
-      !captureConfirmation.expectedContextVersion ||
-      undoingCapture
-    ) {
-      return;
-    }
-    setUndoingCapture(true);
-    setCaptureUndoError(null);
-    try {
-      await api.undoCapture(
-        captureConfirmation.draft.id,
-        captureConfirmation.expectedContextVersion
-      );
-      setCaptureConfirmation(null);
-      setPlanPreviewTask(null);
-      setGlobalSuccess("Blok kalender dibatalkan. Task persiapannya tetap tersedia.");
-      await refreshThreeCanvases();
-    } catch (err) {
-      if (err instanceof ApiError && err.status === 401) return;
-      setCaptureUndoError(
-        err instanceof ApiError ? err : "Gagal membatalkan blok kalender. Coba lagi."
-      );
-    } finally {
-      setUndoingCapture(false);
-    }
-  }, [captureConfirmation, undoingCapture, refreshThreeCanvases]);
 
   const handleOpenComposer = useCallback((initialDeadline = "") => {
     setComposerInitialDeadline(initialDeadline);
@@ -1129,17 +1094,13 @@ export function App() {
               onDismissCaptureConfirmation={() => {
                 setCaptureConfirmation(null);
                 setCapturePlanError(null);
-                setCaptureUndoError(null);
               }}
               onOpenCaptureDraft={handleOpenCaptureDraft}
               onPrepareCapturePlan={() => void handlePrepareCapturePlan()}
-              onUndoCapture={() => void handleUndoCapture()}
               onOpenSettings={() => handleOpenSettings("ai")}
               onOpenRoutineSettings={() => handleOpenSettings("routine")}
               preparingCapturePlan={preparingCapturePlan}
-              undoingCapture={undoingCapture}
               capturePlanError={capturePlanError}
-              captureUndoError={captureUndoError}
               onLifecycleChanged={async () => {
                 await refreshThreeCanvases();
               }}

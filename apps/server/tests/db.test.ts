@@ -98,6 +98,26 @@ describe("SQLite setup", () => {
     }
   });
 
+  it("fails loudly when two migrations share the same numeric prefix", () => {
+    const directory = tempDirectory();
+    writeFileSync(join(directory, "0001_first.sql"), "CREATE TABLE first (id TEXT);");
+    writeFileSync(join(directory, "0001_second.sql"), "CREATE TABLE second (id TEXT);");
+
+    const db = new Database(join(directory, "duplicate.sqlite"), { create: true });
+    try {
+      let thrown: unknown = null;
+      try {
+        runMigrations(db, directory);
+      } catch (error) {
+        thrown = error;
+      }
+      expect(thrown).toBeInstanceOf(AppError);
+      expect((thrown as AppError).code).toBe("STORAGE_FAILURE");
+    } finally {
+      db.close(true);
+    }
+  });
+
   it("cascades deletes from assistant_sessions to messages and proposals in 0005_assistant.sql", () => {
     const db = openDatabase(join(tempDirectory(), "assistant_cascade.sqlite"));
     try {

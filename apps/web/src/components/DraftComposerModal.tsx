@@ -45,6 +45,8 @@ export function DraftComposerModal({
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const titleInputRef = useRef<HTMLInputElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  const latestRef = useRef({ submittingMode, onClose });
+  latestRef.current = { submittingMode, onClose };
 
   useEffect(() => {
     if (!open) return;
@@ -57,8 +59,8 @@ export function DraftComposerModal({
     previousFocusRef.current = document.activeElement as HTMLElement | null;
     titleInputRef.current?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && submittingMode === null) {
-        onClose();
+      if (event.key === "Escape" && latestRef.current.submittingMode === null) {
+        latestRef.current.onClose();
         return;
       }
       trapFocusKeyDown(dialogRef.current, event);
@@ -68,7 +70,7 @@ export function DraftComposerModal({
       window.removeEventListener("keydown", onKeyDown);
       previousFocusRef.current?.focus();
     };
-  }, [open, submittingMode, onClose]);
+  }, [open]);
 
   if (!open) return null;
 

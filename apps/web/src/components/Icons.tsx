@@ -35,17 +35,6 @@ export function BrandMarkIcon(props: IconProps) {
   );
 }
 
-export function SummaryIcon(props: IconProps) {
-  return (
-    <BaseIcon {...props}>
-      <rect x="3" y="3" width="8" height="8" rx="1.5" />
-      <rect x="13" y="3" width="8" height="5" rx="1.5" />
-      <rect x="13" y="10" width="8" height="11" rx="1.5" />
-      <rect x="3" y="13" width="8" height="8" rx="1.5" />
-    </BaseIcon>
-  );
-}
-
 export function DraftsIcon(props: IconProps) {
   return (
     <BaseIcon {...props}>
@@ -53,14 +42,6 @@ export function DraftsIcon(props: IconProps) {
       <path d="M14 3v6h6" />
       <path d="M8 13h8" />
       <path d="M8 17h5" />
-    </BaseIcon>
-  );
-}
-
-export function FolderIcon(props: IconProps) {
-  return (
-    <BaseIcon {...props}>
-      <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
     </BaseIcon>
   );
 }
@@ -166,16 +147,6 @@ export function LogOutIcon(props: IconProps) {
       <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
       <path d="M16 17l5-5-5-5" />
       <path d="M21 12H9" />
-    </BaseIcon>
-  );
-}
-
-export function ArchiveIcon(props: IconProps) {
-  return (
-    <BaseIcon {...props}>
-      <rect x="3" y="4" width="18" height="4" rx="1" />
-      <path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8" />
-      <path d="M10 12h4" />
     </BaseIcon>
   );
 }

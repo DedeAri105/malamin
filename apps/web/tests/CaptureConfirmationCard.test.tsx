@@ -45,6 +45,9 @@ describe("CaptureConfirmationCard", () => {
     expect(html).toContain("Buka Draft");
     expect(html).toContain("Planning Plan");
     expect(html).toContain("parser lokal MalamIn");
+    const liveRegion = html.match(/<p[^>]*role="status"[^>]*>([\s\S]*?)<\/p>/)?.[1] ?? "";
+    expect(liveRegion).toContain("Draft “Presentasi etika” tersimpan");
+    expect(liveRegion).not.toContain("<button");
   });
 
   it("distinguishes a partial AI draft from deterministic fallback", () => {

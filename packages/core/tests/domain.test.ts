@@ -20,7 +20,8 @@ import {
   saveAvailabilitySchema,
   taskDraftSchema,
   taskSchema,
-  timeResolutionRequestSchema
+  timeResolutionRequestSchema,
+  updateCommitmentSchema
 } from "../src/index";
 
 const TIMESTAMP = "2026-11-25T10:00:00Z";
@@ -31,6 +32,8 @@ describe("TaskDraft state machine", () => {
     expect(canTransitionTaskDraft("draft", "ready")).toBe(true);
     expect(canTransitionTaskDraft("incomplete", "ready")).toBe(true);
     expect(canTransitionTaskDraft("ready", "staged")).toBe(true);
+    expect(canTransitionTaskDraft("draft", "staged")).toBe(true);
+    expect(canTransitionTaskDraft("incomplete", "staged")).toBe(true);
     expect(canTransitionTaskDraft("ready", "draft")).toBe(false);
     expect(canTransitionTaskDraft("staged", "ready")).toBe(false);
     expect(canTransitionTaskDraft("discarded", "ready")).toBe(false);
@@ -189,6 +192,16 @@ describe("shared contracts", () => {
         end_at: "2026-11-25T10:00:00Z"
       })
     ).toThrowError(ZodError);
+  });
+
+  it("rejects a commitment update whose end is not after start when both are supplied", () => {
+    expect(() =>
+      updateCommitmentSchema.parse({
+        start_at: "2026-11-25T10:00:00Z",
+        end_at: "2026-11-25T09:00:00Z"
+      })
+    ).toThrowError(ZodError);
+    expect(() => updateCommitmentSchema.parse({ end_at: "2026-11-25T11:00:00Z" })).not.toThrow();
   });
 
   it("ignores client-supplied availability and commitments in time resolution input", () => {

@@ -57,8 +57,18 @@ export function readSessionCookie(request: FastifyRequest): string | null {
 /**
  * Cookie-authenticated mutations must come from this origin. `SameSite=Strict` already
  * blocks cross-site sends; this rejects the residual cases a browser still forwards.
+ * Browsers send `Sec-Fetch-Site`; older ones only send `Origin`, so both are checked.
  */
 export function isCrossSiteRequest(request: FastifyRequest): boolean {
   const fetchSite = request.headers["sec-fetch-site"];
-  return typeof fetchSite === "string" && fetchSite === "cross-site";
+  if (typeof fetchSite === "string") return fetchSite === "cross-site";
+
+  const origin = request.headers.origin;
+  if (origin === undefined) return false;
+  if (origin === "null") return true;
+  try {
+    return new URL(origin).host !== request.headers.host;
+  } catch {
+    return true;
+  }
 }

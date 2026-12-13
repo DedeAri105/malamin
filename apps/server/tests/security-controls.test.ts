@@ -21,7 +21,7 @@ describe("rate limit reset", () => {
     const loginLimit = limiter({ max: 1, windowMs: 60_000 });
     const captureLimit = limiter({ max: 1, windowMs: 60_000 });
     const login = request("/v1/auth/sessions", "10.0.0.1");
-    const capture = request("/v1/captures", "10.0.0.1");
+    const capture = request("/v1/agent/capture-sessions", "10.0.0.1");
 
     await loginLimit(login, reply());
     await captureLimit(capture, reply());

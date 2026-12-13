@@ -122,6 +122,8 @@ export function AgentThinkingPanel(props: AgentThinkingPanelProps) {
     isLive && props.fallbackPhrases && props.fallbackPhrases.length > 0
       ? props.fallbackPhrases
       : DEFAULT_PHRASES;
+  const phrasesRef = useRef(fallbackPhrases);
+  phrasesRef.current = fallbackPhrases;
 
   useEffect(() => {
     if (!isLive) return;
@@ -134,10 +136,10 @@ export function AgentThinkingPanel(props: AgentThinkingPanelProps) {
   useEffect(() => {
     if (!isLive || activityLabel || fallbackPhrases.length <= 1) return;
     const id = window.setInterval(() => {
-      setPhraseIndex((prev) => (prev + 1) % fallbackPhrases.length);
+      setPhraseIndex((prev) => (prev + 1) % phrasesRef.current.length);
     }, 2400);
     return () => window.clearInterval(id);
-  }, [isLive, activityLabel, fallbackPhrases]);
+  }, [isLive, activityLabel, fallbackPhrases.length]);
 
   if (props.mode === "summary") {
     const { summary, className = "" } = props;
@@ -192,11 +194,11 @@ export function AgentThinkingPanel(props: AgentThinkingPanelProps) {
 
   return (
     <div
-      role="status"
-      aria-live="polite"
-      aria-label={title}
       className={`max-w-[92%] rounded-xl border border-primary/25 bg-primary-soft/35 px-4 py-3 space-y-2.5 transition-opacity duration-200 motion-reduce:transition-none ${className}`}
     >
+      <span role="status" aria-live="polite" className="sr-only">
+        {activeLabel}
+      </span>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs font-semibold text-primary min-w-0">
           <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
@@ -207,7 +209,10 @@ export function AgentThinkingPanel(props: AgentThinkingPanelProps) {
         </div>
 
         <div className="flex items-center gap-2.5 shrink-0">
-          <span className="tabular-time rounded-full border border-primary/20 bg-surface/85 px-2.5 py-0.5 text-[11px] font-semibold text-primary">
+          <span
+            aria-hidden="true"
+            className="tabular-time rounded-full border border-primary/20 bg-surface/85 px-2.5 py-0.5 text-[11px] font-semibold text-primary"
+          >
             Berpikir · {elapsedSeconds} dtk
           </span>
           <ThreeDotsWave />

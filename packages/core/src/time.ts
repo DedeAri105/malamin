@@ -20,7 +20,7 @@ export type TimeResolverContext = {
   commitments: ReadonlyArray<ResolverCommitment>;
 };
 
-export type TimeResolverInput = {
+type TimeResolverInput = {
   expression?: string;
   start_at?: string;
   end_at?: string;
@@ -59,10 +59,12 @@ type ParsedExpression =
 
 export function isValidIanaZone(zone: string): boolean {
   if (!zone || zone.length > 64) return false;
+  const normalized = zone.trim().toLowerCase();
+  if (normalized === "local" || normalized === "system" || normalized === "default") return false;
   return DateTime.now().setZone(zone).isValid;
 }
 
-export type LocalDayBounds = {
+type LocalDayBounds = {
   localDate: string;
   dayStartIso: string;
   dayEndIso: string;
@@ -84,7 +86,7 @@ export function getLocalDayBounds(now: Date, timezone: string): LocalDayBounds {
   }
   const dayStartUtc = localNow.startOf("day").toUTC();
   const dayEndUtc = localNow.startOf("day").plus({ days: 1 }).toUTC();
-  const weekEndUtc = dayEndUtc.plus({ days: 7 }).toUTC();
+  const weekEndUtc = localNow.startOf("day").plus({ days: 7 }).toUTC();
   return {
     localDate,
     dayStartIso: toIso(dayStartUtc),

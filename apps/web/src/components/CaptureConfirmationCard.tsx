@@ -118,11 +118,14 @@ export function CaptureConfirmationCard({
 
   return (
     <section
-      role="status"
-      aria-live="polite"
       aria-label="Konfirmasi draft hasil tangkapan"
       className="rounded-xl border border-sage bg-sage-soft p-4 space-y-3 text-ink-sage"
     >
+      <p role="status" aria-live="polite" className="sr-only">
+        {confirmation.appliedCommitment
+          ? `“${confirmation.draft.title}” sudah masuk Kalender.`
+          : `Draft “${confirmation.draft.title}” tersimpan. Belum dijadwalkan.`}
+      </p>
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-start gap-2.5 min-w-0">
           <CheckCircleIcon size={18} className="mt-0.5 shrink-0 text-ink-sage" />

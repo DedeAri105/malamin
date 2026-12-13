@@ -41,7 +41,7 @@ import {
   DEFAULT_PLANNER_POLICY,
   PLAN_DRAFT_TTL_MINUTES
 } from "../config";
-import { buildPartialRescheduleInput } from "../ai/assistant-agent";
+import { buildPartialRescheduleInput } from "../services/reschedule-helpers";
 import { sha256Hex } from "../http/security";
 import { getOrCreateDefaultAreaId } from "../repositories/areas";
 import type { getAssistantProposal } from "../repositories/assistant";

@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import type {
-  AiStatusResponse,
-  CaptureClarificationQuestion,
-  CaptureProviderStatus
-} from "@malamin/core";
+import type { AiStatusResponse } from "@malamin/core";
 import { api } from "../api/client";
 import type { CaptureController } from "../hooks/useCaptureController";
 import { CaptureThinkingCard } from "./CaptureThinkingCard";
 import { AlertIcon, CloseIcon, DraftsIcon, PlusIcon } from "./Icons";
-import { Button, ErrorBanner, INPUT_CLASSES, StatusPill } from "./ui";
+import {
+  Button,
+  ErrorBanner,
+  ProviderNotConfiguredCard,
+  StatusPill,
+  isProviderNotConfigured
+} from "./ui";
 
 export interface CaptureComposerProps {
   controller: CaptureController;
@@ -18,58 +20,11 @@ export interface CaptureComposerProps {
 
 const MAX_TEXTAREA_HEIGHT_PX = 240;
 
-function providerErrorNotice(
-  code: string | null,
-  message: string | null
-): string | null {
-  if (code === "rate_limited") {
-    return "Kuota model AI ini habis. Pilih model lain di Pengaturan; hasil di bawah tetap dibuat oleh parser lokal.";
-  }
-  if (code === "model_access_disabled") {
-    return "Akses model ini dimatikan di akun provider. Aktifkan modelnya di konsol provider (mis. OpenCode → Models), lalu pilih ulang model di Pengaturan. Hasil di bawah memakai parser lokal.";
-  }
-  if (code === "auth") {
-    return "Provider menolak key ini. Periksa key di Pengaturan; hasil di bawah memakai parser lokal.";
-  }
-  if (code === "model_unavailable") {
-    return "Model AI ini tidak tersedia lagi. Pilih model lain di Pengaturan.";
-  }
-  if (code === "timeout") {
-    return "Provider AI tidak merespons tepat waktu. Hasil di bawah memakai parser lokal.";
-  }
-  if (message?.trim()) {
-    return message.trim();
-  }
-  return null;
-}
-
-function clarificationQuickChips(question: CaptureClarificationQuestion): string[] {
-  if (question.field === "estimate_minutes") {
-    return ["30 menit", "45 menit", "60 menit", "90 menit", "2 jam"];
-  }
-  if (question.field === "deadline" || question.field === "time_window") {
-    return ["Malam ini", "Besok pagi", "Besok sore"];
-  }
-  return [];
-}
-
-function providerStatusNotice(
-  status: CaptureProviderStatus,
-  errorCode: string | null,
-  errorMessage: string | null
-): string | null {
-  if (status === "not_configured") {
-    return "Draft dibuat oleh parser lokal MalamIn tanpa AI.";
-  }
-  if (status === "partial") {
-    return "AI sudah menyusun draft, tetapi langkah akhir belum selesai. Draft tetap bisa diperiksa.";
-  }
-  if (status === "unavailable") {
-    return providerErrorNotice(errorCode, errorMessage) ??
-      "AI tidak dapat dipakai saat ini; draft dibuat oleh parser lokal MalamIn.";
-  }
-  return null;
-}
+const THINKING_PHRASES = [
+  "Membaca kegiatan yang kamu tulis...",
+  "Menyelesaikan waktu & menyusun draft...",
+  "Menyiapkan usulan langkah persiapan..."
+] as const;
 
 export function CaptureComposer({
   controller,
@@ -80,22 +35,16 @@ export function CaptureComposer({
     text,
     setText,
     submitting,
-    activity,
     error,
     clearError,
-    clarification,
-    answers,
-    setAnswer,
     outOfScope,
     clearOutOfScope,
-    submitCapture,
-    reset
+    submitCapture
   } = controller;
   const [aiStatus, setAiStatus] = useState<AiStatusResponse | null>(null);
   const [aiStatusFailed, setAiStatusFailed] = useState(false);
 
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
-  const firstClarifyInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -128,15 +77,8 @@ export function CaptureComposer({
     syncTextareaHeight();
   }, [text]);
 
-  useEffect(() => {
-    if (clarification && clarification.questions.length > 0) {
-      firstClarifyInputRef.current?.focus();
-    }
-  }, [clarification?.clarificationId]);
-
   const trimmedText = text.trim();
-  const canSubmit =
-    !submitting && !controller.agentCapture && (Boolean(clarification) || trimmedText.length > 0);
+  const canSubmit = !submitting && !controller.agentCapture && trimmedText.length > 0;
 
   const handleFormSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -151,7 +93,6 @@ export function CaptureComposer({
       return;
     }
     if (
-      !clarification &&
       !controller.agentCapture &&
       event.key === "Enter" &&
       !event.shiftKey &&
@@ -163,19 +104,6 @@ export function CaptureComposer({
       void submitCapture();
     }
   };
-
-  const handleResetClarification = () => {
-    reset({ keepText: true });
-    textareaRef.current?.focus();
-  };
-
-  const clarificationNotice = clarification
-    ? providerStatusNotice(
-        clarification.providerStatus,
-        clarification.providerErrorCode,
-        clarification.providerErrorMessage
-      )
-    : null;
 
   const configuredProviderIds = new Set(
     (aiStatus?.providers ?? []).filter((p) => p.configured).map((p) => p.provider)
@@ -205,7 +133,16 @@ export function CaptureComposer({
           className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-sand px-3 py-1.5 text-xs text-muted"
         >
           {aiStatusFailed ? (
-            <span>Mode lokal</span>
+            <>
+              <span>Status AI tidak tersedia</span>
+              <button
+                type="button"
+                onClick={onOpenSettings}
+                className="font-semibold text-primary hover:underline cursor-pointer"
+              >
+                Buka Pengaturan AI
+              </button>
+            </>
           ) : activeSelection ? (
             <>
               <span className="font-medium text-ink">
@@ -232,7 +169,7 @@ export function CaptureComposer({
             </>
           ) : (
             <>
-              <span>Mode lokal — belum ada provider AI yang dipilih</span>
+              <span>AI belum dikonfigurasi (BYOK)</span>
               <button
                 type="button"
                 onClick={onOpenSettings}
@@ -249,38 +186,19 @@ export function CaptureComposer({
           id="nl-capture-input"
           rows={2}
           value={text}
-          readOnly={Boolean(clarification)}
-          onChange={(e) => {
-            if (clarification) return;
-            setText(e.target.value);
-          }}
+          onChange={(e) => setText(e.target.value)}
           onKeyDown={handleTextareaKeyDown}
           disabled={submitting}
           maxLength={4000}
           placeholder="Contoh: Presentasi etika minggu depan jam 10, baru punya judul dan malam ini bisa fokus 45 menit"
-          className={`w-full min-h-[68px] max-h-[240px] resize-none overflow-y-auto rounded-lg border border-border px-3.5 py-2.5 text-sm leading-5 placeholder:text-muted/80 focus:border-primary disabled:opacity-60 ${
-            clarification ? "bg-sand/70 text-muted cursor-default" : "bg-canvas text-ink focus:bg-surface"
-          }`}
+          className="w-full min-h-[68px] max-h-[240px] resize-none overflow-y-auto rounded-lg border border-border bg-canvas px-3.5 py-2.5 text-sm leading-5 text-ink placeholder:text-muted/80 focus:border-primary focus:bg-surface disabled:opacity-60"
         />
 
-        {submitting && (
-          <CaptureThinkingCard
-            activity={activity}
-            fallbackPhrases={[
-              "Membaca kegiatan yang kamu tulis...",
-              "Menyelesaikan waktu & menyusun draft...",
-              "Menyiapkan usulan langkah persiapan..."
-            ]}
-          />
-        )}
+        {submitting && <CaptureThinkingCard fallbackPhrases={THINKING_PHRASES} />}
 
         <div className="flex min-h-10 flex-wrap items-center justify-between gap-2">
           <div className="min-w-0 flex-1">
-            {submitting ? null : clarification ? (
-              <p className="text-xs text-muted">
-                Jawab klarifikasi di bawah atau batalkan untuk mengubah teks.
-              </p>
-            ) : (
+            {submitting ? null : (
               <p className="hidden sm:block text-xs text-muted">
                 Tekan <span className="font-mono text-[11px]">Enter</span> untuk kirim ·{" "}
                 <span className="font-mono text-[11px]">Shift+Enter</span> baris baru ·{" "}
@@ -288,135 +206,33 @@ export function CaptureComposer({
               </p>
             )}
           </div>
-          {!clarification && (
-            <div className="flex flex-wrap items-center gap-2 shrink-0 ml-auto">
-              <Button
-                type="submit"
-                variant="primary"
-                disabled={!canSubmit}
-                loading={submitting}
-                className="min-w-[120px]"
-              >
-                <span>{submitting ? "Menyusun..." : "Buat Draft"}</span>
-              </Button>
-            </div>
-          )}
+          <div className="flex flex-wrap items-center gap-2 shrink-0 ml-auto">
+            <Button
+              type="submit"
+              variant="primary"
+              disabled={!canSubmit}
+              loading={submitting}
+              className="min-w-[120px]"
+            >
+              <span>{submitting ? "Menyusun..." : "Buat Draft"}</span>
+            </Button>
+          </div>
         </div>
       </form>
 
-      <ErrorBanner
-        error={error}
-        onRetry={() => void submitCapture()}
-        onDismiss={clearError}
-        retryLabel="Coba Kirim Lagi"
-      />
-
-      {clarification && (
-        <div
-          role="region"
-          aria-label="Pertanyaan klarifikasi"
-          className="rounded-xl bg-sand p-4 space-y-3"
-        >
-          <div className="space-y-1">
-            <p className="text-sm font-semibold text-ink">
-              Perlu klarifikasi singkat ({clarification.questions.length} pertanyaan)
-            </p>
-            {clarificationNotice && (
-              <p className="text-xs text-muted">{clarificationNotice}</p>
-            )}
-          </div>
-
-          <div className="space-y-3">
-            {clarification.questions.map((q, index) => {
-              const choices =
-                q.options && q.options.length > 0 ? q.options : clarificationQuickChips(q);
-              return (
-                <div key={q.id} className="space-y-2">
-                  <label
-                    htmlFor={`clarify-${q.id}`}
-                    className="block text-xs font-semibold text-ink"
-                  >
-                    {q.question}
-                  </label>
-                  {choices.length > 0 && (
-                    <div
-                      className="flex flex-wrap gap-2"
-                      role="group"
-                      aria-label={`Pilihan untuk ${q.question}`}
-                    >
-                      {choices.map((choice) => {
-                        const selected =
-                          (answers[q.id] ?? "").trim().toLowerCase() === choice.toLowerCase();
-                        return (
-                          <button
-                            key={choice}
-                            type="button"
-                            disabled={submitting}
-                            aria-pressed={selected}
-                            onClick={() => setAnswer(q.id, choice)}
-                            className={`rounded-lg border px-3 py-1.5 text-xs transition-colors cursor-pointer disabled:opacity-50 ${
-                              selected
-                                ? "border-primary bg-primary-soft text-ink-teal font-semibold"
-                                : "border-border bg-surface text-ink hover:border-primary/60"
-                            }`}
-                          >
-                            {choice}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-                  <input
-                    ref={index === 0 ? firstClarifyInputRef : undefined}
-                    id={`clarify-${q.id}`}
-                    type="text"
-                    value={answers[q.id] ?? ""}
-                    onChange={(e) => setAnswer(q.id, e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        e.preventDefault();
-                        void submitCapture();
-                      }
-                    }}
-                    disabled={submitting}
-                    placeholder={
-                      choices.length > 0
-                        ? "Atau tulis jawaban lain..."
-                        : q.field === "deadline"
-                          ? "Contoh: besok jam 17:00 atau 2026-11-28 17:00"
-                          : q.field === "estimate_minutes"
-                            ? "Contoh: 60 menit"
-                            : "Tulis jawaban singkat..."
-                    }
-                    className={INPUT_CLASSES}
-                  />
-                </div>
-              );
-            })}
-          </div>
-
-          <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={handleResetClarification}
-              disabled={submitting}
-            >
-              Batal &amp; ubah teks
-            </Button>
-            <Button
-              type="button"
-              variant="primary"
-              size="sm"
-              loading={submitting}
-              onClick={() => void submitCapture()}
-            >
-              Kirim Jawaban & Buat Draft
-            </Button>
-          </div>
-        </div>
+      {!isProviderNotConfigured(error) && (
+        <ErrorBanner
+          error={error}
+          onRetry={() => void submitCapture()}
+          onDismiss={clearError}
+          retryLabel="Coba Kirim Lagi"
+        />
       )}
+      <ProviderNotConfiguredCard
+        error={error}
+        onOpenSettings={onOpenSettings}
+        onDismiss={clearError}
+      />
 
       {outOfScope && (
         <div

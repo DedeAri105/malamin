@@ -176,49 +176,6 @@ describe("commitments", () => {
     expect(created.json().end_at).toBe("2026-11-26T09:00:00.500Z");
   });
 
-  it("refuses capture Undo for a manually linked commitment", async () => {
-    const { app } = await setup();
-    const { token, body: account } = await registerAccount(app);
-
-    const commitment = await app.inject({
-      method: "POST",
-      url: "/v1/commitments",
-      headers: { ...bearer(token), "idempotency-key": idempotencyKey("manual-commitment") },
-      payload: {
-        title: "Rapat Manual",
-        start_at: "2026-11-26T09:00:00Z",
-        end_at: "2026-11-26T10:00:00Z"
-      }
-    });
-    const draft = await app.inject({
-      method: "POST",
-      url: "/v1/task-drafts",
-      headers: { ...bearer(token), "idempotency-key": idempotencyKey("manual-linked-draft") },
-      payload: { title: "Persiapan Rapat", commitment_id: commitment.json().id }
-    });
-    const contextVersion = app.db
-      .query("SELECT context_version FROM planning_contexts WHERE account_id = ?")
-      .get(account.account.id) as { context_version: number };
-
-    const undo = await app.inject({
-      method: "POST",
-      url: `/v1/captures/${draft.json().id}/undo`,
-      headers: { ...bearer(token), "idempotency-key": idempotencyKey("manual-undo") },
-      payload: { expected_context_version: contextVersion.context_version }
-    });
-
-    expect(undo.statusCode).toBe(409);
-    expect(undo.json().code).toBe("CONSTRAINT_VIOLATION");
-    const listed = await app.inject({
-      method: "GET",
-      url: "/v1/commitments?status=active",
-      headers: bearer(token)
-    });
-    expect(listed.json().items).toContainEqual(
-      expect.objectContaining({ id: commitment.json().id, status: "active" })
-    );
-  });
-
   it("creates, updates, cancels, and validates commitments", async () => {
     const { app } = await setup();
     const { token } = await registerAccount(app);
@@ -313,6 +270,74 @@ describe("commitments", () => {
       payload: {}
     });
     expect(cancelAgain.statusCode).toBe(409);
+  });
+
+  it("rejects commitments that overlap another active commitment on create and update", async () => {
+    const { app } = await setup();
+    const { token } = await registerAccount(app);
+
+    const first = await app.inject({
+      method: "POST",
+      url: "/v1/commitments",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("overlap-first") },
+      payload: {
+        title: "Rapat Pagi",
+        start_at: "2026-11-26T09:00:00Z",
+        end_at: "2026-11-26T10:00:00Z"
+      }
+    });
+    expect(first.statusCode).toBe(201);
+
+    const overlappingCreate = await app.inject({
+      method: "POST",
+      url: "/v1/commitments",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("overlap-create") },
+      payload: {
+        title: "Rapat Susulan",
+        start_at: "2026-11-26T09:30:00Z",
+        end_at: "2026-11-26T10:30:00Z"
+      }
+    });
+    expect(overlappingCreate.statusCode).toBe(409);
+    expect(overlappingCreate.json().code).toBe("CONSTRAINT_VIOLATION");
+
+    const second = await app.inject({
+      method: "POST",
+      url: "/v1/commitments",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("overlap-second") },
+      payload: {
+        title: "Rapat Siang",
+        start_at: "2026-11-26T11:00:00Z",
+        end_at: "2026-11-26T12:00:00Z"
+      }
+    });
+    expect(second.statusCode).toBe(201);
+
+    const overlappingUpdate = await app.inject({
+      method: "PATCH",
+      url: `/v1/commitments/${second.json().id}`,
+      headers: {
+        ...bearer(token),
+        "idempotency-key": idempotencyKey("overlap-update"),
+        "if-match": '"v1"'
+      },
+      payload: { start_at: "2026-11-26T09:30:00Z" }
+    });
+    expect(overlappingUpdate.statusCode).toBe(409);
+    expect(overlappingUpdate.json().code).toBe("CONSTRAINT_VIOLATION");
+
+    // Back-to-back ranges are allowed: overlap is half-open.
+    const adjacentUpdate = await app.inject({
+      method: "PATCH",
+      url: `/v1/commitments/${second.json().id}`,
+      headers: {
+        ...bearer(token),
+        "idempotency-key": idempotencyKey("overlap-adjacent"),
+        "if-match": '"v1"'
+      },
+      payload: { start_at: "2026-11-26T10:00:00Z", end_at: "2026-11-26T11:00:00Z" }
+    });
+    expect(adjacentUpdate.statusCode).toBe(200);
   });
 
   it("rejects a commitment created with an invalid window", async () => {

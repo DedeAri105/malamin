@@ -95,14 +95,28 @@ export function layoutDayTimelineBlocks<T>(
 
   const normalized = items
     .map((item) => {
-      const clampedStart = Math.max(startGridMin, Math.min(endGridMin, item.startMin));
-      const clampedEnd = Math.max(startGridMin, Math.min(endGridMin, item.endMin));
-      const visualEnd = Math.max(clampedStart + MIN_TIMELINE_BLOCK_MINUTES, clampedEnd);
+      // Off-grid items (before 06:00 or after 23:00) stay visible as a minimum
+      // block pinned to the nearest edge instead of being clamped away.
+      const endsBeforeGrid = item.endMin <= startGridMin;
+      const startsAfterGrid = item.startMin >= endGridMin;
+      const clampedStart = endsBeforeGrid
+        ? startGridMin
+        : startsAfterGrid
+          ? endGridMin - MIN_TIMELINE_BLOCK_MINUTES
+          : Math.max(startGridMin, item.startMin);
+      const clampedEnd = endsBeforeGrid
+        ? startGridMin + MIN_TIMELINE_BLOCK_MINUTES
+        : startsAfterGrid
+          ? endGridMin
+          : Math.max(
+              clampedStart + MIN_TIMELINE_BLOCK_MINUTES,
+              Math.min(endGridMin, item.endMin)
+            );
       return {
         ...item,
         clampedStart,
         clampedEnd,
-        visualEnd
+        visualEnd: Math.max(clampedStart + MIN_TIMELINE_BLOCK_MINUTES, clampedEnd)
       };
     })
     .filter((item) => item.clampedEnd > item.clampedStart)
@@ -831,7 +845,6 @@ export function CalendarScreen({
 
                     {/* Proportional Side-by-Side Timed Blocks */}
                     {dayBlocks.map((block) => {
-                      const compact = block.heightPx < 56;
                       const showStepSubtitle = block.heightPx >= 60;
                       const blockStyle = {
                         top: `${block.topPx}px`,

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import type { Availability, Commitment, TimeResolution } from "@malamin/core";
 import { api, ApiError } from "../api/client";
 import { AlertIcon, CheckCircleIcon, ClockIcon } from "../components/Icons";
@@ -40,6 +40,31 @@ export function TimeResolutionScreen({
   commitments
 }: TimeResolutionScreenProps) {
   const [mode, setMode] = useState<ResolutionMode>("expression");
+
+  const expressionTabRef = useRef<HTMLButtonElement | null>(null);
+  const explicitTabRef = useRef<HTMLButtonElement | null>(null);
+
+  const selectTab = (next: ResolutionMode) => {
+    setMode(next);
+    (next === "expression" ? expressionTabRef : explicitTabRef).current?.focus();
+  };
+
+  const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+      event.preventDefault();
+      selectTab(mode === "expression" ? "explicit" : "expression");
+      return;
+    }
+    if (event.key === "Home") {
+      event.preventDefault();
+      selectTab("expression");
+      return;
+    }
+    if (event.key === "End") {
+      event.preventDefault();
+      selectTab("explicit");
+    }
+  };
   const [expression, setExpression] = useState("malam ini");
   const [startLocal, setStartLocal] = useState("");
   const [endLocal, setEndLocal] = useState("");
@@ -136,9 +161,14 @@ export function TimeResolutionScreen({
             className="grid grid-cols-2 gap-1 rounded-lg bg-sand p-1"
           >
             <button
+              ref={expressionTabRef}
               type="button"
+              id="time-tab-expression"
               role="tab"
               aria-selected={mode === "expression"}
+              aria-controls="time-tabpanel"
+              tabIndex={mode === "expression" ? 0 : -1}
+              onKeyDown={handleTabKeyDown}
               onClick={() => setMode("expression")}
               className={`min-h-9 rounded-md px-3 py-1.5 text-xs font-semibold cursor-pointer ${
                 mode === "expression"
@@ -149,9 +179,14 @@ export function TimeResolutionScreen({
               Frasa Waktu
             </button>
             <button
+              ref={explicitTabRef}
               type="button"
+              id="time-tab-explicit"
               role="tab"
               aria-selected={mode === "explicit"}
+              aria-controls="time-tabpanel"
+              tabIndex={mode === "explicit" ? 0 : -1}
+              onKeyDown={handleTabKeyDown}
               onClick={() => setMode("explicit")}
               className={`min-h-9 rounded-md px-3 py-1.5 text-xs font-semibold cursor-pointer ${
                 mode === "explicit"
@@ -163,7 +198,12 @@ export function TimeResolutionScreen({
             </button>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+          <div
+            role="tabpanel"
+            id="time-tabpanel"
+            aria-labelledby={`time-tab-${mode}`}
+          >
+            <form onSubmit={handleSubmit} className="space-y-4" noValidate>
             {mode === "expression" ? (
               <div className="space-y-2.5">
                 <div>
@@ -258,7 +298,8 @@ export function TimeResolutionScreen({
               <ClockIcon size={16} />
               <span>{submitting ? "Menyelesaikan waktu..." : "Selesaikan Jendela Waktu"}</span>
             </Button>
-          </form>
+            </form>
+          </div>
         </section>
 
         {/* Result Card */}

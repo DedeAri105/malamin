@@ -50,7 +50,8 @@ function createHarness(): Harness {
     listModels: () => [],
     getModel: () => faux.getModel(),
     listConfiguredCredentials: async () => [],
-    hasConfiguredCredential: async () => true
+    hasConfiguredCredential: async () => true,
+    invalidateConfiguredCredential: () => {}
   };
   const chunks: string[] = [];
   return {

@@ -41,22 +41,18 @@ export function bumpPlanningContextVersion(
   accountId: string,
   updatedAt: string
 ): number {
-  const existing = db
-    .query("SELECT context_version FROM planning_contexts WHERE account_id = ?")
-    .get(accountId) as { context_version: number } | null;
-
-  if (!existing) {
-    db.prepare(
-      "INSERT INTO planning_contexts (account_id, context_version, updated_at) VALUES (?, 2, ?)"
-    ).run(accountId, updatedAt);
-    return 2;
-  }
-
-  const next = existing.context_version + 1;
-  db.prepare(
-    "UPDATE planning_contexts SET context_version = ?, updated_at = ? WHERE account_id = ?"
-  ).run(next, updatedAt, accountId);
-  return next;
+  // Single atomic upsert: concurrent bumps must not read the same version and write it back.
+  const row = db
+    .query(
+      `INSERT INTO planning_contexts (account_id, context_version, updated_at)
+       VALUES (?, 2, ?)
+       ON CONFLICT(account_id) DO UPDATE
+         SET context_version = context_version + 1, updated_at = excluded.updated_at
+       RETURNING context_version`
+    )
+    .get(accountId, updatedAt) as { context_version: number } | null;
+  if (!row) throw storageFailure(new Error("Gagal memperbarui context version perencanaan."));
+  return row.context_version;
 }
 
 // --- Preparation Proposals & Steps ---
@@ -526,13 +522,15 @@ export function expireOpenApprovalsForDraft(
 
 export function updateApprovalStatus(
   db: Database,
+  accountId: string,
   approvalId: string,
   status: ApprovalStatus,
   consumedAt: string | null = null
 ): void {
   db.prepare(
-    "UPDATE approvals SET status = ?, consumed_at = COALESCE(?, consumed_at) WHERE id = ?"
-  ).run(status, consumedAt, approvalId);
+    `UPDATE approvals SET status = ?, consumed_at = COALESCE(?, consumed_at)
+     WHERE account_id = ? AND id = ?`
+  ).run(status, consumedAt, accountId, approvalId);
 }
 
 // --- Plan Revisions ---
@@ -936,4 +934,19 @@ export function listReminders(
       `SELECT * FROM reminders WHERE ${where.join(" AND ")} ORDER BY scheduled_at ASC, id ASC LIMIT ?`
     )
     .all(...params) as ReminderRow[];
+}
+
+/** Every reminder derived for one revision (used when replaying an applied plan). */
+export function listRemindersForRevision(
+  db: Database,
+  accountId: string,
+  revisionId: string
+): ReminderRow[] {
+  return db
+    .query(
+      `SELECT * FROM reminders
+       WHERE account_id = ? AND revision_id = ?
+       ORDER BY scheduled_at ASC, id ASC`
+    )
+    .all(accountId, revisionId) as ReminderRow[];
 }

@@ -11,7 +11,6 @@ import {
   assistantSessionListResponseSchema,
   assistantSessionSummarySchema,
   canonicalJson,
-  classifyIntent,
   constraintViolation,
   contextVersionConflict,
   createAssistantSessionRequestSchema,
@@ -41,10 +40,9 @@ import {
   type SessionOverride
 } from "@malamin/core";
 import {
-  buildDeterministicAssistantFallback,
   computeRescheduleProposal,
   type StagedAssistantProposal
-} from "../ai/assistant-agent";
+} from "../services/reschedule-helpers";
 import {
   resumeUnifiedTurn,
   runUnifiedTurn,
@@ -72,7 +70,7 @@ import {
   getAssistantSessionSummary,
   insertAssistantMessage,
   insertAssistantProposal,
-  listAssistantMessagesForSession,
+  listRecentAssistantMessages,
   listAssistantProposalsForMessage,
   listAssistantSessions,
   toAssistantMessage,
@@ -125,47 +123,6 @@ function computeProposalHash(staged: StagedAssistantProposal): string {
   )}`;
 }
 
-function stagedBatchHasScheduleConflict(proposals: readonly StagedAssistantProposal[]): boolean {
-  const ranges = proposals.flatMap((proposal) => {
-    if (proposal.action_type === "reschedule_plan") {
-      const scheduleDiff = proposal.payload.schedule_diff;
-      if (!scheduleDiff || typeof scheduleDiff !== "object" || !("changes" in scheduleDiff)) {
-        return [];
-      }
-      const changes = scheduleDiff.changes;
-      if (!Array.isArray(changes)) return [];
-      return changes.flatMap((change) => {
-        if (!change || typeof change !== "object" || !("after" in change)) return [];
-        const after = change.after;
-        if (!after || typeof after !== "object") return [];
-        if (!("start_at" in after) || !("end_at" in after)) return [];
-        return typeof after.start_at === "string" && typeof after.end_at === "string"
-          ? [{ start: after.start_at, end: after.end_at }]
-          : [];
-      });
-    }
-    if (
-      proposal.action_type !== "schedule_direct_block" &&
-      proposal.action_type !== "create_commitment"
-    ) {
-      return [];
-    }
-    const start = proposal.payload.start_at;
-    const end = proposal.payload.end_at;
-    return typeof start === "string" && typeof end === "string" ? [{ start, end }] : [];
-  });
-  for (let left = 0; left < ranges.length; left += 1) {
-    for (let right = left + 1; right < ranges.length; right += 1) {
-      if (
-        Date.parse(ranges[left]!.start) < Date.parse(ranges[right]!.end) &&
-        Date.parse(ranges[right]!.start) < Date.parse(ranges[left]!.end)
-      ) {
-        return true;
-      }
-    }
-  }
-  return false;
-}
 
 const reschedulePayloadSchema = z.object({
   task_ids: z.array(z.string().min(1)).min(1),
@@ -467,7 +424,7 @@ export function registerAssistantRoutes(
             let effectiveContent = input.content;
             let retryMessageIds: string[] = [];
             if (input.retry_of_message_id) {
-              const allMessages = listAssistantMessagesForSession(db, auth.accountId, session.id);
+              const allMessages = listRecentAssistantMessages(db, auth.accountId, session.id, 50);
               const targetMsg = allMessages.find((m) => m.id === input.retry_of_message_id);
               if (!targetMsg) {
                 throw notFound("Pesan asisten yang ingin diulang tidak ditemukan.");
@@ -655,239 +612,11 @@ export function registerAssistantRoutes(
               };
             }
 
-            // Provider not configured: the deterministic local router handles
-            // out-of-scope requests before the pattern-based fallback.
-            const classification = classifyIntent(effectiveContent);
-            if (classification.intent === "out_of_scope") {
-              const refusalText = `${classification.out_of_scope.explanation} ${classification.out_of_scope.nearest_action}`;
-              return {
-                commit: () => {
-                  if (retryMessageIds.length > 0) {
-                    deleteAssistantMessagesByIds(db, auth.accountId, session.id, retryMessageIds);
-                  }
-                  const timestamp = nowIso();
-                  const userMsg = insertAssistantMessage(db, {
-                    id: createId("ams"),
-                    sessionId: session.id,
-                    accountId: auth.accountId,
-                    role: "user",
-                    content: effectiveContent,
-                    providerStatus: "not_used",
-                    toolsUsed: [],
-                    createdAt: timestamp
-                  });
-                  const assistantMsg = insertAssistantMessage(db, {
-                    id: createId("ams"),
-                    sessionId: session.id,
-                    accountId: auth.accountId,
-                    role: "assistant",
-                    content: refusalText,
-                    providerStatus: "not_used",
-                    toolsUsed: [],
-                    createdAt: new Date(Date.parse(timestamp) + 1).toISOString()
-                  });
-
-                  if (DEFAULT_SESSION_TITLES.has(session.title)) {
-                    updateAssistantSessionTitle(
-                      db,
-                      auth.accountId,
-                      session.id,
-                      deriveSessionTitle(effectiveContent),
-                      timestamp
-                    );
-                  } else {
-                    touchAssistantSession(db, auth.accountId, session.id, timestamp);
-                  }
-
-                  recordAudit(db, request, {
-                    action: "assistant.message.out_of_scope",
-                    resourceType: "assistant_session",
-                    resourceId: session.id,
-                    statusCode: 200,
-                    details: {
-                      intent: "out_of_scope",
-                      category: classification.out_of_scope.category,
-                      tools_used: [],
-                      provider_status: "not_used",
-                      ...(input.retry_of_message_id
-                        ? { retry_of_message_id: input.retry_of_message_id }
-                        : {})
-                    }
-                  });
-
-                  const summary = getAssistantSessionSummary(db, auth.accountId, session.id);
-                  if (!summary) throw notFound("Sesi asisten tidak ditemukan.");
-                  const body = sendAssistantMessageResponseSchema.parse({
-                    session: summary,
-                    user_message: toAssistantMessage(userMsg),
-                    assistant_message: toAssistantMessage(assistantMsg),
-                    proposals: [],
-                    provider_status: "not_used",
-                    provider_error: null,
-                    tools_used: []
-                  });
-                  return { statusCode: 200, body };
-                }
-              };
-            }
-
-            const fallback = buildDeterministicAssistantFallback({
-              db,
-              accountId: auth.accountId,
-              content: effectiveContent,
-              timezone: input.timezone,
-              nowIso: runNowIso,
-              modeNote: "mode lokal tanpa AI cloud",
-              executionMode: input.execution_mode
-            });
-            return {
-              commit: () => {
-                if (retryMessageIds.length > 0) {
-                  deleteAssistantMessagesByIds(db, auth.accountId, session.id, retryMessageIds);
-                }
-                const userCreatedAt = clock().toISOString();
-                const assistantCreatedAt = new Date(Date.parse(userCreatedAt) + 1).toISOString();
-
-                const userMsg = insertAssistantMessage(db, {
-                  id: createId("ams"),
-                  sessionId: session.id,
-                  accountId: auth.accountId,
-                  role: "user",
-                  content: effectiveContent,
-                  providerStatus: "not_used",
-                  toolsUsed: [],
-                  createdAt: userCreatedAt
-                });
-
-                const assistantMsg = insertAssistantMessage(db, {
-                  id: createId("ams"),
-                  sessionId: session.id,
-                  accountId: auth.accountId,
-                  role: "assistant",
-                  content: fallback.content,
-                  providerStatus: "not_configured",
-                  toolsUsed: [],
-                  inputTokens: null,
-                  contextWindow: null,
-                  createdAt: assistantCreatedAt
-                });
-
-                const autoApplyBatch =
-                  input.execution_mode === "smart_auto" &&
-                  fallback.stagedProposals.length > 0 &&
-                  fallback.stagedProposals.every(
-                    (proposal) => proposal.autoApplyEligible === true
-                  ) &&
-                  !stagedBatchHasScheduleConflict(fallback.stagedProposals);
-                const proposalRows = fallback.stagedProposals.map((staged, index) => {
-                  const inserted = insertAssistantProposal(db, {
-                    id: createId("apr"),
-                    sessionId: session.id,
-                    messageId: assistantMsg.id,
-                    accountId: auth.accountId,
-                    actionType: staged.action_type,
-                    title: staged.title,
-                    summary: staged.summary,
-                    payloadJson: JSON.stringify(staged.payload),
-                    diff: staged.diff,
-                    proposalHash: computeProposalHash(staged),
-                    expectedContextVersion: staged.expected_context_version,
-                    status: "pending",
-                    createdAt: assistantCreatedAt
-                  });
-                  if (!autoApplyBatch) return inserted;
-
-                  const payload = JSON.parse(inserted.payload_json) as Record<string, unknown>;
-                  const applied = applyProposalActionInTx({
-                    db,
-                    accountId: auth.accountId,
-                    proposalRow: inserted,
-                    payload,
-                    now: assistantCreatedAt,
-                    expectedContextVersion:
-                      index === 0
-                        ? staged.expected_context_version
-                        : getPlanningContextVersion(db, auth.accountId)
-                  });
-                  const appliedContextVersion = getPlanningContextVersion(db, auth.accountId);
-                  const updated = updateAssistantProposalPayloadAndStatus(db, {
-                    id: inserted.id,
-                    accountId: auth.accountId,
-                    status: "approved",
-                    payloadJson: JSON.stringify({
-                      ...payload,
-                      auto_applied: true,
-                      applied_context_version: appliedContextVersion,
-                      undo_snapshot: applied.undoSnapshot
-                    }),
-                    appliedResourceId: applied.appliedResourceId,
-                    decidedAt: assistantCreatedAt
-                  });
-                  recordAudit(db, request, {
-                    action: "assistant.proposal.auto_apply",
-                    resourceType: "assistant_proposal",
-                    resourceId: inserted.id,
-                    statusCode: 200,
-                    details: {
-                      action_type: inserted.action_type,
-                      applied_resource_id: applied.appliedResourceId,
-                      context_version: appliedContextVersion
-                    }
-                  });
-                  return updated;
-                });
-
-                if (DEFAULT_SESSION_TITLES.has(session.title)) {
-                  updateAssistantSessionTitle(
-                    db,
-                    auth.accountId,
-                    session.id,
-                    deriveSessionTitle(effectiveContent),
-                    assistantCreatedAt
-                  );
-                } else {
-                  touchAssistantSession(db, auth.accountId, session.id, assistantCreatedAt);
-                }
-
-                recordAudit(db, request, {
-                  action: input.retry_of_message_id
-                    ? "assistant.message.retry"
-                    : "assistant.message",
-                  resourceType: "assistant_session",
-                  resourceId: session.id,
-                  statusCode: 200,
-                  details: {
-                    provider_status: "not_configured",
-                    provider_error: null,
-                    provider: null,
-                    model: null,
-                    tools_used: [],
-                    blocked_tools: [],
-                    proposals_created: proposalRows.length,
-                    steps_executed: 0,
-                    stop_reason: null,
-                    estimated_cost_usd: 0,
-                    thinking_chars: 0,
-                    ...(input.retry_of_message_id
-                      ? { retry_of_message_id: input.retry_of_message_id }
-                      : {})
-                  }
-                });
-
-                const summary = getAssistantSessionSummary(db, auth.accountId, session.id);
-                if (!summary) throw notFound("Sesi asisten tidak ditemukan.");
-                const body = sendAssistantMessageResponseSchema.parse({
-                  session: summary,
-                  user_message: toAssistantMessage(userMsg),
-                  assistant_message: toAssistantMessage(assistantMsg),
-                  proposals: proposalRows.map(toAssistantProposal),
-                  provider_status: "not_configured",
-                  provider_error: null,
-                  tools_used: []
-                });
-                return { statusCode: 200, body };
-              }
-            };
+            throw new AppError(
+              412,
+              "PROVIDER_NOT_CONFIGURED",
+              "Chat AI memerlukan provider yang dipilih. Atur provider di Pengaturan → AI."
+            );
           }
         );
       } catch (error) {

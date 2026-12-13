@@ -30,12 +30,8 @@ import {
   captureClarificationQuestionSchema,
   capturePreparationProposalSchema,
   capturePreparationStepSchema,
-  captureUndoRequestSchema,
-  captureUndoResponseSchema,
-  captureResponseSchema,
   commitmentSchema,
   createAssistantSessionRequestSchema,
-  createCaptureRequestSchema,
   createCommitmentSchema,
   createPairingTokenResponseSchema,
   exchangePairingTokenRequestSchema,
@@ -218,13 +214,9 @@ export function buildOpenApiDocument() {
     AiConnectionTestResponse: aiConnectionTestResponseSchema,
     PutAiCredentialRequest: putAiCredentialRequestSchema,
     DeleteAiCredentialResponse: deleteAiCredentialResponseSchema,
-    CreateCaptureRequest: createCaptureRequestSchema,
     CaptureClarificationQuestion: captureClarificationQuestionSchema,
     CapturePreparationStep: capturePreparationStepSchema,
     CapturePreparationProposal: capturePreparationProposalSchema,
-    CaptureResponse: captureResponseSchema,
-    CaptureUndoRequest: captureUndoRequestSchema,
-    CaptureUndoResponse: captureUndoResponseSchema,
     AssistantProposalDiffItem: assistantProposalDiffItemSchema,
     AssistantScheduleChangeItem: assistantScheduleChangeItemSchema,
     AssistantScheduleDiff: assistantScheduleDiffSchema,
@@ -636,7 +628,7 @@ export function buildOpenApiDocument() {
     responses: { 204: { description: "Device session dicabut" }, ...errorResponses }
   });
 
-  // --- M2: Planning, Approval, Replan, Revisions, Reminders ---
+  // --- Planning, Approval, Replan, Revisions, Reminders ---
 
   registry.registerPath({
     method: "post",
@@ -908,7 +900,7 @@ export function buildOpenApiDocument() {
     }
   });
 
-  // --- M4: BYOK AI Settings & Natural-Language Capture ---
+  // --- BYOK AI Settings & Natural-Language Capture ---
 
   registry.registerPath({
     method: "get",
@@ -1006,20 +998,6 @@ export function buildOpenApiDocument() {
     }
   });
 
-  registry.registerPath({
-    method: "post",
-    path: "/v1/captures",
-    tags: ["Captures"],
-    summary: "Menangkap kegiatan bahasa alami menjadi TaskDraft editable (atau respons out-of-scope)",
-    security: bearer,
-    request: {
-      body: { content: { "application/json": { schema: createCaptureRequestSchema } } }
-    },
-    responses: {
-      200: { description: "Hasil capture atau respons out-of-scope", ...json(captureResponseSchema) },
-      ...errorResponses
-    }
-  });
 
   // --- AI-first capture sessions ---
 
@@ -1173,23 +1151,8 @@ export function buildOpenApiDocument() {
     }
   });
 
-  registry.registerPath({
-    method: "post",
-    path: "/v1/captures/{draftId}/undo",
-    tags: ["Captures"],
-    summary: "Membatalkan blok kalender yang dibuat oleh draft capture",
-    security: bearer,
-    request: {
-      params: params("draftId"),
-      body: { content: { "application/json": { schema: captureUndoRequestSchema } } }
-    },
-    responses: {
-      200: { description: "Blok kalender capture dibatalkan", ...json(captureUndoResponseSchema) },
-      ...errorResponses
-    }
-  });
 
-  // --- M4.5 Phase B: Assistant Sessions & Diff Approval Cards ---
+  // --- Assistant Sessions & Diff Approval Cards ---
 
   registry.registerPath({
     method: "get",
@@ -1342,7 +1305,7 @@ export function buildOpenApiDocument() {
       title: "MalamIn API",
       version: "1.0.0",
       description:
-        "Kontrak HTTP M1-M4.5 MalamIn: akun lokal, Tag, TaskDraft, Task, rutinitas, resolusi waktu, device session, deterministic planning, approval, revision, reminder, Hari Ini/Kalender, BYOK AI settings, natural-language capture, dan sesi asisten konsultasi."
+        "Kontrak HTTP MalamIn: akun lokal, Tag, TaskDraft, Task, rutinitas, resolusi waktu, device session, deterministic planning, approval, revision, reminder, Hari Ini/Kalender, BYOK AI settings, natural-language capture, dan sesi asisten konsultasi."
     },
     // URL relatif: Swagger UI menyelesaikan request ke origin tempat /docs dibuka,
     // jadi "Try it out" benar di localhost maupun di belakang reverse proxy.
@@ -1393,6 +1356,11 @@ export function buildOpenApiDocument() {
     "/v1/devices/pair": true,
     "/v1/auth/pair": true
   };
+  // The route computes the resolution and writes an audit entry, but it does not
+  // participate in the idempotency-key store, so the header must not be advertised.
+  const noIdempotencyPaths: Record<string, true> = {
+    "/v1/time-resolutions": true
+  };
   const ifMatchSuffixes = [
     "/archive",
     "/stage",
@@ -1401,8 +1369,40 @@ export function buildOpenApiDocument() {
     "/onboarding/restart",
     "/snooze",
     "/dismiss",
-    "/complete"
+    "/complete",
+    "/finish"
   ];
+  // Only operations whose handler actually sets an ETag response header.
+  const etagOperations: Record<string, true> = {
+    "get /v1/availability": true,
+    "put /v1/availability": true,
+    "post /v1/commitments": true,
+    "patch /v1/commitments/{id}": true,
+    "post /v1/commitments/{id}/cancel": true,
+    "post /v1/focus-sessions": true,
+    "post /v1/focus-sessions/{focusSessionId}/finish": true,
+    "post /v1/focus-sessions/{focusSessionId}/cancel": true,
+    "get /v1/tasks/{id}": true,
+    "patch /v1/tasks/{id}": true,
+    "post /v1/tasks/{id}/archive": true,
+    "post /v1/tasks/{id}/complete": true,
+    "post /v1/task-drafts": true,
+    "get /v1/task-drafts/{id}": true,
+    "patch /v1/task-drafts/{id}": true,
+    "post /v1/task-drafts/{id}/stage": true,
+    "post /v1/reminders/{reminderId}/snooze": true,
+    "post /v1/reminders/{reminderId}/dismiss": true,
+    "post /v1/preparation-proposals": true,
+    "patch /v1/preparation-steps/{stepId}": true,
+    "post /v1/plans/drafts": true,
+    "get /v1/plans/drafts/{draftId}": true,
+    "post /v1/plans/drafts/{draftId}/decision": true,
+    "post /v1/plans/drafts/{draftId}/apply": true,
+    "post /v1/replans": true,
+    "get /v1/plan-revisions/{revisionId}": true,
+    "post /v1/onboarding/complete": true,
+    "post /v1/onboarding/restart": true
+  };
 
   const addParameter = (
     operation: OperationLike,
@@ -1447,9 +1447,12 @@ export function buildOpenApiDocument() {
       operation.operationId ??= operationIdFor(method, path);
 
       if (
-        (["post", "patch", "put"].includes(method) && !tokenIssuingPaths[path]) ||
+        (["post", "patch", "put"].includes(method) &&
+          !tokenIssuingPaths[path] &&
+          !noIdempotencyPaths[path]) ||
         (method === "delete" &&
-          (path === "/v1/ai/credentials/{provider}" || path === "/v1/assistant/sessions/{sessionId}"))
+          (path === "/v1/ai/credentials/{provider}" ||
+            path === "/v1/assistant/sessions/{sessionId}"))
       ) {
         addParameter(
           operation,
@@ -1458,7 +1461,21 @@ export function buildOpenApiDocument() {
           "Kunci idempotensi unik untuk replay aman pada mutasi."
         );
       }
-      if (
+      if (path === "/v1/availability" && method === "put") {
+        // Create uses If-None-Match: *, update uses If-Match.
+        addParameter(
+          operation,
+          "If-Match",
+          false,
+          "ETag versi availability terakhir; wajib bila availability sudah ada."
+        );
+        addParameter(
+          operation,
+          "If-None-Match",
+          false,
+          "Gunakan * untuk membuat availability pertama kali."
+        );
+      } else if (
         (["patch", "put"].includes(method) && !path.startsWith("/v1/ai/")) ||
         (method === "post" && ifMatchSuffixes.some((suffix) => path.endsWith(suffix)))
       ) {
@@ -1476,7 +1493,10 @@ export function buildOpenApiDocument() {
           description: "Request ID untuk tracing.",
           schema: { type: "string" }
         };
-        if (status === "200" || status === "201") {
+        if (
+          (status === "200" || status === "201") &&
+          etagOperations[`${method} ${path}`]
+        ) {
           response.headers.ETag = {
             description: "Versi resource terbaru.",
             schema: { type: "string" }

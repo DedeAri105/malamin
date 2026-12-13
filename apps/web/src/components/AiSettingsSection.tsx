@@ -463,15 +463,16 @@ export function AiSettingsSection() {
             ? "Koneksi Terverifikasi"
             : anyConfigured
               ? "Terkonfigurasi · belum diuji"
-              : "Mode Lokal"}
+              : "Belum ada API key"}
         </StatusPill>
       </div>
 
       {!loading && !anyConfigured && (
         <div className="rounded-xl bg-sand p-3.5 text-xs leading-5 text-ink">
-          <p className="font-semibold">Mode lokal aktif</p>
+          <p className="font-semibold">API key AI belum diatur</p>
           <p className="mt-0.5 text-muted">
-            Belum ada kunci provider AI. MalamIn akan memakai parser lokal untuk membuat draft tanpa memerlukan API key.
+            MalamIn membutuhkan API key AI (BYOK) untuk Quick Prompt dan Chat. Tambahkan
+            kunci provider di bawah, lalu pilih model yang ingin dipakai.
           </p>
         </div>
       )}
@@ -521,7 +522,8 @@ export function AiSettingsSection() {
                         <span className="block truncate text-sm font-semibold text-ink">{providerLabel(provider)}</span>
                         <span className="block truncate font-mono text-[10px] text-muted">{provider}</span>
                       </span>
-                      <span className={`h-2 w-2 shrink-0 rounded-full ${configured ? "bg-sage" : "bg-border"}`} aria-label={configured ? "Kunci tersimpan" : "Belum dikonfigurasi"} />
+                      <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${configured ? "bg-sage" : "bg-border"}`} />
+                      <span className="sr-only">{configured ? "Kunci tersimpan" : "Belum dikonfigurasi"}</span>
                     </button>
                   );
                 })

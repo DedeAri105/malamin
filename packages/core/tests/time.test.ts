@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   AppError,
   isEndAfterStart,
+  getLocalDayBounds,
+  isValidIanaZone,
   resolveTimeWindow,
   type ResolverAvailability,
   type TimeResolverContext
@@ -306,5 +308,24 @@ describe("isEndAfterStart", () => {
     expect(isEndAfterStart("2026-11-25T10:00:00Z", "2026-11-25T17:30:00+07:00")).toBe(true);
     expect(isEndAfterStart("2026-11-25T10:00:00Z", "2026-11-25T10:00:00Z")).toBe(false);
     expect(isEndAfterStart("not-a-date", "2026-11-25T10:00:00Z")).toBe(false);
+  });
+});
+
+describe("timezone helpers", () => {
+  it("accepts IANA zone names and rejects runtime aliases", () => {
+    expect(isValidIanaZone("Asia/Jakarta")).toBe(true);
+    expect(isValidIanaZone("UTC")).toBe(true);
+    expect(isValidIanaZone("local")).toBe(false);
+    expect(isValidIanaZone("system")).toBe(false);
+    expect(isValidIanaZone("Bogus/Zone")).toBe(false);
+  });
+
+  it("computes a seven-day week end in local calendar days across DST", () => {
+    const bounds = getLocalDayBounds(new Date("2026-03-07T12:00:00Z"), "America/New_York");
+
+    expect(bounds.dayStartIso).toBe("2026-03-07T05:00:00Z");
+    expect(bounds.dayEndIso).toBe("2026-03-08T05:00:00Z");
+    // DST starts on 2026-03-08, so the local week ends at 00:00 EDT, not 8 UTC days later.
+    expect(bounds.weekEndIso).toBe("2026-03-14T04:00:00Z");
   });
 });

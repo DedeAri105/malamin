@@ -228,7 +228,7 @@ describe("AiSettingsSection M3 audit polish", () => {
     harness.active = false;
 
     expect(html).toContain("Pengaturan AI dan BYOK");
-    expect(html).toContain("Mode lokal aktif");
+    expect(html).toContain("API key AI belum diatur");
     expect(html).toContain("Simpan Kunci");
     expect(html).toContain("Simpan kunci API di atas untuk memilih model dan menguji koneksi.");
     expect(html).not.toContain("Pilihan model belum disimpan");

@@ -8,7 +8,30 @@ export type Db = Database;
 
 const MIGRATIONS_DIR = fileURLToPath(new URL("./migrations", import.meta.url));
 
+let savepointSeq = 0;
+
 export function withTransaction<T>(db: Database, work: () => T): T {
+  if ((db as Database & { inTransaction?: boolean }).inTransaction === true) {
+    // A caller already owns the transaction: isolate this unit with a savepoint so a
+    // failure rolls back only this work instead of the whole outer transaction.
+    const savepoint = `malamin_sp_${(savepointSeq += 1)}`;
+    db.exec(`SAVEPOINT ${savepoint}`);
+    try {
+      const result = work();
+      db.exec(`RELEASE ${savepoint}`);
+      return result;
+    } catch (error) {
+      try {
+        db.exec(`ROLLBACK TO ${savepoint}`);
+        db.exec(`RELEASE ${savepoint}`);
+      } catch {
+        // The connection may already be unusable; the original error below is authoritative.
+      }
+      if (error instanceof AppError) throw error;
+      throw storageFailure(error);
+    }
+  }
+
   db.exec("BEGIN IMMEDIATE");
   try {
     const result = work();
@@ -33,6 +56,18 @@ export function runMigrations(db: Database, directory: string = MIGRATIONS_DIR):
   const files = readdirSync(directory)
     .filter((file) => /^\d{4}_[A-Za-z0-9_-]+\.sql$/.test(file))
     .sort();
+
+  const seenVersions = new Map<number, string>();
+  for (const file of files) {
+    const version = Number(file.slice(0, 4));
+    const duplicate = seenVersions.get(version);
+    if (duplicate) {
+      throw storageFailure(
+        new Error(`Migration prefix ${file.slice(0, 4)} dipakai ganda: ${duplicate} dan ${file}.`)
+      );
+    }
+    seenVersions.set(version, file);
+  }
 
   for (const file of files) {
     const version = Number(file.slice(0, 4));

@@ -183,17 +183,6 @@ export function insertOutcome(db: Database, row: OutcomeRow): OutcomeRow {
   return row;
 }
 
-export function getOutcomeByFocusSession(
-  db: Database,
-  accountId: string,
-  focusSessionId: string
-): OutcomeRow | null {
-  return (
-    (db
-      .query("SELECT * FROM outcomes WHERE account_id = ? AND focus_session_id = ?")
-      .get(accountId, focusSessionId) as OutcomeRow | null) ?? null
-  );
-}
 
 export function listOutcomes(
   db: Database,

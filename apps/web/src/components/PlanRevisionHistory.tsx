@@ -14,6 +14,7 @@ export function PlanRevisionHistory({ timezone, refreshKey }: PlanRevisionHistor
 
   useEffect(() => {
     let cancelled = false;
+    setError(null);
     api
       .listPlanRevisions({ limit: 6 })
       .then((page) => {

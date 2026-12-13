@@ -231,9 +231,15 @@ export function updateTaskDraftRow(db: Database, values: TaskDraftValues): TaskD
   return row;
 }
 
-export function getTaskByOriginDraft(db: Database, draftId: string): TaskRow | null {
+export function getTaskByOriginDraft(
+  db: Database,
+  accountId: string,
+  draftId: string
+): TaskRow | null {
   return (
-    (db.query("SELECT * FROM tasks WHERE origin_draft_id = ?").get(draftId) as TaskRow | null) ?? null
+    (db
+      .query("SELECT * FROM tasks WHERE account_id = ? AND origin_draft_id = ?")
+      .get(accountId, draftId) as TaskRow | null) ?? null
   );
 }
 

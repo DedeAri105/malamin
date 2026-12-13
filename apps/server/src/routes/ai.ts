@@ -18,7 +18,7 @@ import {
   type AiParameterOverrides
 } from "@malamin/core";
 import { createAiSessionId, MALAMIN_AI_IDENTITY, type AiRuntime } from "../ai/catalog";
-import { classifyProviderError } from "../ai/capture-agent";
+import { classifyProviderError } from "../ai/agent-helpers";
 import { resolveStreamParameters } from "../ai/parameter-resolver";
 import { AI_RATE_LIMITS, DEFAULT_AGENT_LIMITS, type AgentLimits } from "../config";
 import { nowIso } from "../db";
@@ -231,6 +231,7 @@ export function registerAiRoutes(
             type: "api_key",
             key: input.api_key
           }));
+          ai.invalidateConfiguredCredential(providerId);
 
           const statusBody = aiProviderCredentialStatusSchema.parse({
             provider: providerId,
@@ -284,6 +285,7 @@ export function registerAiRoutes(
         },
         async () => {
           await ai.credentials.delete(providerId);
+          ai.invalidateConfiguredCredential(providerId);
 
           const body = deleteAiCredentialResponseSchema.parse({
             provider: providerId,

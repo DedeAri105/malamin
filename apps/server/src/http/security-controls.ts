@@ -59,9 +59,19 @@ const bucketKey = (request: FastifyRequest): string =>
 export function createRateLimiter(): RateLimit {
   const buckets = new Map<string, Bucket>();
 
+  // Expired buckets are otherwise never touched again and leak memory for every
+  // distinct route/IP pair. Sweep lazily once the map grows, keeping each request O(1).
+  const pruneExpired = (now: number): void => {
+    if (buckets.size < 1024) return;
+    for (const [key, bucket] of buckets) {
+      if (bucket.resetAt <= now) buckets.delete(key);
+    }
+  };
+
   const limit = (rule: RateLimitRule): RateLimitHandler =>
     async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
       const now = Date.now();
+      pruneExpired(now);
 
       const key = bucketKey(request);
       const bucket = buckets.get(key);

@@ -22,8 +22,10 @@ async function shutdown(): Promise<void> {
   closing = true;
   try {
     await app.close();
-  } finally {
     process.exit(0);
+  } catch (error) {
+    console.error("Gagal menutup server dengan bersih.", error);
+    process.exit(1);
   }
 }
 

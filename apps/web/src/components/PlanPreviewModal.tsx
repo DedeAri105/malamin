@@ -10,7 +10,6 @@ import type {
   Task
 } from "@malamin/core";
 
-const PLANNER_MIN_SESSION_MINUTES = 25;
 const PLAN_THINKING_MESSAGES = [
   "Membaca tugas, tenggat, dan komitmen...",
   "Memeriksa ruang kosong dan konflik...",
@@ -21,9 +20,7 @@ import { api, ApiError } from "../api/client";
 import {
   AlertIcon,
   CheckCircleIcon,
-  ClockIcon,
   CloseIcon,
-  FlagIcon,
   LayersIcon,
   PlusIcon,
   RefreshIcon,
@@ -91,8 +88,6 @@ interface EditableStep {
   estimated_minutes: number;
   order: number;
   energy_requirement?: Energy;
-  serverVersion?: number;
-  persisted?: boolean;
 }
 
 function sessionOverrideKey(taskId: string, preparationStepId: string | null): string {
@@ -316,6 +311,22 @@ export function PlanPreviewModal({
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  const latestRef = useRef({
+    approving,
+    rejecting,
+    updatingOverrides,
+    updatingDistribution,
+    confirmRejectOpen,
+    onClose
+  });
+  latestRef.current = {
+    approving,
+    rejecting,
+    updatingOverrides,
+    updatingDistribution,
+    confirmRejectOpen,
+    onClose
+  };
 
   const loadTemplateProposalSteps = (targetTask: Task) => {
     setLoadingProposal(true);
@@ -330,8 +341,6 @@ export function PlanPreviewModal({
             estimated_minutes: s.estimated_minutes,
             order: s.order,
             energy_requirement: s.energy_requirement,
-            serverVersion: s.version,
-            persisted: true
           }))
         );
       })
@@ -388,7 +397,6 @@ export function PlanPreviewModal({
         estimated_minutes: step.estimated_minutes,
         order: step.order || index + 1,
         energy_requirement: step.energy_requirement,
-        persisted: false
       }))
     );
     setLoadingProposal(false);
@@ -413,23 +421,26 @@ export function PlanPreviewModal({
     return () => window.clearInterval(id);
   }, [computingDraft]);
 
-  // Focus trap & Escape
+  // Focus trap & Escape. Depends only on `open` so inline callbacks or busy
+  // flags cannot tear the effect down and steal focus back to the close button.
   useEffect(() => {
     if (!open) return;
     previousFocusRef.current = document.activeElement as HTMLElement | null;
     closeBtnRef.current?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
+      const latest = latestRef.current;
       if (
         event.key === "Escape" &&
-        !approving &&
-        !rejecting &&
-        !updatingOverrides &&
-        !confirmRejectOpen
+        !latest.approving &&
+        !latest.rejecting &&
+        !latest.updatingOverrides &&
+        !latest.updatingDistribution &&
+        !latest.confirmRejectOpen
       ) {
-        onClose();
+        latest.onClose();
         return;
       }
-      if (!confirmRejectOpen) {
+      if (!latest.confirmRejectOpen) {
         trapFocusKeyDown(dialogRef.current, event);
       }
     };
@@ -438,7 +449,7 @@ export function PlanPreviewModal({
       window.removeEventListener("keydown", onKeyDown);
       previousFocusRef.current?.focus();
     };
-  }, [open, approving, rejecting, updatingOverrides, updatingDistribution, confirmRejectOpen, onClose]);
+  }, [open]);
 
   const isExpired = useMemo(() => {
     if (!planDraft) return false;

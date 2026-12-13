@@ -82,7 +82,7 @@ import {
   insertReminder,
   listPlanRevisions,
   listPreparationStepsForTasks,
-  listReminders,
+  listRemindersForRevision,
   markPreparationStepsScheduled,
   markTasksScheduled,
   nextPlanRevisionNumber,
@@ -1066,6 +1066,7 @@ export function registerPlanningRoutes(
             reasons_json: JSON.stringify(
               input.note ? [...recomputed.reasons, `Catatan perubahan: ${input.note}`] : recomputed.reasons
             ),
+            assumptions_json: JSON.stringify(recomputed.assumptions),
             conflicts_json: JSON.stringify(recomputed.conflicts),
             alternatives_json: JSON.stringify(recomputed.alternatives),
             diff_json: JSON.stringify(recomputed.diff),
@@ -1142,10 +1143,11 @@ export function registerPlanningRoutes(
             ) {
               const existingRevision = getPlanRevisionBySourceDraft(db, auth.accountId, draftRow.id);
               if (existingRevision) {
-                const existingReminders = listReminders(db, auth.accountId, {
-                  revisionId: existingRevision.id,
-                  limit: 100
-                }).map(toReminder);
+                const existingReminders = listRemindersForRevision(
+                  db,
+                  auth.accountId,
+                  existingRevision.id
+                ).map(toReminder);
                 const replayedAuditEventId = findApplyAuditEventId(
                   db,
                   auth.accountId,
@@ -1273,7 +1275,7 @@ export function registerPlanningRoutes(
             updated_at: now
           });
 
-          updateApprovalStatus(db, approvalRow.id, "consumed", now);
+          updateApprovalStatus(db, auth.accountId, approvalRow.id, "consumed", now);
 
           const scheduledTaskIds = Array.from(new Set(draft.sessions.map((s) => s.task_id)));
           markTasksScheduled(db, auth.accountId, scheduledTaskIds, now);

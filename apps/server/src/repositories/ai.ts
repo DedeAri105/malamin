@@ -71,9 +71,6 @@ export function upsertAiSelection(db: Database, row: AiSelectionInput): AiSelect
   return stored;
 }
 
-export function deleteAiSelection(db: Database, accountId: string): void {
-  db.prepare("DELETE FROM ai_selections WHERE account_id = ?").run(accountId);
-}
 
 export function insertCaptureClarification(
   db: Database,

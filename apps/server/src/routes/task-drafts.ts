@@ -247,7 +247,7 @@ export function registerTaskDraftRoutes(
         requireIfMatch(request, row.version);
         assertTaskDraftStageable(row.status as TaskDraftStatus);
 
-        if (getTaskByOriginDraft(db, row.id)) {
+        if (getTaskByOriginDraft(db, auth.accountId, row.id)) {
           throw constraintViolation("TaskDraft ini sudah pernah di-stage.", { draft_id: row.id });
         }
 

@@ -10,8 +10,14 @@ const SECRET_KEY_NAMES = new Set([
   "pin",
   "pin_hash",
   "refresh",
+  "refresh_token",
   "access",
+  "access_token",
+  "id_token",
+  "client_secret",
+  "private_key",
   "secret",
+  "session_token",
   "token",
   "token_hash",
   "wrappedkey",
@@ -20,12 +26,16 @@ const SECRET_KEY_NAMES = new Set([
 
 const SECRET_VALUE_PATTERNS: readonly RegExp[] = [
   /Bearer\s+[A-Za-z0-9._~+/=-]{8,}/gi,
+  // JWTs (header.payload.signature) can leak without a Bearer prefix.
+  /\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\b/g,
   /\bsk-[A-Za-z0-9_-]{12,}\b/g,
   /\bAIza[0-9A-Za-z_-]{20,}\b/g,
   /\bgsk_[A-Za-z0-9_-]{16,}\b/g,
   /\bxai-[A-Za-z0-9_-]{16,}\b/g,
   /\bor-v1-[A-Za-z0-9_-]{16,}\b/g,
-  /\bghp_[A-Za-z0-9]{20,}\b/g
+  /\bghp_[A-Za-z0-9]{20,}\b/g,
+  /\bglpat-[A-Za-z0-9_-]{16,}\b/g,
+  /\bxox[abprs]-[A-Za-z0-9-]{10,}\b/g
 ];
 
 export function redactString(input: string, extraSecrets: readonly string[] = []): string {
