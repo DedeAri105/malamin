@@ -14,7 +14,7 @@ import { deviceMetadata } from "../http/security";
 import { AUTH_RATE_LIMITS, type RateLimit } from "../http/security-controls";
 import { buildSession, sessionResponse } from "../lib/sessions";
 import { getUserById, insertSession, toAccount } from "../repositories/accounts";
-import { consumePairingToken, createPairingToken } from "../repositories/pairing";
+import { consumePairingToken, createPairingToken, deleteExpiredPairingTokens } from "../repositories/pairing";
 
 /** Pairing tokens are short-lived because they are typed/transferred by hand. */
 export const PAIRING_TOKEN_TTL_MS = 5 * 60 * 1000;
@@ -31,6 +31,7 @@ export function registerPairingRoutes(
     async (request, reply) => {
       const auth = authOf(request);
       const createdAt = nowIso();
+      deleteExpiredPairingTokens(db, createdAt);
       const { token, expiresAt } = createPairingToken(db, {
         accountId: auth.accountId,
         ttlMs: PAIRING_TOKEN_TTL_MS,

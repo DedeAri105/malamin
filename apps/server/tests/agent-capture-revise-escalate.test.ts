@@ -84,4 +84,17 @@ describe("agent capture revise and escalate", () => {
     expect(payload).toContain("Ujian SPK 4 Des 16.30");
     expect(payload).toContain("Ujian SPK");
   });
+  it("rejects revise after the clarification round limit", async () => {
+    const { app, token, sessionId } = await setupSession();
+    app.db.query("UPDATE agent_capture_sessions SET round = 3 WHERE id = ?").run(sessionId);
+
+    const response = await app.inject({
+      method: "POST",
+      url: `/v1/agent/capture-sessions/${sessionId}/revise`,
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("revise-limit") },
+      payload: { instruction: "Ubah judul" }
+    });
+    expect(response.statusCode).toBe(409);
+    expect(response.json().code).toBe("CONSTRAINT_VIOLATION");
+  });
 });

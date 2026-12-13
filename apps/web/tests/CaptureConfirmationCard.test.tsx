@@ -143,7 +143,7 @@ describe("CaptureConfirmationCard", () => {
     expect(html).toContain("30 mnt");
   });
 
-  it("shows an auto-saved calendar block with its range and undo action", () => {
+  it("shows an auto-saved calendar block with its range", () => {
     const commitment: Commitment = {
       id: "cmt_1",
       account_id: "usr_1",
@@ -164,13 +164,11 @@ describe("CaptureConfirmationCard", () => {
           expectedContextVersion: 4
         }}
         timezone="Asia/Jakarta"
-        onUndo={() => undefined}
       />
     );
 
     expect(html).toContain("sudah masuk Kalender");
     expect(html).toContain("Persiapan harus selesai sebelum acara dimulai");
-    expect(html).toContain("Undo blok kalender");
     expect(html).not.toContain("Belum dijadwalkan");
   });
 

@@ -472,7 +472,13 @@ export function registerAssistantRoutes(
                 if (!reply.raw.writableEnded) abortController.abort();
               };
               reply.raw.on("close", onClose);
-              const sessionMessages = parseAssistantSessionMessages(session) as AgentMessage[];
+              const storedMessages = parseAssistantSessionMessages(session) as AgentMessage[];
+              const sessionMessages: AgentMessage[] =
+                storedMessages.length > 0
+                  ? storedMessages
+                  : listRecentAssistantMessages(db, session.account_id, session.id, 50).map(
+                      (message) => ({ role: message.role, content: message.content }) as AgentMessage
+                    );
               const turn = await (session.pending_tool_call_id
                 ? resumeUnifiedTurn({
                     ai,

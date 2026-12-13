@@ -157,4 +157,21 @@ describe("device pairing routes", () => {
     expect(invalid.statusCode).toBe(422);
     expect(invalid.json().code).toBe("VALIDATION_FAILED");
   });
+  it("prunes expired pairing tokens when creating a new token", async () => {
+    const { app } = await setup();
+    const { token } = await registerAccount(app);
+    const account = app.db.query("SELECT account_id FROM sessions LIMIT 1").get() as {
+      account_id: string;
+    };
+    const expiredHash = createHash("sha256").update("expired-pairing-token").digest("hex");
+    app.db
+      .query(
+        "INSERT INTO device_pairing_tokens (id, account_id, token_hash, device_hint, expires_at, consumed_at, created_at) VALUES (?, ?, ?, NULL, ?, NULL, ?)"
+      )
+      .run("dpt_expired", account.account_id, expiredHash, "2020-01-01T00:00:00Z", "2020-01-01T00:00:00Z");
+
+    await createPairingToken(app, token);
+
+    expect(pairingRows(app).some((row) => row.token_hash === expiredHash)).toBe(false);
+  });
 });

@@ -1064,6 +1064,9 @@ export function registerAgentCaptureRoutes(
             if (row.status !== "waiting_for_confirmation") {
               throw new AppError(409, "CONSTRAINT_VIOLATION", "Rencana ini tidak menunggu persetujuan.");
             }
+            if (row.round >= limits.maxClarificationRounds) {
+              throw new AppError(409, "CONSTRAINT_VIOLATION", "Batas klarifikasi tercapai. Mulai capture baru.");
+            }
             const previousProposal = parseStoredProposal(row);
             const previous = isUnifiedStoredProposal(previousProposal)
               ? previousProposal.unified

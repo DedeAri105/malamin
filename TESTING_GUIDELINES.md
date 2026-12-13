@@ -12,7 +12,7 @@ Diukur pada 13 Desember 2026, Bun 1.4.4, branch `chore/ci-test-hygiene-and-docs`
 | Test Vitest | **478 lulus** |
 | Typecheck + build | lulus |
 | E2E Playwright | **9 test**, dijalankan **19 kali** (9 × 2 project desktop/mobile + 1 setup auth) |
-| `bun run check:fast` (warm) | **7,65 detik** (typecheck incremental + 109 test core) |
+| `bun run check:fast` (warm) | **±7-11 detik** (typecheck incremental + 109 test core; diukur 7,65 dtk dan 10,47 dtk pada 2026-12-14, bervariasi dengan beban mesin) |
 
 Angka di atas adalah checkpoint, bukan jaminan abadi. Bila suite berubah, perbarui tabel ini dan jangan menyebar angka baru ke dokumen lain. Jangan mengklaim angka yang belum benar-benar dijalankan.
 

@@ -52,15 +52,12 @@ export interface TodayScreenProps {
   onDismissCaptureConfirmation?: () => void;
   onOpenCaptureDraft?: () => void;
   onPrepareCapturePlan?: () => void;
-  onUndoCapture?: () => void;
   onOpenSettings?: () => void;
   onOpenRoutineSettings?: () => void;
   onLifecycleChanged?: () => Promise<void> | void;
   onOpenReplan?: () => void;
   preparingCapturePlan?: boolean;
-  undoingCapture?: boolean;
   capturePlanError?: ApiError | string | null;
-  captureUndoError?: ApiError | string | null;
   onOpenAssistantSession?: (sessionId: string) => void;
 }
 
@@ -100,16 +97,13 @@ export function TodayScreen({
   onDismissCaptureConfirmation,
   onOpenCaptureDraft,
   onPrepareCapturePlan,
-  onUndoCapture,
   onOpenSettings,
   onOpenRoutineSettings,
   onLifecycleChanged,
   onOpenReplan,
   onOpenAssistantSession,
   preparingCapturePlan = false,
-  undoingCapture = false,
   capturePlanError = null,
-  captureUndoError = null
 }: TodayScreenProps) {
   const [focusTaskId, setFocusTaskId] = useState<string | null>(null);
   const agentSession = captureController.agentCapture?.session ?? null;
@@ -291,12 +285,9 @@ export function TodayScreen({
               onDismiss={onDismissCaptureConfirmation}
               onOpenDraft={onOpenCaptureDraft}
               onPreparePlan={onPrepareCapturePlan}
-              onUndo={onUndoCapture}
               onOpenSettings={openSettingsAi}
               preparingPlan={preparingCapturePlan}
-              undoing={undoingCapture}
               prepareError={capturePlanError}
-              undoError={captureUndoError}
             />
           )}
 

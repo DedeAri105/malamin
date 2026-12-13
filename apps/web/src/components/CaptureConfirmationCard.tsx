@@ -26,12 +26,9 @@ export interface CaptureConfirmationCardProps {
   onDismiss?: () => void;
   onOpenDraft?: () => void;
   onPreparePlan?: () => void;
-  onUndo?: () => void;
   onOpenSettings?: () => void;
   preparingPlan?: boolean;
-  undoing?: boolean;
   prepareError?: ApiErrorLike | null;
-  undoError?: ApiErrorLike | null;
 }
 
 type ApiErrorLike = { message?: string } | string;
@@ -90,20 +87,14 @@ export function CaptureConfirmationCard({
   onDismiss,
   onOpenDraft,
   onPreparePlan,
-  onUndo,
   onOpenSettings,
   preparingPlan = false,
-  undoing = false,
   prepareError,
-  undoError
 }: CaptureConfirmationCardProps) {
   const notice = providerNotice(confirmation);
   const errorMessage = typeof prepareError === "string"
     ? prepareError
     : prepareError?.message;
-  const undoErrorMessage = typeof undoError === "string"
-    ? undoError
-    : undoError?.message;
   const proposedSteps = confirmation.proposal?.steps ?? [];
   const totalProposedMinutes = proposedSteps.reduce(
     (sum, step) => sum + step.estimated_minutes,
@@ -205,7 +196,7 @@ export function CaptureConfirmationCard({
         )}
       </div>
 
-      {(onOpenDraft || onPreparePlan || onUndo || showSettingsLink) && (
+      {(onOpenDraft || onPreparePlan || showSettingsLink) && (
         <div className="flex flex-wrap items-center gap-2 pl-[26px]">
           {onOpenDraft && (
             <Button variant="secondary" size="sm" onClick={onOpenDraft}>
@@ -225,17 +216,6 @@ export function CaptureConfirmationCard({
               Planning Plan
             </Button>
           )}
-          {onUndo && confirmation.appliedCommitment && (
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={onUndo}
-              loading={undoing}
-              disabled={undoing || preparingPlan}
-            >
-              Undo blok kalender
-            </Button>
-          )}
           {showSettingsLink && (
             <Button variant="ghost" size="sm" onClick={onOpenSettings}>
               Pengaturan AI
@@ -244,11 +224,6 @@ export function CaptureConfirmationCard({
         </div>
       )}
 
-      {undoErrorMessage && (
-        <p role="alert" className="pl-[26px] text-xs font-medium text-danger">
-          {undoErrorMessage}
-        </p>
-      )}
 
       {errorMessage && (
         <p role="alert" className="pl-[26px] text-xs font-medium text-danger">
