@@ -1,14 +1,13 @@
+// @vitest-environment happy-dom
 import type * as ClientModule from "../src/api/client";
-import { renderToStaticMarkup } from "react-dom/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { hookHarness, renderSettled, resetHookHarness } from "./helpers/hooks";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { getAiStatusMock, listAiProvidersMock, listAiModelsMock } = vi.hoisted(() => ({
   getAiStatusMock: vi.fn(),
   listAiProvidersMock: vi.fn(),
   listAiModelsMock: vi.fn()
 }));
-
 
 vi.mock("../src/api/client", async (importOriginal) => {
   const actual = await importOriginal<typeof ClientModule>();
@@ -26,65 +25,10 @@ vi.mock("../src/api/client", async (importOriginal) => {
   };
 });
 
-// Dynamic import: vi.mock factories run before the file's static imports.
-vi.mock("react", async () => {
-  const actual = await vi.importActual<typeof import("react")>("react");
-  const { installReactHookMock } = await import("./helpers/hooks");
-  return { ...actual, ...installReactHookMock(actual) };
-});
-
 import { AiSettingsSection, sortProvidersPopularFirst } from "../src/components/AiSettingsSection";
 import { updateAiSelectionSettings } from "../src/api/client";
 
-
-interface TestElement {
-  type?: unknown;
-  props?: Record<string, unknown>;
-}
-
-function findElement(
-  node: unknown,
-  predicate: (element: TestElement) => boolean
-): TestElement | null {
-  if (!node || typeof node !== "object") return null;
-  if (Array.isArray(node)) {
-    for (const child of node) {
-      const found = findElement(child, predicate);
-      if (found) return found;
-    }
-    return null;
-  }
-  const element = node as TestElement;
-  if (predicate(element)) return element;
-  const children = element.props?.children;
-  if (Array.isArray(children)) {
-    for (const child of children) {
-      const found = findElement(child, predicate);
-      if (found) return found;
-    }
-  } else if (children) {
-    return findElement(children, predicate);
-  }
-  return null;
-}
-
-function collectText(node: unknown): string {
-  if (node === null || node === undefined || typeof node === "boolean") return "";
-  if (typeof node === "string" || typeof node === "number") return String(node);
-  if (Array.isArray(node)) return node.map(collectText).join(" ");
-  const element = node as TestElement;
-  return collectText(element.props?.children);
-}
-
-function findButtonWithClick(tree: unknown, label: string): TestElement | null {
-  return findElement(
-    tree,
-    (element) =>
-      typeof element.type === "function" &&
-      typeof element.props?.onClick === "function" &&
-      collectText(element.props?.children).includes(label)
-  );
-}
+afterEach(cleanup);
 
 const DEFAULT_PROVIDERS = [
   "anthropic",
@@ -115,17 +59,13 @@ function aiStatus(extras: Partial<StatusExtras> = {}): StatusExtras {
   return { providers: [], selection: null, ...extras };
 }
 
-function renderTree(): Promise<unknown> {
-  return renderSettled(hookHarness, () => AiSettingsSection());
-}
-
-function renderHtml(): Promise<string> {
-  return renderSettled(hookHarness, () => renderToStaticMarkup(<AiSettingsSection />));
+async function renderSection() {
+  render(<AiSettingsSection />);
+  await screen.findByRole("region", { name: "Pengaturan AI dan BYOK" });
 }
 
 describe("AiSettingsSection M3 audit polish", () => {
   beforeEach(() => {
-    resetHookHarness(hookHarness);
     vi.clearAllMocks();
     listAiProvidersMock.mockResolvedValue({ providers: DEFAULT_PROVIDERS });
     listAiModelsMock.mockResolvedValue({
@@ -157,15 +97,17 @@ describe("AiSettingsSection M3 audit polish", () => {
   });
 
   it("hides model selection, test connection, and unsaved badge until a credential is configured for the selected provider", async () => {
-    const html = await renderHtml();
+    await renderSection();
+    await screen.findByText("API key AI belum diatur");
 
-    expect(html).toContain("Pengaturan AI dan BYOK");
-    expect(html).toContain("API key AI belum diatur");
-    expect(html).toContain("Simpan Kunci");
-    expect(html).toContain("Simpan kunci API di atas untuk memilih model dan menguji koneksi.");
-    expect(html).not.toContain("Pilihan model belum disimpan");
-    expect(html).not.toContain("Simpan Pilihan Model");
-    expect(html).not.toContain("Test Connection");
+    expect(screen.getByText("API key AI belum diatur")).toBeTruthy();
+    expect(screen.getByText("Simpan Kunci")).toBeTruthy();
+    expect(
+      screen.getByText("Simpan kunci API di atas untuk memilih model dan menguji koneksi.")
+    ).toBeTruthy();
+    expect(screen.queryByText("Pilihan model belum disimpan")).toBeNull();
+    expect(screen.queryByText("Simpan Pilihan Model")).toBeNull();
+    expect(screen.queryByText("Test Connection")).toBeNull();
   });
 
   it("unlocks model selection, test connection, and unsaved badge once the selected provider has a configured key", async () => {
@@ -180,13 +122,13 @@ describe("AiSettingsSection M3 audit polish", () => {
       models: [{ id: "glm-5", name: "GLM 5", contextWindow: 128000 }]
     });
 
-    const html = await renderHtml();
+    await renderSection();
 
-    expect(html).toContain("Terkonfigurasi · belum diuji");
-    expect(html).toContain("Hapus Kunci");
-    expect(html).toContain("Simpan Pilihan Model");
-    expect(html).toContain("Pilihan model belum disimpan");
-    expect(html).toContain("Test Connection");
+    expect(await screen.findByText("Terkonfigurasi · belum diuji")).toBeTruthy();
+    expect(screen.getByText("Hapus Kunci")).toBeTruthy();
+    expect(screen.getByText("Simpan Pilihan Model")).toBeTruthy();
+    expect(screen.getAllByText("Pilihan model belum disimpan").length).toBeGreaterThan(0);
+    expect(screen.getByText("Test Connection")).toBeTruthy();
   });
 
   it("shows capability badges and disables temperature for a reasoning model", async () => {
@@ -202,18 +144,16 @@ describe("AiSettingsSection M3 audit polish", () => {
       models: [{ id: "o3-mini", name: "o3 mini", contextWindow: 200000, reasoning: true }]
     });
 
-    const tree = await renderTree();
-    const temperature = findElement(
-      tree,
-      (element) => element.props?.id === "ai-override-temperature"
-    );
-    const text = collectText(tree).replace(/\s+/g, " ");
+    await renderSection();
+    await screen.findByText(/Reasoning/);
 
+    const temperature = document.getElementById(
+      "ai-override-temperature"
+    ) as HTMLInputElement | null;
     expect(temperature).not.toBeNull();
-    expect(temperature!.props?.disabled).toBe(true);
-    expect(text).toContain("Reasoning");
-    expect(text).toContain("Konteks 200K token");
-    expect(text).toContain("Model reasoning tidak memakai temperature");
+    expect(temperature!.disabled).toBe(true);
+    expect(screen.getByText(/Konteks 200K token/)).toBeTruthy();
+    expect(screen.getByText(/Model reasoning tidak memakai temperature/)).toBeTruthy();
   });
 
   it("summarizes resolved defaults in auto mode and hides manual overrides", async () => {
@@ -238,17 +178,14 @@ describe("AiSettingsSection M3 audit polish", () => {
       })
     );
 
-    const tree = await renderTree();
-    const text = collectText(tree);
+    await renderSection();
+    await screen.findByText(/maks 4096 token/);
 
-    expect(text).toContain("Quick");
-    expect(text).toContain("Chat");
-    expect(text).toContain("maks 4096 token");
-    expect(text).toContain("suhu 0.2");
-    expect(text).toContain("thinking low");
-    expect(
-      findElement(tree, (element) => element.props?.id === "ai-override-temperature")
-    ).toBeNull();
+    expect(screen.getByText("Quick")).toBeTruthy();
+    expect(screen.getByText("Chat")).toBeTruthy();
+    expect(screen.getByText(/suhu 0.2/)).toBeTruthy();
+    expect(screen.getByText(/thinking low/)).toBeTruthy();
+    expect(document.getElementById("ai-override-temperature")).toBeNull();
   });
 
   it("saves manual overrides through the contract wrapper and drops temperature for reasoning models", async () => {
@@ -265,10 +202,8 @@ describe("AiSettingsSection M3 audit polish", () => {
       models: [{ id: "o3-mini", name: "o3 mini", contextWindow: 200000, reasoning: true }]
     });
 
-    const tree = await renderTree();
-    const save = findButtonWithClick(tree, "Simpan Parameter AI");
-    expect(save).not.toBeNull();
-    await (save!.props!.onClick as () => Promise<void>)();
+    await renderSection();
+    fireEvent.click(await screen.findByText("Simpan Parameter AI"));
 
     expect(updateAiSelectionSettings).toHaveBeenCalledWith({
       provider: "openai",

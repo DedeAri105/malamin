@@ -1,19 +1,12 @@
-import { isValidElement, type ReactElement, type ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+// @vitest-environment happy-dom
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Account, Availability } from "@malamin/core";
-import { hookHarness, renderWithHooks, resetHookHarness } from "./helpers/hooks";
 
 const { saveAvailabilityMock, completeOnboardingMock } = vi.hoisted(() => ({
   saveAvailabilityMock: vi.fn(),
   completeOnboardingMock: vi.fn()
 }));
-
-// Dynamic import: vi.mock factories run before the file's static imports.
-vi.mock("react", async () => {
-  const actual = await vi.importActual<typeof import("react")>("react");
-  const { installReactHookMock } = await import("./helpers/hooks");
-  return { ...actual, ...installReactHookMock(actual) };
-});
 
 vi.mock("../src/api/client", async () => {
   const actual = await vi.importActual<typeof import("../src/api/client")>("../src/api/client");
@@ -27,8 +20,9 @@ vi.mock("../src/api/client", async () => {
   };
 });
 
-import { Button } from "../src/components/ui";
 import { OnboardingWizard, type OnboardingWizardProps } from "../src/screens/OnboardingWizard";
+
+afterEach(cleanup);
 
 const account: Account = {
   id: "usr_1",
@@ -42,60 +36,38 @@ const account: Account = {
 
 const availability: Availability = {
   id: "avl_1",
-  account_id: account.id,
+  account_id: "usr_1",
   timezone: "Asia/Jakarta",
-  sleep_start: "22:45",
-  sleep_end: "06:15",
-  quiet_hours_start: "22:30",
-  quiet_hours_end: "06:30",
-  weekly_windows: [{ day: 2, start: "18:00", end: "20:00" }],
-  version: 4,
+  sleep_start: "22:30",
+  sleep_end: "06:00",
+  quiet_hours_start: "22:00",
+  quiet_hours_end: "06:00",
+  weekly_windows: [],
+  version: 2,
   created_at: "2026-11-26T00:00:00Z",
   updated_at: "2026-11-26T00:00:00Z"
 };
 
 function renderWizard(overrides: Partial<OnboardingWizardProps> = {}) {
-  return renderWithHooks(hookHarness, () =>
-    OnboardingWizard({
-    account,
-    availability,
-    progress: { step: 0, routineSkipped: false, mobileSkipped: false },
-    onProgressChange: vi.fn(),
-    onAvailabilitySaved: vi.fn(),
-    onCompleted: vi.fn(),
-    onLogout: vi.fn(),
-    logoutError: null,
-    loggingOut: false,
-    onRetryLogout: vi.fn(),
-    onDismissLogoutError: vi.fn(),
-    ...overrides
-    })
+  return render(
+    <OnboardingWizard
+      account={account}
+      availability={availability}
+      progress={{ step: 0, routineSkipped: false, mobileSkipped: false }}
+      onProgressChange={vi.fn()}
+      onAvailabilitySaved={vi.fn()}
+      onCompleted={vi.fn()}
+      onLogout={vi.fn()}
+      logoutError={null}
+      loggingOut={false}
+      onRetryLogout={vi.fn()}
+      onDismissLogoutError={vi.fn()}
+      {...overrides}
+    />
   );
-}
-
-function elements(node: ReactNode): ReactElement<any>[] {
-  if (Array.isArray(node)) return node.flatMap(elements);
-  if (!isValidElement<Record<string, any>>(node)) return [];
-  return [node, ...elements(node.props.children)];
-}
-
-function text(node: ReactNode): string {
-  if (typeof node === "string" || typeof node === "number") return String(node);
-  if (Array.isArray(node)) return node.map(text).join("");
-  if (isValidElement<Record<string, ReactNode>>(node)) return text(node.props.children);
-  return "";
-}
-
-function button(node: ReactNode, label: string): ReactElement<any> {
-  const match = elements(node).find(
-    (element) => element.type === Button && text(element.props.children).trim() === label
-  );
-  if (!match) throw new Error(`Button not found: ${label}`);
-  return match;
 }
 
 beforeEach(() => {
-  resetHookHarness(hookHarness);
   saveAvailabilityMock.mockReset();
   completeOnboardingMock.mockReset();
 });
@@ -107,24 +79,20 @@ describe("Onboarding timezone persistence", () => {
     const onAvailabilitySaved = vi.fn();
     saveAvailabilityMock.mockResolvedValue(saved);
 
-    let view = renderWizard({
+    renderWizard({
       progress: { step: 2, routineSkipped: false, mobileSkipped: false },
       onProgressChange,
       onAvailabilitySaved
     });
-    elements(view).find((element) => element.props.id === "onb-tz")!.props.onChange({
-      target: { value: "Asia/Makassar" }
-    });
-    elements(view).find((element) => element.props.id === "onb-sleep-start")!.props.onChange({
+
+    fireEvent.change(document.getElementById("onb-tz")!, { target: { value: "Asia/Makassar" } });
+    fireEvent.change(document.getElementById("onb-sleep-start")!, {
       target: { value: "20:00" }
     });
 
-    view = renderWizard({
-      progress: { step: 2, routineSkipped: false, mobileSkipped: false },
-      onProgressChange,
-      onAvailabilitySaved
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Lewati" }));
     });
-    await button(view, "Lewati").props.onClick();
 
     expect(saveAvailabilityMock).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -155,27 +123,26 @@ describe("Onboarding timezone persistence", () => {
     const completedAccount = { ...account, onboarding_completed: true, version: 4 };
     completeOnboardingMock.mockResolvedValue(completedAccount);
     const onCompleted = vi.fn();
-    const props = {
+
+    renderWizard({
       availability: null,
       onCompleted,
       onAvailabilitySaved: vi.fn()
-    };
+    });
 
-    let view = renderWizard(props);
-    elements(view).find((element) => element.props.id === "onb-welcome-tz")!.props.onChange({
+    fireEvent.change(document.getElementById("onb-welcome-tz")!, {
       target: { value: "Asia/Makassar" }
     });
-    view = renderWizard(props);
 
-    const finishing = button(view, "Lewati semua & masuk").props.onClick();
+    fireEvent.click(screen.getByRole("button", { name: "Lewati semua & masuk" }));
+
     expect(saveAvailabilityMock).toHaveBeenCalledWith(
       expect.objectContaining({ timezone: "Asia/Makassar" }),
       undefined
     );
     expect(completeOnboardingMock).not.toHaveBeenCalled();
 
-    await finishing;
-
+    await act(async () => {});
     expect(completeOnboardingMock).toHaveBeenCalledWith(account.version);
     expect(onCompleted).toHaveBeenCalledWith(completedAccount);
   });
