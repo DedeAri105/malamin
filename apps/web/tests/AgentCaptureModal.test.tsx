@@ -1,32 +1,10 @@
-import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
-
-const { harness } = vi.hoisted(() => ({
-  harness: {
-    active: false,
-    hookIndex: 0,
-    refs: [] as Array<{ current: unknown }>
-  }
-}));
-
-vi.mock("react", async () => {
-  const actual = await vi.importActual<typeof import("react")>("react");
-  return {
-    ...actual,
-    useRef<T>(initial: T) {
-      if (!harness.active) return actual.useRef(initial);
-      const index = harness.hookIndex++;
-      if (!(index in harness.refs)) harness.refs[index] = { current: initial };
-      return harness.refs[index] as { current: T };
-    },
-    useEffect(effect: () => void | (() => void), deps?: unknown[]) {
-      if (!harness.active) return actual.useEffect(effect, deps);
-      harness.hookIndex++;
-    }
-  };
-});
+// @vitest-environment happy-dom
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CaptureController } from "../src/hooks/useCaptureController";
 import { AgentCaptureModal } from "../src/components/AgentCaptureModal";
+
+afterEach(cleanup);
 
 function controller(
   session: NonNullable<CaptureController["agentCapture"]>["session"]
@@ -49,35 +27,9 @@ function controller(
   };
 }
 
-interface ModalKeyEvent {
-  key: string;
-  preventDefault: () => void;
-  stopPropagation: () => void;
-}
-
-function findKeyDownHandler(node: unknown): ((event: ModalKeyEvent) => void) | null {
-  if (!node || typeof node !== "object") return null;
-  const element = node as {
-    props?: {
-      children?: unknown;
-      onKeyDown?: (event: ModalKeyEvent) => void;
-    };
-  };
-  if (element.props?.onKeyDown) return element.props.onKeyDown;
-  const children = element.props?.children;
-  if (Array.isArray(children)) {
-    for (const child of children) {
-      const found = findKeyDownHandler(child);
-      if (found) return found;
-    }
-    return null;
-  }
-  return findKeyDownHandler(children);
-}
-
 describe("AgentCaptureModal", () => {
   it("renders AI questions as a popup", () => {
-    const html = renderToStaticMarkup(
+    render(
       <AgentCaptureModal
         timezone="Asia/Jakarta"
         controller={controller({
@@ -98,13 +50,14 @@ describe("AgentCaptureModal", () => {
         })}
       />
     );
-    expect(html).toContain('role="dialog"');
-    expect(html).toContain("Ujian selesai jam berapa?");
-    expect(html).toContain("Kirim ke AI");
+
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    expect(screen.getByText("Ujian selesai jam berapa?")).toBeTruthy();
+    expect(screen.getByText("Kirim ke AI")).toBeTruthy();
   });
 
   it("shows the AI proposal and sends approval back to the agent", () => {
-    const html = renderToStaticMarkup(
+    render(
       <AgentCaptureModal
         timezone="Asia/Jakarta"
         controller={controller({
@@ -130,9 +83,10 @@ describe("AgentCaptureModal", () => {
         })}
       />
     );
-    expect(html).toContain("Ujian SPK");
-    expect(html).toContain("Review materi SPK");
-    expect(html).toContain("Setujui &amp; minta AI simpan");
+
+    expect(screen.getByText("Ujian SPK")).toBeTruthy();
+    expect(screen.getByText(/Review materi SPK/)).toBeTruthy();
+    expect(screen.getByText("Setujui & minta AI simpan")).toBeTruthy();
   });
 
   it("closes on Escape unless the agent submission is in flight", () => {
@@ -145,35 +99,16 @@ describe("AgentCaptureModal", () => {
       error: null
     };
 
-    harness.active = true;
-    harness.hookIndex = 0;
     const idle = controller(session);
-    const tree = AgentCaptureModal({ controller: idle, timezone: "Asia/Jakarta" });
-    harness.active = false;
-
-    const handler = findKeyDownHandler(tree);
-    expect(handler).not.toBeNull();
-    const event: ModalKeyEvent = {
-      key: "Escape",
-      preventDefault: vi.fn(),
-      stopPropagation: vi.fn()
-    };
-    handler!(event);
-
-    expect(event.preventDefault).toHaveBeenCalled();
+    render(<AgentCaptureModal controller={idle} timezone="Asia/Jakarta" />);
+    expect(fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" })).toBe(false);
     expect(idle.reset).toHaveBeenCalledWith({ keepText: true });
 
-    harness.active = true;
-    harness.hookIndex = 0;
-    const busy = { ...controller(session), submitting: true };
-    const busyTree = AgentCaptureModal({ controller: busy, timezone: "Asia/Jakarta" });
-    harness.active = false;
+    cleanup();
 
-    findKeyDownHandler(busyTree)!({
-      key: "Escape",
-      preventDefault: vi.fn(),
-      stopPropagation: vi.fn()
-    });
+    const busy = { ...controller(session), submitting: true };
+    render(<AgentCaptureModal controller={busy} timezone="Asia/Jakarta" />);
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
     expect(busy.reset).not.toHaveBeenCalled();
   });
 });
