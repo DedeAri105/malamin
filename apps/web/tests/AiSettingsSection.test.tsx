@@ -1,92 +1,41 @@
 import type * as ClientModule from "../src/api/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { hookHarness, renderSettled, resetHookHarness } from "./helpers/hooks";
 
-const { harness } = vi.hoisted(() => ({
-  harness: {
-    active: false,
-    hookIndex: 0,
-    states: [] as unknown[],
-    refs: [] as Array<{ current: unknown }>,
-    memos: [] as Array<{ deps: unknown[] | undefined; value: unknown }>,
-    callbacks: [] as Array<{ deps: unknown[] | undefined; fn: unknown }>
-  }
+const { getAiStatusMock, listAiProvidersMock, listAiModelsMock } = vi.hoisted(() => ({
+  getAiStatusMock: vi.fn(),
+  listAiProvidersMock: vi.fn(),
+  listAiModelsMock: vi.fn()
 }));
+
 
 vi.mock("../src/api/client", async (importOriginal) => {
   const actual = await importOriginal<typeof ClientModule>();
   return {
     ...actual,
+    api: {
+      ...actual.api,
+      getAiStatus: getAiStatusMock,
+      listAiProviders: listAiProvidersMock,
+      listAiModels: listAiModelsMock
+    },
     updateAiSelectionSettings: vi.fn().mockResolvedValue({}),
     updateAvailabilityProfile: vi.fn().mockResolvedValue({}),
     createPairingToken: vi.fn()
   };
 });
 
+// Dynamic import: vi.mock factories run before the file's static imports.
 vi.mock("react", async () => {
   const actual = await vi.importActual<typeof import("react")>("react");
-  return {
-    ...actual,
-    useState<T>(initial: T | (() => T)) {
-      if (!harness.active) return actual.useState(initial);
-      const idx = harness.hookIndex++;
-      if (!(idx in harness.states)) {
-        harness.states[idx] = typeof initial === "function" ? (initial as () => T)() : initial;
-      }
-      const setState = (next: T | ((prev: T) => T)) => {
-        const current = harness.states[idx] as T;
-        harness.states[idx] =
-          typeof next === "function" ? (next as (prev: T) => T)(current) : next;
-      };
-      return [harness.states[idx] as T, setState] as const;
-    },
-    useRef<T>(initial: T) {
-      if (!harness.active) return actual.useRef(initial);
-      const idx = harness.hookIndex++;
-      if (!(idx in harness.refs)) {
-        harness.refs[idx] = { current: initial };
-      }
-      return harness.refs[idx] as { current: T };
-    },
-    useMemo<T>(factory: () => T, deps?: unknown[]) {
-      if (!harness.active) return actual.useMemo(factory, deps ?? []);
-      const idx = harness.hookIndex++;
-      const prev = harness.memos[idx];
-      const unchanged =
-        prev &&
-        deps &&
-        prev.deps &&
-        deps.length === prev.deps.length &&
-        deps.every((d, i) => Object.is(d, prev.deps![i]));
-      if (!unchanged) {
-        harness.memos[idx] = { deps, value: factory() };
-      }
-      return harness.memos[idx]!.value as T;
-    },
-    useCallback<T extends (...args: never[]) => unknown>(fn: T, deps?: unknown[]) {
-      if (!harness.active) return actual.useCallback(fn, deps ?? []);
-      const idx = harness.hookIndex++;
-      const prev = harness.callbacks[idx];
-      const unchanged =
-        prev &&
-        deps &&
-        prev.deps &&
-        deps.length === prev.deps.length &&
-        deps.every((d, i) => Object.is(d, prev.deps![i]));
-      if (!unchanged) {
-        harness.callbacks[idx] = { deps, fn };
-      }
-      return harness.callbacks[idx]!.fn as T;
-    },
-    useEffect(effect: () => void | (() => void), deps?: unknown[]) {
-      if (!harness.active) return actual.useEffect(effect, deps);
-    }
-  };
+  const { installReactHookMock } = await import("./helpers/hooks");
+  return { ...actual, ...installReactHookMock(actual) };
 });
 
 import { AiSettingsSection, sortProvidersPopularFirst } from "../src/components/AiSettingsSection";
 import { updateAiSelectionSettings } from "../src/api/client";
-import type { AiPolicyState } from "../src/components/AiSettingsSection";
+
 
 interface TestElement {
   type?: unknown;
@@ -137,66 +86,53 @@ function findButtonWithClick(tree: unknown, label: string): TestElement | null {
   );
 }
 
-function defaultPolicy(overrides: Partial<AiPolicyState> = {}): AiPolicyState {
-  return {
-    mode: "auto",
-    overrides: {},
-    resolvedDefaults: null,
-    reasoning: false,
-    ...overrides
-  };
+const DEFAULT_PROVIDERS = [
+  "anthropic",
+  "opencode-go",
+  "openai",
+  "cerebras",
+  "google",
+  "openrouter"
+];
+
+type Overrides = { temperature?: number; max_output_tokens?: number; thinking_level?: string };
+type StatusExtras = {
+  providers: Array<{ provider: string; type: "api_key"; configured: true }>;
+  selection: {
+    provider: string;
+    model: string;
+    mode?: "auto" | "manual";
+    overrides?: Overrides;
+    reasoning?: boolean;
+    contextWindow?: number;
+  } | null;
+  mode?: "auto" | "manual";
+  overrides?: Overrides;
+  resolved_defaults?: Record<string, unknown>;
+};
+
+function aiStatus(extras: Partial<StatusExtras> = {}): StatusExtras {
+  return { providers: [], selection: null, ...extras };
 }
 
-function seedAiStates(opts: {
-  configured: boolean;
-  provider?: string;
-  model?: string;
-  savedSelection?: { provider: string; model: string } | null;
-  policy?: AiPolicyState;
-  advancedOpen?: boolean;
-}) {
-  const provider = opts.provider ?? "openai";
-  const model = opts.model ?? "gpt-4o-mini";
-  // Hook order in AiSettingsSection:
-  // 0: loading, 1: error, 2: success, 3: providers, 4: providerQuery,
-  // 5: configuredProviders, 6: savedSelection, 7: selectedProvider, 8: selectedModel, 9: models,
-  // 10: modelsLoading, 11: apiKeyInput, 12: savingKey, 13: savingSelection,
-  // 14: deleteTargetProvider, 15: deletingKey, 16: testingConnection, 17: connectionResult,
-  // 18: aiPolicy, 19: advancedOpen, 20: savingPolicy
-  harness.states[0] = false;
-  harness.states[1] = null;
-  harness.states[2] = null;
-  harness.states[3] = ["anthropic", "opencode-go", "openai", "cerebras", "google", "openrouter"];
-  harness.states[4] = "";
-  harness.states[5] = opts.configured
-    ? [{ provider, type: "api_key", configured: true }]
-    : [];
-  harness.states[6] = opts.savedSelection ?? null;
-  harness.states[7] = provider;
-  harness.states[8] = model;
-  harness.states[9] = [{ id: model, name: "GPT-4o mini", contextWindow: 128000 }];
-  harness.states[18] = opts.policy ?? defaultPolicy();
-  harness.states[19] = opts.advancedOpen ?? true;
-  harness.states[20] = false;
+function renderTree(): Promise<unknown> {
+  return renderSettled(hookHarness, () => AiSettingsSection());
 }
 
-function renderTree(): unknown {
-  harness.active = true;
-  harness.hookIndex = 0;
-  const tree = AiSettingsSection();
-  harness.active = false;
-  return tree;
+function renderHtml(): Promise<string> {
+  return renderSettled(hookHarness, () => renderToStaticMarkup(<AiSettingsSection />));
 }
 
 describe("AiSettingsSection M3 audit polish", () => {
   beforeEach(() => {
-    harness.active = false;
-    harness.hookIndex = 0;
-    harness.states = [];
-    harness.refs = [];
-    harness.memos = [];
-    harness.callbacks = [];
+    resetHookHarness(hookHarness);
     vi.clearAllMocks();
+    listAiProvidersMock.mockResolvedValue({ providers: DEFAULT_PROVIDERS });
+    listAiModelsMock.mockResolvedValue({
+      provider: "openai",
+      models: [{ id: "gpt-4o-mini", name: "GPT-4o mini", contextWindow: 128000 }]
+    });
+    getAiStatusMock.mockResolvedValue(aiStatus());
   });
 
   it("orders popular providers first, followed by alphabetical", () => {
@@ -220,12 +156,8 @@ describe("AiSettingsSection M3 audit polish", () => {
     ]);
   });
 
-  it("hides model selection, test connection, and unsaved badge until a credential is configured for the selected provider", () => {
-    seedAiStates({ configured: false, provider: "openai" });
-    harness.active = true;
-    harness.hookIndex = 0;
-    const html = renderToStaticMarkup(<AiSettingsSection />);
-    harness.active = false;
+  it("hides model selection, test connection, and unsaved badge until a credential is configured for the selected provider", async () => {
+    const html = await renderHtml();
 
     expect(html).toContain("Pengaturan AI dan BYOK");
     expect(html).toContain("API key AI belum diatur");
@@ -236,17 +168,19 @@ describe("AiSettingsSection M3 audit polish", () => {
     expect(html).not.toContain("Test Connection");
   });
 
-  it("unlocks model selection, test connection, and unsaved badge once the selected provider has a configured key", () => {
-    seedAiStates({
-      configured: true,
+  it("unlocks model selection, test connection, and unsaved badge once the selected provider has a configured key", async () => {
+    getAiStatusMock.mockResolvedValue(
+      aiStatus({
+        providers: [{ provider: "opencode-go", type: "api_key", configured: true }],
+        selection: { provider: "opencode-go", model: "glm-4" }
+      })
+    );
+    listAiModelsMock.mockResolvedValue({
       provider: "opencode-go",
-      model: "glm-5",
-      savedSelection: null
+      models: [{ id: "glm-5", name: "GLM 5", contextWindow: 128000 }]
     });
-    harness.active = true;
-    harness.hookIndex = 0;
-    const html = renderToStaticMarkup(<AiSettingsSection />);
-    harness.active = false;
+
+    const html = await renderHtml();
 
     expect(html).toContain("Terkonfigurasi · belum diuji");
     expect(html).toContain("Hapus Kunci");
@@ -255,18 +189,20 @@ describe("AiSettingsSection M3 audit polish", () => {
     expect(html).toContain("Test Connection");
   });
 
-  it("shows capability badges and disables temperature for a reasoning model", () => {
-    seedAiStates({
-      configured: true,
+  it("shows capability badges and disables temperature for a reasoning model", async () => {
+    getAiStatusMock.mockResolvedValue(
+      aiStatus({
+        providers: [{ provider: "openai", type: "api_key", configured: true }],
+        mode: "manual",
+        selection: { provider: "openai", model: "o3-mini" }
+      })
+    );
+    listAiModelsMock.mockResolvedValue({
       provider: "openai",
-      model: "o3-mini",
-      policy: defaultPolicy({ mode: "manual", reasoning: true })
+      models: [{ id: "o3-mini", name: "o3 mini", contextWindow: 200000, reasoning: true }]
     });
-    harness.states[9] = [
-      { id: "o3-mini", name: "o3 mini", contextWindow: 200000, reasoning: true }
-    ];
 
-    const tree = renderTree();
+    const tree = await renderTree();
     const temperature = findElement(
       tree,
       (element) => element.props?.id === "ai-override-temperature"
@@ -280,12 +216,13 @@ describe("AiSettingsSection M3 audit polish", () => {
     expect(text).toContain("Model reasoning tidak memakai temperature");
   });
 
-  it("summarizes resolved defaults in auto mode and hides manual overrides", () => {
-    seedAiStates({
-      configured: true,
-      policy: defaultPolicy({
+  it("summarizes resolved defaults in auto mode and hides manual overrides", async () => {
+    getAiStatusMock.mockResolvedValue(
+      aiStatus({
+        providers: [{ provider: "openai", type: "api_key", configured: true }],
         mode: "auto",
-        resolvedDefaults: {
+        selection: { provider: "openai", model: "gpt-4o-mini" },
+        resolved_defaults: {
           quick: {
             maxTokens: 4096,
             temperature: 0.2,
@@ -299,9 +236,9 @@ describe("AiSettingsSection M3 audit polish", () => {
           }
         }
       })
-    });
+    );
 
-    const tree = renderTree();
+    const tree = await renderTree();
     const text = collectText(tree);
 
     expect(text).toContain("Quick");
@@ -315,18 +252,20 @@ describe("AiSettingsSection M3 audit polish", () => {
   });
 
   it("saves manual overrides through the contract wrapper and drops temperature for reasoning models", async () => {
-    seedAiStates({
-      configured: true,
-      provider: "openai",
-      model: "o3-mini",
-      policy: defaultPolicy({
+    getAiStatusMock.mockResolvedValue(
+      aiStatus({
+        providers: [{ provider: "openai", type: "api_key", configured: true }],
         mode: "manual",
-        reasoning: true,
-        overrides: { temperature: 0.9, max_output_tokens: 2048, thinking_level: "medium" }
+        overrides: { temperature: 0.9, max_output_tokens: 2048, thinking_level: "medium" },
+        selection: { provider: "openai", model: "o3-mini", reasoning: true }
       })
+    );
+    listAiModelsMock.mockResolvedValue({
+      provider: "openai",
+      models: [{ id: "o3-mini", name: "o3 mini", contextWindow: 200000, reasoning: true }]
     });
 
-    const tree = renderTree();
+    const tree = await renderTree();
     const save = findButtonWithClick(tree, "Simpan Parameter AI");
     expect(save).not.toBeNull();
     await (save!.props!.onClick as () => Promise<void>)();

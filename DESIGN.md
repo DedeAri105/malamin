@@ -320,7 +320,7 @@ Komponen dibangun ringkas dengan padding terprediksi dan status interaktif yang 
 - **Focus / Error:** Fokus mempertegas border ke `#244B5A` (`2px` ring); error memakai border `#B84A39` disertai kode error `Cascadia Mono` dan langkah pemulihan nyata.
 
 ### Navigation
-- **Web Sidebar (`232px`):** Latar `#F3EEE5`, border kanan `1px #E7E1D8`, tombol CTA primer penuh di puncak, dan 5 tautan utama (`Hari Ini`, `Kalender`, `Tugas`, `Asisten`, `Pengaturan`) dengan item aktif berlatar `#FFFFFF` + border `1px #E7E1D8` (`Rutinitas & Komitmen` serta `AI` berada sebagai tab di dalam `Pengaturan`).
+- **Web Sidebar (`232px`):** Latar `#F3EEE5`, border kanan `1px #E7E1D8`, tombol CTA primer penuh di puncak, dan 5 tautan utama (`Hari Ini`, `Kalender`, `Tugas`, `Asisten`, `Pengaturan`) dengan item aktif berlatar `#FFFFFF` + border `1px #E7E1D8` (`Rutinitas & Jam Sibuk` serta `AI` berada sebagai tab di dalam `Pengaturan`).
 - **Android M3 Navigation:** `Top App Bar` (`56dp`, `#FAF8F3`), `NavigationBar` (`80dp`, `#F3EEE5`, tujuan: `Hari Ini`, `Kalender`, `Tugas`, `Asisten`, `Pengaturan`, ikon `16–20dp` + label Roboto `11sp` Medium, tab aktif memakai pil indikator `#E6EEF1` `54×28dp`), dan `FAB` `56×56dp` (`#244B5A`, radius `16dp`) untuk quick capture satu tangan. Note: Kalender pada viewport mobile (`< 1024px`) default ke tampilan agenda harian + strip 7-hari.
 
 ### Signature Components

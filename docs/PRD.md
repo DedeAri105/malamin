@@ -36,7 +36,7 @@ MalamIn merencanakan; aplikasi ini tidak menulis, mengerjakan, mengumpulkan, ata
 
 ### Peluang
 
-MalamIn menggabungkan natural-language capture, backward planning, AI-led scheduling dengan validasi kode, deterministic fallback, dan tiga tampilan yang konsisten:
+MalamIn menggabungkan natural-language capture, backward planning, AI-led scheduling dengan validasi kode, planner deterministik eksplisit, dan tiga tampilan yang konsisten:
 
 - **Hari Ini** untuk fokus harian.
 - **Kalender** untuk orientasi waktu.
@@ -82,7 +82,7 @@ MalamIn berbeda dari:
 
 ### P0 — inti showcase
 
-- First-run wizard ringkas dengan akun lokal, rutinitas/availability (skippable), dan koneksi mobile opsional (tanpa langkah Area atau sumber per-Area; integrasi/sumber diatur di Pengaturan).
+- First-run wizard ringkas dengan akun lokal, rutinitas/availability (skippable), dan koneksi mobile opsional (tanpa langkah setup Area lama atau sumber per-Area; integrasi/sumber diatur di Pengaturan).
 - Input bahasa alami menjadi `TaskDraft` dengan dukungan `tags: string[]` bebas.
 - Maksimal tiga pertanyaan blocking per giliran.
 - Resolusi waktu relatif menjadi start/end eksplisit dan IANA timezone.
@@ -91,7 +91,7 @@ MalamIn berbeda dari:
 - Validator planner, preview, approval, revision, dan audit.
 - Focus session, outcome, dan replan.
 - Reminder sederhana dari rencana yang disetujui.
-- BYOK server-side dan mode manual/provider-failure.
+- BYOK server-side dengan strict BYOK untuk Quick Prompt/Chat; Planning Plan menyediakan mode deterministik eksplisit.
 - Kontrak REST/OpenAPI untuk Web dan Flutter.
 - Public single-tenant self-host melalui TLS reverse proxy (satu akun, satu domain); SaaS/multi-tenant tetap di luar scope.
 - Backend Bun 1.4.x dengan persistence SQLite melalui `bun:sqlite`.
@@ -143,7 +143,7 @@ MalamIn berbeda dari:
 - Akun dan rutinitas dapat diubah nanti di `Pengaturan` (`Rutinitas & Jam Sibuk` dan `AI` menjadi tab di dalam `Pengaturan`). Jadwal Tetap/Komitmen dikelola dari Kalender.
 - Mobile membutuhkan URL server, login/session, atau pairing.
 - UI menampilkan status koneksi, sinkronisasi, dan kesalahan yang dapat dipulihkan.
-- QR pairing one-time challenge + PIN fallback sudah diputuskan; implementasi endpoint dan secure storage Mobile masih terbuka. Mobile bersifat online-first; cache read-only opsional hanya untuk melihat data terakhir dan tidak menyediakan aksi tulis atau AI agent saat offline.
+- QR pairing one-time challenge + PIN fallback sudah diputuskan dan endpoint server-nya tersedia; secure storage serta client Mobile masih terbuka. Mobile bersifat online-first; cache read-only opsional hanya untuk melihat data terakhir dan tidak menyediakan aksi tulis atau AI agent saat offline.
 
 ### 7.2 Tag
 

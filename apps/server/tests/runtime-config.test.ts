@@ -1,14 +1,11 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { isAllowedOrigin } from "../src/lib/network";
 import { readDeploymentConfig } from "../src/runtime-config";
-import { createTestApp, TEST_PIN, TEST_TIMEZONE, type TestApp } from "./support";
+import { TEST_PIN, TEST_TIMEZONE, type TestApp } from "./support";
+import { useTestApp } from "./helpers/app";
 
 let context: TestApp | null = null;
-
-afterEach(async () => {
-  if (context) await context.close();
-  context = null;
-});
+const createTestApp = useTestApp();
 
 describe("deployment configuration", () => {
   it("adds a public origin to the host allowlist and enables secure cookies by default", () => {

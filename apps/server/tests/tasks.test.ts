@@ -1,20 +1,16 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
 import {
   bearer,
-  createTestApp,
   idempotencyKey,
   registerAccount,
   type TestApp
 } from "./support";
+import { useTestApp } from "./helpers/app";
 import { getPlanningContextVersion } from "../src/repositories/planning";
 
 let context: TestApp | null = null;
-
-afterEach(async () => {
-  if (context) await context.close();
-  context = null;
-});
+const createTestApp = useTestApp();
 
 async function createTask(
   app: FastifyInstance,

@@ -12,7 +12,7 @@ Versi library, API, dan layanan eksternal dapat berubah. Verifikasi dokumentasi 
 
 ## 2. Ringkasan keputusan
 
-| Area | Keputusan |
+| Aspek | Keputusan |
 |---|---|
 | Positioning | Universal adaptive activity planner; mahasiswa sebagai showcase |
 | Kanvas utama | Hari Ini + Kalender + Tugas |
@@ -276,7 +276,7 @@ Keputusan:
 
 **Alasan:** domain tasking berlaku luas; mahasiswa adalah showcase yang kuat.
 
-**Konsekuensi:** terminology dan Area types digeneralisasi.
+**Konsekuensi:** terminologi produk digeneralisasi; `Area` lama menjadi `Tag` di UI/API publik (tabel `areas` tetap legacy internal).
 
 ### ADR-009 — Hari Ini, Kalender, Tugas sebagai tiga kanvas
 
@@ -345,7 +345,7 @@ Riset dan implementasi lanjutan:
 3. Fastify dan `bun:sqlite` sudah berjalan pada alur Windows; smoke test MCP stdio dan jalur failure startup tetap diperlukan.
 4. OpenAPI TypeScript Web sudah memakai `openapi-typescript`; tooling Dart/Mobile masih terbuka.
 5. Pilih Flutter state/cache/secure storage setelah spike.
-6. Implementasikan endpoint QR pairing; desain one-time challenge + PIN fallback sudah diputuskan. Offline model produk sudah dikunci sebagai mobile online-first, dengan cache read-only opsional pasca-MVP tanpa write queue.
+6. Uji pairing QR end-to-end dari client Mobile; desain one-time challenge + PIN fallback sudah dikunci dan endpoint server sudah ada. Offline model produk sudah dikunci sebagai mobile online-first, dengan cache read-only opsional pasca-MVP tanpa write queue.
 7. Credential store DPAPI/`MALAMIN_MASTER_KEY` sudah diimplementasikan; uji rotasi dan platform tambahan tetap diperlukan.
 8. Uji live Calendar/Notion/LMS/provider AI sebelum mengklaim berhasil.
 9. Tetapkan numeric agent limits, memory limits, dan retention.

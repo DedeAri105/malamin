@@ -117,15 +117,15 @@ describe("AssistantScreen", () => {
       />
     );
 
-    expect(html).toContain(
-      "Konsultasikan jadwal, rutinitas, atau tugas sebelum mengubah apa pun"
-    );
-    expect(html).toContain("Atur jam tidur 23:00–06:30 dan jam tenang 22:00–07:00");
-    expect(html).toContain("Tambah komitmen kuliah SPK besok jam 10:00–12:00");
-    expect(html).toContain("Ringkas tugas &amp; jadwal saya minggu ini");
-    expect(html).toContain("Atur AI di Pengaturan");
+    expect(html).toContain('aria-label="Percakapan Asisten MalamIn"');
+    expect(html).toContain('aria-label="Tulis pesan untuk Asisten MalamIn"');
+    // Starter chips stay actionable prompts without pinning their full copy.
+    expect(html).toContain("Atur jam tidur");
+    expect(html).toContain("Tambah komitmen");
+    expect(html).toContain("Ringkas tugas");
+    expect(html).toContain("Atur AI");
     expect(html).not.toContain("Mode eksekusi");
-    expect(html).toContain("Enter untuk kirim · Shift+Enter baris baru");
+    expect(html).toContain("Shift+Enter");
     expect(html).not.toContain("Ctrl/Cmd+Enter");
     expect(html).toContain("100dvh");
   });

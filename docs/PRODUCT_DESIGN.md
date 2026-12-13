@@ -234,7 +234,7 @@ Mengelola backlog dan progres.
 - Label: `Tangkap kegiatan dengan bahasa alami`.
 - Tombol kirim: `Buat Draft` (mendukung `Enter` untuk kirim, `Shift+Enter` untuk baris baru, dan `Esc` untuk lepas fokus tanpa lonjakan tata letak; pada input klarifikasi, `Enter` mengirim jawaban).
 - Tombol terstruktur `Tambah Kegiatan` tetap dipertahankan sebagai jalur terpisah agar kedua cara membuat draft tidak membingungkan.
-- Jika `provider_status` adalah `not_configured` atau `unavailable`, tampilkan dengan bahasa sederhana bahwa draft dibuat oleh parser lokal MalamIn. Jika `partial`, jelaskan bahwa AI sudah menyusun draft tetapi langkah akhir belum selesai; jangan menyebutnya fallback parser lokal.
+- Jika provider belum dikonfigurasi atau tidak tersedia, tampilkan error `PROVIDER_NOT_CONFIGURED` dengan arahan ke **Pengaturan → AI**; jangan mengklaim draft dibuat oleh parser lokal. Jika `partial`, jelaskan bahwa AI sudah menyusun draft tetapi langkah akhir belum selesai.
 
 ### Prinsip
 
@@ -588,7 +588,7 @@ Jangan hanya mendesain happy path.
 ## 23. Keputusan desain terbuka
 
 - Reminder channel.
-- Implementasi endpoint QR pairing; desain one-time challenge + PIN fallback sudah diputuskan.
+- Uji pairing QR end-to-end dari client Mobile; desain one-time challenge + PIN fallback sudah dikunci dan endpoint server sudah ada.
 - Provider AI yang akan diuji live; credential store DPAPI/`MALAMIN_MASTER_KEY` dan katalog/default model sudah diputuskan.
 - Plan/approval expiry default.
 - Activity Guide format final.

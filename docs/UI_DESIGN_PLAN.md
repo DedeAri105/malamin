@@ -1,5 +1,7 @@
 # MalamIn — Rencana Desain UI/UX & Eksekusi FigCraft
 
+> **[HISTORICAL / ARCHIVED]** Artefak pra-implementasi (25 November 2026). Angka, navigasi, dan istilah di bawah mencerminkan desain saat itu dan tidak mengalahkan [SYSTEM_MAP.md](../SYSTEM_MAP.md), [docs/README.md](README.md), atau [DESIGN.md](../DESIGN.md).
+
 - **Status:** **Selesai Dibangun & Diverifikasi** — 64 frame (34 Web + 18 Mobile Android M3 + 12 State Matrix), **24 master component dalam 18 keluarga reusable**, dan **12 shared styles** tersedia di [malamin-ui.figcraft](file:///C:/Users/ASUS/Documents/FigCraft/malamin-ui.figcraft). Arah visual terpilih `assigned` (*Ritual Meja Sore & Jendela Tenang*; `buildPath: code`), lolos **Verdict Pass** reviewer independen (`disposition: ship`, 15/15 checklist [UI_AGENT_GUIDE.md](UI_AGENT_GUIDE.md) §18 **PASS**), serta terdokumentasi di [DESIGN.md](../DESIGN.md) dan [.impeccable/design.json](../.impeccable/design.json).
 - **Tanggal:** 25 November 2026
 - **Platform Target:** Web React/PWA (`1440×900`) + Mobile Flutter Android-first Material 3 (`412×915`)

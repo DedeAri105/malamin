@@ -1,75 +1,21 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CaptureResponse, TaskDraft } from "@malamin/core";
+import { hookHarness, renderWithHooks, resetHookHarness } from "./helpers/hooks";
 
-const {
-  harness,
-  createAgentCaptureMock,
-  answerAgentCaptureMock,
-  confirmAgentCaptureMock
-} = vi.hoisted(() => ({
-    harness: {
-      active: false,
-      hookIndex: 0,
-      states: [] as unknown[],
-      refs: [] as Array<{ current: unknown }>,
-      callbacks: [] as Array<{ deps: unknown[] | undefined; fn: unknown }>
-    },
+const { createAgentCaptureMock, answerAgentCaptureMock, confirmAgentCaptureMock } = vi.hoisted(
+  () => ({
     createAgentCaptureMock: vi.fn(),
     answerAgentCaptureMock: vi.fn(),
     confirmAgentCaptureMock: vi.fn()
-  }));
+  })
+);
 
+// Dynamic import: vi.mock factories run before the file's static imports.
 vi.mock("react", async () => {
   const actual = await vi.importActual<typeof import("react")>("react");
-  return {
-    ...actual,
-    useState<T>(initial: T | (() => T)) {
-      if (!harness.active) {
-        return actual.useState(initial);
-      }
-      const idx = harness.hookIndex++;
-      if (!(idx in harness.states)) {
-        harness.states[idx] = typeof initial === "function" ? (initial as () => T)() : initial;
-      }
-      const setState = (next: T | ((prev: T) => T)) => {
-        const current = harness.states[idx] as T;
-        harness.states[idx] =
-          typeof next === "function" ? (next as (prev: T) => T)(current) : next;
-      };
-      return [harness.states[idx] as T, setState] as const;
-    },
-    useRef<T>(initial: T) {
-      if (!harness.active) {
-        return actual.useRef(initial);
-      }
-      const idx = harness.hookIndex++;
-      if (!(idx in harness.refs)) {
-        harness.refs[idx] = { current: initial };
-      }
-      return harness.refs[idx] as { current: T };
-    },
-    useCallback<T extends (...args: never[]) => unknown>(fn: T, deps?: unknown[]) {
-      if (!harness.active) {
-        return actual.useCallback(fn, deps ?? []);
-      }
-      const idx = harness.hookIndex++;
-      const prev = harness.callbacks[idx];
-      const depsUnchanged =
-        prev &&
-        deps &&
-        prev.deps &&
-        deps.length === prev.deps.length &&
-        deps.every((dep, i) => Object.is(dep, prev.deps![i]));
-      if (!depsUnchanged) {
-        harness.callbacks[idx] = { deps, fn };
-      }
-      return harness.callbacks[idx]!.fn as T;
-    },
-    useEffect(effect: () => void | (() => void), deps?: unknown[]) {
-      if (!harness.active) return actual.useEffect(effect, deps);
-    }
-  };
+  const { installReactHookMock } = await import("./helpers/hooks");
+  return { ...actual, ...installReactHookMock(actual) };
 });
 
 vi.mock("../src/api/client", async () => {
@@ -89,23 +35,10 @@ import { ApiError, type AgentCaptureSessionResponse } from "../src/api/client";
 import { useCaptureController, type CaptureController } from "../src/hooks/useCaptureController";
 import { CaptureComposer } from "../src/components/CaptureComposer";
 
-function resetHookHarness() {
-  harness.active = false;
-  harness.hookIndex = 0;
-  harness.states = [];
-  harness.refs = [];
-  harness.callbacks = [];
+function renderControllerHook<T>(renderFn: () => T): T {
+  return renderWithHooks(hookHarness, renderFn);
 }
 
-function renderControllerHook<T>(renderFn: () => T): T {
-  harness.active = true;
-  harness.hookIndex = 0;
-  try {
-    return renderFn();
-  } finally {
-    harness.active = false;
-  }
-}
 
 function createDeferred<T>() {
   let resolve!: (value: T) => void;
@@ -171,7 +104,7 @@ function renderComposer(controller: CaptureController): string {
 
 describe("CaptureComposer + useCaptureController navigation persistence", () => {
   beforeEach(() => {
-    resetHookHarness();
+    resetHookHarness(hookHarness);
     createAgentCaptureMock.mockReset();
     answerAgentCaptureMock.mockReset();
     confirmAgentCaptureMock.mockReset();
@@ -461,14 +394,13 @@ describe("CaptureComposer + useCaptureController navigation persistence", () => 
       return null;
     }
 
-    harness.active = true;
-    harness.hookIndex = 0;
-    const tree = CaptureComposer({
-      controller,
-      onQuickCreateActivity: () => undefined,
-      onOpenSettings: () => undefined
-    });
-    harness.active = false;
+    const tree = renderWithHooks(hookHarness, () =>
+      CaptureComposer({
+        controller,
+        onQuickCreateActivity: () => undefined,
+        onOpenSettings: () => undefined
+      })
+    );
     const textarea = findTextarea(tree);
     expect(textarea).not.toBeNull();
     const onKeyDown = textarea!.props.onKeyDown!;

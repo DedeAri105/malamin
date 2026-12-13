@@ -126,7 +126,7 @@ Endpoint action dipakai hanya ketika operasi tidak dinyatakan dengan aman sebaga
 | `POST` | `/onboarding/complete` | Menandai first-run selesai atau dilewati | `200` |
 | `POST` | `/onboarding/restart` | Membuka ulang first-run tanpa menghapus data aktif | `200` |
 
-Web M1 memakai PIN lokal 6–12 digit, hash Argon2id melalui `Bun.password`, dan opaque Bearer token yang hanya disimpan sebagai hash. Pairing Mobile memakai QR one-time challenge sebagai jalur utama dan URL + PIN sebagai fallback; spesifikasi ada di [`mobile/PAIRING_AND_SESSION.md`](mobile/PAIRING_AND_SESSION.md) dan endpoint QR belum diimplementasikan. API tidak pernah mengembalikan token pada response list device selain metadata aman.
+Web M1 memakai PIN lokal 6–12 digit, hash Argon2id melalui `Bun.password`, dan opaque Bearer token yang hanya disimpan sebagai hash. Pairing Mobile memakai QR one-time challenge sebagai jalur utama dan URL + PIN sebagai fallback; spesifikasi ada di [`mobile/PAIRING_AND_SESSION.md`](mobile/PAIRING_AND_SESSION.md) dan endpoint server (`/v1/auth/pairing-tokens`, `/v1/auth/pair`, `/v1/devices/pair`) sudah tersedia. API tidak pernah mengembalikan token pada response list device selain metadata aman.
 
 **Transport sesi Web (M4).** `POST /auth/register` dan `POST /auth/sessions` mengembalikan token di body **dan** menyetel cookie `malamin_session` (`HttpOnly`, `SameSite=Strict`, `Path=/`, `Max-Age` = sisa umur sesi). Cookie tanpa `Secure` untuk LAN HTTP; public HTTPS wajib `MALAMIN_SECURE_COOKIES=true` (default jika `MALAMIN_PUBLIC_ORIGIN` HTTPS). `requireAuth` menerima `Authorization: Bearer` **atau** cookie tersebut, sehingga Mobile/CLI/tests tetap memakai Bearer sementara browser bertahan setelah reload tanpa menyimpan token di `localStorage`/`sessionStorage`. Host/Origin menerima loopback/IP interface host secara default, atau domain/ origin exact dari `MALAMIN_PUBLIC_ORIGIN`/`MALAMIN_ALLOWED_HOSTS`/`MALAMIN_ALLOWED_ORIGINS`; wildcard ditolak. Mutasi yang terautentikasi lewat cookie dengan `Sec-Fetch-Site: cross-site` ditolak `401 AUTH_REQUIRED`. `DELETE /auth/sessions/current` mencabut sesi dan mengosongkan cookie (`Max-Age=0`).
 
@@ -135,11 +135,11 @@ Web M1 memakai PIN lokal 6–12 digit, hash Argon2id melalui `Bun.password`, dan
 | Method | Path | Tujuan | Success |
 |---|---|---|---|
 | `GET` | `/tags` | List tag aktif beserta jumlah pemakaiannya (`{ tag, count }`) | `200` |
-| `POST` | `/captures` | Natural-language capture; M4, memakai `existing_tags` sebagai konteks | `201` / `200` |
-| `POST` | `/agent/capture-sessions` | Sesi capture AI-first; pertanyaan/konfirmasi dikembalikan sebagai popup | `200` |
-| `POST` | `/agent/capture-sessions/{sessionId}/answers` | Kirim jawaban popup kembali ke agen AI yang sama | `200` |
-| `POST` | `/agent/capture-sessions/{sessionId}/confirm` | Setujui proposal; agen memanggil tool penyimpanan | `200` |
-| `POST` | `/captures/{draftId}/undo` | Batalkan komitmen yang dibuat capture dengan proteksi context version | `200` |
+| `POST` | `/agent/capture-sessions` | Sesi capture Unified Harness; pertanyaan/konfirmasi dikembalikan ke client | `200` |
+| `POST` | `/agent/capture-sessions/{sessionId}/answers` | Kirim jawaban popup kembali ke agen yang sama | `200` |
+| `POST` | `/agent/capture-sessions/{sessionId}/confirm` | Setujui proposal; server menerapkan lewat `unified-apply.ts` | `200` |
+| `POST` | `/agent/capture-sessions/{sessionId}/revise` | Minta revisi proposal | `200` |
+| `POST` | `/agent/capture-sessions/{sessionId}/escalate` | Lanjutkan ke sesi Asisten | `200` |
 | `GET` | `/task-drafts` | List draft dengan cursor dan filter status (`tags: string[]` pada tiap item) | `200` |
 | `POST` | `/task-drafts` | Buat draft manual terstruktur dengan `tags?: string[]` | `201` |
 | `GET` | `/task-drafts/{draftId}` | Ambil draft (termasuk `tags: string[]`) | `200` |
@@ -157,49 +157,24 @@ Web M1 memakai PIN lokal 6–12 digit, hash Argon2id melalui `Bun.password`, dan
 
 Endpoint `/areas*` dan field publik `area_id` dihapus mulai M4.5 Phase A; `Task` dan `TaskDraft` memakai `tags: string[]` (dinormalisasi lowercase, maksimal 8 tag per item, terdeduplikasi). Tenggat/estimasi yang tidak disebut **bukan** pertanyaan blocking: draft tetap dibuat dan kekurangannya muncul di `missing_fields`. Klarifikasi hanya untuk waktu yang tidak bisa diselesaikan (mis. "malam ini" tanpa availability) atau pertanyaan blocking dari agent.
 
-`POST /captures` aktif mulai M4. Request menerima `{ text, timezone, now?, source?: "web" | "mobile" | "import", clarification_id?, answers? }` dengan header `Idempotency-Key` wajib. Konteks planning yang dikirim ke agent memuat `existing_tags` (daftar tag aktif user) untuk membantu konsistensi penandaan tanpa `area_id` dan tanpa konsep energi. Pipeline berjalan berurutan: (1) intent router deterministik sebelum LLM/tool, (2) ekstraksi deterministik lokal + `time-resolutions` sebagai baseline/fallback, (3) jalur Pi agent + narrow tool allowlist hanya bila provider/model dipilih dan credential tersedia, (4) server-authoritative merge yang membentuk `TaskDraft` editable (dan `proposal` langkah persiapan editable bila tugas membutuhkannya; `0..N` langkah adaptif) atau mengembalikan sesi klarifikasi bila ada informasi blocking yang belum lengkap.
+`POST /captures` beserta kontrak respons lamanya sudah dihapus. Quick Prompt sekarang memakai `POST /agent/capture-sessions` (lihat bagian *Alur Unified Agent Harness* di bawah).
 
 > **Penghapusan fitur energi:** Konsep beban energi/kognitif dihapus dari UX dan agen (tidak muncul di UI, prompt/tool agen, maupun `updateTaskSchema`). Field `energy_requirement` / `current_energy` tetap opsional pada beberapa input schema (`createTaskDraftSchema`, `createPreparationStepInputSchema`, `capturePreparationStepSchema`, `planDraftInputStepSchema`, `createPlanDraftSchema`, `createReplanRequestSchema`) dengan default `"medium"` untuk kompatibilitas kontrak, dan kolom DB legacy (`task_drafts.energy_requirement`, `tasks.energy_requirement`, `preparation_steps.energy_requirement`, `plan_drafts.current_energy`) tetap ada bernilai default `"medium"` tanpa migrasi.
 
-Response `POST /captures` (`200`) membawa:
-- `disposition`: `"draft_created"`, `"needs_clarification"`, atau `"out_of_scope"`;
-- `intent`: salah satu intent kanonis §9;
-- `provider_status`: `"not_used"`, `"not_configured"`, `"used"`, `"partial"`, atau `"unavailable"`;
-- `provider_error`: `{ code, message }` atau `null` — `rate_limited` | `auth` | `model_access_disabled` | `model_unavailable` | `timeout` | `provider_error`. Wajib ditampilkan sebagai penjelasan yang aman; `partial` berarti AI sudah menghasilkan draft valid tetapi langkah akhir tidak selesai;
-- `clarification_id`: ID sesi klarifikasi (`clr_...`) saat `needs_clarification` (terikat pada akun dan teks capture, TTL dari config server, dikembalikan lewat `expires_at`);
-- `questions`: array maksimal 3 pertanyaan blocking `{ id: "q_...", code, question, field, options?: string[] }` (`MISSING_DEADLINE`, `MISSING_ESTIMATE`, `AMBIGUOUS_TIME_WINDOW`, `CLARIFY_DETAILS`); `options` (opsional) berisi pilihan cepat klik-pilih yang dirender di atas input teks kustom sebagai fallback; kode `MISSING_AREA` sudah dihapus;
-- `expires_at`: timestamp UTC kedaluwarsa sesi klarifikasi (atau `null`);
-- `explanation` & `nearest_action`: terisi untuk `out_of_scope` (respons bounded, `draft: null`, `proposal: null`, `tools_used: []`, nol model call, nol tool call);
-- `draft`: `TaskDraft` editable (atau `null` saat `out_of_scope` / `needs_clarification`);
-- `proposal`: proposal langkah persiapan editable hanya ketika agent secara eksplisit mengajukan langkah (`CapturePreparationProposal | null`, `source: "ai_proposal"`, `status: "proposed"`, `steps` 1..20 dengan `needs_confirmation: true`) atau `null` bila tidak ada usulan (`0..N` langkah adaptif). Capture dan klarifikasi tidak lagi menyuntikkan template otomatis; template deterministik hanya tersedia lewat `POST /v1/preparation-proposals` atau aksi eksplisit `Gunakan template standar` di Planning Plan;
-- `applied_commitment`: `Commitment | null`; terisi bila input memiliki rentang eksplisit dan blok Kalender berhasil dibuat otomatis tanpa konflik. TaskDraft result memakai `commitment_id` tersebut dan `deadline = start_at`. Bentrok dengan komitmen aktif menghasilkan `409 CONSTRAINT_VIOLATION` tanpa mutasi;
-- `expected_context_version`: versi context setelah komitmen otomatis dibuat, dipakai untuk `POST /captures/{draftId}/undo`;
-- `assumptions`, `requires_confirmation`, `clarification_questions` (maksimal 3), dan `tools_used`.
 
-`POST /captures/{draftId}/undo` membatalkan komitmen yang dibuat oleh capture dan tercatat dengan provenance draft. Request `{ expected_context_version }`. Server menolak stale undo dengan `409 CONTEXT_VERSION_CONFLICT`, menolak commitment manual/terkait yang bukan milik capture, dan task persiapan yang sudah di-stage tetap tersedia.
+#### Alur Unified Agent Harness
 
-#### Alur capture AI-first
+Quick Prompt dan Asisten memakai harness yang sama (`apps/server/src/ai/unified-harness.ts`) dengan enam tool: `ask_user`, `get_schedule_context`, `resolve_time`, `upsert_event`, `propose_strategy_plan`, `manage_schedule`.
 
-Ketika provider AI aktif, Web memakai sesi `POST /agent/capture-sessions` alih-alih merge deterministik:
+1. Capture dimulai dengan `POST /agent/capture-sessions` (`{ text, timezone }`, opsional `?stream=true`); Chat dimulai dengan `POST /assistant/sessions` lalu `POST /assistant/sessions/{sessionId}/messages`. Strict BYOK: tanpa provider/model/kredensial, server mengembalikan `412 PROVIDER_NOT_CONFIGURED` dengan arahan ke Pengaturan → AI.
+2. Jika `ask_user` dipanggil, response berstatus `waiting_for_user` dengan `questions`. Capture menjawab via `POST /agent/capture-sessions/{id}/answers`; Asisten melanjutkan lewat `tool_result` pada turn yang sama (tool call id yang sama). Server tidak menggabungkan jawaban secara deterministik.
+3. Jika proposal siap, capture berstatus `waiting_for_confirmation`; Asisten menyimpan proposal di `assistant_proposals`. `POST .../confirm` (capture) atau `POST /assistant/proposals/{id}/approve` menerapkan lewat `services/unified-apply.ts` dalam transaksi; `reject`, `revise`, dan `undo` tersedia.
+4. Aksi aman dapat auto-apply dengan receipt dan Undo; aksi berisiko selalu menunggu approval. Undo stale ditolak `CONTEXT_VERSION_CONFLICT`.
+5. `escalate` membuat sesi Asisten lanjutan dari capture. State capture/Asisten disimpan di `agent_capture_sessions` / `assistant_sessions` (messages, pending tool call, pertanyaan, proposal, receipt); judul AI melewati `sanitizeCaptureTitle`.
 
-1. Server menjalankan agen capture dengan teks asli dan timezone. Agen boleh memanggil `resolve_time_window`, `get_planning_context`, `stage_task`, dan `propose_preparation_plan`.
-2. Jika agen meminta klarifikasi, response berstatus `waiting_for_user` dan UI menampilkan popup pertanyaan. Jawaban dikirim ke `POST /agent/capture-sessions/{id}/answers` dan diteruskan kembali ke agen; server tidak menggabungkan jawaban secara deterministik.
-3. Jika rancangan siap, response berstatus `waiting_for_confirmation` dan UI menampilkan popup berisi judul, rentang, langkah persiapan, dan catatan.
-4. Saat user menekan setuju, `POST /agent/capture-sessions/{id}/confirm` menjalankan agen commit. Agen memanggil tool `commit_capture_plan`; tool tersebut memakai validasi/transaksi server untuk menyimpan commitment dan TaskDraft. AI tidak menulis database langsung dan tidak memberi approval sendiri.
-5. Jika provider belum dikonfigurasi, Web memakai mode lokal/manual (`POST /captures` deterministik) dengan label jujur. Kegagalan provider setelah mode AI dipilih tidak jatuh diam-diam ke parser lokal.
+Streaming `?stream=true` mengirim event `activity`, `step`, `text`, `thinking`, `ask_user`, `proposal_preview`, `receipt`, lalu `final`/`error`. `thinking` hanya transient UI state (cap 24.000 karakter) dan tidak pernah disimpan ke DB atau raw audit log (audit hanya mencatat `thinking_chars`); argumen tool sensitif tidak dikirim ke browser. Client tanpa stream menerima JSON biasa.
 
-Sesi disimpan di `agent_capture_sessions` (`waiting_for_user`, `waiting_for_confirmation`, `completed`, `failed`, `cancelled`) dengan teks asli, timezone, jawaban, proposal, dan hasil. Judul AI melewati `sanitizeCaptureTitle` sebagai pengaman terakhir.
-
-#### Alur round-trip klarifikasi `POST /captures`
-
-1. Giliran pertama yang ambigu mengembalikan `200` dengan `disposition: "needs_clarification"`, `clarification_id`, `expires_at`, `questions` (maksimal 3 pertanyaan blocking), `draft: null`, dan `tools_used`.
-2. Client mengirim ulang ke `POST /captures` dengan `{ text: "<teks awal>", timezone, clarification_id: "clr_...", answers: { "q_...": "besok jam 10" } }` dan `Idempotency-Key` baru.
-3. Server memverifikasi bahwa `clarification_id` milik akun yang sedang login (`404 NOT_FOUND` bila tidak ada/milik akun lain), belum kedaluwarsa (`410 PLAN_EXPIRED`), belum selesai (`409 CONSTRAINT_VIOLATION`), dan cocok dengan `text` awal (`422 VALIDATION_FAILED`).
-4. Server menggabungkan **hanya** jawaban untuk `field` yang ditanyakan (tidak pernah mengarang atau menimpa field yang tidak ditanyakan). Jawaban `time_window` hanya memperbarui waktu/asumsi dan tidak menambah notes; jawaban `notes` yang hanya konfirmasi aksi diabaikan. Hasil lanjutan: `draft_created`, atau `needs_clarification` lagi (maksimum 3 giliran total).
-
-`POST /captures?stream=true` mempertahankan kontrak response akhir yang sama, tetapi mengirim event SSE `activity` (`{ stage, label }`), `step` (`{ tool, label, status: "start" | "end" }`), `text` (`{ delta, reset? }`), `thinking` (`{ delta }`, dibatasi 24.000 karakter saat `model.reasoning` aktif), lalu `final` berisi response capture atau `error` berisi pesan aman dan request ID. Stream `thinking` hanya bersifat transient UI state (in-memory) dan tidak pernah disimpan ke DB atau raw audit log (audit hanya mencatat `thinking_chars`); argumen tool sensitif tidak pernah dikirim ke browser. Client yang tidak meminta stream tetap menerima JSON biasa.
-
-Batas agent capture adalah 90 detik. Jika draft AI valid sudah terbentuk sebelum timeout/error, server mempertahankannya dengan `provider_status: "partial"`; parser lokal hanya menjadi fallback bila draft AI valid belum ada. Exhaustion batas internal langkah/tool/biaya untuk input capture biasa memakai parser deterministik `partial`, bukan `429 RATE_LIMITED`; pembatasan rate limit request tetap dapat mengembalikan `429`. Adapter tool agent menormalkan datetime ber-offset ke UTC sebelum validasi kontrak; alasan blokir argumen menyebut field tanpa nilai.
+Batas agent capture adalah 90 detik; timeout/cancel tidak menyimpan sukses palsu dan tidak memicu parser lokal. Limit step/tool/token/biaya mengembalikan error terstruktur, bukan `429 RATE_LIMITED` untuk input capture biasa; rate limit request tetap dapat `429`. Adapter tool agent menormalkan datetime ber-offset ke UTC sebelum validasi kontrak; alasan blokir argumen menyebut field tanpa nilai.
 
 ### 3.5 AI settings dan BYOK (M4)
 
@@ -467,27 +442,21 @@ Bobot numeric akhir boleh ditambahkan nanti sebagai keputusan domain, tetapi uru
 
 ## 9. AI intent routing dan tool allowlist
 
-Intent router berjalan sebelum Pi/tool. Setiap intent hanya mendapatkan allowlist minimum; input tool divalidasi schema. Output dokumen, LMS, browser, Calendar, dan tool lain selalu data tidak tepercaya.
+Intent router berjalan sebelum harness. Intent out-of-scope mendapat respons bounded dan **nol tool call**. Unified Harness v2.0 hanya mengekspos enam tool:
 
-| Intent | Tool yang boleh dipakai | Batas |
+| Tool | Jenis | Batas |
 |---|---|---|
-| `capture_task` | `stage_task`, `resolve_time_window`, `get_planning_context` | Menghasilkan TaskDraft editable |
-| `clarify_task` | `get_planning_context`, `resolve_time_window` | Maksimal tiga pertanyaan blocking |
-| `propose_preparation` | `get_planning_context`, `propose_preparation_plan` | Proposal, bukan active data |
-| `propose_plan` | `get_planning_context`, `propose_plan` | Jalur internal Asisten masih deterministik; Planning Plan Web memakai `/plans/drafts` AI-led |
-| `explain_plan` | `explain_plan`, `get_planning_context` | Tanpa mutasi |
-| `apply_plan` | `apply_plan` | Hanya dengan approval user yang valid; agent tidak dapat memberi approval |
-| `record_outcome` | `record_outcome` | Mencatat outcome; tidak mengubah durable preference |
-| `replan` | `get_planning_context`, `replan` | Menghasilkan draft baru |
-| `schedule_reminder` | `schedule_reminder` | Hanya approved plan/rule |
-| `manage_preference` | `get_preference_memory`, `update_preference` | Bounded, visible, editable, deletable |
-| `assistant_consult` | `get_workspace_snapshot`, `get_calendar_free_slots`, `resolve_time_window`, `schedule_direct_block`, `propose_*` | Server memisahkan aksi aman (auto-apply + Undo) dan aksi berisiko (approval); batch multi-task memakai satu diff |
-| `export_data` | `export_data` | Tanpa secret |
-| `out_of_scope` | tidak ada | Respons bounded; nol tool call |
+| `ask_user` | interruptible | Hanya pertanyaan blocking, 1–2 per giliran; menghentikan turn sampai dijawab lewat `tool_result` |
+| `get_schedule_context` | read-only | Window 1–7 hari di luar digest default |
+| `resolve_time` | read-only | Maksimal 4 kali; argumen sama tidak diulang |
+| `upsert_event` | write sempit | Blok baru bebas konflik auto-apply; bentrok/perubahan lama approval |
+| `propose_strategy_plan` | proposal | Melewati soft guard; proposal, bukan active data |
+| `manage_schedule` | write sempit | Edit ringan auto-apply; geser jam/hapus/ubah tenggat approval |
 
-Fallback:
+Batas:
 
-- Provider unavailable: Planning Plan mode `auto` memakai planner deterministik dengan asumsi/audit fallback; mode `ai` mengembalikan `PROVIDER_UNAVAILABLE`; capture manual dan template eksplisit tetap bekerja.
+- Strict BYOK: tanpa provider/model/kredensial, request mengembalikan `PROVIDER_NOT_CONFIGURED` terarah ke Pengaturan → AI; tidak ada fallback non-AI.
+- Provider unavailable/timeout: tidak ada fallback; cancel user tidak menyimpan sukses palsu.
 - AI offline: tidak tersedia; mobile hanya dapat memakai data online atau cache read-only opsional.
 - Intent ambigu: satu pertanyaan klarifikasi bila blocking, maksimal tiga per giliran.
 - Agent tidak boleh mengarang waktu, menyimpan kredensial, menjalankan shell/SQL/filesystem arbitrer, atau menyatakan pekerjaan user selesai.

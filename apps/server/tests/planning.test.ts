@@ -4,26 +4,22 @@ import {
   fauxToolCall
 } from "@earendil-works/pi-ai";
 import { builtinModels } from "@earendil-works/pi-ai/providers/all";
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { Database } from "bun:sqlite";
 import type { FastifyInstance } from "fastify";
 import { EncryptedCredentialStore } from "../src/ai/credential-store";
 import { createEnvMasterKeyProtector } from "../src/ai/env-key-protector";
 import {
   bearer,
-  createTestApp,
   idempotencyKey,
   registerAccount,
   TEST_MASTER_KEY,
   type TestApp
 } from "./support";
+import { useTestApp } from "./helpers/app";
 
 let context: TestApp | null = null;
-
-afterEach(async () => {
-  if (context) await context.close();
-  context = null;
-});
+const createTestApp = useTestApp();
 
 async function seedPlanningScenario(app: FastifyInstance, token: string) {
   // 1. Set availability with overnight quiet hours

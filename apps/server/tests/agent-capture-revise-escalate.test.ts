@@ -1,20 +1,16 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { createAgentCaptureSession } from "../src/repositories/agent-capture";
 import {
   bearer,
-  createTestApp,
   idempotencyKey,
   registerAccount,
   TEST_TIMEZONE,
   type TestApp
 } from "./support";
+import { useTestApp } from "./helpers/app";
 
 let context: TestApp | null = null;
-
-afterEach(async () => {
-  if (context) await context.close();
-  context = null;
-});
+const createTestApp = useTestApp();
 
 const PROPOSAL = {
   title: "Ujian SPK",

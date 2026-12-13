@@ -52,7 +52,7 @@ Hal-hal tersebut menjadi dokumentasi deployment terpisah. UI boleh menunjukkan U
 5. Waktu selalu eksplisit.
 6. Tiga kanvas memakai domain yang sama.
 7. Deadline dapat menghasilkan proposal langkah persiapan.
-8. AI menulis kandidat jadwal; kode memvalidasi dan approval mengaktifkan rencana, dengan fallback deterministik.
+8. AI menulis kandidat jadwal; kode memvalidasi dan approval mengaktifkan rencana. Planning Plan menyediakan mode deterministik eksplisit; Quick Prompt/Chat strict BYOK tanpa fallback.
 9. Perubahan rencana berisiko melalui preview + approval; penambahan aman tanpa konflik dapat auto-apply dengan Undo.
 10. Reminder berasal dari rencana yang sudah disetujui.
 11. Mobile adalah client, bukan scheduler kedua.
@@ -335,9 +335,9 @@ State:
 ### Penempatan & alur pasca-capture (keputusan produk)
 
 - Kotak tangkap bahasa alami (`Tangkap kegiatan dengan bahasa alami`) berada di kanvas utama **Hari Ini**, bukan di halaman draft `Tugas`.
-- Setelah capture berhasil (`draft_created`), pengguna tetap di **Hari Ini** dan melihat konfirmasi inline bahwa draft sudah tersimpan tetapi belum dijadwalkan. Konfirmasi menyebut target/deadline terbaca, durasi terbaca, `assumptions`, status provider yang jujur (`not_configured` / `unavailable`), serta aksi `Buka Draft` dan `Siapkan Rencana`. `Siapkan Rencana` melakukan stage draft lalu membuka preview; navigasi ke Tugas hanya terjadi jika user memilih `Buka Draft`.
+- Setelah capture berhasil, pengguna tetap di **Hari Ini** dan melihat konfirmasi inline bahwa draft sudah tersimpan tetapi belum dijadwalkan. Konfirmasi menyebut target/deadline terbaca, durasi terbaca, `assumptions`, serta aksi `Buka Draft` dan `Siapkan Rencana`. `Siapkan Rencana` melakukan stage draft lalu membuka preview; navigasi ke Tugas hanya terjadi jika user memilih `Buka Draft`.
 - Input dengan rentang eksplisit (ujian, interview, presentasi, seminar, atau acara lain) membuat **komitmen Kalender** otomatis bila bebas konflik. Task persiapan terhubung memakai `commitment_id` dan deadline = jam mulai acara, sehingga planner tidak menjadwalkan persiapan di tengah acara. Planning Plan langsung dibuka; jadwal persiapan tetap menunggu approval. Konfirmasi menyediakan `Undo blok kalender` dengan proteksi context version.
-- Saat provider aktif, capture memakai popup agen AI. Popup klarifikasi mengirim jawaban kembali ke model; popup proposal menampilkan judul, rentang, langkah, dan catatan. Bila model menahapkan `stage_task` lebih dulu pada acara berjadwal, server memberi satu turn tambahan agar `propose_preparation_plan` sempat dipanggil sebelum draft difinalkan; keputusan tetap milik model, dan acara tetap boleh berakhir tanpa langkah. Setelah user setuju, agen memanggil tool `commit_capture_plan`; server memvalidasi konflik dan menyimpan secara atomik. Bila penyimpanan ditolak (misalnya rentang sudah terisi atau kegiatan yang sama sudah ada), pesan error menyebut penyebab sebenarnya dengan kode `CONSTRAINT_VIOLATION`, bukan laporan palsu bahwa agen tidak memanggil tool. Tidak ada input deterministik atas nama agen.
+- Capture dan Asisten memakai Unified Agent Harness v2.0 (strict BYOK). Popup klarifikasi mengirim jawaban kembali ke model lewat `tool_result`; proposal menampilkan judul, rentang, blok, dan catatan. Setelah user setuju, server menerapkan proposal lewat pipeline `assistant_proposals` + `unified-apply.ts` dalam transaksi; konflik menghasilkan `CONSTRAINT_VIOLATION`, bukan laporan palsu. Tanpa provider, UI menampilkan `PROVIDER_NOT_CONFIGURED` terarah ke Pengaturan → AI.
 - Halaman **Tugas** (dan tombol global `Tambah Kegiatan`) tetap mempertahankan form terstruktur untuk input manual.
 - *Alur M4.5 Phase B/C + Smart Auto:* selain composer tenang di `Hari Ini`, tersedia panel/halaman khusus `'Asisten'` dengan sesi konsultasi persisten di SQLite lokal (export JSON bebas secret dan hapus dengan konfirmasi). Mode default `Smart Auto + Undo` menerapkan aksi aman tanpa konflik; aksi berisiko muncul sebagai **diff approval cards** (`Menunggu Persetujuan` → `Setujui Perubahan` atau `Tolak`). Mode `Konfirmasi Semua` memaksa semua perubahan menunggu approval.
 
@@ -711,7 +711,7 @@ Connection state tidak boleh mengubah plan version secara diam-diam.
 
 | Kondisi | Perilaku | Data yang berubah |
 |---|---|---|
-| Provider AI gagal | Mode `auto` menampilkan fallback deterministik/asumsi; mode manual tetap tersedia | Tidak ada |
+| Provider AI gagal | Quick Prompt/Chat: error terarah ke Pengaturan → AI, tanpa fallback. Planning Plan mode `auto`: asumsi planner deterministik ditampilkan; mode `ai`: error | Tidak ada |
 | API key invalid | Minta perbaikan key | Tidak ada |
 | Window tidak valid | Minta koreksi | Tidak ada |
 | Rutinitas tidak diketahui | Minta window satu kali | Tidak ada |
@@ -909,7 +909,7 @@ Fallback deterministik/manual harus tetap bekerja sebelum AI diandalkan.
 ## 24. Keputusan terbuka
 
 1. Reminder channel/aggressiveness.
-2. Implementasi endpoint QR pairing; desain one-time challenge + PIN fallback sudah diputuskan.
+2. Uji pairing QR end-to-end dari client Mobile; endpoint server sudah ada.
 3. BYOK saat onboarding atau setelah capture.
 4. Plan/approval expiry default.
 5. Activity Guide format final.

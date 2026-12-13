@@ -166,7 +166,7 @@ Hari Ini / Kalender / Tugas
 - Atribut `tags: string[]` pada `Task` dan `TaskDraft`, dinormalisasi lowercase, maksimal 8 tag per item, terdeduplikasi.
 - `GET /v1/tags` mengembalikan daftar tag aktif beserta jumlahnya.
 - Tabel `areas` / `area_id` di SQLite tetap dipertahankan secara ketat sebagai penyimpanan legacy internal agar migrasi mengonversi nama Area non-default lama menjadi `tags`.
-- First-run onboarding disederhanakan tanpa langkah setup Area atau sumber per-Area; integrasi/sumber diatur di `Pengaturan`.
+- First-run onboarding disederhanakan tanpa langkah setup Area lama atau sumber per-Area; integrasi/sumber diatur di `Pengaturan`.
 
 ### TaskDraft
 
@@ -227,11 +227,12 @@ Aturan “malam ini”:
 
 Resolver tidak boleh memanggil LLM.
 
-### Capture & clarification round-trip (`POST /v1/captures`)
+### Capture & clarification round-trip (`/v1/agent/capture-sessions`)
 
-- Bila input bahasa alami tidak memiliki detail blocking yang cukup (misalnya tidak ada deadline dan tidak ada estimasi durasi, atau ekspresi waktu menghasilkan `needs_clarification`), `POST /v1/captures` mengembalikan `200` dengan `disposition: "needs_clarification"`, `clarification_id` (`clr_...`), `expires_at`, dan `questions` (`[{ id, code, question, field }]`, maksimal 3 pertanyaan per giliran, `draft: null`).
-- State pending disimpan di tabel SQLite `capture_clarifications` terikat pada `(account_id, text_hash)` dengan TTL dari config server (`DEFAULT_AGENT_LIMITS.clarificationTtlMinutes`, tidak dihardcode di client).
-- Client mengirim jawaban kembali ke `POST /v1/captures` dengan `text` awal, `clarification_id`, dan `answers: { [questionId]: "<jawaban>" }`. Server hanya memproses field yang ditanyakan, tidak mengarang field lain, membatasi maksimum 3 giliran klarifikasi, dan menolak `clarification_id` milik akun lain (`404 NOT_FOUND`) atau kedaluwarsa (`410 PLAN_EXPIRED`).
+- `POST /v1/agent/capture-sessions` menerima `{ text, timezone }` (teks maksimal 4000 karakter) dan opsional `?stream=true` untuk SSE. Jalur ini strict BYOK: tanpa provider/model/kredensial tersimpan, server mengembalikan `412 PROVIDER_NOT_CONFIGURED` dengan arahan ke Pengaturan → AI; tidak ada fallback parser deterministik.
+- Bila harness memanggil `ask_user`, respons menyimpan turn dan mengembalikan status `waiting_for_user` beserta `questions`. Client mengirim `POST .../:sessionId/answers`; server melanjutkan turn yang sama lewat `tool_result` dengan tool call id yang sama.
+- `POST .../:sessionId/confirm` menerapkan proposal yang disetujui; `POST .../:sessionId/revise` meminta revisi dengan instruksi; `POST .../:sessionId/escalate` membuat sesi Asisten lanjutan dari capture.
+- State turn (messages, pending tool call, proposal, receipt, pertanyaan) disimpan di tabel `agent_capture_sessions`. Batas klarifikasi dan limit agent terpusat di `apps/server/src/config.ts` (maksimal 3 pertanyaan, 3 giliran klarifikasi).
 
 ## 8. Backward planning
 
@@ -420,22 +421,20 @@ Pi bukan sandbox. Setiap run wajib memiliki:
 
 Numeric default harus diputuskan sebelum agent diaktifkan (batas operasional terpusat di `apps/server/src/config.ts`: `maxSteps: 6`, `maxToolCalls: 8`, `timeoutMs: 90_000`, `maxOutputTokens: 1_024`, `maxCostUsd: 0.05`, `maxToolOutputChars: 8_000`).
 
-Aturan capture adaptif (`malamin-capture.skill.ts`):
-- Web memakai `POST /v1/agent/capture-sessions` bila provider aktif. Pertanyaan agen dan proposal dirender sebagai popup; jawaban dikirim balik ke agen yang sama lewat `/answers`, bukan digabung deterministik oleh server.
-- Persetujuan proposal menjalankan agen commit yang memanggil `commit_capture_plan`; tool tersebut memakai validasi/transaksi server. Agen diberi maksimal tiga percobaan dengan instruksi tegas bila model hanya menjawab teks, dan berhenti segera setelah tool berhasil. Server tidak menulis data atas nama agen tanpa tool call.
-- Tanpa provider, Web memakai mode lokal/manual dengan label jujur; kegagalan provider pada mode AI tidak fallback diam-diam ke parser lokal.
-- Agent mengklasifikasikan acara tetap, goal berjadwal, todo sederhana, task kompleks, prioritas, dan kebutuhan preparation steps sebelum memilih tool.
-- Input berentang eksplisit mengisi `start_at`/`end_at`; capture membuat komitmen Kalender otomatis bila bebas konflik, lalu TaskDraft persiapan terhubung memakai deadline = `start_at`. Bentrok menghasilkan `CONSTRAINT_VIOLATION` tanpa mutasi.
-- Goal berjadwal seperti ujian/interview/presentasi boleh memperoleh langkah persiapan adaptif; acara tetap tanpa persiapan dan todo sederhana boleh `0` langkah.
-- `POST /captures/{draftId}/undo` membatalkan komitmen capture dengan `expected_context_version` dan provenance draft; undo stale atau commitment manual ditolak.
-- `resolve_time_window` maksimal dua kali; pemanggilan dengan argumen sama diblokir. Setelah `stage_task`, hanya `propose_preparation_plan` yang boleh dipanggil.
-- Jika pengaman internal tercapai sebelum draft AI valid, server memakai parser deterministik dan mengembalikan `provider_status: "partial"`; jika draft AI sudah valid, draft dipertahankan.
-- Parser deterministik memahami tanggal bernama Indonesia/Inggris seperti `3 Des 2026`, menandai jam yang diasumsikan, dan tidak mengarang estimasi.
+Aturan Unified Agent Harness v2.0 (`apps/server/src/ai/unified-harness.ts`, prompt `apps/server/src/ai/skills/malamin-unified.skill.ts`):
 
-Aturan streaming & reasoning pada agent (`capture-agent.ts` & `assistant-agent.ts`):
-- `thinkingLevel` disetel ke `model.reasoning ? "low" : "off"`.
-- Event SSE `thinking` (`{ delta }`) dibatasi maksimal `MAX_STREAM_THINKING_CHARS = 24_000` karakter per run; selain itu stream mengirim `activity`, `step` (`{ tool, label, status }`), `text` (`{ delta, reset? }`), `final`, dan `error`.
-- Stream `thinking` hanya merupakan transient UI state (in-memory) dan **tidak pernah** disimpan ke SQLite (`assistant_messages` / `assistant_proposals`) atau raw audit log (audit hanya mencatat jumlah karakter `thinking_chars`). Argumen tool sensitif tidak pernah dikirim ke browser.
+- Web memakai `POST /v1/agent/capture-sessions` untuk Quick Prompt dan `POST /v1/assistant/sessions/:sessionId/messages` untuk Chat/Asisten. Pertanyaan agen dan proposal dirender sebagai kartu; jawaban dikirim balik ke agen yang sama lewat `/answers` (capture) atau `tool_result` pada turn yang sama, bukan digabung deterministik oleh server.
+- Persetujuan proposal diterapkan server lewat pipeline `assistant_proposals` + `services/unified-apply.ts` dalam transaksi; server tetap memvalidasi konflik, audit, context version, dan approval.
+- Strict BYOK: tanpa provider/model/kredensial, request mengembalikan `412 PROVIDER_NOT_CONFIGURED` dengan arahan ke Pengaturan → AI. Tidak ada mode lokal/manual atau parser deterministik pada jalur capture/chat.
+- Enam tool: `ask_user`, `get_schedule_context`, `resolve_time`, `upsert_event`, `propose_strategy_plan`, `manage_schedule`; lima arketipe kegiatan; Context Digest dan Soft-Guard dijelaskan di `SYSTEM_MAP.md`.
+- Input berentang eksplisit diarahkan ke `upsert_event`; blok baru bebas konflik auto-apply dengan receipt, sedangkan bentrok atau perubahan jadwal lama menjadi proposal approval. Undo memakai context version dan menolak stale.
+- `resolve_time` maksimal empat kali; pemanggilan berulang dengan argumen sama diblokir. Tool out-of-scope tidak dipanggil sama sekali.
+
+Aturan streaming & reasoning:
+
+- Parameter stream berasal dari resolver parameter (lihat `SYSTEM_MAP.md` §6), bukan hardcode per model.
+- Event SSE: `thinking` (`{ delta }`, cap 24.000 karakter per run), `text` (`{ delta, reset? }`), `step` (`{ tool, label, status }`), `activity`, `ask_user`, `proposal_preview`, `receipt`, `final`, dan `error`.
+- Stream `thinking` hanya transient UI state (in-memory) dan **tidak pernah** disimpan ke SQLite atau raw audit log; audit hanya mencatat `thinking_chars`. Argumen tool sensitif tidak pernah dikirim ke browser.
 
 ### Alur agent
 
@@ -456,33 +455,25 @@ receive
 
 | Tool | Tanggung jawab |
 |---|---|
-| `resolve_time_window` | Resolve expression atau clarification |
-| `stage_task` | Buat/edit `TaskDraft` |
-| `get_planning_context` | Ambil konteks minimum |
-| `propose_preparation_plan` | Buat proposal langkah, bukan active data |
-| `propose_plan` | Hitung plan draft deterministik |
-| `apply_plan` | Apply setelah approval dan revalidation |
-| `record_outcome` | Catat hasil sesi |
-| `replan` | Hitung draft baru setelah disruption |
-| `explain_plan` | Jelaskan plan tanpa mengubahnya |
-| `schedule_reminder` | Jadwalkan reminder dari approved plan/rule |
-| `get_preference_memory` | Baca preference disetujui |
-| `update_preference` | Proposal/update sesuai approval |
-| `export_data` | Export tanpa secret |
+| `ask_user` | Pertanyaan blocking interruptible; menghentikan turn sampai `tool_result`. |
+| `get_schedule_context` | Konteks jadwal read-only di luar digest default. |
+| `resolve_time` | Ubah waktu relatif/ambigu menjadi ISO + IANA timezone. |
+| `upsert_event` | Tambah/ubah satu blok kalender. |
+| `propose_strategy_plan` | Proposal `anchor_event` + blok strategi. |
+| `manage_schedule` | Edit/geser/batalkan/arsipkan blok. |
 
 Kontrak penting:
 
-- `resolve_time_window` → `needs_clarification` bila window tidak diketahui.
-- `propose_preparation_plan` → proposal editable, tidak aktif.
-- `propose_plan` → menolak window invalid, tanpa LLM.
-- `apply_plan` → draft ID + hash + approval token + expected context version.
-- `schedule_reminder` → menolak sumber non-approved.
+- `ask_user`: maksimal 1–2 pertanyaan per giliran, masing-masing 2–4 opsi.
+- `resolve_time`: maksimal 4 kali; argumen sama diblokir.
+- `upsert_event`/`manage_schedule`: server menentukan auto-apply vs approval; `services/unified-apply.ts` menerapkan proposal dalam transaksi.
+- `propose_strategy_plan`: melewati soft guard; proposal, bukan active data.
 
 ### Arsitektur Asisten & Pengaturan Berbasis Approval (M4.5 Phase B & Phase C)
 
 - Panel/halaman khusus `'Asisten'` menyediakan sesi konsultasi persisten di SQLite lokal (`AssistantSession`, `AssistantMessage`, `AssistantProposal`) yang dapat dihapus dengan konfirmasi dan diekspor sebagai JSON bebas secret oleh user (lihat kontrak REST pada [CORE_CONTRACTS.md](CORE_CONTRACTS.md) §3.6).
-- Agent pada `'Asisten'` memakai tool baca (`get_workspace_snapshot`, `get_calendar_free_slots`, `resolve_time_window`) dan tool tulis sempit (`schedule_direct_block`, `propose_*`). Tool mengembalikan proposal ter-hash; server yang menentukan aman/berisiko.
-- `get_workspace_snapshot` hanya memuat sesi approved yang masih ongoing/upcoming; sesi berakhir tetap di histori tetapi tidak menjadi konteks jadwal.
+- Agent pada `'Asisten'` memakai tool Unified Harness yang sama (`ask_user`, `get_schedule_context`, `resolve_time`, `upsert_event`, `propose_strategy_plan`, `manage_schedule`). Tool mengembalikan proposal ter-hash; server menentukan aman/berisiko.
+- Konteks jadwal hanya memuat sesi approved yang masih ongoing/upcoming; sesi berakhir tetap di histori tetapi tidak menjadi konteks jadwal.
 - M5 menambahkan tabel `focus_sessions` dan `outcomes`. Satu akun maksimal memiliki satu FocusSession `active` (unique partial index). Finish menulis FocusSession + Outcome + audit secara atomik; outcome tidak mengubah Task atau PlanRevision.
 - `GET /v1/tasks?sort=schedule` membaca sesi revision aktif dan mengurutkan seluruh hasil filter sebelum memotong halaman; cursor menyimpan offset urutan. Shortcut: pemindaian penuh per akun lokal; ganti ke ranking SQL bila jumlah task per akun melewati sekitar 1.000.
 - Hari Ini memuat maksimal 8 reminder aktif untuk 7 hari ke depan; snooze/dismiss hanya mengubah reminder.
@@ -606,13 +597,7 @@ Transport awal: local `stdio`. Remote HTTP ditunda.
 
 Tool exposed:
 
-- `malamin.resolve_time_window`.
-- `malamin.get_context`.
-- `malamin.propose_plan`.
-- `malamin.explain_plan`.
-- `malamin.apply_plan`.
-- `malamin.record_outcome`.
-- `malamin.get_preferences`.
+- Daftar tool final belum dikunci; permukaan MCP mengikuti tool Unified Harness (`SYSTEM_MAP.md` §4) dan keputusan terbuka §28.
 
 Natural-language/decomposition proposal tidak diekspos default.
 
@@ -756,7 +741,7 @@ Live provider/OAuth/Calendar/Notion/LMS dilaporkan terpisah.
 
 ## 22. Keputusan teknis terbuka
 
-1. Implementasi endpoint QR pairing; desain one-time challenge + PIN fallback sudah diputuskan.
+1. Uji pairing QR end-to-end dari client Mobile; desain one-time challenge + PIN fallback sudah dikunci dan endpoint server sudah ada.
 2. OpenAPI client generation Dart/Mobile; TypeScript Web M1 sudah diputuskan.
 3. Flutter state management dan secure storage; cache read-only opsional pasca-MVP.
 4. Provider AI yang akan diuji live; credential store DPAPI/`MALAMIN_MASTER_KEY` dan katalog/default model sudah diputuskan.

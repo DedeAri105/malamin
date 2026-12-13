@@ -9,6 +9,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
+    "test:fast": "vitest run packages/core/tests",
     "test:e2e": "playwright test",
     "build": "bun run build:core && bun run build:server && bun run build:web",
     "build:core": "bun run --cwd packages/core build",
@@ -17,7 +18,8 @@
     "generate:api": "bun run --cwd apps/server export:openapi && bun run --cwd apps/web generate:api",
     "dev:server": "bun run --cwd apps/server dev",
     "dev:web": "bun run --cwd apps/web dev",
-    "check": "bun --bun run typecheck && bun --bun run test && bun --bun run build"
+    "check": "bun --bun run typecheck && bun --bun run test && bun --bun run build",
+    "check:fast": "bun run typecheck && bun run test:fast"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",

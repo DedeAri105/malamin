@@ -1,5 +1,7 @@
 # MalamIn — Product Direction Decision Record
 
+> **[HISTORICAL / ARCHIVED]** Decision record 25 November 2026. Isi di bawah tidak mengalahkan [PRODUCT.md](../PRODUCT.md), [docs/README.md](README.md), [PRD.md](PRD.md), [CORE_CONTRACTS.md](CORE_CONTRACTS.md), atau [SYSTEM_MAP.md](../SYSTEM_MAP.md).
+
 - **Status:** disetujui oleh user pada 25 November 2026; **dokumen historis** yang sudah digantikan oleh kontrak terkini
 - **Tanggal:** 25 November 2026
 - **Tujuan:** mencatat arah produk universal, Dashboard Hari Ini, Kalender, Daftar Tugas, backward planning, reminder, serta Web + Flutter

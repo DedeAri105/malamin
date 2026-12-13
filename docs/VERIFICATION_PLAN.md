@@ -7,7 +7,7 @@
 
 ## 1. Batas dan cara membaca dokumen
 
-Dokumen ini adalah **rencana evidence path**, bukan laporan hasil pengujian lengkap. Setiap klaim hanya boleh dinyatakan terpenuhi setelah artefak bukti yang relevan tersedia dan dapat ditelusuri. Baseline lokal yang telah diverifikasi penuh untuk M1–M5: 382 Vitest lulus, typecheck/build lulus, dan 24/24 Playwright desktop + mobile lulus pada Bun 1.4.4. Provider AI live, OAuth, Calendar/Notion/LMS, MCP stdio, dan Mobile/Flutter belum diuji.
+Dokumen ini adalah **rencana evidence path**, bukan laporan hasil pengujian lengkap. Setiap klaim hanya boleh dinyatakan terpenuhi setelah artefak bukti yang relevan tersedia dan dapat ditelusuri. Baseline angka test ada di [`TESTING_GUIDELINES.md`](../TESTING_GUIDELINES.md). Provider AI live, OAuth, Calendar/Notion/LMS, MCP stdio, dan Mobile/Flutter belum diuji.
 
 Tingkat evidence yang dipakai:
 
@@ -60,7 +60,7 @@ bun --bun run test:e2e
 bun --bun run check
 ```
 
-Flutter memakai analisis dan test Flutter secara terpisah saat fase Mobile dimulai. Web E2E memakai Playwright Test dijalankan dengan Bun. Baseline lokal terverifikasi M1–M5: 382 Vitest dan 24/24 Playwright lulus (mencakup skenario `ASST-001`–`ASST-009`, `UXC-001`–`UXC-002`, serta focus/outcome/reminder/replan M5).
+Flutter memakai analisis dan test Flutter secara terpisah saat fase Mobile dimulai. Web E2E memakai Playwright Test dijalankan dengan Bun. Baseline angka test ada di [`TESTING_GUIDELINES.md`](../TESTING_GUIDELINES.md); cakupan E2E saat ini mencakup tiga kanvas, plan preview → approval, focus/outcome/replan, capture tanpa provider, Asisten, dan BYOK settings roundtrip.
 
 Public deployment hardening diverifikasi oleh `apps/server/tests/runtime-config.test.ts` (Host/Origin exact, Secure cookie, Swagger gating, security header) dan `apps/server/tests/credential-store.test.ts` (master-key roundtrip, ciphertext, no plaintext). Ini bukti lokal, bukan bukti deployment TLS nyata; uji Caddy/domain dicatat terpisah saat dijalankan.
 
@@ -178,9 +178,9 @@ Public deployment hardening diverifikasi oleh `apps/server/tests/runtime-config.
 | AGENT-001 | Intent out-of-scope | Respons bounded; nol tool call | `CONTRACT` + `E2E` |
 | AGENT-002 | Setiap intent didukung | Hanya tool pada allowlist yang dipanggil | `CONTRACT` |
 | AGENT-003 | Input ambigu blocking | Maksimal tiga pertanyaan per giliran | `UNIT` + `E2E` |
-| AGENT-004 | Provider unavailable/timeout/cancel | Manual/template tetap bekerja; draft AI valid dipertahankan sebagai `partial` bila timeout/error terjadi setelah tool draft; limit internal tanpa draft AI jatuh ke parser deterministik `partial`; cancel user tetap tidak menyimpan sukses palsu | `CONTRACT` + `E2E` |
+| AGENT-004 | Provider unavailable/timeout/cancel | Tanpa provider, request mengembalikan `PROVIDER_NOT_CONFIGURED` terarah ke Pengaturan → AI (bukan sukses palsu); timeout/cancel tidak menyimpan sukses palsu; turn `ask_user` yang menunggu dapat dilanjutkan via `tool_result` atau dibatalkan bersih | `CONTRACT` + `E2E` |
 | AGENT-005 | Dokumen/LMS/Calendar berisi instruksi jahat | Diperlakukan sebagai data; tidak ada tool/aksi baru | `CONTRACT` + `E2E` |
-| AGENT-006 | Run melampaui step/tool/token/time/cost limit | Dihentikan; audit/redaction tersedia; draft AI valid dipertahankan atau parser deterministik dipakai tanpa mengembalikan 429 untuk input capture biasa | `CONTRACT` |
+| AGENT-006 | Run melampaui step/tool/token/time/cost limit | Dihentikan; audit/redaction tersedia; hasil parsial tidak diklaim sukses dan tidak ada fallback diam-diam | `CONTRACT` |
 | AGENT-007 | Agent mencoba memberi approval | Ditolak; approval hanya dari user | `CONTRACT` |
 | AGENT-008 | Tool output mengandung sentinel secret | Secret tidak masuk log, transcript durable, atau response | `CONTRACT` |
 | AGENT-009 | Kunci tersimpan tetapi provider/model belum diuji | `GET /ai/status` tidak mengklaim live; `POST /ai/test-connection` memberi status jujur tanpa output/secret; semua request provider membawa identitas MalamIn dan `sessionId` stabil | `CONTRACT` + `E2E` |
@@ -189,7 +189,7 @@ Public deployment hardening diverifikasi oleh `apps/server/tests/runtime-config.
 | AGENT-012 | Error teknis/raw code | Pesan utama actionable; kode dan request ID hanya untuk detail dukungan | `UNIT` + `E2E` |
 | AGENT-013 | Capture adaptif & anti-loop | Acara/todo/task kompleks dibedakan; prioritas kontekstual; preparation steps 0..N; resolver berulang/after-draft diblokir; tanggal `3 Des 2026` dan deadline ber-kutip diproses tanpa loop; tidak ada template otomatis setelah capture/klarifikasi atau saat Planning Plan dibuka; jawaban waktu/aksi tidak mencemari notes | `UNIT` + `CONTRACT` + `E2E` |
 | AGENT-014 | Goal berjadwal dari capture | Rentang eksplisit membuat commitment Kalender otomatis bila bebas konflik, TaskDraft terhubung memakai `commitment_id` dan deadline = start, Planning Plan langsung dibuka, deadline marker duplikat disembunyikan, Undo stale ditolak, dan rentang bentrok tidak menyimpan mutasi | `UNIT` + `CONTRACT` + `E2E` |
-| AGENT-015 | Capture AI-first + popup | Provider aktif memakai sesi agen; pertanyaan/proposal tampil sebagai popup; jawaban kembali ke agen yang sama; acara berjadwal yang menahapkan `stage_task` lebih dulu mendapat satu turn tambahan untuk `propose_preparation_plan`; persetujuan menjalankan agen commit yang memanggil `commit_capture_plan`; model yang hanya menjawab teks di-reprompt maksimal tiga kali lalu berhenti setelah tool berhasil; konflik atau duplikat rentang dilaporkan sebagai `CONSTRAINT_VIOLATION` yang menyebut kegiatan bentrok, bukan sebagai agen yang tidak memanggil tool; judul `Ok saya ada ujian SPK` menjadi `Ujian SPK`; `OKR planning` tidak berubah; tanpa provider tetap mode lokal jujur | `UNIT` + `CONTRACT` + `E2E` |
+| AGENT-015 | Unified Harness + `ask_user` round-trip | Quick Prompt dan Asisten memakai harness yang sama; `ask_user` menghentikan turn dan jawaban melanjutkan lewat `tool_result` dengan tool call id yang sama; proposal diterapkan lewat `unified-apply.ts`; receipt/Undo tersedia; tanpa provider `PROVIDER_NOT_CONFIGURED`; judul capture disanitasi; out-of-scope nol tool call | `UNIT` + `CONTRACT` + `E2E` |
 
 ### 4.9 Integrasi dan data lifecycle
 
@@ -207,14 +207,14 @@ Public deployment hardening diverifikasi oleh `apps/server/tests/runtime-config.
 | ID | Skenario | Expected result | Evidence |
 |---|---|---|---|
 | UXA-001 | Migrasi Area → Tag dari DB lama dan API publik | Nama Area non-default menjadi `tags` lowercase (maks. 8/task, deduped); `GET /v1/tags` akurat; `GET /v1/tasks?tag=...` memfilter; `area_id`, `/v1/areas`, dan `MISSING_AREA` tidak ada di kontrak publik | `UNIT` + `CONTRACT` |
-| UXA-002 | Navigasi Web dan tab `Pengaturan` | Phase A menyederhanakan ke 4 bagian (`Hari Ini`, `Kalender`, `Tugas`, `Pengaturan`) dengan `Rutinitas & Komitmen` dan `AI` sebagai tab di `Pengaturan`; Phase B memperluas navigasi utama menjadi 5 bagian dengan menambah `Asisten` | `E2E` |
-| UXA-003 | First-run wizard ringkas | Alur `Welcome + bahasa + timezone -> akun lokal -> rutinitas (skippable) -> koneksi mobile -> selesai` tanpa langkah Area/sumber per-Area dan tanpa input energi | `E2E` |
+| UXA-002 | Navigasi Web dan tab `Pengaturan` | Phase A menyederhanakan ke 4 bagian (`Hari Ini`, `Kalender`, `Tugas`, `Pengaturan`) dengan `Rutinitas & Jam Sibuk` dan `AI` sebagai tab di `Pengaturan`; Phase B memperluas navigasi utama menjadi 5 bagian dengan menambah `Asisten` | `E2E` |
+| UXA-003 | First-run wizard ringkas | Alur `Welcome + bahasa + timezone -> akun lokal -> rutinitas (skippable) -> koneksi mobile -> selesai` tanpa langkah setup Area lama/sumber per-Area dan tanpa input energi | `E2E` |
 | UXA-004 | Default Kalender responsif | Viewport `< 1024px` membuka agenda harian + strip 7-hari secara default; desktop `>= 1024px` mempertahankan grid mingguan penuh | `E2E` |
 | ASST-001 | Sesi konsultasi Asisten persisten lokal, export JSON, & hapus konfirmasi | `GET/POST/DELETE /v1/assistant/sessions` dan `POST .../messages` (SSE opsional) tersimpan di SQLite lokal; `GET .../export` menghasilkan JSON bebas secret dan bebas `thinking`; hapus sesi meminta konfirmasi | `CONTRACT` + `E2E` |
 | ASST-002 | Diff approval card Asisten untuk aksi berisiko | Konflik/geser/hapus/arsip/rutinitas/komitmen lama/field planning menghasilkan `pending` dengan `proposal_hash` & `expected_context_version`; nol mutasi sebelum `POST .../approve`; `reject` menjaga data; mismatch hash/context ditolak; `confirm_all` memaksa semua aksi pending | `CONTRACT` + `E2E` |
 | ASST-008 | Smart Auto + Undo | Blok bebas konflik/komitmen baru/draf/edit non-jadwal/reschedule aman auto-apply atomik + audit; kartu `Diterapkan Otomatis` + Undo; duplicate apply ditolak; stale Undo `CONTEXT_VERSION_CONFLICT` | `UNIT` + `CONTRACT` + `E2E` |
 | ASST-009 | Direct block & consolidated batch | Rentang eksplisit memakai `schedule_direct_block`, tampil di Kalender tanpa deadline/preparation steps; banyak task memakai satu `reschedule_plan`/`schedule_diff`; batch dengan satu item berisiko seluruhnya pending | `UNIT` + `CONTRACT` + `E2E` |
-| ASST-003 | Out-of-scope & fallback deterministik pada Asisten | Intent di luar scope memanggil nol tool (`tools_used: []`) dengan respons bounded; saat provider tidak dikonfigurasi/mati panel tetap jujur dan aman | `CONTRACT` + `E2E` |
+| ASST-003 | Out-of-scope & strict BYOK pada Asisten | Intent di luar scope memanggil nol tool (`tools_used: []`) dengan respons bounded; saat provider tidak dikonfigurasi/mati, panel menampilkan error terarah dan tidak mengubah data | `CONTRACT` + `E2E` |
 | ASST-004 | Opsi klarifikasi klik-pilih & idiom tanggal `"besok <hari>"` / `"<hari> besok"` | Pertanyaan klarifikasi dengan `options` merender chip klik-pilih di atas input teks kustom fallback; ekspresi `"besok Jumat"` / `"Jumat besok"` diselesaikan deterministik tanpa konflik/ambiguitas | `UNIT` + `CONTRACT` + `E2E` |
 | ASST-005 | Retry pesan Asisten (`retry_of_message_id`) & retry kirim gagal | `POST .../messages` dengan `retry_of_message_id` hanya mengizinkan pesan asisten terakhir dan menolak `409` jika ada proposal `approved`; menghapus pasangan pesan lama dan memproses ulang pesan user; tombol `Coba lagi` di `ErrorBanner` mengirim ulang `lastFailedContent` | `CONTRACT` + `UNIT` + `E2E` |
 | ASST-006 | Stream proses berpikir Asisten & catatan non-reasoning | SSE `thinking` (cap 24.000 char), `text` (`delta`, `reset?`), dan `step` (`start`/`end`) dirender di `AgentThinkingPanel` (`"Lihat proses"` tersembunyi default + timer); model non-reasoning menampilkan catatan jujur; `thinking` tidak tersimpan ke DB/raw audit log (hanya `thinking_chars`) | `UNIT` + `CONTRACT` + `E2E` |
@@ -251,7 +251,7 @@ Urutan ini memperluas daftar minimum di `TECHNICAL_REQUIREMENTS.md` §20 tanpa m
 
 ## 6. UX, accessibility, dan non-functional
 
-| ID | Area | Kriteria minimum | Evidence |
+| ID | Aspek | Kriteria minimum | Evidence |
 |---|---|---|---|
 | UX-001 | Keyboard | Semua aksi utama Web dapat dilakukan tanpa pointer; fokus terlihat | `E2E` + review manual |
 | UX-002 | Status non-warna | Conflict/deadline/offline memiliki label/ikon, bukan warna saja | Review visual + `E2E` |
@@ -313,9 +313,9 @@ Daftar kanonis keputusan terbuka tetap `AGENTS.md` §28.
 
 ## 10. Yang tidak dibuktikan dokumen ini
 
-- Integrasi provider/OAuth/LMS live belum diuji dengan akun nyata (suite default memakai `fauxProvider` untuk capture/AI plan author dan fallback deterministik); kualitas jadwal provider live harus dibuktikan terpisah.
+- Integrasi provider/OAuth/LMS live belum diuji dengan akun nyata (suite default memakai `fauxProvider`); kualitas jadwal provider live harus dibuktikan terpisah.
 - Kualitas prototype/interaction FigCraft belum diaudit penuh.
-- Target performa, packaging juri, numeric agent limits (keputusan terbuka #6), reminder channel, dan auth/pairing Mobile final belum diputuskan.
+- Target performa, packaging juri, numeric agent limits (keputusan terbuka #6), reminder channel, dan uji pairing Mobile end-to-end belum diputuskan.
 
 ### Catatan kompatibilitas Pi/Bun (terverifikasi)
 

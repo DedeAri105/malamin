@@ -566,7 +566,7 @@ async function request<T>(options: RequestOptions): Promise<T> {
           : response.status === 404
             ? "NOT_FOUND"
             : response.status === 412
-              ? "SYNC_CONFLICT"
+              ? "PROVIDER_NOT_CONFIGURED"
               : response.status === 422
                 ? "VALIDATION_FAILED"
                 : response.status === 429

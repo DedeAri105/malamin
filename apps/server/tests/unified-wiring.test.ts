@@ -1,49 +1,27 @@
 import type { Database } from "bun:sqlite";
 import {
   fauxAssistantMessage,
-  fauxProvider,
   fauxToolCall,
   type FauxProviderHandle
 } from "@earendil-works/pi-ai";
-import { builtinModels } from "@earendil-works/pi-ai/providers/all";
-import { afterEach, describe, expect, it } from "vitest";
-import { EncryptedCredentialStore } from "../src/ai/credential-store";
-import { createEnvMasterKeyProtector } from "../src/ai/env-key-protector";
+import { describe, expect, it } from "vitest";
 import { openDatabase } from "../src/db";
 import {
   bearer,
-  createTestApp,
   idempotencyKey,
   registerAccount,
-  TEST_MASTER_KEY,
   TEST_TIMEZONE,
   type TestApp
 } from "./support";
+import { useTestApp } from "./helpers/app";
+import { createFauxRuntime } from "./helpers/faux";
 
 const NOW = "2026-12-12T03:00:00Z"; // Sabtu 10.00 WIB
 const TIMEZONE = TEST_TIMEZONE;
 
 let context: TestApp | null = null;
+const createTestApp = useTestApp();
 
-afterEach(async () => {
-  if (context) await context.close();
-  context = null;
-});
-
-function createFauxRuntime(credentialsDir: string) {
-  const credentials = new EncryptedCredentialStore(
-    credentialsDir,
-    createEnvMasterKeyProtector(TEST_MASTER_KEY)
-  );
-  const faux = fauxProvider({
-    provider: "faux-ai",
-    models: [{ id: "faux-chat-1", name: "Faux Chat 1", contextWindow: 32_000 }],
-    tokensPerSecond: 100_000
-  });
-  const models = builtinModels({ credentials });
-  models.setProvider(faux.provider);
-  return { credentials, faux, models };
-}
 
 async function setup() {
   const base = await createTestApp();

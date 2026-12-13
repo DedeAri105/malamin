@@ -7,7 +7,12 @@ describe("Button loading feedback", () => {
     const html = renderToStaticMarkup(<Button loading>Menyusun...</Button>);
 
     expect(html).toContain("aria-busy=\"true\"");
-    expect(html).toContain("animate-spin");
+    expect(html).toContain('aria-hidden="true"');
+    expect(html).toContain('disabled=""');
     expect(html).toContain("Menyusun...");
+
+    const idle = renderToStaticMarkup(<Button>Kirim</Button>);
+    expect(idle).not.toContain("aria-busy");
+    expect(idle).not.toContain('disabled=""');
   });
 });

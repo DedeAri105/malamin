@@ -1,12 +1,10 @@
 import {
   fauxAssistantMessage,
-  fauxProvider,
   fauxText,
   fauxThinking,
   fauxToolCall
 } from "@earendil-works/pi-ai";
-import { builtinModels } from "@earendil-works/pi-ai/providers/all";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { classifyProviderError } from "../src/ai/agent-helpers";
 import { createAiRuntime } from "../src/ai/catalog";
 import { EncryptedCredentialStore } from "../src/ai/credential-store";
@@ -15,38 +13,18 @@ import { openDatabase } from "../src/db";
 import { listAuditEvents } from "../src/repositories/platform";
 import {
   bearer,
-  createTestApp,
   idempotencyKey,
   registerAccount,
   TEST_MASTER_KEY,
   TEST_TIMEZONE,
   type TestApp
 } from "./support";
+import { useTestApp } from "./helpers/app";
+import { createFauxRuntime } from "./helpers/faux";
 
 let context: TestApp | null = null;
+const createTestApp = useTestApp();
 
-afterEach(async () => {
-  if (context) await context.close();
-  context = null;
-});
-
-function createFauxRuntime(credentialsDir: string, tokensPerSecond = 100_000) {
-  const credentials = new EncryptedCredentialStore(
-    credentialsDir,
-    createEnvMasterKeyProtector(TEST_MASTER_KEY)
-  );
-  const faux = fauxProvider({
-    provider: "faux-ai",
-    models: [
-      { id: "faux-chat-1", name: "Faux Chat 1", contextWindow: 32_000 },
-      { id: "faux-reason-1", name: "Faux Reason 1", reasoning: true, contextWindow: 32_000 }
-    ],
-    tokensPerSecond
-  });
-  const models = builtinModels({ credentials });
-  models.setProvider(faux.provider);
-  return { credentials, faux, models };
-}
 
 describe("M4 AI Settings & BYOK", () => {
   it("lists catalog providers and models, stores credentials encrypted, and never leaks secrets", async () => {

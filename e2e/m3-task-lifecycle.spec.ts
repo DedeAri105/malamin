@@ -1,33 +1,14 @@
-import { expect, test, type Page } from "@playwright/test";
-import { signInOrRegister } from "./auth";
-
-async function navigateTo(page: Page, label: "Hari Ini" | "Kalender" | "Tugas", isMobile: boolean) {
-  if (isMobile) {
-    await page.getByRole("navigation", { name: "Navigasi bawah" }).getByRole("button", { name: label }).click();
-  } else {
-    await page.getByRole("navigation", { name: "Navigasi utama" }).getByRole("button", { name: label }).click();
-  }
-  await expect(page.getByRole("heading", { level: 1, name: label })).toBeVisible();
-}
-
-async function openComposer(page: Page, isMobile: boolean) {
-  if (isMobile) {
-    await page.getByRole("button", { name: "Buka menu navigasi" }).click();
-    await page.getByRole("dialog", { name: "Menu navigasi MalamIn" }).getByRole("button", { name: "Tambah Kegiatan" }).click();
-  } else {
-    await page.locator("aside").getByRole("button", { name: "Tambah Kegiatan" }).click();
-  }
-  await expect(page.getByRole("dialog", { name: "Tambah Kegiatan" })).toBeVisible();
-}
+import { expect, test } from "@playwright/test";
+import { navigateTo, openApp, openComposer, uniqueSuffix } from "./helpers";
 
 test.describe("M3 Task lifecycle", () => {
   test("edit then complete a task stays consistent across Tugas, Hari Ini, and Kalender", async ({
     page
   }, testInfo) => {
     const isMobile = testInfo.project.name === "mobile";
-    await signInOrRegister(page, isMobile);
+    await openApp(page, isMobile);
 
-    const originalTitle = `Catatan Rapat ${testInfo.project.name} ${Date.now().toString(36)}`;
+    const originalTitle = `Catatan Rapat ${testInfo.project.name} ${uniqueSuffix()}`;
     const updatedTitle = `${originalTitle} Revisi`;
 
     const deadlineDate = new Date(Date.now() + 24 * 60 * 60 * 1000);

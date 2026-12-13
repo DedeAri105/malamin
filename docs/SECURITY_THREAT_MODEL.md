@@ -14,10 +14,10 @@ Batas produk yang memengaruhi model:
 - Local-first, single local account untuk MVP.
 - Server lokal/LAN pribadi untuk perangkat pribadi, atau public single-tenant di balik TLS reverse proxy. Public deployment memakai allowlist Host/Origin domain, `Secure` cookie, dan trust proxy terbatas; SaaS/multi-tenant bukan scope.
 - Mobile online-first; tidak ada write queue atau AI offline.
-- Backend/domain memiliki otoritas validasi jadwal, konflik, deadline, approval, dan reminder; AI hanya menulis kandidat jadwal, dengan resolver waktu deterministik dan fallback planner deterministik.
+- Backend/domain memiliki otoritas validasi jadwal, konflik, deadline, approval, dan reminder; AI hanya menulis kandidat jadwal, dengan resolver waktu deterministik dan planner deterministik eksplisit untuk Planning Plan.
 - Agent/Pi bukan sandbox atau permission system.
 - Konten dokumen, LMS, Calendar, Notion, browser, dan tool output adalah data tidak tepercaya.
-- Cloud inference opt-in melalui BYOK; fungsi inti harus bekerja tanpa provider.
+- Cloud inference opt-in melalui BYOK; Quick Prompt/Chat strict BYOK, sementara Planning Plan menyediakan mode deterministik eksplisit.
 - Keputusan auth/session Web M1, credential store BYOK DPAPI/`MALAMIN_MASTER_KEY`, katalog model dinamis, dan default provider kosong sudah diputuskan; detail implementasi pairing Mobile, provider yang diuji live, reminder channel, dan retention masih terbuka di `AGENTS.md` §28.
 
 ## 2. Aset yang dilindungi

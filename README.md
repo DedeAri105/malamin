@@ -36,6 +36,8 @@ MalamIn merencanakan; aplikasi ini tidak menulis, mengerjakan, mengumpulkan, ata
 15. [`docs/SECURITY_REVIEW.md`](docs/SECURITY_REVIEW.md) — hasil review keamanan public deployment.
 16. [`docs/mobile/README.md`](docs/mobile/README.md) — handoff M6 Mobile Flutter.
 
+Peta arsitektur sistem ada di [`SYSTEM_MAP.md`](SYSTEM_MAP.md); aturan dan baseline test ada di [`TESTING_GUIDELINES.md`](TESTING_GUIDELINES.md).
+
 Untuk agent yang akan membuat UI, baca [`docs/UI_AGENT_GUIDE.md`](docs/UI_AGENT_GUIDE.md).
 
 [`docs/PRODUCT_PLAN_PROPOSAL.md`](docs/PRODUCT_PLAN_PROPOSAL.md) dipertahankan sebagai catatan keputusan arah baru yang sudah disetujui. [`MalamIn.md`](MalamIn.md) adalah konsep historis; dokumentasi di `docs/` lebih baru dan menjadi acuan utama.
@@ -79,7 +81,7 @@ Multi-tenant/SaaS tetap di luar scope.
 - Platform: Web React/PWA dan Mobile Flutter, terhubung ke backend/API bersama.
 - Runtime backend/tooling JS-TS: Bun 1.4.x dengan SQLite via `bun:sqlite`.
 - Scaffold repository: tersedia dan ter-commit.
-- Implementasi aplikasi: M1–M5 backend + Web delivered, termasuk AI-led Planning Plan dengan validator reject-only, fallback deterministik, dan Daily Lifecycle; 382 test, typecheck/build, dan 24/24 Playwright desktop + mobile lulus.
+- Implementasi aplikasi: M1–M5 backend + Web delivered (Unified Agent Harness v2.0 strict BYOK, validator reject-only, Daily Lifecycle). Baseline test terkini ada di [`TESTING_GUIDELINES.md`](TESTING_GUIDELINES.md); typecheck/build lulus.
 - M5 Daily Lifecycle (focus, outcome, replan, reminder UX, riwayat revisi minimal) sudah delivered dan diverifikasi lokal; Mobile/Flutter tetap M6.
-- Public single-tenant hardening dan runbook self-host tersedia; QR pairing endpoint, uji TLS nyata, dan lisensi open-source masih pending.
+- Public single-tenant hardening dan runbook self-host tersedia; QR pairing endpoint sudah ada (uji end-to-end Mobile, uji TLS nyata, dan lisensi open-source masih pending).
 - BYOK dan agent Pi sudah terimplementasi; integrasi live, MCP, LMS, serta provider live masih belum diuji.

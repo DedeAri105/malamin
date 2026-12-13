@@ -20,8 +20,8 @@ WebSocket baru dipertimbangkan jika ada kebutuhan live sync multi-perangkat yang
 
 | Endpoint | Stream | Catatan |
 |---|---|---|
-| `POST /v1/captures?stream=true` | `activity`, `step`, `text`, `thinking`, `final`, `error` | Capture natural language |
-| `POST /v1/assistant/sessions/{sessionId}/messages?stream=true` | `activity`, `step`, `text`, `thinking`, `final`, `error` | Pesan Asisten |
+| `POST /v1/agent/capture-sessions?stream=true` | `activity`, `step`, `text`, `thinking`, `ask_user`, `proposal_preview`, `receipt`, `final`, `error` | Capture natural language |
+| `POST /v1/assistant/sessions/{sessionId}/messages?stream=true` | `activity`, `step`, `text`, `thinking`, `ask_user`, `proposal_preview`, `receipt`, `final`, `error` | Pesan Asisten |
 
 Kirim:
 

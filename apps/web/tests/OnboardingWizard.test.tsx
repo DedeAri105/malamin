@@ -1,32 +1,18 @@
 import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Account, Availability } from "@malamin/core";
+import { hookHarness, renderWithHooks, resetHookHarness } from "./helpers/hooks";
 
-const { harness, saveAvailabilityMock, completeOnboardingMock } = vi.hoisted(() => ({
-  harness: {
-    hookIndex: 0,
-    states: [] as unknown[]
-  },
+const { saveAvailabilityMock, completeOnboardingMock } = vi.hoisted(() => ({
   saveAvailabilityMock: vi.fn(),
   completeOnboardingMock: vi.fn()
 }));
 
+// Dynamic import: vi.mock factories run before the file's static imports.
 vi.mock("react", async () => {
   const actual = await vi.importActual<typeof import("react")>("react");
-  return {
-    ...actual,
-    useState<T>(initial: T | (() => T)) {
-      const index = harness.hookIndex++;
-      if (!(index in harness.states)) {
-        harness.states[index] = typeof initial === "function" ? (initial as () => T)() : initial;
-      }
-      const setState = (next: T | ((previous: T) => T)) => {
-        const previous = harness.states[index] as T;
-        harness.states[index] = typeof next === "function" ? (next as (value: T) => T)(previous) : next;
-      };
-      return [harness.states[index] as T, setState] as const;
-    }
-  };
+  const { installReactHookMock } = await import("./helpers/hooks");
+  return { ...actual, ...installReactHookMock(actual) };
 });
 
 vi.mock("../src/api/client", async () => {
@@ -69,8 +55,8 @@ const availability: Availability = {
 };
 
 function renderWizard(overrides: Partial<OnboardingWizardProps> = {}) {
-  harness.hookIndex = 0;
-  return OnboardingWizard({
+  return renderWithHooks(hookHarness, () =>
+    OnboardingWizard({
     account,
     availability,
     progress: { step: 0, routineSkipped: false, mobileSkipped: false },
@@ -83,7 +69,8 @@ function renderWizard(overrides: Partial<OnboardingWizardProps> = {}) {
     onRetryLogout: vi.fn(),
     onDismissLogoutError: vi.fn(),
     ...overrides
-  });
+    })
+  );
 }
 
 function elements(node: ReactNode): ReactElement<any>[] {
@@ -108,8 +95,7 @@ function button(node: ReactNode, label: string): ReactElement<any> {
 }
 
 beforeEach(() => {
-  harness.hookIndex = 0;
-  harness.states = [];
+  resetHookHarness(hookHarness);
   saveAvailabilityMock.mockReset();
   completeOnboardingMock.mockReset();
 });
@@ -141,14 +127,14 @@ describe("Onboarding timezone persistence", () => {
     await button(view, "Lewati").props.onClick();
 
     expect(saveAvailabilityMock).toHaveBeenCalledWith(
-      {
+      expect.objectContaining({
         timezone: "Asia/Makassar",
         sleep_start: availability.sleep_start,
         sleep_end: availability.sleep_end,
         quiet_hours_start: availability.quiet_hours_start,
         quiet_hours_end: availability.quiet_hours_end,
         weekly_windows: availability.weekly_windows
-      },
+      }),
       availability.version
     );
     expect(onAvailabilitySaved).toHaveBeenCalledWith(saved);

@@ -1,17 +1,8 @@
-import { afterEach, describe, expect, it } from "vitest";
-import { bearer, createTestApp, idempotencyKey, registerAccount, type TestApp } from "./support";
+import { describe, expect, it } from "vitest";
+import { bearer, idempotencyKey, registerAccount } from "./support";
+import { useTestApp } from "./helpers/app";
 
-let context: TestApp | null = null;
-
-async function setup(): Promise<TestApp> {
-  context = await createTestApp();
-  return context;
-}
-
-afterEach(async () => {
-  if (context) await context.close();
-  context = null;
-});
+const setup = useTestApp();
 
 const basePayload = {
   timezone: "Asia/Jakarta",

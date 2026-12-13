@@ -8,7 +8,7 @@
 
 ## 1. Pilihan utama
 
-| Area | Pilihan | Catatan |
+| Aspek | Pilihan | Catatan |
 |---|---|---|
 | Bahasa backend/core | TypeScript | Domain, API, planner, tools |
 | Web | React + Vite | Client untuk setup/admin/planning lengkap |
@@ -172,7 +172,7 @@ Script JavaScript/TypeScript dijalankan dengan Bun. Versi patch Bun dipin saat s
 
 ### Tanggung jawab domain core
 
-- Task/Area/Deadline/PreparationStep contracts.
+- Task/Tag/Deadline/PreparationStep contracts.
 - Time resolution.
 - Planner constraint validation.
 - Deterministic fallback planning.
@@ -282,7 +282,7 @@ bun --bun run build
 bun --bun run test:e2e
 ```
 
-`bun --bun run check` menjalankan `typecheck`, `test`, dan `build`. Flag `--bun` memaksa tool JavaScript/TypeScript memakai Bun, bukan Node melalui shebang. Flutter memerlukan analisis dan test Flutter secara terpisah saat fase Mobile dimulai. Baseline lokal terkini: 380 test dan 24/24 Playwright desktop + mobile lulus.
+`bun --bun run check` menjalankan `typecheck`, `test`, dan `build`. Flag `--bun` memaksa tool JavaScript/TypeScript memakai Bun, bukan Node melalui shebang. Flutter memerlukan analisis dan test Flutter secara terpisah saat fase Mobile dimulai. Baseline angka test ada di [`TESTING_GUIDELINES.md`](../TESTING_GUIDELINES.md).
 
 ## 14. Dependency policy
 
@@ -318,7 +318,7 @@ bun --bun run test:e2e
 2. Flutter state management.
 3. Mobile secure storage.
 4. Provider AI yang akan diuji live; credential store DPAPI/`MALAMIN_MASTER_KEY` dan katalog/default model sudah diputuskan.
-5. Implementasi endpoint QR pairing; desain one-time challenge + PIN fallback sudah diputuskan.
+5. Uji pairing QR end-to-end dari client Mobile; desain one-time challenge + PIN fallback sudah dikunci dan endpoint server sudah ada.
 6. Lisensi open-source final.
 7. Cache read-only opsional pasca-MVP.
 8. Packaging aplikasi untuk juri.

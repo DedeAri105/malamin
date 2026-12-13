@@ -1,26 +1,9 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { isAllowedHost, isAllowedOrigin } from "../src/lib/network";
-import {
-  bearer,
-  createTestApp,
-  idempotencyKey,
-  registerAccount,
-  TEST_PIN,
-  TEST_TIMEZONE,
-  type TestApp
-} from "./support";
+import { bearer, idempotencyKey, registerAccount, TEST_PIN, TEST_TIMEZONE } from "./support";
+import { useTestApp } from "./helpers/app";
 
-let context: TestApp | null = null;
-
-async function setup(): Promise<TestApp> {
-  context = await createTestApp();
-  return context;
-}
-
-afterEach(async () => {
-  if (context) await context.close();
-  context = null;
-});
+const setup = useTestApp();
 
 describe("request context", () => {
   it("echoes a valid X-Request-Id", async () => {

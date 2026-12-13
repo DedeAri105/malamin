@@ -1,15 +1,10 @@
 import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Account, PlanDraft, SessionResponse, TodayResponse } from "@malamin/core";
+import { hookHarness, renderWithHooks, resetHookHarness } from "./helpers/hooks";
+import { ApiError } from "../src/api/client";
 
-const { harness, apiMocks, clearAuthTokenMock } = vi.hoisted(() => ({
-  harness: {
-    hookIndex: 0,
-    states: [] as unknown[],
-    refs: [] as Array<{ current: unknown }>,
-    memos: [] as Array<{ deps: unknown[] | undefined; value: unknown }>,
-    callbacks: [] as Array<{ deps: unknown[] | undefined; value: unknown }>
-  },
+const { apiMocks, clearAuthTokenMock } = vi.hoisted(() => ({
   apiMocks: {
     logout: vi.fn(),
     getBootstrap: vi.fn(),
@@ -24,53 +19,11 @@ const { harness, apiMocks, clearAuthTokenMock } = vi.hoisted(() => ({
   clearAuthTokenMock: vi.fn()
 }));
 
+// Dynamic import: vi.mock factories run before the file's static imports.
 vi.mock("react", async () => {
   const actual = await vi.importActual<typeof import("react")>("react");
-  const unchanged = (deps: unknown[] | undefined, previous: unknown[] | undefined) =>
-    Boolean(
-      previous &&
-        deps &&
-        previous.length === deps.length &&
-        previous.every((dependency, index) => Object.is(dependency, deps[index]))
-    );
-  return {
-    ...actual,
-    useState<T>(initial: T | (() => T)) {
-      const index = harness.hookIndex++;
-      if (!(index in harness.states)) {
-        harness.states[index] = typeof initial === "function" ? (initial as () => T)() : initial;
-      }
-      const setState = (next: T | ((previous: T) => T)) => {
-        const previous = harness.states[index] as T;
-        harness.states[index] = typeof next === "function" ? (next as (value: T) => T)(previous) : next;
-      };
-      return [harness.states[index] as T, setState] as const;
-    },
-    useRef<T>(initial: T) {
-      const index = harness.hookIndex++;
-      if (!(index in harness.refs)) harness.refs[index] = { current: initial };
-      return harness.refs[index] as { current: T };
-    },
-    useMemo<T>(factory: () => T, deps?: unknown[]) {
-      const index = harness.hookIndex++;
-      const previous = harness.memos[index];
-      if (!previous || !unchanged(deps, previous.deps)) {
-        harness.memos[index] = { deps, value: factory() };
-      }
-      return harness.memos[index]!.value as T;
-    },
-    useCallback<T extends (...args: never[]) => unknown>(callback: T, deps?: unknown[]) {
-      const index = harness.hookIndex++;
-      const previous = harness.callbacks[index];
-      if (!previous || !unchanged(deps, previous.deps)) {
-        harness.callbacks[index] = { deps, value: callback };
-      }
-      return harness.callbacks[index]!.value as T;
-    },
-    useEffect() {
-      harness.hookIndex++;
-    }
-  };
+  const { installReactHookMock } = await import("./helpers/hooks");
+  return { ...actual, ...installReactHookMock(actual) };
 });
 
 vi.mock("../src/api/client", async () => {
@@ -125,8 +78,7 @@ const session: SessionResponse = {
 };
 
 function renderApp() {
-  harness.hookIndex = 0;
-  return App();
+  return renderWithHooks(hookHarness, () => App());
 }
 
 function elements(node: ReactNode): ReactElement<any>[] {
@@ -141,12 +93,22 @@ function findElement<T>(node: ReactNode, type: T): ReactElement<any> {
   return match;
 }
 
-function renderAuthenticatedApp() {
+async function renderAuthenticatedApp() {
+  // A rejected bootstrap settles the post-auth load without touching other mocks.
+  apiMocks.getBootstrap.mockRejectedValue(
+    new ApiError({
+      status: 401,
+      code: "AUTH_REQUIRED",
+      message: "Tidak ada sesi lokal.",
+      retryable: false,
+      requestId: "req_test"
+    })
+  );
   let view = renderApp();
-  harness.states[3] = false;
+  await flushAsyncUpdates();
   view = renderApp();
   findElement(view, AuthScreen).props.onAuthenticated(session);
-  harness.states[4] = false;
+  await flushAsyncUpdates();
   return renderApp();
 }
 
@@ -166,11 +128,7 @@ function deferred<T>() {
 }
 
 beforeEach(() => {
-  harness.hookIndex = 0;
-  harness.states = [];
-  harness.refs = [];
-  harness.memos = [];
-  harness.callbacks = [];
+  resetHookHarness(hookHarness);
   vi.resetAllMocks();
   const pending = new Promise<never>(() => undefined);
   for (const mock of Object.values(apiMocks)) mock.mockReturnValue(pending);
@@ -181,7 +139,7 @@ describe("App logout", () => {
     apiMocks.logout
       .mockRejectedValueOnce(new TypeError("network unavailable"))
       .mockResolvedValueOnce(undefined);
-    let view = renderAuthenticatedApp();
+    let view = await renderAuthenticatedApp();
 
     findElement(view, AppShell).props.onLogout();
     await flushAsyncUpdates();
@@ -207,7 +165,7 @@ describe("App logout", () => {
 describe("App replan state", () => {
   it("clears replan state on logout so it cannot reopen after re-authentication", async () => {
     apiMocks.logout.mockResolvedValue(undefined);
-    let view = renderAuthenticatedApp();
+    let view = await renderAuthenticatedApp();
 
     findElement(view, TodayScreen).props.onOpenReplan();
     view = renderApp();
@@ -223,8 +181,7 @@ describe("App replan state", () => {
     expect(findElement(view, AuthScreen)).toBeTruthy();
 
     findElement(view, AuthScreen).props.onAuthenticated(session);
-    harness.states[3] = false;
-    harness.states[4] = false;
+    await flushAsyncUpdates();
     view = renderApp();
     expect(findElement(view, ReplanModal).props.open).toBe(false);
     expect(findElement(view, PlanPreviewModal).props.open).toBe(false);
@@ -241,7 +198,7 @@ describe("App loader sequencing", () => {
       .mockReturnValueOnce(first.promise)
       .mockReturnValueOnce(second.promise)
       .mockReturnValueOnce(third.promise);
-    let view = renderAuthenticatedApp();
+    let view = await renderAuthenticatedApp();
 
     findElement(view, TodayScreen).props.onRetry();
     findElement(view, TodayScreen).props.onRetry();

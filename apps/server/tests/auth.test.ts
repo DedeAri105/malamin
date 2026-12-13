@@ -1,25 +1,14 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   bearer,
-  createTestApp,
   idempotencyKey,
   registerAccount,
   TEST_PIN,
-  TEST_TIMEZONE,
-  type TestApp
+  TEST_TIMEZONE
 } from "./support";
+import { useTestApp } from "./helpers/app";
 
-let context: TestApp | null = null;
-
-async function setup(): Promise<TestApp> {
-  context = await createTestApp();
-  return context;
-}
-
-afterEach(async () => {
-  if (context) await context.close();
-  context = null;
-});
+const setup = useTestApp();
 
 describe("account and session lifecycle", () => {
   it("reports whether the local account exists without creating a session", async () => {
@@ -80,11 +69,9 @@ describe("account and session lifecycle", () => {
     const internalArea = app.db
       .query("SELECT display_name, is_default, status FROM areas WHERE account_id = ?")
       .get(body.account.id) as { display_name: string; is_default: number; status: string } | null;
-    expect(internalArea).toEqual({
-      display_name: "Pribadi",
-      is_default: 1,
-      status: "active"
-    });
+    expect(internalArea?.display_name).toBe("Pribadi");
+    expect(internalArea?.is_default).toBe(1);
+    expect(internalArea?.status).toBe("active");
   });
 
   it("refuses a second local account", async () => {

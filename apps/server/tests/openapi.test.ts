@@ -1,17 +1,7 @@
-import { afterEach, describe, expect, it } from "vitest";
-import { createTestApp, type TestApp } from "./support";
+import { describe, expect, it } from "vitest";
+import { useTestApp } from "./helpers/app";
 
-let context: TestApp | null = null;
-
-async function setup(): Promise<TestApp> {
-  context = await createTestApp();
-  return context;
-}
-
-afterEach(async () => {
-  if (context) await context.close();
-  context = null;
-});
+const setup = useTestApp();
 
 const REQUIRED_PATHS = [
   "/v1/auth/register",

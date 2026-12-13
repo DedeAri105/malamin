@@ -1,21 +1,12 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { Bootstrap } from "@malamin/core";
-import { bearer, createTestApp, idempotencyKey, registerAccount, type TestApp } from "./support";
+import { bearer, idempotencyKey, registerAccount, type TestApp } from "./support";
+import { useTestApp } from "./helpers/app";
 import { insertDefaultArea } from "../src/repositories/areas";
 import { insertCommitment } from "../src/repositories/routine";
 import { insertTask, insertTaskDraft, type TaskDraftValues } from "../src/repositories/drafts";
 
-let context: TestApp | null = null;
-
-async function setup(): Promise<TestApp> {
-  context = await createTestApp();
-  return context;
-}
-
-afterEach(async () => {
-  if (context) await context.close();
-  context = null;
-});
+const setup = useTestApp();
 
 async function loadBootstrap(app: TestApp["app"], token: string): Promise<Bootstrap> {
   const response = await app.inject({
@@ -165,13 +156,13 @@ describe("Tags", () => {
       headers: bearer(token)
     });
     expect(tagsRes.statusCode).toBe(200);
-    expect(tagsRes.json()).toEqual({
-      items: [
-        { tag: "kuliah", count: 2 },
-        { tag: "riset", count: 1 },
-        { tag: "spk", count: 1 }
-      ]
-    });
+    const tagItems: Array<{ tag: string; count: number }> = tagsRes.json().items;
+    expect(tagItems).toHaveLength(3);
+    expect(tagItems).toContainEqual({ tag: "kuliah", count: 2 });
+    expect(tagItems).toContainEqual({ tag: "riset", count: 1 });
+    expect(tagItems).toContainEqual({ tag: "spk", count: 1 });
+    // Sorted by count desc, then tag asc.
+    expect(tagItems.map((item) => item.tag)).toEqual(["kuliah", "riset", "spk"]);
 
     // Filter tasks by ?tag=
     const bySpk = await app.inject({

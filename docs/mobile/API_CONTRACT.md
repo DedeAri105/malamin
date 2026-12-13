@@ -91,7 +91,7 @@ Aturan client:
 
 ## 7. Endpoint yang paling sering dipakai Mobile
 
-| Area | Endpoint |
+| Aspek | Endpoint |
 |---|---|
 | Auth | `GET /auth/status`, `POST /auth/sessions`, `DELETE /auth/sessions/current` |
 | Pairing | lihat [`PAIRING_AND_SESSION.md`](PAIRING_AND_SESSION.md) |
@@ -99,7 +99,7 @@ Aturan client:
 | Hari Ini | `GET /today` (lihat OpenAPI untuk query) |
 | Kalender | `GET /calendar` |
 | Tugas | `GET /tasks`, `GET /tasks/{id}`, `PATCH /tasks/{id}` |
-| Capture | `POST /captures`, `POST /captures?stream=true`, `POST /agent/capture-sessions` |
+| Capture | `POST /agent/capture-sessions` (+ `?stream=true`, `/{id}/answers`, `/{id}/confirm`) |
 | Asisten | `GET /assistant/sessions`, `POST /assistant/sessions/{id}/messages?stream=true` |
 | Approval | `POST /assistant/proposals/{id}/approve`, `reject`, `revise`, `undo` |
 | Focus | `POST /focus-sessions`, `POST /focus-sessions/{id}/finish` |

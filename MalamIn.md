@@ -1,5 +1,7 @@
 # MalamIn
 
+> **[HISTORICAL / ARCHIVED]** Konsep awal, bukan dokumentasi terkini. Isi di bawah tidak mengalahkan [docs/README.md](docs/README.md), [SYSTEM_MAP.md](SYSTEM_MAP.md), atau dokumen di `docs/`.
+
 > **Dokumen produk terkini:** [docs/README.md](docs/README.md). File ini dipertahankan sebagai catatan konsep awal.
 >
 > **Catatan arah produk:** MalamIn telah berkembang dari study planner khusus mahasiswa menjadi **adaptive activity planner universal** dengan mahasiswa sebagai use case showcase. Tiga kanvas utamanya adalah Hari Ini, Kalender, dan Tugas; platformnya direncanakan sebagai Web + Flutter dengan backend/API bersama. Stack terkini memakai **Bun 1.4.x** dan **`bun:sqlite`**; referensi Node di bawah bersifat historis. Isi historis di bawah tidak mengalahkan dokumentasi di `docs/`.

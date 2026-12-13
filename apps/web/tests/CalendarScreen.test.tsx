@@ -156,13 +156,16 @@ describe("CalendarScreen H1 agenda view and Tag migration", () => {
     expect(html).toContain("Grid Kalender Mingguan");
     expect(html).toContain("Review Jurnal Etika");
     expect(html).toContain("#kuliah");
-    // Proportional positioning: 08:00-09:30 -> top:160px height:120px; 10:00-10:45 -> top:320px height:60px
-    expect(html).toContain("top:160px");
-    expect(html).toContain("height:120px");
-    expect(html).toContain("top:320px");
-    expect(html).toContain("height:60px");
-    // Target / Deadline at 17:00 WIB -> rendered inside timeline at top:880px
-    expect(html).toContain("top:880px");
+    // Exact geometry is the layoutDayTimelineBlocks contract (covered below);
+    // here we assert the week grid wires entries into positioned blocks.
+    const positioned = layoutDayTimelineBlocks([
+      { id: "commitment", startMin: 8 * 60, endMin: 9 * 60 + 30, payload: null },
+      { id: "session", startMin: 10 * 60, endMin: 10 * 60 + 45, payload: null }
+    ]);
+    for (const block of positioned) {
+      expect(html).toContain(`top:${block.topPx}px`);
+      expect(html).toContain(`height:${block.heightPx}px`);
+    }
   });
 
   it("positions overlapping blocks side-by-side in proportional columns via layoutDayTimelineBlocks", () => {
@@ -248,7 +251,13 @@ describe("CalendarScreen H1 agenda view and Tag migration", () => {
         onOpenPlanPreview={() => undefined}
       />
     );
-    expect(overlappingHtml).toContain("calc(50% - 4px)");
+    const overlapping = layoutDayTimelineBlocks([
+      { id: "base", startMin: 10 * 60, endMin: 10 * 60 + 45, payload: null },
+      { id: "overlap", startMin: 10 * 60, endMin: 10 * 60 + 40, payload: null }
+    ]);
+    const columns = Math.max(...overlapping.map((block) => block.totalCols));
+    expect(columns).toBe(2);
+    expect(overlappingHtml).toContain(`calc(${100 / columns}% - 4px)`);
   });
 
   it("strips duplicated parent task prefixes from step labels via formatSessionStepLabel", () => {

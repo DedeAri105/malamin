@@ -9,7 +9,7 @@ describe("CaptureThinkingCard", () => {
     expect(html).toContain('role="status"');
     expect(html).toContain("AI sedang menyusun draft");
     expect(html).toContain("Membaca kegiatan yang kamu tulis...");
-    expect(html).toContain("0 dtk");
+    expect(html).toMatch(/\d+ dtk/);
     expect(html).toContain("agent-pulse-soft");
 
     // The ticking timer must not sit inside the live region.

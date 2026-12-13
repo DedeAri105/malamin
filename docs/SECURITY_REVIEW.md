@@ -41,7 +41,7 @@ Verifikasi: `runtime-config.test.ts`, `auth.test.ts`, `http-kernel.test.ts`, `ai
 4. **Jangan set `MALAMIN_TRUST_PROXY=true`.** Default sudah loopback; untuk NPM/Docker isi CIDR proxy. API harus bind `127.0.0.1`.
 5. **Jangan aktifkan `/docs` permanen.** Nyalakan sementara, matikan lagi.
 6. **Master key BYOK harus disimpan terpisah dari backup credentials.** Kehilangan key membuat credential tidak terbaca; kebocoran key + file credential membuka API key.
-7. **QR pairing belum diimplementasikan.** Jangan mengklaim pairing seamless sudah siap; spesifikasi ada di `docs/mobile/PAIRING_AND_SESSION.md`.
+7. **Pairing QR Mobile belum diuji end-to-end.** Endpoint server (`/v1/auth/pairing-tokens`, `/v1/auth/pair`) sudah ada, tetapi client Mobile belum dibuat; jangan mengklaim pairing seamless sudah siap. Spesifikasi ada di `docs/mobile/PAIRING_AND_SESSION.md`.
 8. **Generator Dart belum diuji.** `operationId` stabil sudah tersedia, tetapi kompatibilitas OpenAPI 3.1 harus di-spike sebelum codegen.
 9. **Lisensi open-source belum dipilih.** Tambahkan `LICENSE` sebelum mengklaim open source.
 

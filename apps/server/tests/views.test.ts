@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   calendarResponseSchema,
   todayResponseSchema,
@@ -9,20 +9,14 @@ import {
 } from "@malamin/core";
 import {
   bearer,
-  createTestApp,
   idempotencyKey,
   registerAccount,
   type TestApp
 } from "./support";
+import { useTestApp } from "./helpers/app";
 
 let testApp: TestApp | null = null;
-
-afterEach(async () => {
-  if (testApp) {
-    await testApp.close();
-    testApp = null;
-  }
-});
+const createTestApp = useTestApp();
 
 async function createAndStageTask(
   app: TestApp["app"],

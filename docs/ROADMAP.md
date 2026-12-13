@@ -22,17 +22,17 @@
 | Milestone | Hasil |
 |---|---|
 | M0 — Product truth & visual design | Dokumen selaras, PRODUCT.md, visual direction, seluruh frame Web/Mobile |
-| M1 — Domain & API foundation | Account/session dasar, Area/Task/Time, OpenAPI, SQLite via `bun:sqlite` |
+| M1 — Domain & API foundation | Account/session dasar, Area/Task/Time (Area kini legacy internal → Tag), OpenAPI, SQLite via `bun:sqlite` |
 | M2 — Deterministic planning | Preparation scheduling, planner, preview, approval, audit, reminder |
 | M3 — Three-view Web | Hari Ini, Kalender, Tugas konsisten |
 | M4 — AI capture & backward planning | NL draft, clarification, decomposition proposal, BYOK, AI-led Planning Plan dengan validator/fallback |
-| M4.5 Phase A — UX simplification & Area → Tag | First-run ringkas, audit polish, default Kalender mobile, `tags: string[]` & `GET /v1/tags` (selesai — 212 Vitest + 14/14 Playwright) |
+| M4.5 Phase A — UX simplification & Area → Tag | First-run ringkas, audit polish, default Kalender mobile, `tags: string[]` & `GET /v1/tags` (selesai & terverifikasi lokal) |
 | M4.5 Phase B — Asisten konsultasi & approval settings | Navigasi 5 bagian dengan panel `'Asisten'` persisten lokal + diff approval cards untuk aksi berisiko + opsi klarifikasi capture (selesai & terverifikasi lokal) |
 | M4.5 Phase C — UX agentik & penjadwalan adaptif | Penghapusan energi di UX/agen (DB legacy `"medium"`), `distribution: "auto"` + `session_overrides` / `pinned_sessions`, langkah persiapan `0..N`, SSE `thinking`/`text`/`step`, Retry, `schedule_diff` + `ScheduleChangeDetailScreen` + `revise`, `Enter`/`Shift+Enter`, viewport-locked chat (selesai & terverifikasi lokal) |
 | M4.5 Smart Auto — Safe execution & Undo | `schedule_direct_block`, auto-apply aksi aman, `confirm_all`, batch diff terpadu, Undo stale guard (selesai & terverifikasi lokal) |
 | M5 — Daily lifecycle | Focus, outcome, replan, reminder UX |
 | M6 — Mobile Flutter | Server connection, Hari Ini, capture, agenda, focus/outcome |
-| M7 — Showcase hardening | Demo mahasiswa, memory, export, security, fallback |
+| M7 — Showcase hardening | Demo mahasiswa, memory, export, security, resiliensi |
 | M8 — Optional interoperability | MCP, satu integrasi live, LMS PoC |
 
 Jangan memulai M8 sebelum M0–M6 stabil.
@@ -76,7 +76,7 @@ Pekerjaan lanjutan pada tahap ini hanya sinkronisasi dokumentasi dan kontrak wor
 
 ### Exit criteria
 
-- API dapat membuat account/Area/task draft.
+- API M1 dapat membuat account/Area/task draft; Area kini legacy internal dan tidak diekspos publik.
 - Relative time menghasilkan window eksplisit atau clarification.
 - Client TypeScript/Dart dapat dikontrakkan dari OpenAPI.
 - Tidak ada UI yang mengakses DB.
@@ -89,7 +89,7 @@ Pekerjaan lanjutan pada tahap ini hanya sinkronisasi dokumentasi dan kontrak wor
 
 ## 5. Fase 2 — Deterministic planning
 
-**Status:** selesai dan diverifikasi lokal — 117 test lulus, `typecheck`/`build` lulus, 10 endpoint baru di OpenAPI, smoke apply → revision + reminder.
+**Status:** selesai dan diverifikasi lokal; `typecheck`/`build` lulus, 10 endpoint baru di OpenAPI, smoke apply → revision + reminder.
 
 ### Pekerjaan
 
@@ -117,7 +117,7 @@ Pekerjaan lanjutan pada tahap ini hanya sinkronisasi dokumentasi dan kontrak wor
 
 ## 6. Fase 3 — Three-view Web
 
-**Status:** tiga kanvas, `GET /v1/today`, `GET /v1/calendar`, shared composer, Plan Preview/approval, serta endpoint tulis Task (`PATCH /v1/tasks/{taskId}`, `POST /v1/tasks/{taskId}/archive`, `POST /v1/tasks/{taskId}/complete`) dan wiring siklus hidup di kanvas Tugas sudah terkirim; 156 test lulus, 8/8 Playwright E2E, 8 screenshot. Edit memisahkan perubahan planning-relevant (menaikkan `context_version`) dari perubahan judul/catatan; selesaikan hanya mengubah status Task; arsip menyimpan riwayat dan membatalkan reminder Task terkait.
+**Status:** tiga kanvas, `GET /v1/today`, `GET /v1/calendar`, shared composer, Plan Preview/approval, serta endpoint tulis Task (`PATCH /v1/tasks/{taskId}`, `POST /v1/tasks/{taskId}/archive`, `POST /v1/tasks/{taskId}/complete`) dan wiring siklus hidup di kanvas Tugas sudah terkirim; test dan Playwright E2E lulus. Edit memisahkan perubahan planning-relevant (menaikkan `context_version`) dari perubahan judul/catatan; selesaikan hanya mengubah status Task; arsip menyimpan riwayat dan membatalkan reminder Task terkait.
 
 ### Pekerjaan
 
@@ -143,7 +143,7 @@ Pekerjaan lanjutan pada tahap ini hanya sinkronisasi dokumentasi dan kontrak wor
 
 ## 7. Fase 4 — AI capture dan backward planning
 
-**Status:** selesai dan diverifikasi lokal — baseline terkini 193 test, `typecheck`/`build` lulus, 12/12 Playwright. Deterministik fallback jalan tanpa provider; Pi + BYOK diverifikasi di Bun 1.4.4 (`pi-ai@1.6.1`, `pi-agent-core@1.6.1`). Live provider/OAuth belum diuji dengan akun nyata.
+**Status:** selesai dan diverifikasi lokal; `typecheck`/`build` lulus. Planner deterministik eksplisit tersedia; Pi + BYOK diverifikasi di Bun 1.4.4 (`pi-ai@1.6.1`, `pi-agent-core@1.6.1`). Live provider/OAuth belum diuji dengan akun nyata.
 
 ### Pekerjaan
 
@@ -153,7 +153,7 @@ Pekerjaan lanjutan pada tahap ini hanya sinkronisasi dokumentasi dan kontrak wor
 - NL capture → TaskDraft.
 - Clarification maksimal tiga.
 - Preparation proposal.
-- Provider fallback/manual mode.
+- Provider failure handling (strict BYOK).
 - Limits/cancel/audit/redaction.
 
 ### Exit criteria
@@ -170,11 +170,11 @@ Pekerjaan lanjutan pada tahap ini hanya sinkronisasi dokumentasi dan kontrak wor
 
 ## 7A. Fase 4.5 Phase A — UX Simplification + Area → Tag (Selesai)
 
-**Status:** selesai dan diverifikasi lokal — 212 Vitest lulus, `typecheck`/`build` lulus, dan 14/14 Playwright desktop + mobile lulus.
+**Status:** selesai dan diverifikasi lokal. Baseline test terkini ada di [`TESTING_GUIDELINES.md`](../TESTING_GUIDELINES.md).
 
 ### Pekerjaan
 
-- Penyederhanaan navigasi Web menjadi 4 bagian utama (`Hari Ini`, `Kalender`, `Tugas`, `Pengaturan` dengan tab `Rutinitas & Komitmen` dan `AI`).
+- Penyederhanaan navigasi Web menjadi 4 bagian utama (`Hari Ini`, `Kalender`, `Tugas`, `Pengaturan` dengan tab `Rutinitas & Jam Sibuk` dan `AI`).
 - Penyederhanaan first-run wizard (`Welcome + bahasa + timezone -> akun lokal -> rutinitas/availability (skippable) -> koneksi mobile opsional -> selesai`), tanpa langkah Area/sumber per-Area.
 - Migrasi Area → Tag: hapus `/v1/areas`, `area_id`, dan `MISSING_AREA` dari UI & API publik; tambah `tags: string[]` (lowercase, maks. 8/task, deduped) pada `Task`/`TaskDraft`, `GET /v1/tags` untuk jumlah tag aktif, serta filter `tag` pada `GET /v1/tasks`. Tabel `areas`/`area_id` tetap internal legacy untuk mengonversi nama Area non-default menjadi tag.
 - Default Kalender mobile (`< lg` / `< 1024px`) ke agenda harian + strip 7-hari (desktop tetap grid mingguan penuh) dan audit polish UI.
@@ -188,7 +188,7 @@ Pekerjaan lanjutan pada tahap ini hanya sinkronisasi dokumentasi dan kontrak wor
 
 ## 7B. Fase 4.5 Phase B — Asisten Konsultasi & Pengaturan Berbasis Approval (Terimplementasi Lokal)
 
-**Status:** Phase B + Phase C + Smart Auto terimplementasi dan terverifikasi lokal (380 Vitest, typecheck/build, 24/24 Playwright desktop + mobile).
+**Status:** Phase B + Phase C + Smart Auto terimplementasi dan terverifikasi lokal. Baseline test terkini ada di [`TESTING_GUIDELINES.md`](../TESTING_GUIDELINES.md).
 
 ### Pekerjaan
 
@@ -202,11 +202,11 @@ Pekerjaan lanjutan pada tahap ini hanya sinkronisasi dokumentasi dan kontrak wor
 
 - Sesi konsultasi Asisten tersimpan di SQLite lokal serta dapat dihapus/diekspor tanpa secret leakage.
 - Tidak ada mutasi berisiko sebelum user menyetujui diff approval card; aksi aman auto-apply + Undo dan stale Undo ditolak.
-- Out-of-scope intent tetap nol tool call dan mode deterministik tetap bekerja tanpa provider.
+- Out-of-scope intent tetap nol tool call; tanpa provider, Asisten mengembalikan error terarah ke Pengaturan → AI (bukan fallback non-AI).
 
-## 7C. Fase 4.5 Phase C — Penyempurnaan UX Agentik & Penjadwalan Adaptif (Aktif / Cut Line Sebelum M5)
+## 7C. Fase 4.5 Phase C — Penyempurnaan UX Agentik & Penjadwalan Adaptif (Selesai)
 
-**Status:** terimplementasi lokal; seluruh exit criteria Phase B & Phase C wajib terverifikasi sebelum membuka M5 (Daily Lifecycle).
+**Status:** selesai dan terverifikasi lokal; M5 (Daily Lifecycle) sudah delivered setelahnya.
 
 ### Pekerjaan
 
@@ -223,7 +223,7 @@ Pekerjaan lanjutan pada tahap ini hanya sinkronisasi dokumentasi dan kontrak wor
 
 ## 8. Fase 5 — Daily lifecycle
 
-**Status:** terimplementasi dan terverifikasi lokal (380 Vitest, typecheck/build, 24/24 Playwright desktop + mobile). Focus session, outcome, replan + approval baru, reminder center/action/snooze, quiet hours, dan riwayat revisi minimal tersedia. Provider AI live tetap belum diuji.
+**Status:** terimplementasi dan terverifikasi lokal. Focus session, outcome, replan + approval baru, reminder center/action/snooze, quiet hours, dan riwayat revisi minimal tersedia. Provider AI live tetap belum diuji; baseline test terkini ada di [`TESTING_GUIDELINES.md`](../TESTING_GUIDELINES.md).
 
 ### Pekerjaan
 
@@ -248,7 +248,7 @@ Pekerjaan lanjutan pada tahap ini hanya sinkronisasi dokumentasi dan kontrak wor
 
 ## 8B. Public self-host readiness (Pre-M6)
 
-**Status:** hardening dan dokumentasi tersedia; QR pairing endpoint belum diimplementasikan.
+**Status:** hardening dan dokumentasi tersedia; endpoint QR pairing sudah ada, uji end-to-end Mobile dan uji TLS nyata masih pending.
 
 ### Pekerjaan
 
@@ -309,7 +309,7 @@ Pekerjaan lanjutan pada tahap ini hanya sinkronisasi dokumentasi dan kontrak wor
 - Error copy.
 - Demo data/reset.
 - Packaging untuk juri.
-- Performance/provider failure fallback.
+- Performance dan penanganan provider failure.
 
 ### Exit criteria
 
@@ -368,11 +368,11 @@ Wajib:
 - Natural capture/draft.
 - Hari Ini/Kalender/Tugas.
 - Backward planning.
-- AI-led Planning Plan + deterministic fallback.
+- AI-led Planning Plan + mode deterministik eksplisit.
 - Preview/approval/replan.
 - Focus/outcome.
 - Reminder dasar.
-- BYOK atau demo provider dengan fallback.
+- BYOK (strict untuk Quick Prompt/Chat).
 - Mobile daily-use connection.
 
 Boleh dipotong:

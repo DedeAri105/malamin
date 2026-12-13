@@ -1,38 +1,19 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { expect, test, type Page } from "@playwright/test";
-import { signInOrRegister } from "./auth";
+import { expect, test } from "@playwright/test";
+import { navigateTo, openApp, openComposer, uniqueSuffix } from "./helpers";
 
 const SCREENSHOT_DIR = join(process.cwd(), "apps", "web", "screenshots", "m3");
 mkdirSync(SCREENSHOT_DIR, { recursive: true });
-
-async function navigateTo(page: Page, label: "Hari Ini" | "Kalender" | "Tugas", isMobile: boolean) {
-  if (isMobile) {
-    await page.getByRole("navigation", { name: "Navigasi bawah" }).getByRole("button", { name: label }).click();
-  } else {
-    await page.getByRole("navigation", { name: "Navigasi utama" }).getByRole("button", { name: label }).click();
-  }
-  await expect(page.getByRole("heading", { level: 1, name: label })).toBeVisible();
-}
-
-async function openComposer(page: Page, isMobile: boolean) {
-  if (isMobile) {
-    await page.getByRole("button", { name: "Buka menu navigasi" }).click();
-    await page.getByRole("dialog", { name: "Menu navigasi MalamIn" }).getByRole("button", { name: "Tambah Kegiatan" }).click();
-  } else {
-    await page.locator("aside").getByRole("button", { name: "Tambah Kegiatan" }).click();
-  }
-  await expect(page.getByRole("dialog", { name: "Tambah Kegiatan" })).toBeVisible();
-}
 
 test.describe("M3 Three-View Web & Plan Preview/Approval", () => {
   test("1. create a task and see it consistently in Tugas, Hari Ini, and Kalender", async ({
     page
   }, testInfo) => {
     const isMobile = testInfo.project.name === "mobile";
-    await signInOrRegister(page, isMobile);
+    await openApp(page, isMobile);
 
-    const taskTitle = `Makalah Sistem ${testInfo.project.name} ${Date.now().toString(36)}`;
+    const taskTitle = `Makalah Sistem ${testInfo.project.name} ${uniqueSuffix()}`;
     await openComposer(page, isMobile);
 
     await page.getByLabel("Judul kegiatan").fill(taskTitle);
@@ -57,9 +38,9 @@ test.describe("M3 Three-View Web & Plan Preview/Approval", () => {
     page
   }, testInfo) => {
     const isMobile = testInfo.project.name === "mobile";
-    await signInOrRegister(page, isMobile);
+    await openApp(page, isMobile);
 
-    const unscheduledTitle = `Ide Tanpa Jam ${testInfo.project.name} ${Date.now().toString(36)}`;
+    const unscheduledTitle = `Ide Tanpa Jam ${testInfo.project.name} ${uniqueSuffix()}`;
     await openComposer(page, isMobile);
 
     await page.getByLabel("Judul kegiatan").fill(unscheduledTitle);
@@ -85,9 +66,9 @@ test.describe("M3 Three-View Web & Plan Preview/Approval", () => {
   }, testInfo) => {
     const isMobile = testInfo.project.name === "mobile";
     const suffix = isMobile ? "mobile-390" : "desktop";
-    await signInOrRegister(page, isMobile);
+    await openApp(page, isMobile);
 
-    const plannedTitle = `Presentasi Etika ${testInfo.project.name} ${Date.now().toString(36)}`;
+    const plannedTitle = `Presentasi Etika ${testInfo.project.name} ${uniqueSuffix()}`;
     // Set deadline 2 days from now so deterministic planner can schedule today's window cleanly
     const deadlineDate = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000);
     const pad = (n: number) => String(n).padStart(2, "0");
@@ -180,9 +161,9 @@ test.describe("M3 Three-View Web & Plan Preview/Approval", () => {
 
   test("4. focus, outcome, and replan require a new approval", async ({ page }, testInfo) => {
     const isMobile = testInfo.project.name === "mobile";
-    await signInOrRegister(page, isMobile);
+    await openApp(page, isMobile);
 
-    const taskTitle = `Latihan Wawancara ${testInfo.project.name} ${Date.now().toString(36)}`;
+    const taskTitle = `Latihan Wawancara ${testInfo.project.name} ${uniqueSuffix()}`;
     const deadlineDate = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000);
     const pad = (n: number) => String(n).padStart(2, "0");
     const deadlineLocal = `${deadlineDate.getFullYear()}-${pad(deadlineDate.getMonth() + 1)}-${pad(deadlineDate.getDate())}T17:00`;

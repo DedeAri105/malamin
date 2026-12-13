@@ -1,6 +1,6 @@
 # Pairing dan Session Mobile
 
-Status: **spesifikasi**. QR seamless sudah dipilih sebagai jalur utama; endpoint challenge belum diimplementasikan. `POST /v1/devices/pair` dengan PIN tetap menjadi fallback.
+Status: **spesifikasi**. QR seamless sudah dipilih sebagai jalur utama; endpoint server (`POST /v1/auth/pairing-tokens`, `POST /v1/auth/pair`) tersedia, client Mobile belum diimplementasikan. `POST /v1/devices/pair` dengan PIN tetap menjadi fallback.
 
 ## 1. Model akun
 
@@ -120,7 +120,7 @@ Alur ini sudah ada:
 2. `POST /v1/devices/pair` dengan `{ display_name, pin, device_name }`.
 3. Simpan token di secure storage.
 
-Gunakan fallback ini jika kamera tidak tersedia, QR kedaluwarsa, atau pairing challenge belum diimplementasikan. PIN tidak boleh disimpan di perangkat.
+Gunakan fallback ini jika kamera tidak tersedia, QR kedaluwarsa, atau client QR belum tersedia. PIN tidak boleh disimpan di perangkat.
 
 ## 4. Session lifecycle
 

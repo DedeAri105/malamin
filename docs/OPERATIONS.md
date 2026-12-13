@@ -34,7 +34,7 @@ Scaffold memakai Bun **1.4.4** sesuai `packageManager` di root. Jalankan script 
 | Perintah root | Fungsi | Status/default |
 |---|---|---|
 | `bun run typecheck` | Pemeriksaan TypeScript tanpa emit | Tersedia pada scaffold |
-| `bun run test` | Menjalankan test suite | Tersedia; baseline 382 test |
+| `bun run test` | Menjalankan test suite | Tersedia; baseline angka di [`TESTING_GUIDELINES.md`](../TESTING_GUIDELINES.md) |
 | `bun run build` | Build `packages/core`, `apps/server`, dan `apps/web` | Tersedia pada scaffold |
 | `bun run check` | Menjalankan `typecheck`, lalu `test`, lalu `build` | Tersedia pada scaffold |
 | `bun run dev:server` | Menjalankan API Fastify | Bind `0.0.0.0:3040`; akses lewat IP LAN host |
@@ -109,7 +109,7 @@ Import/export data user mengikuti kontrak domain; backup operasional tidak otoma
 
 Demo harus memakai dummy data:
 
-- minimal satu Area akademik showcase dan satu Area universal non-akademik;
+- minimal satu kegiatan akademik showcase dan satu kegiatan universal non-akademik;
 - task sederhana, task berdeadline, commitment tetap, availability, dan quiet hours;
 - satu PlanDraft dengan konflik/alternatif;
 - satu approved PlanRevision dengan sesi dan reminder;
@@ -161,7 +161,7 @@ Dilarang dicatat:
 - credential store content;
 - payload LMS/browser yang belum diredaksi.
 
-Health/readiness harus memeriksa proses dan database, bukan mengklaim provider AI sehat. Provider unavailable tidak boleh membuat Planning Plan manual/fallback deterministik gagal; mode `auto` harus menampilkan asumsi fallback.
+Health/readiness harus memeriksa proses dan database, bukan mengklaim provider AI sehat. Tanpa provider, Quick Prompt/Chat mengembalikan error terarah ke Pengaturan → AI; Planning Plan mode `auto` dapat memakai planner deterministik dengan asumsi eksplisit.
 
 ## 10. Troubleshooting
 
@@ -179,22 +179,17 @@ Health/readiness harus memeriksa proses dan database, bukan mengklaim provider A
 | `STORAGE_FAILURE` | Disk, permission, lock, transaksi | Hentikan write; periksa log; rollback; jangan tampilkan sukses |
 | Apply ditolak | Hash/context/expiry/constraint berubah | Muat ulang preview dan minta approval baru |
 | Reminder tidak terkirim | Channel, quiet hours, retry exhausted | Periksa status reminder; kegagalan tidak menyelesaikan Task |
-| MCP/Pi gagal pada Bun | Versi paket/stdio | Jalankan smoke test; manual/deterministic mode tetap berjalan |
+| MCP/Pi gagal pada Bun | Versi paket/stdio | Jalankan smoke test; tanpa provider tampilkan error terarah, jangan mengklaim sukses |
 
 ## 11. Status verifikasi M1–M5 + public hardening
 
-M1–M5 backend/Web dan public deployment hardening sudah diverifikasi lokal pada 29 November 2026:
+Verifikasi lokal terakhir tercatat sebagai M1–M5 backend/Web delivered dan public deployment hardening tersedia. Baseline angka lengkap (73 file, 478 Vitest, 9 test E2E × 2 project + setup) ada di [`TESTING_GUIDELINES.md`](../TESTING_GUIDELINES.md); `typecheck`, `test`, `build`, dan `test:e2e` adalah gerbang yang harus dijalankan ulang sebelum mengklaim hasil baru.
 
-- `bun --bun run typecheck` lulus.
-- `bun --bun run test` lulus: 380 test di 43 file.
-- `bun --bun run build` lulus untuk core, server, Web, dan PWA assets.
-- `bun --bun run test:e2e` lulus: 24/24 Playwright desktop + mobile Web.
-- Fastify, SQLite migration/WAL/foreign key/transaksi/rollback, OpenAPI 3.1, auth/session, AI-led Planning Plan + validator/fallback planner, approval/reminder, tiga kanvas, capture Pi, BYOK DPAPI/master key, host/origin allowlist, Secure cookie, security header, dan Swagger dev-only diuji pada alur lokal.
-- Pi terverifikasi pada Bun 1.4.4 dengan `pi-ai@1.6.1` + `pi-agent-core@1.6.1`.
+Fastify, SQLite migration/WAL/foreign key/transaksi/rollback, OpenAPI 3.1, auth/session/pairing, Unified Agent Harness + validator, approval/reminder, tiga kanvas, BYOK DPAPI/master key, host/origin allowlist, Secure cookie, security header, dan Swagger dev-only diuji pada alur lokal. Pi terverifikasi pada Bun 1.4.4 dengan `pi-ai@1.6.1` + `pi-agent-core@1.6.1`.
 
 Masih pending sebelum showcase final:
 
-- Mobile Android/Flutter serta implementasi endpoint QR pairing.
+- Android/Flutter serta uji pairing QR end-to-end dari Mobile.
 - Uji deployment public nyata (Caddy + TLS + domain) dan backup/restore pada server bersih.
 - MCP, live Calendar/Notion, LMS/browser, serta provider AI dengan akun nyata.
 - Lisensi open-source final.
@@ -203,7 +198,7 @@ Setiap hasil baru harus dicatat sebagai bukti lokal, mocked, atau live. Jangan m
 
 ## 12. Keputusan operasional yang masih terbuka
 
-- Implementasi endpoint QR pairing dan Android/Flutter, secure storage, serta target perangkat/emulator.
+- Android/Flutter: secure storage, state management, dan target perangkat/emulator; endpoint QR pairing server sudah ada.
 - Provider AI yang akan diuji live dengan akun nyata; katalog model dinamis dan default kosong sudah diputuskan.
 - Kompatibilitas MCP stdio Windows dan pemilihan paket/versi final.
 - Target integrasi live pertama dan target LMS/browser.

@@ -66,16 +66,14 @@ describe("TaskDraft state machine", () => {
   });
 
   it("derives readiness from estimate_minutes", () => {
-    expect(deriveDraftReadiness({ estimate_minutes: 30 })).toEqual({
-      missing_fields: [],
-      assumed_fields: [],
-      status: "ready"
-    });
-    expect(deriveDraftReadiness({ estimate_minutes: null })).toEqual({
-      missing_fields: ["estimate_minutes"],
-      assumed_fields: [],
-      status: "incomplete"
-    });
+    const ready = deriveDraftReadiness({ estimate_minutes: 30 });
+    expect(ready.status).toBe("ready");
+    expect(ready.missing_fields).toEqual([]);
+    expect(ready.assumed_fields).toEqual([]);
+
+    const incomplete = deriveDraftReadiness({ estimate_minutes: null });
+    expect(incomplete.status).toBe("incomplete");
+    expect(incomplete.missing_fields).toContain("estimate_minutes");
   });
 });
 

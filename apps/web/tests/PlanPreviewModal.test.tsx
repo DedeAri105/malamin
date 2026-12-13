@@ -2,63 +2,16 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { PlanDraft, Task } from "@malamin/core";
 
-const { harness, createPlanDraftMock, decidePlanDraftMock } = vi.hoisted(() => ({
-  harness: {
-    active: false,
-    hookIndex: 0,
-    states: [] as unknown[],
-    refs: [] as Array<{ current: unknown }>,
-    memos: [] as Array<{ deps: unknown[] | undefined; value: unknown }>
-  },
+const { createPlanDraftMock, decidePlanDraftMock } = vi.hoisted(() => ({
   createPlanDraftMock: vi.fn(),
   decidePlanDraftMock: vi.fn()
 }));
 
+// Dynamic import: vi.mock factories run before the file's static imports.
 vi.mock("react", async () => {
   const actual = await vi.importActual<typeof import("react")>("react");
-  return {
-    ...actual,
-    useState<T>(initial: T | (() => T)) {
-      if (!harness.active) return actual.useState(initial);
-      const idx = harness.hookIndex++;
-      if (!(idx in harness.states)) {
-        harness.states[idx] = typeof initial === "function" ? (initial as () => T)() : initial;
-      }
-      const setState = (next: T | ((prev: T) => T)) => {
-        const current = harness.states[idx] as T;
-        harness.states[idx] =
-          typeof next === "function" ? (next as (prev: T) => T)(current) : next;
-      };
-      return [harness.states[idx] as T, setState] as const;
-    },
-    useRef<T>(initial: T) {
-      if (!harness.active) return actual.useRef(initial);
-      const idx = harness.hookIndex++;
-      if (!(idx in harness.refs)) {
-        harness.refs[idx] = { current: initial };
-      }
-      return harness.refs[idx] as { current: T };
-    },
-    useMemo<T>(factory: () => T, deps?: unknown[]) {
-      if (!harness.active) return actual.useMemo(factory, deps ?? []);
-      const idx = harness.hookIndex++;
-      const prev = harness.memos[idx];
-      const unchanged =
-        prev &&
-        deps &&
-        prev.deps &&
-        deps.length === prev.deps.length &&
-        deps.every((d, i) => Object.is(d, prev.deps![i]));
-      if (!unchanged) {
-        harness.memos[idx] = { deps, value: factory() };
-      }
-      return harness.memos[idx]!.value as T;
-    },
-    useEffect(effect: () => void | (() => void), deps?: unknown[]) {
-      if (!harness.active) return actual.useEffect(effect, deps);
-      // Skip side effects during synchronous unit-render harness; state is seeded directly.
-    }
-  };
+  const { installReactHookMock } = await import("./helpers/hooks");
+  return { ...actual, ...installReactHookMock(actual) };
 });
 
 vi.mock("../src/api/client", async () => {
@@ -73,7 +26,12 @@ vi.mock("../src/api/client", async () => {
   };
 });
 
-import { PlanPreviewModal } from "../src/components/PlanPreviewModal";
+import {
+  PlanPreviewModal,
+  type PlanPreviewModalProps
+} from "../src/components/PlanPreviewModal";
+import { hookHarness, renderSettled, resetHookHarness } from "./helpers/hooks";
+
 
 const sampleTask: Task = {
   id: "tsk_1",
@@ -208,47 +166,76 @@ function collectLabelKeys(node: unknown): string[] {
   return [...own, ...collectLabelKeys(element.props?.children)];
 }
 
+const baseProps: PlanPreviewModalProps = {
+  open: true,
+  task: sampleTask,
+  timezone: "Asia/Jakarta",
+  currentContextVersion: 1,
+  onClose: () => undefined,
+  onPlanApplied: () => undefined
+};
+
+function renderTree(overrides: Partial<PlanPreviewModalProps> = {}): Promise<unknown> {
+  return renderSettled(hookHarness, () => PlanPreviewModal({ ...baseProps, ...overrides }));
+}
+
+function renderHtml(overrides: Partial<PlanPreviewModalProps> = {}): Promise<string> {
+  return renderSettled(hookHarness, () =>
+    renderToStaticMarkup(<PlanPreviewModal {...baseProps} {...overrides} />)
+  );
+}
+
+type AnyElement = { type?: unknown; props?: Record<string, any> };
+
+function findAll(node: unknown, predicate: (element: AnyElement) => boolean): AnyElement[] {
+  if (Array.isArray(node)) return node.flatMap((child) => findAll(child, predicate));
+  if (!node || typeof node !== "object") return [];
+  const element = node as AnyElement;
+  const children = element.props?.children;
+  return [
+    ...(predicate(element) ? [element] : []),
+    ...(Array.isArray(children)
+      ? children.flatMap((child) => findAll(child, predicate))
+      : findAll(children, predicate))
+  ];
+}
+
+function change(tree: unknown, predicate: (element: AnyElement) => boolean, value: string): void {
+  const input = findAll(tree, predicate)[0];
+  if (!input) throw new Error("Input not found");
+  (input.props!.onChange as (event: { target: { value: string } }) => void)({
+    target: { value }
+  });
+}
+
+function setWindow(tree: unknown, start: string, end: string): void {
+  const inputs = findAll(
+    tree,
+    (element) => element.type === "input" && element.props?.type === "datetime-local"
+  );
+  if (inputs.length < 2) throw new Error("Scheduling window inputs not found");
+  inputs[0]!.props!.onChange({ target: { value: start } });
+  inputs[1]!.props!.onChange({ target: { value: end } });
+}
+
 describe("PlanPreviewModal W2 planner simplification and direct overrides", () => {
   beforeEach(() => {
-    harness.active = false;
-    harness.hookIndex = 0;
-    harness.states = [];
-    harness.refs = [];
-    harness.memos = [];
+    resetHookHarness(hookHarness);
     createPlanDraftMock.mockReset();
     decidePlanDraftMock.mockReset();
   });
 
-  it("renders prepare stage without energy or scheduling pattern controls while keeping 24h summary and min-session hint", () => {
-    // Seed useState slots in exact hook declaration order of PlanPreviewModal:
-    // 0: stage, 1: steps, 2: loadingProposal, 3: windowStartLocal, 4: windowEndLocal
-    harness.states[0] = "prepare";
-    harness.states[1] = [
+  it("renders prepare stage without energy or scheduling pattern controls while keeping 24h summary and min-session hint", async () => {
+    const proposalSteps = [
       {
-        id: "step_1",
-        task_id: sampleTask.id,
         title: "Susun kerangka slide presentasi etika profesi yang sangat panjang",
         estimated_minutes: 15,
         order: 1
       }
     ];
-    harness.states[2] = false;
-    harness.states[3] = "2026-11-27T09:00";
-    harness.states[4] = "2026-11-27T13:00";
-
-    harness.active = true;
-    harness.hookIndex = 0;
-    const html = renderToStaticMarkup(
-      <PlanPreviewModal
-        open
-        task={sampleTask}
-        timezone="Asia/Jakarta"
-        currentContextVersion={1}
-        onClose={() => undefined}
-        onPlanApplied={() => undefined}
-      />
-    );
-    harness.active = false;
+    const tree = await renderTree({ initialProposalSteps: proposalSteps });
+    setWindow(tree, "2026-11-27T09:00", "2026-11-27T13:00");
+    const html = await renderHtml({ initialProposalSteps: proposalSteps });
 
     expect(html).toContain("flex h-full max-h-full w-full flex-col");
     expect(html).toContain("bg-surface");
@@ -269,12 +256,6 @@ describe("PlanPreviewModal W2 planner simplification and direct overrides", () =
   });
 
   it("allows 0 preparation steps and submits the default auto distribution", async () => {
-    harness.states[0] = "prepare";
-    harness.states[1] = [];
-    harness.states[2] = false;
-    harness.states[3] = "2026-11-27T09:00";
-    harness.states[4] = "2026-11-27T13:00";
-
     const draftResult = makePlanDraft({
       sessions: [
         {
@@ -294,35 +275,11 @@ describe("PlanPreviewModal W2 planner simplification and direct overrides", () =
     });
     createPlanDraftMock.mockResolvedValueOnce(draftResult);
 
-    harness.active = true;
-    harness.hookIndex = 0;
-    const html = renderToStaticMarkup(
-      <PlanPreviewModal
-        open
-        task={sampleTask}
-        timezone="Asia/Jakarta"
-        currentContextVersion={1}
-        onClose={() => undefined}
-        onPlanApplied={() => undefined}
-      />
-    );
-    harness.active = false;
-
+    const html = await renderHtml();
     expect(html).toContain("Tanpa langkah persiapan — dijadwalkan sebagai satu blok");
     expect(html).toContain("Tambah langkah");
 
-    harness.active = true;
-    harness.hookIndex = 0;
-    const tree = PlanPreviewModal({
-      open: true,
-      task: sampleTask,
-      timezone: "Asia/Jakarta",
-      currentContextVersion: 1,
-      onClose: () => undefined,
-      onPlanApplied: () => undefined
-    });
-    harness.active = false;
-
+    const tree = await renderTree();
     const computeBtn = findElementWithClick(tree, "Susun Jadwal");
     expect(computeBtn).not.toBeNull();
     expect(computeBtn!.props.disabled).toBeFalsy();
@@ -335,27 +292,16 @@ describe("PlanPreviewModal W2 planner simplification and direct overrides", () =
     expect(payload).not.toHaveProperty("current_energy");
     expect(payload.distribution).toBe("auto");
   });
-
   it("asks AI to build a plan from the preparation prompt", async () => {
-    harness.states[0] = "prepare";
-    harness.states[1] = [];
-    harness.states[3] = "2026-11-29T09:00";
-    harness.states[4] = "2026-11-30T10:00";
-    harness.states[6] = null;
-    harness.states[19] = "Tolong buatkan rencananya";
     createPlanDraftMock.mockResolvedValueOnce(makePlanDraft({ planning_source: "ai" }));
 
-    harness.active = true;
-    harness.hookIndex = 0;
-    const tree = PlanPreviewModal({
-      open: true,
-      task: sampleTask,
-      timezone: "Asia/Jakarta",
-      currentContextVersion: 1,
-      onClose: () => undefined,
-      onPlanApplied: () => undefined
-    });
-    harness.active = false;
+    let tree = await renderTree();
+    change(
+      tree,
+      (element) => element.props?.id === "plan-request-note",
+      "Tolong buatkan rencananya"
+    );
+    tree = await renderTree();
 
     const requestBtn = findElementWithClick(tree, "Minta AI buatkan rencana");
     expect(requestBtn).not.toBeNull();
@@ -366,42 +312,30 @@ describe("PlanPreviewModal W2 planner simplification and direct overrides", () =
   });
 
   it("expands the window and uses AI mode for an explicit revision request", async () => {
-    harness.states[0] = "preview";
     const activePin = {
       task_id: sampleTask.id,
       preparation_step_id: "step_1",
       start_at: "2026-11-27T02:00:00Z"
     };
-    harness.states[8] = { [`${sampleTask.id}::step_1`]: activePin };
-    harness.states[1] = [];
-    harness.states[2] = false;
-    harness.states[3] = "2026-11-27T09:00";
-    harness.states[4] = "2026-11-27T13:00";
-    harness.states[5] = false;
-    harness.states[6] = makePlanDraft({ planning_source: "ai" });
-    harness.states[14] = null;
-    harness.states[15] = "";
-    createPlanDraftMock.mockResolvedValueOnce(
-      makePlanDraft({ planning_source: "ai", session_overrides: [activePin] })
-    );
+    createPlanDraftMock
+      .mockResolvedValueOnce(
+        makePlanDraft({ planning_source: "ai", session_overrides: [activePin] })
+      )
+      .mockResolvedValueOnce(
+        makePlanDraft({ planning_source: "ai", session_overrides: [activePin] })
+      );
 
-    harness.active = true;
-    harness.hookIndex = 0;
-    const tree = PlanPreviewModal({
-      open: true,
-      task: sampleTask,
-      timezone: "Asia/Jakarta",
-      currentContextVersion: 1,
-      onClose: () => undefined,
-      onPlanApplied: () => undefined
-    });
-    harness.active = false;
+    let tree = await renderTree();
+    setWindow(tree, "2026-11-27T09:00", "2026-11-27T13:00");
+    tree = await renderTree();
+    await findElementWithClick(tree, "Susun Jadwal")!.props.onClick!();
+    tree = await renderTree();
 
     const chip = findElementWithClick(tree, "Bagi lebih merata");
     expect(chip).not.toBeNull();
     await chip!.props.onClick!();
 
-    const payload = createPlanDraftMock.mock.calls[0]![0];
+    const payload = createPlanDraftMock.mock.calls[1]![0];
     expect(payload.planning_mode).toBe("ai");
     expect(payload.planning_note).toBe("Bagi lebih merata");
     expect(Date.parse(payload.window.end_at)).toBeGreaterThan(Date.parse("2026-11-27T06:00:00Z"));
@@ -410,67 +344,56 @@ describe("PlanPreviewModal W2 planner simplification and direct overrides", () =
   });
 
   it("sends the typed revision note from the Minta AI ubah button", async () => {
-    harness.states[0] = "preview";
-    harness.states[1] = [];
-    harness.states[2] = false;
-    harness.states[3] = "2026-11-27T09:00";
-    harness.states[4] = "2026-11-27T13:00";
-    harness.states[5] = false;
-    harness.states[6] = makePlanDraft();
-    harness.states[14] = null;
-    harness.states[15] = "Geser sesi kedua ke akhir pekan";
-    createPlanDraftMock.mockResolvedValueOnce(makePlanDraft({ planning_source: "ai" }));
+    createPlanDraftMock
+      .mockResolvedValueOnce(makePlanDraft())
+      .mockResolvedValueOnce(makePlanDraft({ planning_source: "ai" }));
 
-    harness.active = true;
-    harness.hookIndex = 0;
-    const tree = PlanPreviewModal({
-      open: true,
-      task: sampleTask,
-      timezone: "Asia/Jakarta",
-      currentContextVersion: 1,
-      onClose: () => undefined,
-      onPlanApplied: () => undefined
-    });
-    harness.active = false;
+    let tree = await renderTree();
+    setWindow(tree, "2026-11-27T09:00", "2026-11-27T13:00");
+    tree = await renderTree();
+    await findElementWithClick(tree, "Susun Jadwal")!.props.onClick!();
+    tree = await renderTree();
+
+    change(
+      tree,
+      (element) => element.props?.["aria-label"] === "Instruksi perubahan rencana",
+      "Geser sesi kedua ke akhir pekan"
+    );
+    tree = await renderTree();
 
     const revisionButton = findElementWithClick(tree, "Minta AI ubah");
     expect(revisionButton).not.toBeNull();
     await revisionButton!.props.onClick!();
 
-    const payload = createPlanDraftMock.mock.calls[0]![0];
+    const payload = createPlanDraftMock.mock.calls[1]![0];
     expect(payload.planning_mode).toBe("ai");
     expect(payload.planning_note).toBe("Geser sesi kedua ke akhir pekan");
   });
 
   it("rejects an empty revision note without requesting a new draft", async () => {
-    harness.states[0] = "preview";
-    harness.states[1] = [];
-    harness.states[2] = false;
-    harness.states[3] = "2026-11-27T09:00";
-    harness.states[4] = "2026-11-27T13:00";
-    harness.states[5] = false;
-    harness.states[6] = makePlanDraft();
-    harness.states[14] = null;
-    harness.states[15] = "   ";
+    createPlanDraftMock.mockResolvedValueOnce(makePlanDraft());
 
-    harness.active = true;
-    harness.hookIndex = 0;
-    const tree = PlanPreviewModal({
-      open: true,
-      task: sampleTask,
-      timezone: "Asia/Jakarta",
-      currentContextVersion: 1,
-      onClose: () => undefined,
-      onPlanApplied: () => undefined
-    });
-    harness.active = false;
+    let tree = await renderTree();
+    setWindow(tree, "2026-11-27T09:00", "2026-11-27T13:00");
+    tree = await renderTree();
+    await findElementWithClick(tree, "Susun Jadwal")!.props.onClick!();
+    tree = await renderTree();
+    createPlanDraftMock.mockClear();
+
+    change(
+      tree,
+      (element) => element.props?.["aria-label"] === "Instruksi perubahan rencana",
+      "   "
+    );
+    tree = await renderTree();
 
     const revisionButton = findElementWithClick(tree, "Minta AI ubah");
     expect(revisionButton).not.toBeNull();
     await revisionButton!.props.onClick!();
 
     expect(createPlanDraftMock).not.toHaveBeenCalled();
-    expect(harness.states[14]).toBe("Tulis instruksi perubahan terlebih dahulu.");
+    const html = await renderHtml();
+    expect(html).toContain("Tulis instruksi perubahan terlebih dahulu.");
   });
 
   it("renders auto-schedule multi-day summary, datetime-local inputs, manual override badge, and allows PINNED_CONFLICT approval", async () => {
@@ -500,41 +423,16 @@ describe("PlanPreviewModal W2 planner simplification and direct overrides", () =
       ]
     });
 
-    // 0: stage, 1: steps, 2: loadingProposal, 3: windowStartLocal, 4: windowEndLocal,
-    // 5: computingDraft, 6: planDraft, 7: nowTick, 8: appliedOverrides, 9: editedSessionTimes
-    harness.states[0] = "preview";
-    harness.states[1] = [];
-    harness.states[2] = false;
-    harness.states[3] = "2026-11-27T09:00";
-    harness.states[4] = "2026-11-28T17:00";
-    harness.states[5] = false;
-    harness.states[6] = overriddenDraft;
-    harness.states[7] = Date.parse("2026-11-27T01:00:00Z");
-    harness.states[8] = {
-      [`${sampleTask.id}::step_1`]: {
-        task_id: sampleTask.id,
-        preparation_step_id: "step_1",
-        start_at: "2026-11-27T02:00:00Z"
-      }
-    };
-    harness.states[9] = {
-      [`${sampleTask.id}::step_2`]: "2026-11-28T14:00"
-    };
+    let tree = await renderTree({ initialDraft: overriddenDraft });
+    const sessionEditLabel = findAll(
+      tree,
+      (element) => element.type === "label" && collectText(element).includes("Latihan")
+    )[0];
+    findAll(sessionEditLabel, (element) => element.type === "input")[0]!.props!.onChange({
+      target: { value: "2026-11-28T14:00" }
+    });
 
-    harness.active = true;
-    harness.hookIndex = 0;
-    const html = renderToStaticMarkup(
-      <PlanPreviewModal
-        open
-        task={sampleTask}
-        timezone="Asia/Jakarta"
-        currentContextVersion={1}
-        onClose={() => undefined}
-        onPlanApplied={() => undefined}
-      />
-    );
-    harness.active = false;
-
+    const html = await renderHtml({ initialDraft: overriddenDraft });
     expect(html).toContain("Rencana: dicicil di 2 hari");
     expect(html).toContain("Direncanakan AI");
     expect(html).toContain("Langkah dicicil ke 2 hari agar ritme harian tetap seimbang.");
@@ -547,19 +445,8 @@ describe("PlanPreviewModal W2 planner simplification and direct overrides", () =
 
     // Verify "Terapkan perubahan jam" triggers request_changes with session_overrides
     decidePlanDraftMock.mockResolvedValueOnce({ draft: overriddenDraft, approval: null });
-    harness.active = true;
-    harness.hookIndex = 0;
-    const treeWithEdit = PlanPreviewModal({
-      open: true,
-      task: sampleTask,
-      timezone: "Asia/Jakarta",
-      currentContextVersion: 1,
-      onClose: () => undefined,
-      onPlanApplied: () => undefined
-    });
-    harness.active = false;
-
-    const applyTimesBtn = findElementWithClick(treeWithEdit, "Terapkan perubahan jam");
+    tree = await renderTree({ initialDraft: overriddenDraft });
+    const applyTimesBtn = findElementWithClick(tree, "Terapkan perubahan jam");
     expect(applyTimesBtn).not.toBeNull();
     await applyTimesBtn!.props.onClick!();
     expect(decidePlanDraftMock).toHaveBeenCalledWith(overriddenDraft.id, {
@@ -582,7 +469,7 @@ describe("PlanPreviewModal W2 planner simplification and direct overrides", () =
       }
     });
 
-    // Clear pending edits and keep single override to test PINNED_CONFLICT approval + full revert to []
+    // Keep a single override to test PINNED_CONFLICT approval + full revert to []
     const singleDayDraft = makePlanDraft({
       sessions: [overriddenDraft.sessions[0]!],
       conflicts: overriddenDraft.conflicts,
@@ -594,26 +481,7 @@ describe("PlanPreviewModal W2 planner simplification and direct overrides", () =
         }
       ]
     });
-    harness.states[6] = singleDayDraft;
-    harness.states[8] = {
-      [`${sampleTask.id}::step_1`]: {
-        task_id: sampleTask.id,
-        preparation_step_id: "step_1",
-        start_at: "2026-11-27T02:00:00Z"
-      }
-    };
-    harness.states[9] = {};
-    harness.active = true;
-    harness.hookIndex = 0;
-    const treeApprove = PlanPreviewModal({
-      open: true,
-      task: sampleTask,
-      timezone: "Asia/Jakarta",
-      currentContextVersion: 1,
-      onClose: () => undefined,
-      onPlanApplied: () => undefined
-    });
-    harness.active = false;
+    const treeApprove = await renderTree({ initialDraft: singleDayDraft });
 
     const approveBtn = findElementWithClick(treeApprove, "Terapkan Perubahan");
     expect(approveBtn).not.toBeNull();
@@ -635,39 +503,21 @@ describe("PlanPreviewModal W2 planner simplification and direct overrides", () =
       }
     });
 
-    harness.active = true;
-    harness.hookIndex = 0;
-    const singleDayHtml = renderToStaticMarkup(
-      <PlanPreviewModal
-        open
-        task={sampleTask}
-        timezone="Asia/Jakarta"
-        currentContextVersion={1}
-        onClose={() => undefined}
-        onPlanApplied={() => undefined}
-      />
-    );
-    harness.active = false;
+    const singleDayHtml = await renderHtml({ initialDraft: singleDayDraft });
     expect(singleDayHtml).toContain("Rencana: sekaligus di 1 hari");
   });
 
   it("redistributes with the selected mode without resending inherited pins", async () => {
-    harness.states[0] = "preview";
-    harness.states[1] = [];
-    harness.states[2] = false;
-    harness.states[3] = "2026-11-27T09:00";
-    harness.states[4] = "2026-11-28T17:00";
-    harness.states[5] = false;
-    harness.states[6] = makePlanDraft({ distribution: "auto" });
-    harness.states[7] = Date.parse("2026-11-27T01:00:00Z");
-    harness.states[8] = {
-      [`${sampleTask.id}::step_1`]: {
-        task_id: sampleTask.id,
-        preparation_step_id: "step_1",
-        start_at: "2026-11-27T02:00:00Z"
-      }
-    };
-    harness.states[17] = "same_day";
+    const draft = makePlanDraft({
+      distribution: "auto",
+      session_overrides: [
+        {
+          task_id: sampleTask.id,
+          preparation_step_id: "step_1",
+          start_at: "2026-11-27T02:00:00Z"
+        }
+      ]
+    });
     decidePlanDraftMock.mockResolvedValueOnce({
       draft: makePlanDraft({
         distribution: "same_day",
@@ -683,62 +533,32 @@ describe("PlanPreviewModal W2 planner simplification and direct overrides", () =
       approval: null
     });
 
-    harness.active = true;
-    harness.hookIndex = 0;
-    const html = renderToStaticMarkup(
-      <PlanPreviewModal
-        open
-        task={sampleTask}
-        timezone="Asia/Jakarta"
-        currentContextVersion={1}
-        onClose={() => undefined}
-        onPlanApplied={() => undefined}
-      />
-    );
-    harness.active = false;
+    let tree = await renderTree({ initialDraft: draft });
+    change(tree, (element) => element.props?.id === "plan-distribution", "same_day");
+    tree = await renderTree({ initialDraft: draft });
+
+    const html = await renderHtml({ initialDraft: draft });
     expect(html).toContain("Distribusi jadwal");
     expect(html).toContain("Hari yang sama");
     expect(html).toContain("Sebar beberapa hari");
-
-    harness.active = true;
-    harness.hookIndex = 0;
-    const tree = PlanPreviewModal({
-      open: true,
-      task: sampleTask,
-      timezone: "Asia/Jakarta",
-      currentContextVersion: 1,
-      onClose: () => undefined,
-      onPlanApplied: () => undefined
-    });
-    harness.active = false;
 
     const redistributeBtn = findElementWithClick(tree, "Sebar ulang");
     expect(redistributeBtn).not.toBeNull();
     await redistributeBtn!.props.onClick!();
     expect(decidePlanDraftMock).toHaveBeenCalledWith(
-      makePlanDraft().id,
+      draft.id,
       expect.objectContaining({
         decision: "request_changes",
         changes: { distribution: "same_day" }
       })
     );
 
-    harness.active = true;
-    harness.hookIndex = 0;
-    const appliedTree = PlanPreviewModal({
-      open: true,
-      task: sampleTask,
-      timezone: "Asia/Jakarta",
-      currentContextVersion: 1,
-      onClose: () => undefined,
-      onPlanApplied: () => undefined
-    });
-    harness.active = false;
+    const appliedTree = await renderTree({ initialDraft: draft });
     const appliedBtn = findElementWithClick(appliedTree, "Sebar ulang");
     expect(appliedBtn?.props.disabled).toBe(true);
   });
 
-  it("uses unique React keys for chunked sessions without preparation steps", () => {
+  it("uses unique React keys for chunked sessions without preparation steps", async () => {
     const base = makePlanDraft();
     const chunkedDraft = makePlanDraft({
       sessions: [1, 2, 3].map((chunk) => ({
@@ -749,20 +569,8 @@ describe("PlanPreviewModal W2 planner simplification and direct overrides", () =
         chunk_count: 3
       }))
     });
-    harness.states[0] = "preview";
-    harness.states[6] = chunkedDraft;
 
-    harness.active = true;
-    harness.hookIndex = 0;
-    const tree = PlanPreviewModal({
-      open: true,
-      task: sampleTask,
-      timezone: "Asia/Jakarta",
-      currentContextVersion: 1,
-      onClose: () => undefined,
-      onPlanApplied: () => undefined
-    });
-    harness.active = false;
+    const tree = await renderTree({ initialDraft: chunkedDraft });
 
     const keys = collectLabelKeys(tree);
     expect(keys).toHaveLength(3);

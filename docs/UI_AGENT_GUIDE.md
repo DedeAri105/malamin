@@ -41,7 +41,7 @@ Empat janji utama:
 
 1. User menulis kegiatan/deadline dengan bahasa alami.
 2. AI membantu mengusulkan draft dan langkah persiapan.
-3. AI menulis kandidat jadwal; kode memvalidasi dan user memberi approval, dengan fallback deterministik.
+3. AI menulis kandidat jadwal; kode memvalidasi dan user memberi approval. Planning Plan punya mode deterministik eksplisit; Quick Prompt/Chat strict BYOK.
 4. User melihat Hari Ini, Kalender, dan Tugas dari data yang sama.
 
 AI **tidak**:
@@ -288,7 +288,7 @@ Jangan hanya mendesain happy path.
 
 ### Backward planning
 
-- Deadline → preparation steps editable → kandidat jadwal AI (atau fallback deterministik) → validasi kode → preview.
+- Deadline → preparation steps editable → kandidat jadwal AI (atau planner deterministik eksplisit pada Planning Plan) → validasi kode → preview.
 
 Tampilkan bahwa AI mengusulkan langkah dan menulis kandidat jadwal, tetapi kode memvalidasi dan user meng approve; AI tidak mengerjakan tugas.
 
@@ -431,7 +431,7 @@ Jangan menyatakan selesai sebelum screenshot dan inspeksi JSON benar-benar diper
 Jangan memutuskan sendiri:
 
 - Reminder channel/aggressiveness.
-- Implementasi endpoint QR pairing; desain one-time challenge + PIN fallback sudah diputuskan.
+- Uji pairing QR end-to-end dari client Mobile; desain one-time challenge + PIN fallback sudah dikunci dan endpoint server sudah ada.
 - Provider AI yang akan diuji live; credential store DPAPI/`MALAMIN_MASTER_KEY` dan katalog/default model sudah diputuskan.
 - Numeric agent limits, memory limits, dan retention.
 - Plan/approval expiry default.
