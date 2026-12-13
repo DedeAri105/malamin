@@ -27,8 +27,6 @@ function createStubController(
     clearError: () => undefined,
     draftInput: "",
     setDraftInput: () => undefined,
-    executionMode: "smart_auto",
-    setExecutionMode: () => undefined,
     decidingProposalId: null,
     revisingProposalId: null,
     deletingSessionId: null,
@@ -126,14 +124,13 @@ describe("AssistantScreen", () => {
     expect(html).toContain("Tambah komitmen kuliah SPK besok jam 10:00–12:00");
     expect(html).toContain("Ringkas tugas &amp; jadwal saya minggu ini");
     expect(html).toContain("Atur AI di Pengaturan");
-    expect(html).toContain("Smart Auto + Undo");
-    expect(html).toContain("Konfirmasi Semua");
+    expect(html).not.toContain("Mode eksekusi");
     expect(html).toContain("Enter untuk kirim · Shift+Enter baris baru");
     expect(html).not.toContain("Ctrl/Cmd+Enter");
     expect(html).toContain("100dvh");
   });
 
-  it("renders populated session with user message, assistant message, Coba lagi button, and pending proposal card", () => {
+  it("renders populated session with user message, assistant message, Coba lagi button, and pending proposal preview", () => {
     const html = renderToStaticMarkup(
       <AssistantScreen
         controller={createStubController({
@@ -141,6 +138,7 @@ describe("AssistantScreen", () => {
           activeSessionId: sampleSession.id,
           messages: sampleMessages,
           proposals: [sampleProposal],
+          proposalPreview: sampleProposal,
           processSummaries: {
             msg_asst_1: {
               durationSeconds: 3,
@@ -163,11 +161,11 @@ describe("AssistantScreen", () => {
     expect(html).toContain("Ditangani dalam mode lokal tanpa AI.");
     expect(html).toContain("Berpikir selama 3 dtk · Lihat proses");
     expect(html).toContain("Coba lagi");
-    expect(html).toContain("Menunggu Persetujuan");
+    expect(html).toContain("Usulan AI");
     expect(html).toContain("Perbarui jam tidur");
-    expect(html).toContain("22:00–06:00");
+    expect(html).toContain("Jam tidur");
     expect(html).toContain("23:00–06:30");
-    expect(html).toContain("Setujui Perubahan");
+    expect(html).toContain("Terapkan ke Kalender");
     expect(html).toContain("Ekspor JSON");
   });
 
@@ -208,6 +206,27 @@ describe("AssistantScreen", () => {
     );
 
     expect(html).not.toContain("Coba lagi");
+  });
+
+  it("renders an applied undoable proposal as a receipt card without the legacy card", () => {
+    const html = renderToStaticMarkup(
+      <AssistantScreen
+        controller={createStubController({
+          sessions: [sampleSession],
+          activeSessionId: sampleSession.id,
+          messages: sampleMessages,
+          proposals: [
+            { ...sampleProposal, status: "approved", auto_applied: true, can_undo: true }
+          ]
+        })}
+        onOpenAiSettings={() => undefined}
+      />
+    );
+
+    expect(html).toContain("Tercatat");
+    expect(html).toContain("Batalkan");
+    expect(html).not.toContain("Menunggu Persetujuan");
+    expect(html).not.toContain("Setujui Perubahan");
   });
 
   it("renders retry action in footer ErrorBanner when send fails and lastFailedContent is present", () => {

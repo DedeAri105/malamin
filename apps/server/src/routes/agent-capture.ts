@@ -8,25 +8,19 @@ import type {
 } from "fastify";
 import {
   AppError,
-  buildBlockingClarificationQuestions,
   captureResponseSchema,
   classifyIntent,
   createId,
   isValidIanaZone,
   notFound,
   sanitizeCaptureTitle,
-  tagsSchema,
   validationFailed,
-  type AiIntent,
   type AssistantProposalDiffItem,
   type CaptureClarificationQuestion,
   type CaptureProviderStatus,
-  type Energy,
-  type Priority
 } from "@malamin/core";
 import { buildWorkspaceSnapshot } from "../ai/assistant-agent";
-import { runCaptureAgent, type ProposedCaptureDraft } from "../ai/capture-agent";
-import { createAiSessionId, type AiRuntime } from "../ai/catalog";
+import type { AiRuntime } from "../ai/catalog";
 import type { DigestProfile } from "../ai/context-digest";
 import {
   createMemoryTurnStore,
@@ -80,7 +74,7 @@ import {
   listActiveCommitmentsInRange,
   toCommitment
 } from "../repositories/routine";
-import { commitAgentCaptureProposal, type AgentCaptureProposal } from "../services/capture-commit";
+import type { AgentCaptureProposal } from "../services/capture-commit";
 import { applyUnifiedProposalIds } from "../services/unified-apply";
 
 const createAgentCaptureSchema = {
@@ -163,69 +157,6 @@ function parseStoredProposal(row: AgentCaptureSessionRow): StoredProposal | null
   } catch {
     return null;
   }
-}
-
-function questionsFromDraft(draft: ProposedCaptureDraft): CaptureClarificationQuestion[] {
-  return buildBlockingClarificationQuestions({
-    deadline: draft.deadline ?? null,
-    estimate_minutes: draft.estimate_minutes ?? null,
-    timeWindowNeedsClarification: false,
-    aiQuestions: draft.clarification_questions
-  });
-}
-
-function serializeAnswers(answers: Record<string, string>): string {
-  const entries = Object.entries(answers).filter(([, value]) => value.trim().length > 0);
-  if (entries.length === 0) return "Tidak ada jawaban tambahan.";
-  return entries.map(([questionId, value]) => `- ${questionId}: ${value.trim()}`).join("\n");
-}
-
-function toProposal(
-  draft: ProposedCaptureDraft,
-  run: {
-    proposedSteps: Array<{
-      title: string;
-      description: string;
-      estimated_minutes: number;
-      order: number;
-      energy_requirement: Energy;
-    }> | null;
-    toolsUsed: string[];
-    blockedTools: string[];
-    estimatedCostUsd: number;
-    thinkingChars: number;
-    warning?: { code: string; message: string };
-  },
-  selection: { provider: string; model: string }
-): StoredProposal {
-  return {
-    title: sanitizeCaptureTitle(draft.title),
-    tags: tagsSchema.parse(draft.tags ?? []),
-    deadline: draft.deadline ?? null,
-    start_at: draft.start_at ?? null,
-    end_at: draft.end_at ?? null,
-    estimate_minutes: draft.estimate_minutes ?? null,
-    priority: (draft.priority ?? "medium") as Priority,
-    notes: draft.notes ?? "",
-    assumptions: draft.assumptions,
-    steps: (run.proposedSteps ?? []).map((step, index) => ({
-      title: step.title,
-      description: step.description || null,
-      estimated_minutes: step.estimated_minutes,
-      order: step.order || index + 1
-    })),
-    clarification_questions: draft.clarification_questions,
-    provider: {
-      status: run.warning ? "partial" : "used",
-      error: run.warning ?? null,
-      provider: selection.provider,
-      model: selection.model,
-      tools_used: run.toolsUsed,
-      blocked_tools: run.blockedTools,
-      estimated_cost_usd: run.estimatedCostUsd,
-      thinking_chars: run.thinkingChars
-    }
-  };
 }
 
 function isUnifiedStoredProposal(
@@ -485,31 +416,11 @@ export function unifiedAppliedChangeProposal(change: UnifiedAppliedChange): {
 }
 
 function responseBody(row: AgentCaptureSessionRow, proposal: StoredProposal | null) {
-  if (isUnifiedStoredProposal(proposal)) {
-    const pending = parseAgentCapturePendingQuestions(row) as UnifiedQuestion[];
-    return {
-      session_id: row.id,
-      status: row.status,
-      questions: row.status === "waiting_for_user" ? toCaptureQuestions(pending) : [],
-      proposal: row.status === "waiting_for_confirmation" ? proposal : null,
-      result: row.result_json ? JSON.parse(row.result_json) : null,
-      error: row.error_json ? JSON.parse(row.error_json) : null
-    };
-  }
-  const questions =
-    row.status === "waiting_for_user" && proposal
-      ? questionsFromDraft({
-          title: proposal.title,
-          deadline: proposal.deadline,
-          estimate_minutes: proposal.estimate_minutes,
-          assumptions: proposal.assumptions,
-          clarification_questions: proposal.clarification_questions
-        })
-      : [];
+  const pending = parseAgentCapturePendingQuestions(row) as UnifiedQuestion[];
   return {
     session_id: row.id,
     status: row.status,
-    questions,
+    questions: row.status === "waiting_for_user" ? toCaptureQuestions(pending) : [],
     proposal: row.status === "waiting_for_confirmation" ? proposal : null,
     result: row.result_json ? JSON.parse(row.result_json) : null,
     error: row.error_json ? JSON.parse(row.error_json) : null
@@ -571,28 +482,6 @@ export function registerAgentCaptureRoutes(
       );
     }
     return row;
-  };
-
-  const runAgentTurn = async (input: {
-    accountId: string;
-    text: string;
-    timezone: string;
-    intent: Exclude<AiIntent, "out_of_scope">;
-    model: Parameters<typeof runCaptureAgent>[0]["model"];
-  }) => {
-    const nowIso = clock().toISOString().replace(/\.\d{3}Z$/, "Z");
-    return runCaptureAgent({
-      db,
-      ai,
-      accountId: input.accountId,
-      intent: input.intent,
-      model: input.model,
-      sessionId: createAiSessionId(),
-      text: input.text,
-      timezone: input.timezone,
-      nowIso,
-      limits
-    });
   };
 
   const openSse = (
@@ -1007,104 +896,53 @@ export function registerAgentCaptureRoutes(
               : null;
             const mergedAnswers = { ...parseAgentCaptureAnswers(row), ...input.answers };
 
-            if (row.pending_tool_call_id) {
-              const nowIso = clock().toISOString().replace(/\.\d{3}Z$/, "Z");
-              const { selection, model } = await resolveRuntime(auth.accountId);
-              const context = buildUnifiedTurnContext(db, auth.accountId, nowIso);
-              const result = await resumeUnifiedTurn({
-                ai,
-                model,
-                mode: "quick",
-                answer: answerLines(input.answers),
-                timezone: row.timezone,
-                nowIso,
-                workspace: context.workspace,
-                limits,
-                sessionId: row.id,
-                contextVersion: context.contextVersion,
-                snapshot: {
-                  messages: parseAgentCaptureMessages(row) as AgentMessage[],
-                  pending_tool_call_id: row.pending_tool_call_id,
-                  pending_tool_name: row.pending_tool_name ?? "ask_user",
-                  pending_questions: parseAgentCapturePendingQuestions(row) as UnifiedQuestion[]
-                },
-                ...(context.profile ? { profile: context.profile } : {}),
-                ...(sse ? { emit: sse } : {})
-              });
-              return {
-                commit: () => {
-                  const staged = stageUnifiedTurn({
-                    request,
-                    accountId: auth.accountId,
-                    captureSessionId: row.id,
-                    originalText: row.original_text,
-                    result,
-                    previous,
-                    selection,
-                    contextVersion: context.contextVersion,
-                    now: clock().toISOString().replace(/\.\d{3}Z$/, "Z"),
-                    answers: mergedAnswers,
-                    round: row.round + 1,
-                    expected: { status: "waiting_for_user", round: row.round }
-                  });
-                  return { statusCode: 200, body: responseBody(staged.row, staged.proposal) };
-                }
-              };
+            if (!row.pending_tool_call_id) {
+              throw new AppError(
+                409,
+                "CONSTRAINT_VIOLATION",
+                "Sesi ini tidak punya pertanyaan yang menunggu jawaban. Mulai capture baru."
+              );
             }
-
+            const nowIso = clock().toISOString().replace(/\.\d{3}Z$/, "Z");
             const { selection, model } = await resolveRuntime(auth.accountId);
-            const run = await runAgentTurn({
-              accountId: auth.accountId,
-              text: `${row.original_text}\n\nJawaban pengguna untuk pertanyaan sebelumnya:\n${serializeAnswers(
-                mergedAnswers
-              )}\n\nLanjutkan dan susun rancangan final. Jangan mengulang pertanyaan yang sudah dijawab.`,
+            const context = buildUnifiedTurnContext(db, auth.accountId, nowIso);
+            const result = await resumeUnifiedTurn({
+              ai,
+              model,
+              mode: "quick",
+              answer: answerLines(input.answers),
               timezone: row.timezone,
-              intent: "capture_task",
-              model
+              nowIso,
+              workspace: context.workspace,
+              limits,
+              sessionId: row.id,
+              contextVersion: context.contextVersion,
+              snapshot: {
+                messages: parseAgentCaptureMessages(row) as AgentMessage[],
+                pending_tool_call_id: row.pending_tool_call_id,
+                pending_tool_name: row.pending_tool_name ?? "ask_user",
+                pending_questions: parseAgentCapturePendingQuestions(row) as UnifiedQuestion[]
+              },
+              ...(context.profile ? { profile: context.profile } : {}),
+              ...(sse ? { emit: sse } : {})
             });
-            if (!run.ok || !run.proposedDraft) {
-              return {
-                commit: () => {
-                  const failed = requireUpdatedSession(
-                    updateAgentCaptureSession(db, {
-                      accountId: auth.accountId,
-                      sessionId: row.id,
-                      status: "failed",
-                      answers: mergedAnswers,
-                      round: row.round + 1,
-                      error: {
-                        code: (!run.ok && run.errorCode) || "provider_error",
-                        message: !run.ok ? run.errorMessage : "AI belum menghasilkan rancangan kegiatan."
-                      },
-                      expectedStatus: "waiting_for_user",
-                      expectedRound: row.round,
-                      expectedCommitToken: null,
-                      updatedAt: clock().toISOString()
-                    })
-                  );
-                  return { statusCode: 200, body: responseBody(failed, previousProposal) };
-                }
-              };
-            }
-            const proposal = toProposal(run.proposedDraft, run, selection);
-            const questions = questionsFromDraft(run.proposedDraft);
             return {
               commit: () => {
-                const updated = requireUpdatedSession(
-                  updateAgentCaptureSession(db, {
-                    accountId: auth.accountId,
-                    sessionId: row.id,
-                    status: questions.length > 0 ? "waiting_for_user" : "waiting_for_confirmation",
-                    answers: mergedAnswers,
-                    round: row.round + 1,
-                    proposal,
-                    expectedStatus: "waiting_for_user",
-                    expectedRound: row.round,
-                    expectedCommitToken: null,
-                    updatedAt: clock().toISOString()
-                  })
-                );
-                return { statusCode: 200, body: responseBody(updated, proposal) };
+                const staged = stageUnifiedTurn({
+                  request,
+                  accountId: auth.accountId,
+                  captureSessionId: row.id,
+                  originalText: row.original_text,
+                  result,
+                  previous,
+                  selection,
+                  contextVersion: context.contextVersion,
+                  now: clock().toISOString().replace(/\.\d{3}Z$/, "Z"),
+                  answers: mergedAnswers,
+                  round: row.round + 1,
+                  expected: { status: "waiting_for_user", round: row.round }
+                });
+                return { statusCode: 200, body: responseBody(staged.row, staged.proposal) };
               }
             };
           }
@@ -1126,7 +964,6 @@ export function registerAgentCaptureRoutes(
       const params = request.params as { sessionId: string };
       const input = confirmAgentCaptureSchema.parse(request.body);
       const sse = openSse(request, reply);
-      let claimToken: string | null = null;
       try {
         const outcome = await executeIdempotentAsync(
           db,
@@ -1148,78 +985,14 @@ export function registerAgentCaptureRoutes(
               throw validationFailed("Rencana capture tidak tersedia.", { field: "proposal" });
             }
 
-            if (isUnifiedStoredProposal(proposal)) {
-              const unified = proposal.unified;
-              if (!input.approved) {
-                return {
-                  commit: () => {
-                    const rejected = requireUpdatedSession(
-                      updateAgentCaptureSession(db, {
-                        accountId: auth.accountId,
-                        sessionId: row.id,
-                        status: "cancelled",
-                        expectedStatus: "waiting_for_confirmation",
-                        expectedRound: row.round,
-                        updatedAt: clock().toISOString()
-                      })
-                    );
-                    return { statusCode: 200, body: responseBody(rejected, proposal) };
-                  }
-                };
-              }
-              return {
-                commit: () => {
-                  const now = clock().toISOString().replace(/\.\d{3}Z$/, "Z");
-                  const applied = applyUnifiedProposalIds(db, {
-                    accountId: auth.accountId,
-                    proposalIds: unified.proposal_ids,
-                    request,
-                    now
-                  });
-                  const pendingRaw = applied.receipt.pending_proposals;
-                  const pendingIds = Array.isArray(pendingRaw)
-                    ? pendingRaw.flatMap((item) => {
-                        if (item === null || typeof item !== "object" || !("proposal_id" in item)) {
-                          return [];
-                        }
-                        return typeof item.proposal_id === "string" ? [item.proposal_id] : [];
-                      })
-                    : [];
-                  const remainingIds = unified.proposal_ids.filter((id) =>
-                    pendingIds.includes(id)
-                  );
-                  const completed = requireUpdatedSession(
-                    updateAgentCaptureSession(db, {
-                      accountId: auth.accountId,
-                      sessionId: row.id,
-                      status:
-                        remainingIds.length > 0 ? "waiting_for_confirmation" : "completed",
-                      result: {
-                        receipt: applied.receipt,
-                        applied_proposal_ids: applied.appliedProposalIds
-                      },
-                      proposalIds: remainingIds,
-                      receipt: applied.receipt,
-                      error: null,
-                      expectedStatus: "waiting_for_confirmation",
-                      expectedRound: row.round,
-                      updatedAt: now
-                    })
-                  );
-                  recordAudit(db, request, {
-                    action: "capture.unified.confirm",
-                    resourceType: "capture",
-                    resourceId: row.id,
-                    statusCode: 200,
-                    details: {
-                      applied_proposal_ids: applied.appliedProposalIds,
-                      receipt: applied.receipt
-                    }
-                  });
-                  return { statusCode: 200, body: responseBody(completed, proposal) };
-                }
-              };
+            if (!isUnifiedStoredProposal(proposal)) {
+              throw new AppError(
+                409,
+                "CONSTRAINT_VIOLATION",
+                "Sesi capture lama tidak didukung lagi. Mulai capture baru."
+              );
             }
+            const unified = proposal.unified;
             if (!input.approved) {
               return {
                 commit: () => {
@@ -1230,83 +1003,69 @@ export function registerAgentCaptureRoutes(
                       status: "cancelled",
                       expectedStatus: "waiting_for_confirmation",
                       expectedRound: row.round,
-                      expectedCommitToken: null,
                       updatedAt: clock().toISOString()
                     })
                   );
-                  return { statusCode: 200, body: responseBody(rejected, null) };
+                  return { statusCode: 200, body: responseBody(rejected, proposal) };
                 }
               };
             }
-
-            const token = createId("agc");
-            requireUpdatedSession(
-              updateAgentCaptureSession(db, {
-                accountId: auth.accountId,
-                sessionId: row.id,
-                status: "waiting_for_confirmation",
-                commitToken: token,
-                error: null,
-                expectedStatus: "waiting_for_confirmation",
-                expectedRound: row.round,
-                expectedCommitToken: null,
-                updatedAt: clock().toISOString()
-              })
-            );
-            claimToken = token;
-
-            const committedResponse = commitAgentCaptureProposal({
-              db,
-              request,
-              accountId: auth.accountId,
-              proposal,
-              providerStatus: proposal.provider.status,
-              providerError: proposal.provider.error,
-              provider: proposal.provider.provider,
-              model: proposal.provider.model,
-              toolsUsed: proposal.provider.tools_used,
-              blockedTools: proposal.provider.blocked_tools,
-              estimatedCostUsd: proposal.provider.estimated_cost_usd,
-              thinkingChars: proposal.provider.thinking_chars
-            });
             return {
               commit: () => {
+                const now = clock().toISOString().replace(/\.\d{3}Z$/, "Z");
+                const applied = applyUnifiedProposalIds(db, {
+                  accountId: auth.accountId,
+                  proposalIds: unified.proposal_ids,
+                  request,
+                  now
+                });
+                const pendingRaw = applied.receipt.pending_proposals;
+                const pendingIds = Array.isArray(pendingRaw)
+                  ? pendingRaw.flatMap((item) => {
+                      if (item === null || typeof item !== "object" || !("proposal_id" in item)) {
+                        return [];
+                      }
+                      return typeof item.proposal_id === "string" ? [item.proposal_id] : [];
+                    })
+                  : [];
+                const remainingIds = unified.proposal_ids.filter((id) =>
+                  pendingIds.includes(id)
+                );
                 const completed = requireUpdatedSession(
                   updateAgentCaptureSession(db, {
                     accountId: auth.accountId,
                     sessionId: row.id,
-                    status: "completed",
-                    result: committedResponse,
+                    status:
+                      remainingIds.length > 0 ? "waiting_for_confirmation" : "completed",
+                    result: {
+                      receipt: applied.receipt,
+                      applied_proposal_ids: applied.appliedProposalIds
+                    },
+                    proposalIds: remainingIds,
+                    receipt: applied.receipt,
                     error: null,
-                    commitToken: null,
                     expectedStatus: "waiting_for_confirmation",
                     expectedRound: row.round,
-                    expectedCommitToken: token,
-                    updatedAt: clock().toISOString()
+                    updatedAt: now
                   })
                 );
-                return { statusCode: 200, body: responseBody(completed, null) };
+                recordAudit(db, request, {
+                  action: "capture.unified.confirm",
+                  resourceType: "capture",
+                  resourceId: row.id,
+                  statusCode: 200,
+                  details: {
+                    applied_proposal_ids: applied.appliedProposalIds,
+                    receipt: applied.receipt
+                  }
+                });
+                return { statusCode: 200, body: responseBody(completed, proposal) };
               }
             };
           }
         );
         return finishSse(sse, reply, outcome) ?? sendOutcome(reply, outcome);
       } catch (error) {
-        if (claimToken) {
-          updateAgentCaptureSession(db, {
-            accountId: auth.accountId,
-            sessionId: params.sessionId,
-            status: "waiting_for_confirmation",
-            commitToken: null,
-            error: {
-              code: error instanceof AppError ? error.code : "provider_error",
-              message: `${error instanceof Error ? error.message : "Penyimpanan belum selesai."} Coba setujui lagi setelah masalah selesai.`
-            },
-            expectedStatus: "waiting_for_confirmation",
-            expectedCommitToken: claimToken,
-            updatedAt: clock().toISOString()
-          });
-        }
         const handled = failSse(sse, reply, request, error);
         if (handled) return handled;
         throw error;
@@ -1343,77 +1102,47 @@ export function registerAgentCaptureRoutes(
               ? previousProposal.unified
               : null;
             const { selection, model } = await resolveRuntime(auth.accountId);
-            if (previous) {
-              const nowIso = clock().toISOString().replace(/\.\d{3}Z$/, "Z");
-              const context = buildUnifiedTurnContext(db, auth.accountId, nowIso);
-              const result = await runUnifiedTurn({
-                ai,
-                model,
-                mode: "quick",
-                content: input.instruction,
-                timezone: row.timezone,
-                nowIso,
-                workspace: context.workspace,
-                limits,
-                sessionId: row.id,
-                contextVersion: context.contextVersion,
-                history: parseAgentCaptureMessages(row) as AgentMessage[],
-                store: createMemoryTurnStore(),
-                ...(context.profile ? { profile: context.profile } : {}),
-                ...(sse ? { emit: sse } : {})
-              });
-              return {
-                commit: () => {
-                  const staged = stageUnifiedTurn({
-                    request,
-                    accountId: auth.accountId,
-                    captureSessionId: row.id,
-                    originalText: row.original_text,
-                    result,
-                    previous,
-                    selection,
-                    contextVersion: context.contextVersion,
-                    now: clock().toISOString().replace(/\.\d{3}Z$/, "Z"),
-                    round: row.round + 1,
-                    expected: { status: "waiting_for_confirmation", round: row.round }
-                  });
-                  return { statusCode: 200, body: responseBody(staged.row, staged.proposal) };
-                }
-              };
-            }
-
-            const run = await runAgentTurn({
-              accountId: auth.accountId,
-              text: `${row.original_text}\n\nRevisi pengguna:\n${input.instruction}\n\nSusun ulang rancangan sesuai revisi. Pertahankan informasi yang tidak diubah.`,
-              timezone: row.timezone,
-              intent: "capture_task",
-              model
-            });
-            if (!run.ok || !run.proposedDraft) {
+            if (!previous) {
               throw new AppError(
-                503,
-                "PROVIDER_UNAVAILABLE",
-                !run.ok ? run.errorMessage : "AI belum menghasilkan rancangan kegiatan."
+                409,
+                "CONSTRAINT_VIOLATION",
+                "Sesi capture lama tidak didukung lagi. Mulai capture baru."
               );
             }
-            const proposal = toProposal(run.proposedDraft, run, selection);
-            const questions = questionsFromDraft(run.proposedDraft);
+            const nowIso = clock().toISOString().replace(/\.\d{3}Z$/, "Z");
+            const context = buildUnifiedTurnContext(db, auth.accountId, nowIso);
+            const result = await runUnifiedTurn({
+              ai,
+              model,
+              mode: "quick",
+              content: input.instruction,
+              timezone: row.timezone,
+              nowIso,
+              workspace: context.workspace,
+              limits,
+              sessionId: row.id,
+              contextVersion: context.contextVersion,
+              history: parseAgentCaptureMessages(row) as AgentMessage[],
+              store: createMemoryTurnStore(),
+              ...(context.profile ? { profile: context.profile } : {}),
+              ...(sse ? { emit: sse } : {})
+            });
             return {
               commit: () => {
-                const updated = requireUpdatedSession(
-                  updateAgentCaptureSession(db, {
-                    accountId: auth.accountId,
-                    sessionId: row.id,
-                    status: questions.length > 0 ? "waiting_for_user" : "waiting_for_confirmation",
-                    round: row.round + 1,
-                    proposal,
-                    expectedStatus: "waiting_for_confirmation",
-                    expectedRound: row.round,
-                    expectedCommitToken: null,
-                    updatedAt: clock().toISOString()
-                  })
-                );
-                return { statusCode: 200, body: responseBody(updated, proposal) };
+                const staged = stageUnifiedTurn({
+                  request,
+                  accountId: auth.accountId,
+                  captureSessionId: row.id,
+                  originalText: row.original_text,
+                  result,
+                  previous,
+                  selection,
+                  contextVersion: context.contextVersion,
+                  now: clock().toISOString().replace(/\.\d{3}Z$/, "Z"),
+                  round: row.round + 1,
+                  expected: { status: "waiting_for_confirmation", round: row.round }
+                });
+                return { statusCode: 200, body: responseBody(staged.row, staged.proposal) };
               }
             };
           }
@@ -1446,7 +1175,6 @@ export function registerAgentCaptureRoutes(
           const row = getAgentCaptureSession(db, auth.accountId, params.sessionId);
           if (!row) throw notFound("Sesi capture AI tidak ditemukan.");
           const proposal = parseStoredProposal(row);
-          const unified = isUnifiedStoredProposal(proposal) ? proposal.unified : null;
           const createdAt = clock().toISOString();
           const session = createAssistantSession(db, {
             id: createId("asx"),
@@ -1478,51 +1206,49 @@ export function registerAgentCaptureRoutes(
             });
           }
           const carriedProposalIds: string[] = [];
-          if (unified) {
-            updateAssistantSessionHarnessState(db, {
-              accountId: auth.accountId,
-              sessionId: session.id,
-              messages: parseAgentCaptureMessages(row),
-              pendingToolCallId: row.pending_tool_call_id,
-              pendingToolName: row.pending_tool_name,
-              pendingQuestions: parseAgentCapturePendingQuestions(row),
-              updatedAt: createdAt
-            });
-            const carriedMessageId = createId("ams");
-            let carried = 0;
-            for (const proposalId of parseAgentCaptureProposalIds(row)) {
-              const original = getAssistantProposal(db, auth.accountId, proposalId);
-              if (!original || original.status !== "pending") continue;
-              if (carried === 0) {
-                insertAssistantMessage(db, {
-                  id: carriedMessageId,
-                  sessionId: session.id,
-                  accountId: auth.accountId,
-                  role: "assistant",
-                  content: "Usulan aktif dibawa dari Quick Prompt.",
-                  providerStatus: "not_used",
-                  toolsUsed: [],
-                  createdAt: new Date(Date.parse(createdAt) + 2).toISOString()
-                });
-              }
-              const copy = insertAssistantProposal(db, {
-                id: createId("apr"),
+          updateAssistantSessionHarnessState(db, {
+            accountId: auth.accountId,
+            sessionId: session.id,
+            messages: parseAgentCaptureMessages(row),
+            pendingToolCallId: row.pending_tool_call_id,
+            pendingToolName: row.pending_tool_name,
+            pendingQuestions: parseAgentCapturePendingQuestions(row),
+            updatedAt: createdAt
+          });
+          const carriedMessageId = createId("ams");
+          let carried = 0;
+          for (const proposalId of parseAgentCaptureProposalIds(row)) {
+            const original = getAssistantProposal(db, auth.accountId, proposalId);
+            if (!original || original.status !== "pending") continue;
+            if (carried === 0) {
+              insertAssistantMessage(db, {
+                id: carriedMessageId,
                 sessionId: session.id,
-                messageId: carriedMessageId,
                 accountId: auth.accountId,
-                actionType: original.action_type,
-                title: original.title,
-                summary: original.summary,
-                payloadJson: original.payload_json,
-                diff: JSON.parse(original.diff_json) as AssistantProposalDiffItem[],
-                proposalHash: original.proposal_hash,
-                expectedContextVersion: original.expected_context_version,
-                status: "pending",
-                createdAt: new Date(Date.parse(createdAt) + 3 + carried).toISOString()
+                role: "assistant",
+                content: "Usulan aktif dibawa dari Quick Prompt.",
+                providerStatus: "not_used",
+                toolsUsed: [],
+                createdAt: new Date(Date.parse(createdAt) + 2).toISOString()
               });
-              carriedProposalIds.push(copy.id);
-              carried += 1;
             }
+            const copy = insertAssistantProposal(db, {
+              id: createId("apr"),
+              sessionId: session.id,
+              messageId: carriedMessageId,
+              accountId: auth.accountId,
+              actionType: original.action_type,
+              title: original.title,
+              summary: original.summary,
+              payloadJson: original.payload_json,
+              diff: JSON.parse(original.diff_json) as AssistantProposalDiffItem[],
+              proposalHash: original.proposal_hash,
+              expectedContextVersion: original.expected_context_version,
+              status: "pending",
+              createdAt: new Date(Date.parse(createdAt) + 3 + carried).toISOString()
+            });
+            carriedProposalIds.push(copy.id);
+            carried += 1;
           }
           recordAudit(db, request, {
             action: "capture.escalate",

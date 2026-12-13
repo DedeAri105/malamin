@@ -384,8 +384,7 @@ describe("Assistant API client", () => {
       "asess_1",
       {
         content: "Tolong cek jadwalku besok",
-        timezone: "Asia/Jakarta",
-        execution_mode: "smart_auto"
+        timezone: "Asia/Jakarta"
       },
       undefined,
       (activity) => activities.push(activity)
@@ -441,8 +440,7 @@ describe("Assistant API client", () => {
       "asess_1",
       {
         content: "Bantu susun jadwal belajar",
-        timezone: "Asia/Jakarta",
-        execution_mode: "smart_auto"
+        timezone: "Asia/Jakarta"
       },
       undefined,
       undefined,
@@ -463,5 +461,52 @@ describe("Assistant API client", () => {
     const preview = events[1]!.data as { proposal: { id: string; title: string } };
     expect(preview.proposal).toMatchObject({ id: "aprop_1", title: "Rencana belajar" });
     expect(events[2]!.data).toMatchObject({ receipt_id: "rct_1", status: "applied" });
+  });
+
+  it("resumes an ask_user turn with prompt-labelled answers and forwards stream frames", async () => {
+    const encoder = new TextEncoder();
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(
+          encoder.encode('event: thinking\ndata: {"delta":"menyusun jadwal"}\n\n')
+        );
+        controller.enqueue(
+          encoder.encode(
+            'event: final\ndata: {"session":{"id":"asess_1"},"proposals":[],"provider_status":"not_configured","provider_error":null,"tools_used":[]}\n\n'
+          )
+        );
+        controller.close();
+      }
+    });
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(stream, {
+        status: 200,
+        headers: { "content-type": "text/event-stream" }
+      })
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { api } = await import("../src/api/client");
+    const events: string[] = [];
+    const result = await api.resumeAssistantAskUser(
+      "asess_1",
+      { q1: "Senin" },
+      {
+        timezone: "Asia/Jakarta",
+        questions: [
+          { id: "q1", prompt: "Hari ujian?", options: ["Senin", "Kamis"], allow_custom: true }
+        ],
+        onStream: (event) => events.push(event.event)
+      }
+    );
+
+    expect(result.session.id).toBe("asess_1");
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(
+      "/v1/assistant/sessions/asess_1/messages?stream=true"
+    );
+    expect(fetchMock.mock.calls[0]?.[1]?.body).toBe(
+      JSON.stringify({ content: "Hari ujian? Senin", timezone: "Asia/Jakarta" })
+    );
+    expect(events).toEqual(["thinking"]);
   });
 });

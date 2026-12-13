@@ -40,7 +40,7 @@ type ClientStreamEvent =
   | { kind: "text"; delta: string; reset?: boolean }
   | { kind: "step"; tool: string; label: string; status: "start" | "end" };
 
-function normalizeStreamEvent(
+export function normalizeStreamEvent(
   raw: AssistantStreamEvent | ClientStreamEvent
 ): ClientStreamEvent | null {
   if ("kind" in raw) {
@@ -69,7 +69,7 @@ function normalizeStreamEvent(
   return null;
 }
 
-function applyStreamEvent(
+export function applyStreamEvent(
   prev: AssistantStreamingState,
   event: ClientStreamEvent
 ): AssistantStreamingState {
@@ -133,7 +133,6 @@ export interface PendingAskUser {
   toolCallId: string;
   questions: AskUserQuestion[];
 }
-export type AssistantExecutionMode = "smart_auto" | "confirm_all";
 
 export interface UseAssistantControllerOptions {
   timezone: string;
@@ -161,8 +160,6 @@ export interface AssistantController {
   clearError: () => void;
   draftInput: string;
   setDraftInput: (next: string) => void;
-  executionMode: AssistantExecutionMode;
-  setExecutionMode: (mode: AssistantExecutionMode) => void;
   decidingProposalId: string | null;
   revisingProposalId: string | null;
   deletingSessionId: string | null;
@@ -196,6 +193,22 @@ export interface AssistantController {
   reviseProposalPreview?: (instruction: string) => Promise<boolean>;
   dismissProposalPreview?: () => Promise<boolean>;
   undoReceipt?: (receiptId: string) => Promise<boolean>;
+}
+
+/**
+ * Picks the single preview card to show: a streamed preview stays visible
+ * until its server copy arrives, then the next pending proposal takes over.
+ */
+export function deriveProposalPreview(
+  proposals: AssistantProposal[],
+  streamedPreview: AssistantProposal | null
+): AssistantProposal | null {
+  if (streamedPreview) {
+    const live = proposals.find((item) => item.id === streamedPreview.id);
+    if (!live) return streamedPreview;
+    if (live.status === "pending") return live;
+  }
+  return proposals.find((item) => item.status === "pending") ?? null;
 }
 
 function upsertSessionSummary(
@@ -238,13 +251,12 @@ export function useAssistantController(
   const [error, setError] = useState<ApiError | string | null>(null);
   const [lastFailedContent, setLastFailedContent] = useState<string | null>(null);
   const [draftInput, setDraftInput] = useState("");
-  const [executionMode, setExecutionMode] = useState<AssistantExecutionMode>("smart_auto");
   const [decidingProposalId, setDecidingProposalId] = useState<string | null>(null);
   const [revisingProposalId, setRevisingProposalId] = useState<string | null>(null);
   const [deletingSessionId, setDeletingSessionId] = useState<string | null>(null);
   const [exportingSessionId, setExportingSessionId] = useState<string | null>(null);
   const [pendingAskUser, setPendingAskUser] = useState<PendingAskUser | null>(null);
-  const [proposalPreview, setProposalPreview] = useState<AssistantProposal | null>(null);
+  const [streamedPreview, setStreamedPreview] = useState<AssistantProposal | null>(null);
   const [receipts, setReceipts] = useState<ReceiptCardModel[]>([]);
   const [answeringAskUser, setAnsweringAskUser] = useState(false);
   const [revisingPreview, setRevisingPreview] = useState(false);
@@ -260,7 +272,6 @@ export function useAssistantController(
   const messagesRef = useRef<AssistantMessage[]>([]);
   const proposalsRef = useRef<AssistantProposal[]>([]);
   const draftInputRef = useRef("");
-  const executionModeRef = useRef<AssistantExecutionMode>("smart_auto");
   const lastFailedContentRef = useRef<string | null>(null);
   const latestOptionsRef = useRef(options);
   const answeringRef = useRef(false);
@@ -271,8 +282,10 @@ export function useAssistantController(
   messagesRef.current = messages;
   proposalsRef.current = proposals;
   draftInputRef.current = draftInput;
-  executionModeRef.current = executionMode;
   lastFailedContentRef.current = lastFailedContent;
+  // One preview at a time: the streamed preview wins until the server copy of
+  // the proposal lands, then the oldest pending proposal takes over.
+  const proposalPreview = deriveProposalPreview(proposals, streamedPreview);
 
   const commitActiveSessionId = useCallback((nextId: string | null) => {
     activeSessionIdRef.current = nextId;
@@ -283,9 +296,66 @@ export function useAssistantController(
     setError(null);
   }, []);
 
+  /** Clears the ephemeral unified cards that belong to the previously active session. */
+  const clearTurnCards = useCallback(() => {
+    setPendingAskUser(null);
+    setStreamedPreview(null);
+    setReceipts([]);
+    setReceiptError(null);
+    streamedProposalsRef.current = [];
+  }, []);
+
+  /**
+   * Handles one SSE frame from a unified turn. Shared by send, retry, and the
+   * ask_user resume so every turn path surfaces the same three hybrid cards.
+   */
+  const handleStreamFrame = useCallback(
+    (
+      rawEvent: AssistantStreamEvent,
+      gen: number,
+      streamAcc: { current: AssistantStreamingState }
+    ) => {
+      if (generationRef.current !== gen) return;
+      if (rawEvent.event === "ask_user") {
+        setPendingAskUser({
+          sessionId: rawEvent.data.session_id,
+          toolCallId: rawEvent.data.tool_call_id,
+          questions: rawEvent.data.questions
+        });
+        return;
+      }
+      if (rawEvent.event === "proposal_preview") {
+        streamedProposalsRef.current = [
+          ...streamedProposalsRef.current.filter(
+            (item) => item.id !== rawEvent.data.proposal.id
+          ),
+          rawEvent.data.proposal
+        ];
+        setStreamedPreview(rawEvent.data.proposal);
+        return;
+      }
+      if (rawEvent.event === "receipt") {
+        const model = receiptFromAssistant(rawEvent.data, [
+          ...proposalsRef.current,
+          ...streamedProposalsRef.current
+        ]);
+        setReceipts((prev) =>
+          prev.some((item) => item.receiptId === model.receiptId) ? prev : [...prev, model]
+        );
+        return;
+      }
+      const normalized = normalizeStreamEvent(rawEvent);
+      if (!normalized) return;
+      streamAcc.current = applyStreamEvent(streamAcc.current, normalized);
+      setStreamingState(streamAcc.current);
+    },
+    []
+  );
+
   const selectSession = useCallback(
     async (sessionId: string) => {
       const gen = generationRef.current;
+      clearTurnCards();
       const detailReq = ++detailRequestIdRef.current;
       commitActiveSessionId(sessionId);
       setLoadingDetail(true);
@@ -315,7 +385,7 @@ export function useAssistantController(
         }
       }
     },
-    [commitActiveSessionId]
+    [clearTurnCards, commitActiveSessionId]
   );
 
   const loadSessions = useCallback(async () => {
@@ -370,6 +440,7 @@ export function useAssistantController(
       try {
         const created = await api.createAssistantSession(title ? { title } : {});
         if (generationRef.current !== gen) return null;
+        clearTurnCards();
         detailRequestIdRef.current += 1;
         setLoadingDetail(false);
         setSessions((prev) => {
@@ -408,6 +479,7 @@ export function useAssistantController(
         setSessions(remaining);
 
         if (activeSessionIdRef.current === sessionId) {
+          clearTurnCards();
           detailRequestIdRef.current += 1;
           if (remaining.length > 0) {
             await selectSession(remaining[0]!.id);
@@ -430,7 +502,7 @@ export function useAssistantController(
         }
       }
     },
-    [commitActiveSessionId, selectSession]
+    [clearTurnCards, commitActiveSessionId, selectSession]
   );
 
   const exportSession = useCallback(async (sessionId: string) => {
@@ -485,7 +557,7 @@ export function useAssistantController(
         steps: [],
         hasThinking: false
       };
-      let streamAcc = initialStream;
+      const streamAcc = { current: initialStream };
 
       sendingRef.current = true;
       setSending(true);
@@ -493,6 +565,8 @@ export function useAssistantController(
       setStreamingState(initialStream);
       setError(null);
       setLastFailedContent(null);
+      setPendingAskUser(null);
+      streamedProposalsRef.current = [];
 
       try {
         let targetSessionId = activeSessionIdRef.current;
@@ -511,8 +585,7 @@ export function useAssistantController(
           targetSessionId,
           {
             content,
-            timezone: latestOptionsRef.current.timezone,
-            execution_mode: executionModeRef.current
+            timezone: latestOptionsRef.current.timezone
           },
           undefined,
           (nextActivity) => {
@@ -520,58 +593,22 @@ export function useAssistantController(
               setActivity(nextActivity);
             }
           },
-          (rawEvent) => {
-            if (generationRef.current !== gen) return;
-            if (rawEvent.event === "ask_user") {
-              setPendingAskUser({
-                sessionId: rawEvent.data.session_id,
-                toolCallId: rawEvent.data.tool_call_id,
-                questions: rawEvent.data.questions
-              });
-              return;
-            }
-            if (rawEvent.event === "proposal_preview") {
-              streamedProposalsRef.current = [
-                ...streamedProposalsRef.current.filter(
-                  (item) => item.id !== rawEvent.data.proposal.id
-                ),
-                rawEvent.data.proposal
-              ];
-              setProposalPreview(rawEvent.data.proposal);
-              return;
-            }
-            if (rawEvent.event === "receipt") {
-              const model = receiptFromAssistant(rawEvent.data, [
-                ...proposalsRef.current,
-                ...streamedProposalsRef.current
-              ]);
-              setReceipts((prev) =>
-                prev.some((item) => item.receiptId === model.receiptId)
-                  ? prev
-                  : [...prev, model]
-              );
-              return;
-            }
-            const normalized = normalizeStreamEvent(rawEvent);
-            if (!normalized) return;
-            streamAcc = applyStreamEvent(streamAcc, normalized);
-            setStreamingState(streamAcc);
-          }
+          (rawEvent) => handleStreamFrame(rawEvent, gen, streamAcc)
         );
 
         if (generationRef.current !== gen) return false;
 
         const durationSeconds = Math.max(
           1,
-          Math.round((Date.now() - streamAcc.startedAtMs) / 1000)
+          Math.round((Date.now() - streamAcc.current.startedAtMs) / 1000)
         );
         setProcessSummaries((prev) => ({
           ...prev,
           [res.assistant_message.id]: {
             durationSeconds,
-            thinkingText: streamAcc.thinkingText,
-            steps: streamAcc.steps,
-            hasThinking: streamAcc.hasThinking
+            thinkingText: streamAcc.current.thinkingText,
+            steps: streamAcc.current.steps,
+            hasThinking: streamAcc.current.hasThinking
           }
         }));
 
@@ -629,7 +666,7 @@ export function useAssistantController(
         }
       }
     },
-    [createSession]
+    [createSession, handleStreamFrame]
   );
 
   const retryFailedSend = useCallback(async (): Promise<boolean> => {
@@ -677,7 +714,7 @@ export function useAssistantController(
         steps: [],
         hasThinking: false
       };
-      let streamAcc = initialStream;
+      const streamAcc = { current: initialStream };
 
       sendingRef.current = true;
       setSending(true);
@@ -685,6 +722,8 @@ export function useAssistantController(
       setStreamingState(initialStream);
       setError(null);
       setLastFailedContent(null);
+      setPendingAskUser(null);
+      streamedProposalsRef.current = [];
 
       try {
         const res = await api.sendAssistantMessage(
@@ -692,7 +731,6 @@ export function useAssistantController(
           {
             content: prevUserMsg.content,
             timezone: latestOptionsRef.current.timezone,
-            execution_mode: executionModeRef.current,
             retry_of_message_id: assistantMessageId
           },
           undefined,
@@ -701,59 +739,23 @@ export function useAssistantController(
               setActivity(nextActivity);
             }
           },
-          (rawEvent) => {
-            if (generationRef.current !== gen) return;
-            if (rawEvent.event === "ask_user") {
-              setPendingAskUser({
-                sessionId: rawEvent.data.session_id,
-                toolCallId: rawEvent.data.tool_call_id,
-                questions: rawEvent.data.questions
-              });
-              return;
-            }
-            if (rawEvent.event === "proposal_preview") {
-              streamedProposalsRef.current = [
-                ...streamedProposalsRef.current.filter(
-                  (item) => item.id !== rawEvent.data.proposal.id
-                ),
-                rawEvent.data.proposal
-              ];
-              setProposalPreview(rawEvent.data.proposal);
-              return;
-            }
-            if (rawEvent.event === "receipt") {
-              const model = receiptFromAssistant(rawEvent.data, [
-                ...proposalsRef.current,
-                ...streamedProposalsRef.current
-              ]);
-              setReceipts((prev) =>
-                prev.some((item) => item.receiptId === model.receiptId)
-                  ? prev
-                  : [...prev, model]
-              );
-              return;
-            }
-            const normalized = normalizeStreamEvent(rawEvent);
-            if (!normalized) return;
-            streamAcc = applyStreamEvent(streamAcc, normalized);
-            setStreamingState(streamAcc);
-          }
+          (rawEvent) => handleStreamFrame(rawEvent, gen, streamAcc)
         );
 
         if (generationRef.current !== gen) return false;
 
         const durationSeconds = Math.max(
           1,
-          Math.round((Date.now() - streamAcc.startedAtMs) / 1000)
+          Math.round((Date.now() - streamAcc.current.startedAtMs) / 1000)
         );
         setProcessSummaries((prev) => {
           const next = { ...prev };
           delete next[assistantMessageId];
           next[res.assistant_message.id] = {
             durationSeconds,
-            thinkingText: streamAcc.thinkingText,
-            steps: streamAcc.steps,
-            hasThinking: streamAcc.hasThinking
+            thinkingText: streamAcc.current.thinkingText,
+            steps: streamAcc.current.steps,
+            hasThinking: streamAcc.current.hasThinking
           };
           return next;
         });
@@ -813,7 +815,7 @@ export function useAssistantController(
         }
       }
     },
-    []
+    [handleStreamFrame]
   );
 
   const approveProposal = useCallback(
@@ -833,6 +835,7 @@ export function useAssistantController(
         setProposals((prev) =>
           prev.map((item) => (item.id === res.proposal.id ? res.proposal : item))
         );
+        setStreamedPreview((prev) => (prev && prev.id === res.proposal.id ? null : prev));
         setSessions((prev) =>
           prev.map((session) =>
             session.id === res.proposal.session_id &&
@@ -912,6 +915,7 @@ export function useAssistantController(
         setProposals((prev) =>
           prev.map((item) => (item.id === res.proposal.id ? res.proposal : item))
         );
+        setStreamedPreview((prev) => (prev && prev.id === res.proposal.id ? null : prev));
         setSessions((prev) =>
           prev.map((session) =>
             session.id === res.proposal.session_id &&
@@ -1012,25 +1016,67 @@ export function useAssistantController(
     async (answers: Record<string, string>): Promise<boolean> => {
       const pending = pendingAskUser;
       if (!pending || answeringRef.current) return false;
+      const gen = generationRef.current;
+      const initialStream: AssistantStreamingState = {
+        startedAtMs: Date.now(),
+        thinkingText: "",
+        textBuffer: "",
+        steps: [],
+        hasThinking: false
+      };
+      const streamAcc = { current: initialStream };
       answeringRef.current = true;
       setAnsweringAskUser(true);
+      setActivity(null);
+      setStreamingState(initialStream);
       setError(null);
       try {
-        const res = await api.resumeAssistantAskUser(pending.sessionId, answers);
-        setPendingAskUser(null);
-        setSessions((prev) => upsertSessionSummary(prev, res.session, true));
-        setMessages((prev) => {
-          const seen = new Set(prev.map((item) => item.id));
-          const additions = [res.user_message, res.assistant_message].filter(
-            (item) => !seen.has(item.id)
-          );
-          return [...prev, ...additions];
+        const res = await api.resumeAssistantAskUser(pending.sessionId, answers, {
+          timezone: latestOptionsRef.current.timezone,
+          questions: pending.questions,
+          onActivity: (nextActivity) => {
+            if (generationRef.current === gen) setActivity(nextActivity);
+          },
+          onStream: (rawEvent) => handleStreamFrame(rawEvent, gen, streamAcc)
         });
-        if (res.proposals.length > 0) {
-          setProposals((prev) => {
+        if (generationRef.current !== gen) return false;
+
+        const durationSeconds = Math.max(
+          1,
+          Math.round((Date.now() - streamAcc.current.startedAtMs) / 1000)
+        );
+        setProcessSummaries((prev) => ({
+          ...prev,
+          [res.assistant_message.id]: {
+            durationSeconds,
+            thinkingText: streamAcc.current.thinkingText,
+            steps: streamAcc.current.steps,
+            hasThinking: streamAcc.current.hasThinking
+          }
+        }));
+        setSessions((prev) => {
+          const next = upsertSessionSummary(prev, res.session, true);
+          sessionsRef.current = next;
+          return next;
+        });
+        // A resumed turn may pause on a new ask_user; only clear the one answered.
+        setPendingAskUser((prev) =>
+          prev && prev.toolCallId === pending.toolCallId ? null : prev
+        );
+        if (activeSessionIdRef.current === pending.sessionId) {
+          setMessages((prev) => {
             const seen = new Set(prev.map((item) => item.id));
-            return [...prev, ...res.proposals.filter((item) => !seen.has(item.id))];
+            const additions = [res.user_message, res.assistant_message].filter(
+              (item) => !seen.has(item.id)
+            );
+            return [...prev, ...additions];
           });
+          if (res.proposals.length > 0) {
+            setProposals((prev) => {
+              const seen = new Set(prev.map((item) => item.id));
+              return [...prev, ...res.proposals.filter((item) => !seen.has(item.id))];
+            });
+          }
         }
         const autoApplied = res.proposals.filter((item) => item.auto_applied);
         if (autoApplied.length > 0) {
@@ -1038,31 +1084,32 @@ export function useAssistantController(
         }
         return true;
       } catch (err) {
+        if (generationRef.current !== gen) return false;
         if (err instanceof ApiError && err.status === 401) return false;
         setError(err instanceof ApiError ? err : "Gagal mengirim jawaban ke Asisten.");
         return false;
       } finally {
         answeringRef.current = false;
         setAnsweringAskUser(false);
+        if (generationRef.current === gen) {
+          setActivity(null);
+          setStreamingState(null);
+        }
       }
     },
-    [pendingAskUser]
+    [pendingAskUser, handleStreamFrame]
   );
 
   const applyProposalPreview = useCallback(async (): Promise<boolean> => {
     const proposal = proposalPreview;
     if (!proposal) return false;
-    const ok = await approveProposal(proposal);
-    if (ok) setProposalPreview(null);
-    return ok;
+    return approveProposal(proposal);
   }, [proposalPreview, approveProposal]);
 
   const dismissProposalPreview = useCallback(async (): Promise<boolean> => {
     const proposal = proposalPreview;
     if (!proposal) return false;
-    const ok = await rejectProposal(proposal);
-    if (ok) setProposalPreview(null);
-    return ok;
+    return rejectProposal(proposal);
   }, [proposalPreview, rejectProposal]);
 
   const reviseProposalPreview = useCallback(
@@ -1071,14 +1118,16 @@ export function useAssistantController(
       const trimmed = instruction.trim();
       if (!proposal || trimmed.length === 0 || sendingRef.current) return false;
       setRevisingPreview(true);
-      setProposalPreview(null);
       try {
+        // The old preview is superseded: reject it before asking the AI to redo it.
+        const rejected = await rejectProposal(proposal);
+        if (!rejected) return false;
         return await sendMessage(`Ubah usulan "${proposal.title}": ${trimmed}`);
       } finally {
         setRevisingPreview(false);
       }
     },
-    [proposalPreview, sendMessage]
+    [proposalPreview, rejectProposal, sendMessage]
   );
 
   const undoReceipt = useCallback(
@@ -1092,6 +1141,9 @@ export function useAssistantController(
       setReceiptError(null);
       try {
         const res = await api.undoAssistantProposal(receipt.proposalId);
+        setProposals((prev) =>
+          prev.map((item) => (item.id === res.proposal.id ? res.proposal : item))
+        );
         setReceipts((prev) => prev.filter((item) => item.receiptId !== receiptId));
         await latestOptionsRef.current.onProposalUndone?.(res.proposal);
         return true;
@@ -1130,15 +1182,13 @@ export function useAssistantController(
     setError(null);
     setLastFailedContent(null);
     setDraftInput("");
-    executionModeRef.current = "smart_auto";
-    setExecutionMode("smart_auto");
     setDecidingProposalId(null);
     setRevisingProposalId(null);
     setDeletingSessionId(null);
     answeringRef.current = false;
     streamedProposalsRef.current = [];
     setPendingAskUser(null);
-    setProposalPreview(null);
+    setStreamedPreview(null);
     setReceipts([]);
     setAnsweringAskUser(false);
     setRevisingPreview(false);
@@ -1163,8 +1213,6 @@ export function useAssistantController(
     clearError,
     draftInput,
     setDraftInput,
-    executionMode,
-    setExecutionMode,
     decidingProposalId,
     revisingProposalId,
     deletingSessionId,

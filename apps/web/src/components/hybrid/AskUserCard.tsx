@@ -8,7 +8,7 @@ export interface AskUserCardProps {
   error?: string | null;
   /** Controlled summary; when omitted the card summarizes its own submission. */
   submittedAnswers?: Record<string, string> | null;
-  onSubmit: (answers: Record<string, string>) => void;
+  onSubmit: (answers: Record<string, string>) => void | boolean | Promise<boolean>;
 }
 
 function questionSignature(questions: AskUserCardQuestion[]): string {
@@ -67,8 +67,15 @@ export function AskUserCard({
     for (const question of questions) {
       answers[question.id] = answerFor(question);
     }
-    setSubmitted({ signature, answers });
-    onSubmit(answers);
+    const accept = () => setSubmitted({ signature, answers });
+    const result = onSubmit(answers);
+    if (result instanceof Promise) {
+      void result.then((accepted) => {
+        if (accepted !== false) accept();
+      });
+      return;
+    }
+    if (result !== false) accept();
   };
 
   return (

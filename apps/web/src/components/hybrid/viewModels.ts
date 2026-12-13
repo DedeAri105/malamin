@@ -160,6 +160,25 @@ export function receiptFromAssistant(
   };
 }
 
+/** Receipt card data for an already applied proposal loaded from a session. */
+export function receiptFromProposal(proposal: AssistantProposal): ReceiptCardModel {
+  const changed = proposal.schedule_diff?.changes.find((item) => item.after !== null);
+  const diffRange = parseRangeFromDiff(
+    proposal.diff.find((item) => /waktu|jadwal/i.test(item.label))?.after ?? null,
+    proposal.diff.find((item) => /waktu|jadwal/i.test(item.label))?.before ?? null
+  );
+  return {
+    receiptId: `proposal:${proposal.id}`,
+    title: proposal.title,
+    startAt: changed?.after?.start_at ?? diffRange.startAt,
+    endAt: changed?.after?.end_at ?? diffRange.endAt,
+    flexibility: proposal.action_type === "schedule_direct_block" ? "flexible" : "fixed",
+    summary: proposal.summary,
+    undoable: proposal.can_undo,
+    proposalId: proposal.id
+  };
+}
+
 function blocksFromPayload(payload: Record<string, unknown>): ProposalPreviewBlockModel[] {
   const blocks = Array.isArray(payload.blocks) ? payload.blocks : [];
   return blocks

@@ -160,9 +160,22 @@ describe("ProposalPreviewCard", () => {
     expect(text).toContain("1 jadwal lama akan tergeser");
   });
 
-  it("applies only the checked blocks", () => {
+  it("applies the default full selection", () => {
     const onApply = vi.fn();
-    let tree = render(baseProps({ onApply }));
+    const tree = render(baseProps({ onApply }));
+
+    findButton(tree, "Terapkan ke Kalender")!.props.onClick!();
+
+    expect(onApply).toHaveBeenCalledWith({
+      blockIds: ["blk_1", "blk_2"],
+      times: {}
+    });
+  });
+
+  it("routes adjusted selections through an AI revision instead of dropping them", () => {
+    const onApply = vi.fn();
+    const onRevise = vi.fn();
+    let tree = render(baseProps({ onApply, onRevise }));
 
     const firstCheckbox = findElement(
       tree,
@@ -171,13 +184,12 @@ describe("ProposalPreviewCard", () => {
     )!;
     (firstCheckbox.props.onChange as () => void)();
 
-    tree = render(baseProps({ onApply }));
-    findButton(tree, "Terapkan ke Kalender")!.props.onClick!();
+    tree = render(baseProps({ onApply, onRevise }));
+    findButton(tree, "Sesuaikan dengan AI")!.props.onClick!();
 
-    expect(onApply).toHaveBeenCalledWith({
-      blockIds: ["blk_2"],
-      times: {}
-    });
+    expect(onApply).not.toHaveBeenCalled();
+    expect(onRevise).toHaveBeenCalledTimes(1);
+    expect(String(onRevise.mock.calls[0]?.[0])).toContain("lewati Latihan soal");
   });
 
   it("sends an inline revision instruction to the AI", () => {

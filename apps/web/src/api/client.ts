@@ -10,6 +10,7 @@ import type {
   ApplyPlanResponse,
   ApproveAssistantProposalRequest,
   ApproveAssistantProposalResponse,
+  AskUserQuestion,
   AssistantSessionDetail,
   AssistantSessionExport,
   AssistantSessionListResponse,
@@ -104,6 +105,18 @@ export interface CursorPage<T> {
   next_cursor: string | null;
   has_more: boolean;
 }
+
+/**
+ * The unified harness ignores `execution_mode`; the web never sends it. The
+ * core request type still marks it required (zod default), so widen it here
+ * until the shared contract drops the legacy field.
+ */
+export type SendAssistantMessagePayload = Omit<
+  SendAssistantMessageRequest,
+  "execution_mode"
+> & {
+  execution_mode?: "smart_auto" | "confirm_all";
+};
 
 export interface RegisterPayload {
   display_name: string;
@@ -1600,7 +1613,7 @@ export const api = {
 
   async sendAssistantMessage(
     sessionId: string,
-    payload: SendAssistantMessageRequest,
+    payload: SendAssistantMessagePayload,
     signal?: AbortSignal,
     onActivity?: (activity: CaptureActivity) => void,
     onStream?: (event: AssistantStreamEvent) => void
@@ -1623,21 +1636,39 @@ export const api = {
    */
   async resumeAssistantAskUser(
     sessionId: string,
-    answers: Record<string, string>
+    answers: Record<string, string>,
+    options: {
+      timezone?: string;
+      questions?: AskUserQuestion[];
+      signal?: AbortSignal;
+      onActivity?: (activity: CaptureActivity) => void;
+      onStream?: (event: AssistantStreamEvent) => void;
+    } = {}
   ): Promise<SendAssistantMessageResponse> {
     const content =
-      Object.values(answers)
-        .map((value) => value.trim())
-        .filter((value) => value.length > 0)
+      Object.entries(answers)
+        .map(([questionId, value]) => {
+          const answer = value.trim();
+          if (answer.length === 0) return null;
+          const question = options.questions?.find((item) => item.id === questionId);
+          return question ? `${question.prompt} ${answer}` : answer;
+        })
+        .filter((line): line is string => line !== null)
         .join("\n") || "Lanjutkan.";
     const timezone =
-      typeof Intl !== "undefined"
+      options.timezone ??
+      (typeof Intl !== "undefined"
         ? Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Jakarta"
-        : "Asia/Jakarta";
+        : "Asia/Jakarta");
+    const wantsStream = Boolean(options.onActivity || options.onStream);
     return request<SendAssistantMessageResponse>({
       method: "POST",
-      path: `/assistant/sessions/${encodeURIComponent(sessionId)}/messages`,
-      body: { content, timezone, execution_mode: "smart_auto" }
+      path: `/assistant/sessions/${encodeURIComponent(sessionId)}/messages${wantsStream ? "?stream=true" : ""}`,
+      body: { content, timezone },
+      signal: options.signal,
+      stream: wantsStream,
+      onActivity: options.onActivity,
+      onStream: options.onStream
     });
   },
 
@@ -1725,7 +1756,8 @@ export function escalateAgentCapture(
 
 export function resumeAssistantAskUser(
   sessionId: string,
-  answers: Record<string, string>
+  answers: Record<string, string>,
+  options?: Parameters<typeof api.resumeAssistantAskUser>[2]
 ): Promise<SendAssistantMessageResponse> {
-  return api.resumeAssistantAskUser(sessionId, answers);
+  return api.resumeAssistantAskUser(sessionId, answers, options);
 }

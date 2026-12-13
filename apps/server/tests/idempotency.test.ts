@@ -74,11 +74,16 @@ describe("executeIdempotentAsync", () => {
       { method: "POST", path: "/v1/test", payload: { value: 2 }, required: true },
       work
     );
+    // Attach the rejection handler before yielding so a fast rejection is
+    // never reported as an unhandled rejection while `first` is still in flight.
+    const secondRejection = expect(second).rejects.toMatchObject({
+      code: "IDEMPOTENCY_CONFLICT"
+    });
     await Promise.resolve();
     release?.();
 
     await expect(first).resolves.toMatchObject({ statusCode: 201 });
-    await expect(second).rejects.toMatchObject({ code: "IDEMPOTENCY_CONFLICT" });
+    await secondRejection;
     expect(work).toHaveBeenCalledTimes(1);
   });
 

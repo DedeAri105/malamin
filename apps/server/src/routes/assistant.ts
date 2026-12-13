@@ -24,7 +24,6 @@ import {
   planDraftInputStepSchema,
   plannerPolicySchema,
   planningWindowSchema,
-  rateLimited,
   rejectAssistantProposalResponseSchema,
   reviseAssistantProposalRequestSchema,
   reviseAssistantProposalResponseSchema,
@@ -34,9 +33,6 @@ import {
   undoAssistantProposalResponseSchema,
   validationFailed,
   z,
-  type AssistantStreamEvent,
-  type CaptureActivity,
-  type CaptureProviderStatus,
   type Energy,
   type PlanDistributionMode,
   type PlanDraftInputStep,
@@ -47,7 +43,6 @@ import {
 import {
   buildDeterministicAssistantFallback,
   computeRescheduleProposal,
-  runAssistantAgent,
   type StagedAssistantProposal
 } from "../ai/assistant-agent";
 import {
@@ -56,7 +51,7 @@ import {
   type UnifiedTurnResult,
   type UnifiedQuestion,
 } from "../ai/unified-harness";
-import { createAiSessionId, type AiRuntime } from "../ai/catalog";
+import type { AiRuntime } from "../ai/catalog";
 import { AI_RATE_LIMITS, DEFAULT_PLANNER_POLICY, type AgentLimits } from "../config";
 import { nowIso } from "../db";
 import { recordAudit } from "../http/audit";
@@ -80,7 +75,6 @@ import {
   listAssistantMessagesForSession,
   listAssistantProposalsForMessage,
   listAssistantSessions,
-  listRecentAssistantMessages,
   toAssistantMessage,
   toAssistantProposal,
   touchAssistantSession,
@@ -108,6 +102,17 @@ function deriveSessionTitle(content: string): string {
   const collapsed = content.replace(/\s+/g, " ").trim();
   if (collapsed.length <= 60) return collapsed;
   return `${collapsed.slice(0, 57).trimEnd()}...`;
+}
+
+function historyForRetry(
+  messages: readonly AgentMessage[],
+  retry: boolean
+): AgentMessage[] {
+  if (!retry) return [...messages];
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    if (messages[index]?.role === "user") return messages.slice(0, index);
+  }
+  return [...messages];
 }
 
 function computeProposalHash(staged: StagedAssistantProposal): string {
@@ -498,27 +503,23 @@ export function registerAssistantRoutes(
               retryMessageIds = [prevUserMsg.id, targetMsg.id];
             }
 
-            // Unified sessions (escalated from Quick Prompt or already resumed
-            // through the harness) use the shared harness instead of the legacy
-            // assistant agent. Legacy sessions keep their existing contract.
-            const unifiedActive =
-              session.pending_tool_call_id !== null || session.messages_json !== "[]";
-            const unifiedSelection = unifiedActive ? getAiSelection(db, auth.accountId) : null;
-            const unifiedModel = unifiedSelection
-              ? ai.getModel(unifiedSelection.provider, unifiedSelection.model)
-              : null;
-            if (
-              unifiedActive &&
-              unifiedSelection &&
-              unifiedModel &&
-              (await ai.hasConfiguredCredential(unifiedSelection.provider))
-            ) {
+            // One brain: whenever a provider is configured, every Chat session
+            // (fresh, escalated, or resumed) runs through the unified harness.
+            const selection = getAiSelection(db, auth.accountId);
+            const model = selection ? ai.getModel(selection.provider, selection.model) : null;
+            if (selection && model && (await ai.hasConfiguredCredential(selection.provider))) {
               const context = buildUnifiedTurnContext(db, auth.accountId, runNowIso);
               const emit = stream ? createSseEmitter(reply.raw) : undefined;
-              const turn = session.pending_tool_call_id
-                ? await resumeUnifiedTurn({
+              const abortController = new AbortController();
+              const onClose = () => {
+                if (!reply.raw.writableEnded) abortController.abort();
+              };
+              reply.raw.on("close", onClose);
+              const sessionMessages = parseAssistantSessionMessages(session) as AgentMessage[];
+              const turn = await (session.pending_tool_call_id
+                ? resumeUnifiedTurn({
                     ai,
-                    model: unifiedModel,
+                    model,
                     mode: "chat",
                     answer: effectiveContent,
                     timezone: input.timezone,
@@ -528,19 +529,20 @@ export function registerAssistantRoutes(
                     sessionId: session.id,
                     contextVersion: context.contextVersion,
                     snapshot: {
-                      messages: parseAssistantSessionMessages(session) as AgentMessage[],
+                      messages: sessionMessages,
                       pending_tool_call_id: session.pending_tool_call_id,
                       pending_tool_name: session.pending_tool_name ?? "ask_user",
                       pending_questions: parseAssistantSessionPendingQuestions(
                         session
                       ) as UnifiedQuestion[]
                     },
+                    signal: abortController.signal,
                     ...(context.profile ? { profile: context.profile } : {}),
                     ...(emit ? { emit } : {})
                   })
-                : await runUnifiedTurn({
+                : runUnifiedTurn({
                     ai,
-                    model: unifiedModel,
+                    model,
                     mode: "chat",
                     content: effectiveContent,
                     timezone: input.timezone,
@@ -549,10 +551,18 @@ export function registerAssistantRoutes(
                     limits,
                     sessionId: session.id,
                     contextVersion: context.contextVersion,
-                    history: parseAssistantSessionMessages(session) as AgentMessage[],
+                    history: historyForRetry(
+                      sessionMessages,
+                      input.retry_of_message_id !== undefined
+                    ),
+                    signal: abortController.signal,
                     ...(context.profile ? { profile: context.profile } : {}),
                     ...(emit ? { emit } : {})
-                  });
+                  })
+              ).finally(() => reply.raw.off("close", onClose));
+              if (turn.status === "failed" && turn.reason === "cancelled") {
+                throw new AppError(409, "CONSTRAINT_VIOLATION", "Permintaan dibatalkan oleh klien.");
+              }
               return {
                 commit: () => {
                   if (retryMessageIds.length > 0) {
@@ -616,8 +626,8 @@ export function registerAssistantRoutes(
                     details: {
                       intent: "unified",
                       provider_status: turn.status === "failed" ? "unavailable" : "used",
-                      provider: unifiedSelection.provider,
-                      model: unifiedSelection.model,
+                      provider: selection.provider,
+                      model: selection.model,
                       tools_used: turn.diagnostics.tools_used,
                       blocked_tools: turn.diagnostics.blocked_tools,
                       proposals_created: staged.proposals.length,
@@ -645,7 +655,8 @@ export function registerAssistantRoutes(
               };
             }
 
-            // Step 1: Deterministic intent router — runs BEFORE any model or tool call.
+            // Provider not configured: the deterministic local router handles
+            // out-of-scope requests before the pattern-based fallback.
             const classification = classifyIntent(effectiveContent);
             if (classification.intent === "out_of_scope") {
               const refusalText = `${classification.out_of_scope.explanation} ${classification.out_of_scope.nearest_action}`;
@@ -720,156 +731,15 @@ export function registerAssistantRoutes(
               };
             }
 
-            // Step 2: Load bounded session history before adding the new turn.
-            const history = listRecentAssistantMessages(
+            const fallback = buildDeterministicAssistantFallback({
               db,
-              auth.accountId,
-              session.id,
-              input.retry_of_message_id ? 17 : 16
-            ).filter((message) => !retryMessageIds.includes(message.id));
-
-            // Step 3: Provider path if configured, otherwise deterministic local consultation fallback.
-            let providerStatus: CaptureProviderStatus = "not_configured";
-            let providerError: { code: string; message: string } | null = null;
-            let assistantContent = "";
-            let stagedProposals: StagedAssistantProposal[] = [];
-            let toolsUsed: string[] = [];
-            let blockedTools: string[] = [];
-            let selectedProvider: string | null = null;
-            let selectedModel: string | null = null;
-            let estimatedCostUsd = 0;
-            let stepsExecuted = 0;
-            let thinkingChars = 0;
-            let inputTokens: number | null = null;
-            let contextWindow: number | null = null;
-            let stopReason: string | null = null;
-            let wasAborted = false;
-
-            const selection = getAiSelection(db, auth.accountId);
-            if (selection) {
-              const model = ai.getModel(selection.provider, selection.model);
-              if (model) {
-                const abortController = new AbortController();
-                const onClose = () => {
-                  wasAborted = true;
-                  if (!reply.raw.writableEnded) abortController.abort();
-                };
-                reply.raw.on("close", onClose);
-                try {
-                  const hasCredential = await ai.hasConfiguredCredential(selection.provider);
-                  if (hasCredential) {
-                    selectedProvider = selection.provider;
-                    selectedModel = selection.model;
-                    const agentResult = await runAssistantAgent({
-                      db,
-                      ai,
-                      accountId: auth.accountId,
-                      model,
-                      sessionId: createAiSessionId(),
-                      history,
-                      content: effectiveContent,
-                      timezone: input.timezone,
-                      nowIso: runNowIso,
-                      limits,
-                      executionMode: input.execution_mode,
-                      signal: abortController.signal,
-                      onActivity: (activity: CaptureActivity) => {
-                        writeSse("activity", activity);
-                      },
-                      onStream: (streamEvent: AssistantStreamEvent) => {
-                        writeSse(streamEvent.event, streamEvent.data);
-                      }
-                    });
-
-                    toolsUsed = agentResult.toolsUsed;
-                    blockedTools = agentResult.blockedTools;
-                    estimatedCostUsd = agentResult.estimatedCostUsd;
-                    stepsExecuted = agentResult.stepsExecuted;
-                    thinkingChars = agentResult.thinkingChars;
-                    inputTokens = agentResult.ok ? agentResult.inputTokens : null;
-                    contextWindow = agentResult.ok ? agentResult.contextWindow : null;
-                    stopReason = agentResult.stopReason ?? null;
-
-                    if (!agentResult.ok && agentResult.reason === "cancelled") {
-                      throw new AppError(408, "INVALID_REQUEST", "Permintaan asisten dibatalkan.", {
-                        retryable: false,
-                        details: { reason: "cancelled" }
-                      });
-                    }
-                    if (!agentResult.ok) {
-                      if (agentResult.reason === "limit_exhausted") {
-                        recordAudit(db, request, {
-                          action: "assistant.limit_exhausted",
-                          resourceType: "assistant_session",
-                          resourceId: session.id,
-                          statusCode: 429,
-                          errorCode: "RATE_LIMITED",
-                          details: {
-                            provider: selectedProvider,
-                            model: selectedModel,
-                            tools_used: toolsUsed,
-                            blocked_tools: blockedTools,
-                            steps_executed: agentResult.stepsExecuted,
-                            estimated_cost_usd: estimatedCostUsd,
-                            thinking_chars: thinkingChars,
-                            reason: agentResult.errorMessage
-                          }
-                        });
-                        throw rateLimited(
-                          "Batas eksekusi asisten untuk giliran ini tercapai. Coba lagi atau pecah permintaan menjadi lebih ringkas."
-                        );
-                      }
-                      providerStatus = "unavailable";
-                      providerError = {
-                        code: agentResult.errorCode,
-                        message: agentResult.errorMessage.slice(0, 300)
-                      };
-                      const fallback = buildDeterministicAssistantFallback({
-                        db,
-                        accountId: auth.accountId,
-                        content: effectiveContent,
-                        timezone: input.timezone,
-                        nowIso: runNowIso,
-                        modeNote: "provider AI tidak tersedia, memakai mode lokal",
-                        executionMode: input.execution_mode
-                      });
-                      assistantContent = fallback.content;
-                      stagedProposals = fallback.stagedProposals;
-                    } else {
-                      providerStatus = agentResult.warning ? "partial" : "used";
-                      providerError = agentResult.warning
-                        ? {
-                            code: agentResult.warning.code,
-                            message: agentResult.warning.message.slice(0, 300)
-                          }
-                        : null;
-                      assistantContent = agentResult.content;
-                      stagedProposals = agentResult.stagedProposals;
-                    }
-                  }
-                } finally {
-                  reply.raw.off("close", onClose);
-                }
-              }
-            }
-
-            if (providerStatus === "not_configured") {
-              const fallback = buildDeterministicAssistantFallback({
-                db,
-                accountId: auth.accountId,
-                content: effectiveContent,
-                timezone: input.timezone,
-                nowIso: runNowIso,
-                modeNote: "mode lokal tanpa AI cloud",
-                executionMode: input.execution_mode
-              });
-              assistantContent = fallback.content;
-              stagedProposals = fallback.stagedProposals;
-            }
-
-            if (wasAborted) {
-              throw new AppError(409, "CONSTRAINT_VIOLATION", "Permintaan dibatalkan oleh klien.");
-            }
+              accountId: auth.accountId,
+              content: effectiveContent,
+              timezone: input.timezone,
+              nowIso: runNowIso,
+              modeNote: "mode lokal tanpa AI cloud",
+              executionMode: input.execution_mode
+            });
             return {
               commit: () => {
                 if (retryMessageIds.length > 0) {
@@ -894,20 +764,22 @@ export function registerAssistantRoutes(
                   sessionId: session.id,
                   accountId: auth.accountId,
                   role: "assistant",
-                  content: assistantContent,
-                  providerStatus,
-                  toolsUsed,
-                  inputTokens,
-                  contextWindow,
+                  content: fallback.content,
+                  providerStatus: "not_configured",
+                  toolsUsed: [],
+                  inputTokens: null,
+                  contextWindow: null,
                   createdAt: assistantCreatedAt
                 });
 
                 const autoApplyBatch =
                   input.execution_mode === "smart_auto" &&
-                  stagedProposals.length > 0 &&
-                  stagedProposals.every((proposal) => proposal.autoApplyEligible === true) &&
-                  !stagedBatchHasScheduleConflict(stagedProposals);
-                const proposalRows = stagedProposals.map((staged, index) => {
+                  fallback.stagedProposals.length > 0 &&
+                  fallback.stagedProposals.every(
+                    (proposal) => proposal.autoApplyEligible === true
+                  ) &&
+                  !stagedBatchHasScheduleConflict(fallback.stagedProposals);
+                const proposalRows = fallback.stagedProposals.map((staged, index) => {
                   const inserted = insertAssistantProposal(db, {
                     id: createId("apr"),
                     sessionId: session.id,
@@ -978,22 +850,24 @@ export function registerAssistantRoutes(
                 }
 
                 recordAudit(db, request, {
-                  action: input.retry_of_message_id ? "assistant.message.retry" : "assistant.message",
+                  action: input.retry_of_message_id
+                    ? "assistant.message.retry"
+                    : "assistant.message",
                   resourceType: "assistant_session",
                   resourceId: session.id,
                   statusCode: 200,
                   details: {
-                    provider_status: providerStatus,
-                    provider_error: providerError,
-                    provider: selectedProvider,
-                    model: selectedModel,
-                    tools_used: toolsUsed,
-                    blocked_tools: blockedTools,
+                    provider_status: "not_configured",
+                    provider_error: null,
+                    provider: null,
+                    model: null,
+                    tools_used: [],
+                    blocked_tools: [],
                     proposals_created: proposalRows.length,
-                    steps_executed: stepsExecuted,
-                    stop_reason: stopReason,
-                    estimated_cost_usd: estimatedCostUsd,
-                    thinking_chars: thinkingChars,
+                    steps_executed: 0,
+                    stop_reason: null,
+                    estimated_cost_usd: 0,
+                    thinking_chars: 0,
                     ...(input.retry_of_message_id
                       ? { retry_of_message_id: input.retry_of_message_id }
                       : {})
@@ -1007,9 +881,9 @@ export function registerAssistantRoutes(
                   user_message: toAssistantMessage(userMsg),
                   assistant_message: toAssistantMessage(assistantMsg),
                   proposals: proposalRows.map(toAssistantProposal),
-                  provider_status: providerStatus,
-                  provider_error: providerError,
-                  tools_used: toolsUsed
+                  provider_status: "not_configured",
+                  provider_error: null,
+                  tools_used: []
                 });
                 return { statusCode: 200, body };
               }

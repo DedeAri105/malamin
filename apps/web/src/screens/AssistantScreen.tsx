@@ -2,21 +2,19 @@ import { useCallback, useEffect, useRef, useState, type FormEvent, type Keyboard
 import type {
   AiStatusResponse,
   AssistantProposal,
-  AssistantProposalActionType,
-  AssistantProposalStatus,
   CaptureProviderStatus
 } from "@malamin/core";
 import { api } from "../api/client";
 import { AgentThinkingPanel } from "../components/AgentThinkingPanel";
 import { ThreeDotsWave } from "../components/AgentWorkingIndicator";
-import { AssistantProposalCard } from "../components/AssistantProposalCard";
 import { MarkdownMessage } from "../components/MarkdownMessage";
 import { AskUserCard } from "../components/hybrid/AskUserCard";
 import { AutoAppliedReceiptCard } from "../components/hybrid/AutoAppliedReceiptCard";
 import { ProposalPreviewCard } from "../components/hybrid/ProposalPreviewCard";
 import {
   askUserQuestionsFromCore,
-  proposalPreviewFromAssistant
+  proposalPreviewFromAssistant,
+  receiptFromProposal
 } from "../components/hybrid/viewModels";
 import {
   ChevronLeftIcon,
@@ -38,7 +36,6 @@ import type { AssistantController } from "../hooks/useAssistantController";
 import { detectLocalTimezone } from "../utils/time";
 
 export type { AssistantController } from "../hooks/useAssistantController";
-export type { AssistantProposalActionType, AssistantProposalStatus };
 
 export interface AssistantScreenProps {
   controller: AssistantController;
@@ -94,8 +91,7 @@ function formatTokenCount(value: number): string {
 export function AssistantScreen({
   controller,
   onOpenAiSettings,
-  timezone = detectLocalTimezone(),
-  onOpenProposalDetail
+  timezone = detectLocalTimezone()
 }: AssistantScreenProps) {
   const {
     sessions,
@@ -113,8 +109,6 @@ export function AssistantScreen({
     clearError,
     draftInput,
     setDraftInput,
-    executionMode,
-    setExecutionMode,
     decidingProposalId,
     deletingSessionId,
     exportingSessionId,
@@ -265,11 +259,23 @@ export function AssistantScreen({
       : null;
 
   const activeSession = sessions.find((s) => s.id === activeSessionId) ?? null;
-  const displayedMessageIds = new Set(messages.map((m) => m.id));
-  const orphanProposals = proposals.filter((p) => !displayedMessageIds.has(p.message_id));
+  const turnActive = sending || answeringAskUser;
+  const pendingProposalCount = proposals.filter((p) => p.status === "pending").length;
+  const receiptProposalIds = new Set(
+    (receipts ?? [])
+      .map((receipt) => receipt.proposalId)
+      .filter((id): id is string => id !== null)
+  );
+  const undoableProposals = proposals.filter(
+    (proposal) =>
+      proposal.status === "approved" &&
+      proposal.can_undo &&
+      !receiptProposalIds.has(proposal.id) &&
+      proposal.id !== proposalPreview?.id
+  );
 
   const trimmedDraft = draftInput.trim();
-  const canSend = !sending && trimmedDraft.length > 0;
+  const canSend = !turnActive && trimmedDraft.length > 0;
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -476,9 +482,8 @@ export function AssistantScreen({
                       AI: {activeSelection.provider} · {activeSelection.model}
                     </StatusPill>
                     <span className="hidden sm:inline text-muted">
-                      {executionMode === "smart_auto"
-                        ? "Perubahan aman diterapkan otomatis dengan Undo."
-                        : "Semua perubahan menunggu persetujuanmu."}
+                      Perubahan aman diterapkan otomatis dengan Undo; perubahan berisiko
+                      menampilkan pratinjau.
                     </span>
                   </div>
                   <button
@@ -684,46 +689,15 @@ export function AssistantScreen({
                             </div>
                           )}
                         </div>
-
-                        {attachedProposals.length > 0 && (
-                          <div className="space-y-3 pl-0 sm:pl-2">
-                            {attachedProposals.map((proposal) => (
-                              <AssistantProposalCard
-                                key={proposal.id}
-                                proposal={proposal}
-                                deciding={decidingProposalId === proposal.id}
-                                onApprove={(p) => void approveProposal(p)}
-                                onUndo={(p) => void undoProposal(p)}
-                                onReject={(p) => void rejectProposal(p)}
-                                onOpenDetail={onOpenProposalDetail}
-                              />
-                            ))}
-                          </div>
-                        )}
                       </div>
                     );
                   })}
-
-                  {orphanProposals.length > 0 && (
-                    <div className="space-y-3">
-                      {orphanProposals.map((proposal) => (
-                        <AssistantProposalCard
-                          key={proposal.id}
-                          proposal={proposal}
-                          deciding={decidingProposalId === proposal.id}
-                          onApprove={(p) => void approveProposal(p)}
-                          onUndo={(p) => void undoProposal(p)}
-                          onReject={(p) => void rejectProposal(p)}
-                          onOpenDetail={onOpenProposalDetail}
-                        />
-                      ))}
-                    </div>
-                  )}
 
                   {proposalPreview && (
                     <ProposalPreviewCard
                       preview={proposalPreviewFromAssistant(proposalPreview)}
                       timezone={timezone}
+                      applying={decidingProposalId === proposalPreview.id}
                       revising={revisingPreview}
                       error={errorText}
                       onApply={() => void applyProposalPreview?.()}
@@ -732,12 +706,19 @@ export function AssistantScreen({
                     />
                   )}
 
+                  {proposalPreview && pendingProposalCount > 1 && (
+                    <p className="text-xs leading-5 text-muted">
+                      {pendingProposalCount - 1} usulan lain menunggu dan akan tampil
+                      setelah usulan ini diputuskan.
+                    </p>
+                  )}
+
                   {pendingAskUser && (
                     <AskUserCard
                       questions={askUserQuestionsFromCore(pendingAskUser.questions)}
                       submitting={answeringAskUser}
                       error={errorText}
-                      onSubmit={(answers) => void answerAskUser?.(answers)}
+                      onSubmit={(answers) => answerAskUser?.(answers) ?? false}
                     />
                   )}
 
@@ -748,12 +729,28 @@ export function AssistantScreen({
                       timezone={timezone}
                       undoing={undoingReceiptId === receipt.receiptId}
                       undoError={receiptError}
-                      onUndo={(receiptId) => void undoReceipt?.(receiptId)}
+                      onUndo={
+                        receipt.undoable
+                          ? (receiptId) => void undoReceipt?.(receiptId)
+                          : undefined
+                      }
                       onEdit={() => setDraftInput(`Ubah jadwal "${receipt.title}": `)}
                     />
                   ))}
 
-                  {sending && (
+                  {undoableProposals.map((proposal) => (
+                    <AutoAppliedReceiptCard
+                      key={`proposal:${proposal.id}`}
+                      receipt={receiptFromProposal(proposal)}
+                      timezone={timezone}
+                      undoing={decidingProposalId === proposal.id}
+                      undoError={errorText}
+                      onUndo={() => void undoProposal(proposal)}
+                      onEdit={() => setDraftInput(`Ubah jadwal "${proposal.title}": `)}
+                    />
+                  ))}
+
+                  {turnActive && (
                     <AgentThinkingPanel
                       mode="live"
                       activity={activity}
@@ -794,32 +791,13 @@ export function AssistantScreen({
             />
 
             <form onSubmit={handleSubmit} className="space-y-2" noValidate>
-              <label className="flex flex-wrap items-center gap-2 text-xs text-muted">
-                <span className="font-semibold text-ink">Mode eksekusi</span>
-                <select
-                  value={executionMode}
-                  onChange={(event) =>
-                    setExecutionMode(event.target.value as "smart_auto" | "confirm_all")
-                  }
-                  disabled={sending}
-                  className="rounded-lg border border-border bg-canvas px-2.5 py-1.5 text-xs font-medium text-ink focus:border-primary disabled:opacity-60"
-                >
-                  <option value="smart_auto">Smart Auto + Undo</option>
-                  <option value="confirm_all">Konfirmasi Semua</option>
-                </select>
-                <span>
-                  {executionMode === "smart_auto"
-                    ? "Slot bebas dan draft aman langsung diterapkan."
-                    : "Setiap perubahan menunggu tombol Setujui."}
-                </span>
-              </label>
               <textarea
                 ref={textareaRef}
                 rows={2}
                 value={draftInput}
                 onChange={(e) => setDraftInput(e.target.value)}
                 onKeyDown={handleTextareaKeyDown}
-                disabled={sending}
+                disabled={turnActive}
                 maxLength={4000}
                 aria-label="Tulis pesan untuk Asisten MalamIn"
                 placeholder="Tanyakan jadwal, minta penyesuaian jam tidur, atau usulkan perubahan komitmen..."
@@ -828,7 +806,7 @@ export function AssistantScreen({
 
               <div className="flex min-h-9 sm:min-h-10 flex-wrap items-center justify-between gap-2">
                 <div className="min-w-0 flex-1">
-                  {sending ? (
+                  {turnActive ? (
                     <div
                       role="status"
                       aria-live="polite"
@@ -853,7 +831,7 @@ export function AssistantScreen({
                   variant="primary"
                   size="sm"
                   disabled={!canSend}
-                  loading={sending}
+                  loading={turnActive}
                   className="shrink-0 sm:min-h-10 sm:px-4 sm:py-2 sm:text-sm"
                 >
                   Kirim

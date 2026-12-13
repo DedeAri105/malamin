@@ -81,14 +81,35 @@ export function ProposalPreviewCard({
     return leftTime - rightTime || left.id.localeCompare(right.id);
   });
 
+  const enabledBlocks = preview.blocks.filter((block) => enabled[block.id]);
+  const turnedOff = preview.blocks.filter(
+    (block) => block.enabledByDefault && !enabled[block.id]
+  );
+  const turnedOn = preview.blocks.filter(
+    (block) => !block.enabledByDefault && enabled[block.id]
+  );
+  const editedBlocks = enabledBlocks.filter((block) => editedTimes[block.id]);
+  const hasAdjustments = turnedOff.length > 0 || turnedOn.length > 0 || editedBlocks.length > 0;
+
   const handleApply = () => {
-    const blockIds = preview.blocks.filter((block) => enabled[block.id]).map((block) => block.id);
-    const times: ProposalApplySelection["times"] = {};
-    for (const blockId of blockIds) {
-      const edited = editedTimes[blockId];
-      if (edited) times[blockId] = edited;
+    if (hasAdjustments) {
+      const parts: string[] = [];
+      if (turnedOff.length > 0) {
+        parts.push(`lewati ${turnedOff.map((block) => block.title).join(", ")}`);
+      }
+      if (turnedOn.length > 0) {
+        parts.push(`sertakan ${turnedOn.map((block) => block.title).join(", ")}`);
+      }
+      for (const block of editedBlocks) {
+        const time = editedTimes[block.id]!;
+        const start = `${formatDateInZone(time.startAt, timezone)} ${formatTimeInZone(time.startAt, timezone)}`;
+        const end = formatTimeInZone(time.endAt, timezone);
+        parts.push(`jadwalkan ${block.title} pada ${start}–${end}`);
+      }
+      onRevise(`Sesuaikan usulan "${preview.title}": ${parts.join("; ")}.`);
+      return;
     }
-    onApply({ blockIds, times });
+    onApply({ blockIds: enabledBlocks.map((block) => block.id), times: {} });
   };
 
   const handleRevise = () => {
@@ -283,8 +304,14 @@ export function ProposalPreviewCard({
       )}
 
       <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
-        <Button variant="primary" size="sm" loading={applying} onClick={handleApply}>
-          Terapkan ke Kalender
+        <Button
+          variant="primary"
+          size="sm"
+          loading={applying || (hasAdjustments && revising)}
+          disabled={enabledBlocks.length === 0}
+          onClick={handleApply}
+        >
+          {hasAdjustments ? "Sesuaikan dengan AI" : "Terapkan ke Kalender"}
         </Button>
         <Button
           variant="secondary"
