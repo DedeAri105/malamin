@@ -6,11 +6,15 @@ import type { Availability } from "@malamin/core";
 
 vi.mock("../src/api/client", async (importOriginal) => {
   const actual = await importOriginal<typeof ClientModule>();
-  return { ...actual, updateAvailabilityProfile: vi.fn() };
+  return {
+    ...actual,
+    updateAvailabilityProfile: vi.fn(),
+    api: { ...actual.api, saveAvailability: vi.fn() }
+  };
 });
 
 import { RoutineCommitmentsScreen } from "../src/screens/RoutineCommitmentsScreen";
-import { updateAvailabilityProfile } from "../src/api/client";
+import { api, updateAvailabilityProfile } from "../src/api/client";
 
 afterEach(cleanup);
 
@@ -143,5 +147,46 @@ describe("RoutineCommitmentsScreen quiet hours toggle", () => {
     expect(screen.queryByText("Tambah Slot")).toBeNull();
     expect(screen.getByText("Jam Aktif Berkegiatan")).toBeTruthy();
     expect(screen.queryByText(/Jendela ketersediaan mingguan/)).toBeNull();
+  });
+});
+
+describe("RoutineCommitmentsScreen routine save validation", () => {
+  const overlappingAvailability: Availability = {
+    ...availability,
+    weekly_windows: [{ day: 1, start: "21:00", end: "23:00" }]
+  };
+
+  function saveButton() {
+    return screen.getByRole("button", { name: "Simpan Rutinitas" }) as HTMLButtonElement;
+  }
+
+  it("disables Simpan Rutinitas with a summary when a slot overlaps sleep, then re-enables after fixing it", async () => {
+    vi.mocked(api.saveAvailability).mockResolvedValue(overlappingAvailability);
+    renderScreen({ availability: overlappingAvailability });
+
+    expect(saveButton().disabled).toBe(true);
+    expect(screen.getByText(/Perbaiki jam aktif berikut sebelum menyimpan/)).toBeTruthy();
+    expect(screen.getAllByText(/menabrak jam tidur/).length).toBeGreaterThanOrEqual(1);
+
+    const form = saveButton().closest("form") as HTMLFormElement;
+    fireEvent.submit(form);
+    expect(api.saveAvailability).not.toHaveBeenCalled();
+
+    const endInput = screen.getByLabelText("Selesai Senin slot 1");
+    fireEvent.change(endInput, { target: { value: "21:30" } });
+    fireEvent.keyDown(endInput, { key: "Enter" });
+
+    expect(saveButton().disabled).toBe(false);
+    expect(screen.queryByText(/Perbaiki jam aktif berikut sebelum menyimpan/)).toBeNull();
+
+    fireEvent.submit(form);
+
+    expect(api.saveAvailability).toHaveBeenCalledTimes(1);
+    expect(
+      await screen.findByText(
+        "Rutinitas, jam tenang, dan ketersediaan mingguan berhasil disimpan."
+      )
+    ).toBeTruthy();
+    expect(screen.queryByText(/menabrak jam tidur/)).toBeNull();
   });
 });

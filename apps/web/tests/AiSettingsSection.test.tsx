@@ -147,12 +147,16 @@ describe("AiSettingsSection Gelombang 2", () => {
     ]);
   });
 
-  it("shows the unconfigured badge and the single save-and-test action before any credential exists", async () => {
+  it("shows the unconfigured badge and the three BYOK stages before any credential exists", async () => {
     await renderSection();
     await screen.findByText("API key AI belum diatur");
     expect(screen.getAllByText("Belum dikonfigurasi").length).toBeGreaterThan(0);
-    expect(screen.getByText("Simpan & Uji Koneksi")).toBeTruthy();
-    expect(screen.getByText("Segarkan Daftar Model")).toBeTruthy();
+    expect(screen.getByText("1. Simpan Kunci & Muat Model")).toBeTruthy();
+    expect(screen.getByText("2. Pilih Model")).toBeTruthy();
+    expect(screen.getByText("3. Simpan & Uji Koneksi")).toBeTruthy();
+    expect(screen.getByText("Simpan Kunci & Muat Model")).toBeTruthy();
+    expect(screen.getByText("Muat ulang model")).toBeTruthy();
+    expect((screen.getByText("Simpan & Uji Koneksi") as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByLabelText("Model ID Kustom")).toBeTruthy();
     expect(screen.queryByText("Test Connection")).toBeNull();
     expect(screen.queryByText("Simpan Kunci")).toBeNull();
@@ -227,17 +231,27 @@ describe("AiSettingsSection Gelombang 2", () => {
     fireEvent.change(screen.getByLabelText("Model ID Kustom"), {
       target: { value: "llama3.1:8b" }
     });
-    fireEvent.click(screen.getByText("Simpan & Uji Koneksi"));
 
-    expect(await screen.findByText(/Terhubung & Terverifikasi/)).toBeTruthy();
+    // Tahap 1 saves the credential and refreshes models — no connection test yet.
+    fireEvent.click(screen.getByText("Simpan Kunci & Muat Model"));
+    expect(await screen.findByText(/daftar model dimuat ulang/)).toBeTruthy();
     expect(putCredentialMock).toHaveBeenCalledWith("custom-openai", {
       base_url: "http://localhost:11434/v1"
     });
     const credentialPayload = putCredentialMock.mock.calls[0][1] as Record<string, unknown>;
     expect("api_key" in credentialPayload).toBe(false);
+    expect(listAiModelsMock).toHaveBeenCalledWith("custom-openai", true);
+    expect(putSelectionMock).not.toHaveBeenCalled();
+    expect(testConnectionMock).not.toHaveBeenCalled();
+
+    // Tahap 3 saves the selection (with the active mode) and tests the connection.
+    fireEvent.click(screen.getByText("Simpan & Uji Koneksi"));
+
+    expect(await screen.findByText(/Terhubung & Terverifikasi/)).toBeTruthy();
     expect(putSelectionMock).toHaveBeenCalledWith({
       provider: "custom-openai",
-      model: "llama3.1:8b"
+      model: "llama3.1:8b",
+      mode: "auto"
     });
     expect(testConnectionMock).toHaveBeenCalledWith({
       provider: "custom-openai",
@@ -256,9 +270,9 @@ describe("AiSettingsSection Gelombang 2", () => {
     await screen.findAllByText("Tersimpan · Belum teruji");
 
     listAiModelsMock.mockClear();
-    fireEvent.click(screen.getByText("Segarkan Daftar Model"));
+    fireEvent.click(screen.getByText("Muat ulang model"));
 
-    expect(await screen.findByText("Segarkan Daftar Model")).toBeTruthy();
+    expect(await screen.findByText("Muat ulang model")).toBeTruthy();
     expect(listAiModelsMock).toHaveBeenCalledWith("openai", true);
   });
 
@@ -393,6 +407,69 @@ describe("AiSettingsSection Gelombang 2", () => {
       model: "o3-mini",
       mode: "manual",
       overrides: { max_output_tokens: 2048, thinking_level: "medium" }
+    });
+  });
+
+  it("Tahap 1 saves the key and refreshes models without testing the connection", async () => {
+    await renderSection();
+    await screen.findByLabelText(/API Key/);
+
+    listAiModelsMock.mockClear();
+    putCredentialMock.mockClear();
+    putSelectionMock.mockClear();
+    testConnectionMock.mockClear();
+
+    fireEvent.change(screen.getByLabelText(/API Key/), {
+      target: { value: "sk-test-key" }
+    });
+    fireEvent.click(screen.getByText("Simpan Kunci & Muat Model"));
+
+    expect(await screen.findByText(/daftar model dimuat ulang/)).toBeTruthy();
+    expect(putCredentialMock).toHaveBeenCalledWith("opencode-go", { api_key: "sk-test-key" });
+    expect(listAiModelsMock).toHaveBeenCalledWith("opencode-go", true);
+    expect(putSelectionMock).not.toHaveBeenCalled();
+    expect(testConnectionMock).not.toHaveBeenCalled();
+  });
+
+  it("does not pre-select the first model when there is no saved selection", async () => {
+    await renderSection();
+    const trigger = await screen.findByLabelText("Model");
+
+    expect(trigger.textContent).toContain("Pilih model...");
+    expect((screen.getByText("Simpan & Uji Koneksi") as HTMLButtonElement).disabled).toBe(true);
+    expect(putSelectionMock).not.toHaveBeenCalled();
+    expect(testConnectionMock).not.toHaveBeenCalled();
+  });
+
+  it("saves the model picked through ModelSelect and tests the connection in Tahap 3", async () => {
+    getAiStatusMock.mockResolvedValue(
+      aiStatus({
+        providers: [{ provider: "openai", type: "api_key", configured: true }],
+        selection: null
+      })
+    );
+    await renderSection();
+
+    const trigger = await screen.findByLabelText("Model");
+    expect(trigger.textContent).toContain("Pilih model...");
+    const saveAndTestButton = screen.getByText("Simpan & Uji Koneksi") as HTMLButtonElement;
+    expect(saveAndTestButton.disabled).toBe(true);
+
+    fireEvent.click(trigger);
+    fireEvent.click(await screen.findByRole("option", { name: /GPT-4o mini/ }));
+
+    expect(saveAndTestButton.disabled).toBe(false);
+
+    fireEvent.click(saveAndTestButton);
+
+    expect(await screen.findByText(/Terhubung & Terverifikasi/)).toBeTruthy();
+    expect(putCredentialMock).not.toHaveBeenCalled();
+    expect(putSelectionMock).toHaveBeenCalledWith(
+      expect.objectContaining({ provider: "openai", model: "gpt-4o-mini", mode: "auto" })
+    );
+    expect(testConnectionMock).toHaveBeenCalledWith({
+      provider: "openai",
+      model: "gpt-4o-mini"
     });
   });
 });

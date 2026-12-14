@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { validateRoutineWeeklyWindows } from "@malamin/core";
 import {
   WeeklyScheduleEditor,
   coreDayForUiIndex,
@@ -10,8 +11,14 @@ import {
 
 afterEach(cleanup);
 
-function renderEditor(value: WeeklyWindow[], onChange = vi.fn()) {
-  const result = render(<WeeklyScheduleEditor value={value} onChange={onChange} />);
+function renderEditor(
+  value: WeeklyWindow[],
+  onChange = vi.fn(),
+  sleepProps: { sleepStart?: string; sleepEnd?: string } = {}
+) {
+  const result = render(
+    <WeeklyScheduleEditor value={value} onChange={onChange} {...sleepProps} />
+  );
   return { ...result, onChange };
 }
 
@@ -184,5 +191,63 @@ describe("WeeklyScheduleEditor", () => {
     fireEvent.keyDown(input, { key: "Enter" });
 
     expect(onChange).toHaveBeenCalledWith([{ day: 4, start: "18:30", end: "21:00" }]);
+  });
+
+  it("shows a sleep overlap warning under the offending slot when sleep props are given", () => {
+    renderEditor([{ day: 1, start: "21:00", end: "23:00" }], vi.fn(), {
+      sleepStart: "22:30",
+      sleepEnd: "06:00"
+    });
+
+    expect(
+      screen.getByText(/Slot 21:00–23:00 menabrak jam tidur \(22:30–06:00\)/)
+    ).toBeTruthy();
+    const seninCard = screen.getByText("Senin").closest("section");
+    expect(seninCard?.textContent).toContain("menabrak jam tidur");
+    const selasaCard = screen.getByText("Selasa").closest("section");
+    expect(selasaCard?.textContent).not.toContain("menabrak jam tidur");
+  });
+
+  it("adds a safe slot clamped before sleep instead of continuing into sleep hours", () => {
+    const { onChange } = renderEditor([{ day: 2, start: "08:00", end: "21:00" }], vi.fn(), {
+      sleepStart: "22:30",
+      sleepEnd: "06:00"
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Tambah slot Selasa" }));
+
+    expect(onChange).toHaveBeenCalledWith([
+      { day: 2, start: "08:00", end: "21:00" },
+      { day: 2, start: "21:00", end: "22:30" }
+    ]);
+    const next = onChange.mock.calls[0][0] as WeeklyWindow[];
+    expect(
+      validateRoutineWeeklyWindows({
+        sleepStart: "22:30",
+        sleepEnd: "06:00",
+        weeklyWindows: next
+      })
+    ).toEqual([]);
+  });
+
+  it("disables + Tambah jam with a hint when no safe slot remains before sleep", () => {
+    const { onChange } = renderEditor([{ day: 2, start: "06:00", end: "22:30" }], vi.fn(), {
+      sleepStart: "22:30",
+      sleepEnd: "06:00"
+    });
+
+    const button = screen.getByRole("button", {
+      name: "Tambah slot Selasa"
+    }) as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+    expect(screen.getByText(/Tidak ada ruang aman tersisa/)).toBeTruthy();
+    fireEvent.click(button);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("does not warn about sleep overlap when sleep props are omitted", () => {
+    renderEditor([{ day: 1, start: "21:00", end: "23:00" }]);
+
+    expect(screen.queryByText(/menabrak jam tidur/)).toBeNull();
   });
 });

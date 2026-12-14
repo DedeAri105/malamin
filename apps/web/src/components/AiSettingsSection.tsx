@@ -8,6 +8,7 @@ import type {
 } from "@malamin/core";
 import { api, ApiError, updateAiSelectionSettings } from "../api/client";
 import { CheckCircleIcon, ClockIcon, SearchIcon, ShieldIcon, TrashIcon } from "./Icons";
+import { ModelSelect } from "./ModelSelect";
 import {
   Button,
   ConfirmDialog,
@@ -19,6 +20,14 @@ import {
   SuccessBanner,
   type PillTone
 } from "./ui";
+
+// Same single-highlight treatment as ModelSelect's trigger: strip
+// `focus:border-primary` from INPUT_CLASSES so the global `:focus-visible`
+// outline (styles.css) is the only focus highlight on this section's
+// fields — no stacked second border under the outline.
+const FIELD_CLASSES = INPUT_CLASSES.split(" ")
+  .filter((cls) => cls !== "" && cls !== "focus:border-primary")
+  .join(" ");
 
 /** Curated public providers in display order (OpenCode Go first, custom last). */
 export const CURATED_PROVIDER_ORDER = [
@@ -358,6 +367,8 @@ export function AiSettingsSection() {
   const [apiKeyInput, setApiKeyInput] = useState("");
   const [baseUrlInput, setBaseUrlInput] = useState("");
   const [saveAndTestLoading, setSaveAndTestLoading] = useState(false);
+  const [savingKey, setSavingKey] = useState(false);
+  const [keySavedProviders, setKeySavedProviders] = useState<string[]>([]);
   const [savingPolicy, setSavingPolicy] = useState(false);
   const [deleteTargetProvider, setDeleteTargetProvider] = useState<string | null>(null);
   const [deletingKey, setDeletingKey] = useState(false);
@@ -388,7 +399,7 @@ export function AiSettingsSection() {
           if (prev && res.models.some((m) => m.id === prev)) {
             return prev;
           }
-          return res.models[0]?.id ?? "";
+          return "";
         });
       } catch (err) {
         if (requestId !== modelsRequestIdRef.current) return;
@@ -430,7 +441,11 @@ export function AiSettingsSection() {
       const initialStatus = configured.find((item) => item.provider === initialProvider);
       setBaseUrlInput(initialStatus?.base_url ?? "");
       if (initialProvider) {
-        await loadModelsForProvider(initialProvider, statusRes.selection?.model);
+        const preferredInitialModel =
+          statusRes.selection && statusRes.selection.provider === initialProvider
+            ? statusRes.selection.model
+            : undefined;
+        await loadModelsForProvider(initialProvider, preferredInitialModel);
       }
     } catch (err) {
       setError(err instanceof ApiError ? err : "Gagal memuat pengaturan AI/BYOK.");
@@ -454,6 +469,7 @@ export function AiSettingsSection() {
     setApiKeyInput("");
     setBaseUrlInput(statusForProvider(nextProvider)?.base_url ?? "");
     setCustomModelId("");
+    setSelectedModel("");
     setConnectionResult(null);
     setSuccess(null);
     setError(null);
@@ -465,10 +481,17 @@ export function AiSettingsSection() {
 
   const isCustomProvider = selectedProvider === "custom-openai";
   const selectedStatus = statusForProvider(selectedProvider);
-  const selectedConfigured = Boolean(selectedStatus?.configured);
+  const selectedConfigured =
+    Boolean(selectedStatus?.configured) || keySavedProviders.includes(selectedProvider);
   const selectedBadge = describeProviderVerification(selectedStatus);
   const effectiveModel = customModelId.trim() || selectedModel;
   const selectedModelInfo = models.find((model) => model.id === effectiveModel);
+  const modelOptions = models.map((model) => ({
+    id: model.id,
+    label: model.name ? `${model.name} — ${model.id}` : model.id,
+    reasoning: model.reasoning,
+    contextWindow: model.contextWindow
+  }));
   const reasoningModel = aiPolicy.reasoning || Boolean(selectedModelInfo?.reasoning);
   const contextWindowLabel = formatContextWindow(
     aiPolicy.contextWindow ?? selectedModelInfo?.contextWindow
@@ -482,10 +505,36 @@ export function AiSettingsSection() {
         savedSelection.provider !== selectedProvider ||
         savedSelection.model !== effectiveModel)
   );
+  const canSaveAndTest = Boolean(
+    selectedProvider && selectedConfigured && effectiveModel && !saveAndTestLoading
+  );
 
-  const handleSaveAndTest = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!selectedProvider || saveAndTestLoading) return;
+  /** Records a credential saved this session so Tahap 3 can enable
+      even before the next status refetch reflects it. */
+  const markKeySaved = (provider: string, result?: unknown, baseUrl?: string) => {
+    setKeySavedProviders((prev) => (prev.includes(provider) ? prev : [...prev, provider]));
+    if (result === undefined && baseUrl === undefined) return;
+    const ext = (result ?? {}) as Partial<ProviderCredentialStatusExt>;
+    setConfiguredProviders((prev) => {
+      const existing = prev.find((item) => item.provider === provider);
+      const entry = {
+        ...(existing ?? {}),
+        ...ext,
+        provider,
+        type: existing?.type ?? ext.type ?? "api_key",
+        configured: ext.configured ?? true,
+        verification_status:
+          ext.verification_status ?? existing?.verification_status ?? "untested",
+        base_url: ext.base_url ?? baseUrl ?? existing?.base_url ?? null
+      } as ProviderCredentialStatusExt;
+      return existing
+        ? prev.map((item) => (item.provider === provider ? entry : item))
+        : [...prev, entry];
+    });
+  };
+
+  const handleSaveKeyAndLoadModels = async () => {
+    if (!selectedProvider || savingKey || saveAndTestLoading) return;
     const trimmedKey = apiKeyInput.trim();
     const trimmedBaseUrl = baseUrlInput.trim();
     if (isCustomProvider && !trimmedBaseUrl && !selectedStatus?.base_url) {
@@ -498,31 +547,70 @@ export function AiSettingsSection() {
       setError("Masukkan API key sebelum menyimpan.");
       return;
     }
+    const credentialPayload: { api_key?: string; base_url?: string } = {};
+    if (trimmedKey) credentialPayload.api_key = trimmedKey;
+    if (isCustomProvider && trimmedBaseUrl) credentialPayload.base_url = trimmedBaseUrl;
+    const providerAtStart = selectedProvider;
+    const preferredModel = effectiveModel || undefined;
+    setSavingKey(true);
+    setError(null);
+    setSuccess(null);
+    setConnectionResult(null);
+    try {
+      let result: unknown = undefined;
+      if (Object.keys(credentialPayload).length > 0 || !selectedConfigured) {
+        result = await putCredentialCompat(providerAtStart, credentialPayload);
+      }
+      markKeySaved(
+        providerAtStart,
+        result,
+        isCustomProvider && trimmedBaseUrl ? trimmedBaseUrl : undefined
+      );
+      setApiKeyInput("");
+      await loadModelsForProvider(providerAtStart, preferredModel, true);
+      setSuccess(
+        `Kunci ${providerLabel(providerAtStart)} tersimpan — daftar model dimuat ulang. Pilih model pada Tahap 2, lalu klik Simpan & Uji Koneksi.`
+      );
+    } catch (err) {
+      setError(err instanceof ApiError ? err : "Gagal menyimpan kunci atau memuat daftar model.");
+    } finally {
+      setSavingKey(false);
+    }
+  };
+
+  const handleSaveSelectionAndTest = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!selectedProvider || saveAndTestLoading) return;
+    if (!selectedConfigured) {
+      setError("Simpan kunci provider terlebih dahulu pada Tahap 1 (Simpan Kunci & Muat Model).");
+      return;
+    }
     if (!effectiveModel) {
       setError("Pilih model atau isi Model ID Kustom terlebih dahulu.");
       return;
     }
 
+    const manual = aiPolicy.mode === "manual";
+    const overrides = manual
+      ? normalizeAiOverrides(aiPolicy.overrides, reasoningModel)
+      : undefined;
     setSaveAndTestLoading(true);
     setError(null);
     setSuccess(null);
     setConnectionResult(null);
     try {
-      const credentialPayload: { api_key?: string; base_url?: string } = {};
-      if (trimmedKey) credentialPayload.api_key = trimmedKey;
-      if (isCustomProvider && trimmedBaseUrl) credentialPayload.base_url = trimmedBaseUrl;
-      if (Object.keys(credentialPayload).length > 0 || !selectedConfigured) {
-        await putCredentialCompat(selectedProvider, credentialPayload);
-      }
-
-      await putSelectionCompat({ provider: selectedProvider, model: effectiveModel });
+      await putSelectionCompat({
+        provider: selectedProvider,
+        model: effectiveModel,
+        mode: aiPolicy.mode,
+        ...(overrides ? { overrides } : {})
+      });
 
       const result = await testConnectionCompat({
         provider: selectedProvider,
         model: effectiveModel
       });
       setConnectionResult(result);
-      setApiKeyInput("");
 
       const statusRes = await api.getAiStatus();
       setConfiguredProviders(statusRes.providers as ProviderCredentialStatusExt[]);
@@ -581,6 +669,7 @@ export function AiSettingsSection() {
     try {
       await api.deleteAiCredential(deleteTargetProvider);
       setDeleteTargetProvider(null);
+      setKeySavedProviders((prev) => prev.filter((p) => p !== deleteTargetProvider));
       setApiKeyInput("");
       setConnectionResult(null);
       const statusRes = await api.getAiStatus();
@@ -620,7 +709,7 @@ export function AiSettingsSection() {
           <h2 className="text-base font-semibold text-ink">AI &amp; Kunci BYOK (Opsional)</h2>
           <p className="mt-0.5 text-xs leading-5 text-muted">
             Kunci API disimpan terenkripsi di server lokal dan tidak pernah dikirim ulang ke browser.
-            Satu tombol menyimpan kredensial, memilih model, lalu menguji koneksi.
+            Tiga tahap: simpan kunci &amp; muat model, pilih model, lalu simpan &amp; uji koneksi.
           </p>
         </div>
         <StatusPill
@@ -642,8 +731,8 @@ export function AiSettingsSection() {
           <p className="font-semibold">API key AI belum diatur</p>
           <p className="mt-0.5 text-muted">
             MalamIn membutuhkan API key AI (BYOK) untuk Quick Prompt dan Chat. Pilih provider di
-            bawah, isi kredensial (untuk provider lokal, API Key boleh kosong), lalu klik
-            “Simpan &amp; Uji Koneksi”.
+            bawah, isi kredensial (untuk provider lokal, API Key boleh kosong), klik
+            “Simpan Kunci &amp; Muat Model”, pilih model, lalu “Simpan &amp; Uji Koneksi”.
           </p>
         </div>
       )}
@@ -667,7 +756,7 @@ export function AiSettingsSection() {
                 value={providerQuery}
                 onChange={(event) => setProviderQuery(event.target.value)}
                 placeholder="Nama provider..."
-                className={`${INPUT_CLASSES} pl-9`}
+                className={`${FIELD_CLASSES} pl-9`}
               />
             </div>
             <div className="max-h-72 space-y-1 overflow-y-auto pr-1" aria-label="Daftar provider AI">
@@ -732,163 +821,186 @@ export function AiSettingsSection() {
             </div>
 
             <form
-              onSubmit={(event) => void handleSaveAndTest(event)}
-              aria-label="Simpan dan uji koneksi provider"
-              className="rounded-xl bg-sand p-4 space-y-3"
+              onSubmit={(event) => void handleSaveSelectionAndTest(event)}
+              aria-label="Pengaturan kredensial, model, dan koneksi AI"
+              className="rounded-xl bg-sand p-4 space-y-4"
             >
-              <div className="flex items-center gap-2">
-                <ShieldIcon size={16} className="text-primary shrink-0" />
-                <h4 className="text-sm font-semibold text-ink">Kredensial &amp; Koneksi</h4>
-              </div>
-
-              {isCustomProvider && (
-                <div>
-                  <label htmlFor="ai-base-url-input" className={LABEL_CLASSES}>
-                    Base URL (wajib untuk provider lokal)
-                  </label>
-                  <input
-                    id="ai-base-url-input"
-                    type="url"
-                    autoComplete="off"
-                    spellCheck={false}
-                    value={baseUrlInput}
-                    onChange={(event) => setBaseUrlInput(event.target.value)}
-                    disabled={!selectedProvider || saveAndTestLoading}
-                    placeholder="http://localhost:11434/v1"
-                    className={INPUT_CLASSES}
-                  />
-                  <p className="mt-1 text-[11px] leading-4 text-muted">
-                    Endpoint OpenAI-compatible milikmu (mis. Ollama, LM Studio, atau server lokal lain).
-                  </p>
+              <div className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <ShieldIcon size={16} className="text-primary shrink-0" />
+                  <h4 className="text-sm font-semibold text-ink">1. Simpan Kunci &amp; Muat Model</h4>
                 </div>
-              )}
 
-              <div>
-                <label htmlFor="ai-api-key-input" className={LABEL_CLASSES}>
-                  {isCustomProvider
-                    ? "API Key (opsional — boleh kosong bila provider lokal tidak butuh kunci)"
-                    : "API Key (write-only, tidak ditampilkan ulang)"}
-                </label>
-                <input
-                  id="ai-api-key-input"
-                  type="password"
-                  autoComplete="off"
-                  spellCheck={false}
-                  value={apiKeyInput}
-                  onChange={(event) => setApiKeyInput(event.target.value)}
-                  disabled={!selectedProvider || saveAndTestLoading}
-                  placeholder={
-                    isCustomProvider
-                      ? "Kosongkan bila tidak perlu kunci…"
-                      : selectedConfigured
-                        ? "Masukkan kunci baru untuk mengganti..."
-                        : "Tempel API key provider..."
-                  }
-                  className={INPUT_CLASSES}
-                />
-              </div>
-
-              <div>
-                <label htmlFor="ai-model-select" className={LABEL_CLASSES}>Model</label>
-                <select
-                  id="ai-model-select"
-                  value={selectedModel}
-                  onChange={(event) => {
-                    setSelectedModel(event.target.value);
-                    setCustomModelId("");
-                    setConnectionResult(null);
-                  }}
-                  disabled={modelsLoading || saveAndTestLoading}
-                  className={INPUT_CLASSES}
-                >
-                  {models.length === 0 ? (
-                    <option value="">Tidak ada model — segarkan daftar atau isi Model ID Kustom</option>
-                  ) : (
-                    models.map((model) => (
-                      <option key={model.id} value={model.id}>
-                        {model.name} — {model.id}
-                      </option>
-                    ))
-                  )}
-                </select>
-                {modelsMeta.warning && (
-                  <p className="mt-1 text-[11px] leading-4 text-muted">{modelsMeta.warning}</p>
-                )}
-                {modelsMeta.source && !modelsMeta.warning && (
-                  <p className="mt-1 font-mono text-[10px] leading-4 text-muted">
-                    Sumber daftar: {modelsMeta.source}
-                    {modelsMeta.fetchedAt ? ` · ${modelsMeta.fetchedAt}` : ""}
-                  </p>
-                )}
-                {(reasoningModel || contextWindowLabel) && (
-                  <div className="mt-2 flex flex-wrap gap-2" aria-label="Kemampuan model">
-                    {reasoningModel && <StatusPill tone="primary">Reasoning</StatusPill>}
-                    {contextWindowLabel && (
-                      <StatusPill tone="neutral">Konteks {contextWindowLabel}</StatusPill>
-                    )}
+                {isCustomProvider && (
+                  <div>
+                    <label htmlFor="ai-base-url-input" className={LABEL_CLASSES}>
+                      Base URL (wajib untuk provider lokal)
+                    </label>
+                    <input
+                      id="ai-base-url-input"
+                      type="url"
+                      autoComplete="off"
+                      spellCheck={false}
+                      value={baseUrlInput}
+                      onChange={(event) => setBaseUrlInput(event.target.value)}
+                      disabled={!selectedProvider || savingKey || saveAndTestLoading}
+                      placeholder="http://localhost:11434/v1"
+                      className={FIELD_CLASSES}
+                    />
+                    <p className="mt-1 text-[11px] leading-4 text-muted">
+                      Endpoint OpenAI-compatible milikmu (mis. Ollama, LM Studio, atau server lokal lain).
+                    </p>
                   </div>
                 )}
+
+                <div>
+                  <label htmlFor="ai-api-key-input" className={LABEL_CLASSES}>
+                    {isCustomProvider
+                      ? "API Key (opsional — boleh kosong bila provider lokal tidak butuh kunci)"
+                      : "API Key (write-only, tidak ditampilkan ulang)"}
+                  </label>
+                  <input
+                    id="ai-api-key-input"
+                    type="password"
+                    autoComplete="off"
+                    spellCheck={false}
+                    value={apiKeyInput}
+                    onChange={(event) => setApiKeyInput(event.target.value)}
+                    disabled={!selectedProvider || savingKey || saveAndTestLoading}
+                    placeholder={
+                      isCustomProvider
+                        ? "Kosongkan bila tidak perlu kunci…"
+                        : selectedConfigured
+                          ? "Masukkan kunci baru untuk mengganti..."
+                          : "Tempel API key provider..."
+                    }
+                    className={FIELD_CLASSES}
+                  />
+                </div>
+
+                <div>
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="sm"
+                    onClick={() => void handleSaveKeyAndLoadModels()}
+                    disabled={!selectedProvider || savingKey || saveAndTestLoading}
+                    loading={savingKey}
+                  >
+                    Simpan Kunci &amp; Muat Model
+                  </Button>
+                </div>
+                <span className="block text-[11px] text-muted">
+                  Input kunci dikosongkan otomatis setelah Tahap 1 tersimpan.
+                </span>
               </div>
 
-              <div>
-                <label htmlFor="ai-custom-model-input" className={LABEL_CLASSES}>
-                  Model ID Kustom
-                </label>
-                <input
-                  id="ai-custom-model-input"
-                  type="text"
-                  autoComplete="off"
-                  spellCheck={false}
-                  value={customModelId}
-                  onChange={(event) => {
-                    setCustomModelId(event.target.value);
-                    setConnectionResult(null);
-                  }}
-                  disabled={!selectedProvider || saveAndTestLoading}
-                  placeholder="mis. llama3.1:8b atau model-id dari provider lokalmu"
-                  className={INPUT_CLASSES}
-                />
-                <p className="mt-1 text-[11px] leading-4 text-muted">
-                  Isi bila model yang kamu mau tidak ada di daftar. Bila diisi, ID ini yang dipakai.
+              <div className="space-y-3 border-t border-border pt-3">
+                <h4 className="text-sm font-semibold text-ink">2. Pilih Model</h4>
+
+                <div>
+                  <label htmlFor="ai-model-select" className={LABEL_CLASSES}>Model</label>
+                  <ModelSelect
+                    id="ai-model-select"
+                    ariaLabel="Model"
+                    value={selectedModel}
+                    options={modelOptions}
+                    onChange={(modelId) => {
+                      setSelectedModel(modelId);
+                      setCustomModelId("");
+                      setConnectionResult(null);
+                    }}
+                    loading={modelsLoading}
+                    disabled={!selectedProvider || modelsLoading || saveAndTestLoading}
+                    placeholder="Pilih model..."
+                    emptyMessage="Tidak ada model — muat ulang daftar atau isi Model ID Kustom"
+                  />
+                  {modelsMeta.warning && (
+                    <p className="mt-1 text-[11px] leading-4 text-muted">{modelsMeta.warning}</p>
+                  )}
+                  {modelsMeta.source && !modelsMeta.warning && (
+                    <p className="mt-1 font-mono text-[10px] leading-4 text-muted">
+                      Sumber daftar: {modelsMeta.source}
+                      {modelsMeta.fetchedAt ? ` · ${modelsMeta.fetchedAt}` : ""}
+                    </p>
+                  )}
+                  {(reasoningModel || contextWindowLabel) && (
+                    <div className="mt-2 flex flex-wrap gap-2" aria-label="Kemampuan model">
+                      {reasoningModel && <StatusPill tone="primary">Reasoning</StatusPill>}
+                      {contextWindowLabel && (
+                        <StatusPill tone="neutral">Konteks {contextWindowLabel}</StatusPill>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                <div>
+                  <label htmlFor="ai-custom-model-input" className={LABEL_CLASSES}>
+                    Model ID Kustom
+                  </label>
+                  <input
+                    id="ai-custom-model-input"
+                    type="text"
+                    autoComplete="off"
+                    spellCheck={false}
+                    value={customModelId}
+                    onChange={(event) => {
+                      setCustomModelId(event.target.value);
+                      setConnectionResult(null);
+                    }}
+                    disabled={!selectedProvider || savingKey || saveAndTestLoading}
+                    placeholder="mis. llama3.1:8b atau model-id dari provider lokalmu"
+                    className={FIELD_CLASSES}
+                  />
+                  <p className="mt-1 text-[11px] leading-4 text-muted">
+                    Isi bila model yang kamu mau tidak ada di daftar. Bila diisi, ID ini yang dipakai.
+                  </p>
+                </div>
+
+                <div>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() =>
+                      void loadModelsForProvider(selectedProvider, effectiveModel || undefined, true)
+                    }
+                    disabled={!selectedProvider || modelsLoading}
+                    loading={modelsLoading}
+                  >
+                    Muat ulang model
+                  </Button>
+                </div>
+              </div>
+
+              <div className="space-y-3 border-t border-border pt-3">
+                <h4 className="text-sm font-semibold text-ink">3. Simpan &amp; Uji Koneksi</h4>
+                <p className="font-mono text-[11px] text-muted">
+                  {savedSelection
+                    ? `Aktif: ${providerLabel(savedSelection.provider)} / ${savedSelection.model}`
+                    : "Aktif: belum dipilih"}
+                  {hasUnsavedModelSelection && " · pilihan model belum disimpan"}
                 </p>
+                {hasUnsavedModelSelection && (
+                  <StatusPill tone="warning">Pilihan model belum disimpan</StatusPill>
+                )}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[11px] text-muted">
+                    {selectedConfigured
+                      ? "Model terpilih disimpan, lalu koneksi diuji ke provider."
+                      : "Selesaikan Tahap 1 untuk mengaktifkan tombol ini."}
+                  </span>
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    size="sm"
+                    disabled={!canSaveAndTest}
+                    loading={saveAndTestLoading}
+                  >
+                    Simpan &amp; Uji Koneksi
+                  </Button>
+                </div>
               </div>
-
-              <p className="font-mono text-[11px] text-muted">
-                {savedSelection
-                  ? `Aktif: ${providerLabel(savedSelection.provider)} / ${savedSelection.model}`
-                  : "Aktif: belum dipilih"}
-                {hasUnsavedModelSelection && " · pilihan model belum disimpan"}
-              </p>
-              {hasUnsavedModelSelection && (
-                <StatusPill tone="warning">Pilihan model belum disimpan</StatusPill>
-              )}
-
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  onClick={() =>
-                    void loadModelsForProvider(selectedProvider, effectiveModel || undefined, true)
-                  }
-                  disabled={!selectedProvider || modelsLoading}
-                  loading={modelsLoading}
-                >
-                  Segarkan Daftar Model
-                </Button>
-                <Button
-                  type="submit"
-                  variant="primary"
-                  size="sm"
-                  disabled={!selectedProvider || saveAndTestLoading}
-                  loading={saveAndTestLoading}
-                >
-                  Simpan &amp; Uji Koneksi
-                </Button>
-              </div>
-              <span className="block text-[11px] text-muted">
-                Input kunci dikosongkan otomatis setelah tersimpan.
-              </span>
             </form>
 
             {connectionResult && (
@@ -1033,7 +1145,7 @@ export function AiSettingsSection() {
                               }
                             }))
                           }
-                          className={INPUT_CLASSES}
+                          className={FIELD_CLASSES}
                         />
                         {reasoningModel && (
                           <p className="mt-1 text-[11px] leading-4 text-muted">
@@ -1064,7 +1176,7 @@ export function AiSettingsSection() {
                               }
                             }))
                           }
-                          className={INPUT_CLASSES}
+                          className={FIELD_CLASSES}
                         />
                       </div>
                       <div>
@@ -1087,7 +1199,7 @@ export function AiSettingsSection() {
                               }
                             }))
                           }
-                          className={INPUT_CLASSES}
+                          className={FIELD_CLASSES}
                         >
                           <option value="">Ikuti default</option>
                           <option value="off">Off</option>

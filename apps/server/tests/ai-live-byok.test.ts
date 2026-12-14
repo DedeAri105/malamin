@@ -260,6 +260,89 @@ describe("Live model lists", () => {
     expect(body.models.some((model) => model.id === "should-not-be-fetched")).toBe(false);
     expect(calls).toHaveLength(0);
   });
+
+  it("filters non-chat models out of the live opencode-go list, keeping chat models", async () => {
+    const { app } = await openTestApp();
+    const { token } = await registerAccount(app);
+    const sentinelKey = "sk-live-filter-sentinel-1234567890";
+
+    const calls = stubFetch(() =>
+      jsonResponse({
+        data: [
+          { id: "qwen3-embedding-8b" },
+          { id: "minimax-m4" },
+          { id: "whisper-large-v3" },
+          { id: "dall-e-3" },
+          { id: "glm-5.3" },
+          { id: "FLUX.1-schnell" },
+          { id: "bge-reranker-v2" },
+          { id: "text-embedding-3-small" },
+          { id: "stable-diffusion-xl" },
+          { id: "omni-moderation-latest" },
+          { id: "imagen-4.0" },
+          { id: "embed-english-v3.0" },
+          { id: "expo-tts-hd" }
+        ]
+      })
+    );
+
+    const putRes = await app.inject({
+      method: "PUT",
+      url: "/v1/ai/credentials/opencode-go",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("live-filter-cred") },
+      payload: { api_key: sentinelKey }
+    });
+    expect(putRes.statusCode).toBe(200);
+
+    const res = await app.inject({
+      method: "GET",
+      url: "/v1/ai/models?provider=opencode-go",
+      headers: bearer(token)
+    });
+    expect(res.statusCode).toBe(200);
+    const body = res.json() as { source?: string; models: Array<{ id: string }> };
+    expect(body.source).toBe("live");
+    expect(body.models.map((model) => model.id)).toEqual(["glm-5.3", "minimax-m4"]);
+    expect(calls).toHaveLength(1);
+    expect(res.body).not.toContain(sentinelKey);
+  });
+
+  it("keeps selection null after storing a credential (no forced static default)", async () => {
+    const { app } = await openTestApp();
+    const { token } = await registerAccount(app);
+
+    const before = await app.inject({
+      method: "GET",
+      url: "/v1/ai/status",
+      headers: bearer(token)
+    });
+    expect(before.statusCode).toBe(200);
+    const beforeBody = before.json() as { selection: unknown };
+    expect(beforeBody.selection).toBeNull();
+
+    const putRes = await app.inject({
+      method: "PUT",
+      url: "/v1/ai/credentials/opencode-go",
+      headers: { ...bearer(token), "idempotency-key": idempotencyKey("no-default-cred") },
+      payload: { api_key: "sk-no-default-sentinel-1234567890" }
+    });
+    expect(putRes.statusCode).toBe(200);
+
+    const after = await app.inject({
+      method: "GET",
+      url: "/v1/ai/status",
+      headers: bearer(token)
+    });
+    expect(after.statusCode).toBe(200);
+    const body = after.json() as {
+      selection: unknown;
+      providers: Array<{ provider: string; configured: boolean }>;
+    };
+    expect(body.selection).toBeNull();
+    expect(body.providers).toContainEqual(
+      expect.objectContaining({ provider: "opencode-go", configured: true })
+    );
+  });
 });
 
 describe("custom-openai (Lokal/Custom)", () => {

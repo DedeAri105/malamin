@@ -1,3 +1,4 @@
+import { findNextAvailableWeeklySlot, validateRoutineWeeklyWindows } from "@malamin/core";
 import { TimePicker } from "./TimePicker";
 import { TrashIcon } from "./Icons";
 
@@ -81,9 +82,15 @@ export interface WeeklyScheduleEditorProps {
   value: WeeklyWindow[];
   onChange: (next: WeeklyWindow[]) => void;
   disabled?: boolean;
+  sleepStart?: string;
+  sleepEnd?: string;
 }
 
-export function WeeklyScheduleEditor({ value, onChange, disabled = false }: WeeklyScheduleEditorProps) {
+export function WeeklyScheduleEditor({ value, onChange, disabled = false, sleepStart, sleepEnd }: WeeklyScheduleEditorProps) {
+  const validationIssues =
+    sleepStart !== undefined && sleepEnd !== undefined
+      ? validateRoutineWeeklyWindows({ sleepStart, sleepEnd, weeklyWindows: value })
+      : [];
   const emit = (next: WeeklyWindow[]) => onChange(sortWindows(next));
 
   const slotsForDay = (coreDay: number) => value.filter((w) => w.day === coreDay);
@@ -105,6 +112,16 @@ export function WeeklyScheduleEditor({ value, onChange, disabled = false }: Week
   const addSlot = (coreDay: number) => {
     const slots = slotsForDay(coreDay);
     if (slots.length >= MAX_SLOTS_PER_DAY) return;
+    if (sleepStart !== undefined && sleepEnd !== undefined) {
+      const next = findNextAvailableWeeklySlot({
+        sleepStart,
+        sleepEnd,
+        dayWindows: slots
+      });
+      if (!next) return;
+      emit([...value, { day: coreDay, ...next }]);
+      return;
+    }
     const last = lastSlotOfDay(slots);
     const next = last ? nextSlotAfter(last) : { ...DEFAULT_SLOT };
     if (!next) return;
@@ -142,7 +159,16 @@ export function WeeklyScheduleEditor({ value, onChange, disabled = false }: Week
         {UI_DAYS.map((day) => {
           const slots = slotsForDay(day.coreDay);
           const enabled = slots.length > 0;
-          const canAddSlot = slots.length < MAX_SLOTS_PER_DAY && hasValidNextSlot(slots);
+          const hasSleepScheduleForDay = sleepStart !== undefined && sleepEnd !== undefined;
+          const nextSafeSlot =
+            hasSleepScheduleForDay && sleepStart !== undefined && sleepEnd !== undefined
+              ? findNextAvailableWeeklySlot({ sleepStart, sleepEnd, dayWindows: slots })
+              : null;
+          const canAddSlot =
+            slots.length < MAX_SLOTS_PER_DAY &&
+            (hasSleepScheduleForDay ? nextSafeSlot !== null : hasValidNextSlot(slots));
+          const showNoSafeSlotHint =
+            hasSleepScheduleForDay && enabled && slots.length < MAX_SLOTS_PER_DAY && nextSafeSlot === null;
           return (
             <section
               key={day.coreDay}
@@ -166,6 +192,7 @@ export function WeeklyScheduleEditor({ value, onChange, disabled = false }: Week
                   <button
                     type="button"
                     aria-label={`Tambah slot ${day.label}`}
+                    title={showNoSafeSlotHint ? "Tidak ada ruang aman tersisa pada hari ini tanpa menabrak jam tidur." : undefined}
                     disabled={disabled || !canAddSlot}
                     onClick={() => addSlot(day.coreDay)}
                     className="rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs font-semibold text-ink hover:bg-sand cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
@@ -174,14 +201,24 @@ export function WeeklyScheduleEditor({ value, onChange, disabled = false }: Week
                   </button>
                 )}
               </div>
+              {showNoSafeSlotHint && (
+                <p className="text-[11px] text-muted">
+                  Tidak ada ruang aman tersisa — slot berhenti sebelum jam tidur.
+                </p>
+              )}
 
               {enabled ? (
                 <div className="space-y-2">
-                  {slots.map((slot, slotIndex) => (
-                    <div
-                      key={`${slot.day}-${slotIndex}-${slot.start}`}
-                      className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-2"
-                    >
+                  {slots.map((slot, slotIndex) => {
+                    const slotIssues = validationIssues.filter(
+                      (issue) => issue.day === day.coreDay && issue.slotIndex === slotIndex
+                    );
+                    return (
+                      <div
+                        key={`${slot.day}-${slotIndex}-${slot.start}`}
+                        className="space-y-1"
+                      >
+                        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-2">
                       <div className="min-w-0">
                         <label
                           htmlFor={`weekly-${day.coreDay}-${slotIndex}-start`}
@@ -223,8 +260,18 @@ export function WeeklyScheduleEditor({ value, onChange, disabled = false }: Week
                       >
                         <TrashIcon size={15} />
                       </button>
-                    </div>
-                  ))}
+                        </div>
+                        {slotIssues.map((issue, issueIndex) => (
+                          <p
+                            key={`${issue.code}-${issueIndex}`}
+                            className="text-[11px] leading-4 text-ink-danger"
+                          >
+                            {issue.message}
+                          </p>
+                        ))}
+                      </div>
+                    );
+                  })}
                   {slots.length >= MAX_SLOTS_PER_DAY && (
                     <p className="text-[11px] text-muted">Maksimal 3 slot per hari.</p>
                   )}

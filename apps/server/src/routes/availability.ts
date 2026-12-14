@@ -3,9 +3,11 @@ import type { FastifyInstance, preHandlerHookHandler } from "fastify";
 import {
   availabilitySchema,
   createId,
+  invalidRequest,
   isValidIanaZone,
   saveAvailabilitySchema,
   syncConflict,
+  validateRoutineWeeklyWindows,
   validationFailed
 } from "@malamin/core";
 import { nowIso } from "../db";
@@ -70,6 +72,15 @@ export function registerAvailabilityRoutes(
     const input = saveAvailabilitySchema.parse(body);
     if (!isValidIanaZone(input.timezone)) {
       throw validationFailed("Timezone IANA tidak valid.", { field: "timezone" });
+    }
+
+    const issues = validateRoutineWeeklyWindows({
+      sleepStart: input.sleep_start,
+      sleepEnd: input.sleep_end,
+      weeklyWindows: input.weekly_windows
+    });
+    if (issues.length > 0) {
+      throw invalidRequest(issues[0].message, { field: "weekly_windows", issues });
     }
 
     const outcome = executeIdempotent(

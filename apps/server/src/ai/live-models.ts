@@ -81,6 +81,32 @@ function booleanField(entry: Record<string, unknown>, ...keys: string[]): boolea
 }
 
 /**
+ * Model ids that cannot answer chat prompts (embeddings, rerankers, audio,
+ * image generation, moderation, ...). Matched case-insensitively as
+ * substrings of the live model id; chat models pass through. Applies only
+ * to the live `/models` list — the static catalog fallback is untouched,
+ * and custom model ids chosen via PUT /v1/ai/selection are unaffected.
+ */
+const NON_CHAT_MODEL_ID_PATTERNS = [
+  "embedding",
+  "embed",
+  "rerank",
+  "whisper",
+  "tts",
+  "transcribe",
+  "moderation",
+  "dall-e",
+  "imagen",
+  "flux",
+  "stable-diffusion"
+] as const;
+
+function isNonChatModelId(id: string): boolean {
+  const lowered = id.toLowerCase();
+  return NON_CHAT_MODEL_ID_PATTERNS.some((pattern) => lowered.includes(pattern));
+}
+
+/**
  * Parses the many shapes of provider `/models` responses (`{data: [...]}`
  * OpenAI-style, `{models: [...]}` Google-style, or a bare array) into
  * `AiModelInfo` rows, merging `reasoning`/`contextWindow` from the static
@@ -110,6 +136,7 @@ export function parseLiveModelList(
     if (!rawId) continue;
     const id = providerId === "google" ? rawId.replace(/^models\//, "") : rawId;
     if (id.length === 0 || seen.has(id)) continue;
+    if (isNonChatModelId(id)) continue;
     seen.add(id);
 
     const staticModel = staticById.get(id);

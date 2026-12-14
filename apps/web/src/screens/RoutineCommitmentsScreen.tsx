@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import type { Availability } from "@malamin/core";
+import { validateRoutineWeeklyWindows, type Availability } from "@malamin/core";
 import { api, ApiError, updateAvailabilityProfile } from "../api/client";
 import { AlertIcon, CheckCircleIcon } from "../components/Icons";
 import {
@@ -14,7 +14,6 @@ import { WeeklyScheduleEditor } from "../components/WeeklyScheduleEditor";
 import { TimePicker } from "../components/TimePicker";
 import {
   COMMON_TIMEZONES,
-  getDayLabel,
   isValidTimezone
 } from "../utils/time";
 
@@ -97,6 +96,12 @@ export function RoutineCommitmentsScreen({
     ? COMMON_TIMEZONES
     : ([timezone, ...COMMON_TIMEZONES] as const);
 
+  const routineIssues = validateRoutineWeeklyWindows({
+    sleepStart,
+    sleepEnd,
+    weeklyWindows: windows
+  });
+
   const handleSaveAvailability = async (event: FormEvent) => {
     event.preventDefault();
     setError(null);
@@ -107,13 +112,14 @@ export function RoutineCommitmentsScreen({
       return;
     }
 
-    for (const slot of windows) {
-      if (slot.end <= slot.start) {
-        setError(
-          `Slot pada hari ${getDayLabel(slot.day)} memiliki jam selesai lebih awal atau sama dengan jam mulai.`
-        );
-        return;
-      }
+    const currentIssues = validateRoutineWeeklyWindows({
+      sleepStart,
+      sleepEnd,
+      weeklyWindows: windows
+    });
+    if (currentIssues.length > 0) {
+      setError(currentIssues[0]?.message ?? "Jam aktif tidak valid.");
+      return;
     }
     const effectiveQuietStart = separateQuietHours ? quietHoursStart : sleepStart;
     const effectiveQuietEnd = separateQuietHours ? quietHoursEnd : sleepEnd;
@@ -332,11 +338,39 @@ export function RoutineCommitmentsScreen({
               value={windows}
               onChange={setWindows}
               disabled={savingRoutine}
+              sleepStart={sleepStart}
+              sleepEnd={sleepEnd}
             />
           </div>
 
+          {routineIssues.length > 0 && (
+            <div
+              role="alert"
+              className="rounded-lg border border-danger bg-danger-soft px-3 py-2 space-y-1"
+            >
+              <p className="text-xs font-semibold text-ink-danger">
+                Perbaiki jam aktif berikut sebelum menyimpan:
+              </p>
+              <ul className="space-y-0.5">
+                {routineIssues.map((issue, index) => (
+                  <li
+                    key={`${issue.day}-${issue.slotIndex}-${issue.code}-${index}`}
+                    className="text-xs text-ink-danger"
+                  >
+                    {issue.message}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           <div className="flex justify-end">
-            <Button type="submit" variant="primary" loading={savingRoutine}>
+            <Button
+              type="submit"
+              variant="primary"
+              loading={savingRoutine}
+              disabled={routineIssues.length > 0}
+            >
               {savingRoutine ? "Menyimpan rutinitas..." : "Simpan Rutinitas"}
             </Button>
           </div>

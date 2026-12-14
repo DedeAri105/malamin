@@ -10,5 +10,6 @@ export * from "./planner";
 export * from "./reminders";
 export * from "./schema";
 export * from "./model-parameters";
+export * from "./routine-validation";
 export * from "./time";
 export * from "./text";

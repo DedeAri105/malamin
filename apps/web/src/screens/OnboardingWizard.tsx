@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import type { Account, Availability, SessionResponse } from "@malamin/core";
+import { validateRoutineWeeklyWindows, type Account, type Availability, type SessionResponse } from "@malamin/core";
 import { api, ApiError } from "../api/client";
 import {
   BrandMarkIcon,
@@ -9,6 +9,7 @@ import {
 import { MobilePairingSection } from "../components/MobilePairingSection";
 import { WeeklyScheduleEditor } from "../components/WeeklyScheduleEditor";
 import { TimePicker } from "../components/TimePicker";
+import { ModelSelect } from "../components/ModelSelect";
 import {
   Button,
   ErrorBanner,
@@ -105,6 +106,13 @@ const STEPS: ReadonlyArray<{ index: OnboardingStep; label: string }> = [
   { index: 3, label: "4. HP & Selesai" }
 ];
 
+// Step 3 inputs follow the ModelSelect/TimePicker focus pattern: strip
+// `focus:border-primary` so the global `:focus-visible` outline is the only
+// highlight (no double border/ring stack).
+const STEP3_INPUT_CLASSES = INPUT_CLASSES.split(" ")
+  .filter((cls) => cls !== "" && cls !== "focus:border-primary")
+  .join(" ");
+
 export function OnboardingWizard({
   account,
   accountExists,
@@ -159,6 +167,8 @@ export function OnboardingWizard({
   const [aiModelsLoading, setAiModelsLoading] = useState(false);
   const [aiModelsWarning, setAiModelsWarning] = useState<string | null>(null);
   const [savingAi, setSavingAi] = useState(false);
+  const [aiCredentialSaved, setAiCredentialSaved] = useState(false);
+  const [savingAiCredential, setSavingAiCredential] = useState(false);
   const [aiDiagnostic, setAiDiagnostic] = useState<AiTestDiagnostic | null>(null);
   const [aiSaved, setAiSaved] = useState(false);
   const aiModelsRequestIdRef = useRef(0);
@@ -253,22 +263,20 @@ export function OnboardingWizard({
     }
   };
 
-  const handleSkipRoutine = () => {
-    setError(null);
-    setFeedback(null);
-    onProgressChange({ ...progress, routineSkipped: true, step: 2 });
-  };
-
   const handleSaveRoutineAndContinue = async (event: FormEvent) => {
     event.preventDefault();
     setError(null);
     setFeedback(null);
 
-    for (const w of windows) {
-      if (w.end <= w.start) {
-        setError("Jam selesai pada jendela ketersediaan harus setelah jam mulai.");
-        return;
-      }
+    const routineIssuesNow = validateRoutineWeeklyWindows({
+      sleepStart,
+      sleepEnd,
+      weeklyWindows: windows
+    });
+    if (routineIssuesNow.length > 0) {
+      const firstIssue = routineIssuesNow[0];
+      setError(firstIssue ? firstIssue.message : "Jendela mingguan tidak valid.");
+      return;
     }
 
     const sessionMinutes =
@@ -343,7 +351,7 @@ export function OnboardingWizard({
       if (requestId !== aiModelsRequestIdRef.current) return;
       const ids = (res.models ?? []).map((m) => (typeof m === "string" ? m : m.id));
       setAiModels(ids);
-      setAiSelectedModel((prev) => (prev && ids.includes(prev) ? prev : (ids[0] ?? "")));
+      setAiSelectedModel((prev) => (prev && ids.includes(prev) ? prev : ""));
       if (ids.length === 0) {
         setAiModelsWarning("Daftar model kosong dari live fetch; masukkan Custom Model ID.");
       }
@@ -365,8 +373,7 @@ export function OnboardingWizard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [progress.step, aiProvider]);
 
-  const handleSaveAndTestAi = async (event: FormEvent) => {
-    event.preventDefault();
+  const handleSaveAiKeyAndLoadModels = async () => {
     setError(null);
     setFeedback(null);
     setAiDiagnostic(null);
@@ -374,10 +381,48 @@ export function OnboardingWizard({
     const isCustom = aiProvider === "custom-openai";
     const trimmedBaseUrl = aiBaseUrl.trim();
     const trimmedKey = aiApiKey.trim();
-    const model = aiCustomModelId.trim() || aiSelectedModel;
 
     if (isCustom && !trimmedBaseUrl) {
       setError("Base URL wajib diisi untuk provider Custom OpenAI-compatible.");
+      return;
+    }
+
+    const credentialPayload: { api_key?: string; base_url?: string } = {};
+    if (trimmedKey) credentialPayload.api_key = trimmedKey;
+    if (isCustom) credentialPayload.base_url = trimmedBaseUrl;
+    if (Object.keys(credentialPayload).length === 0) {
+      setError("Masukkan kunci API terlebih dahulu.");
+      return;
+    }
+
+    setSavingAiCredential(true);
+    try {
+      const apiAny = api as unknown as Record<string, unknown>;
+      const putCredential = (apiAny.putAiCredential ?? apiAny.saveAiCredential) as
+        | ((providerId: string, payload: { api_key?: string; base_url?: string }) => Promise<unknown>)
+        | undefined;
+      if (!putCredential) throw new Error("Metode simpan kredensial AI tidak tersedia.");
+      await putCredential(aiProvider, credentialPayload);
+      setAiCredentialSaved(true);
+      setAiApiKey("");
+      await loadAiModels(aiProvider, true);
+      setFeedback("Kunci API tersimpan. Pilih model, lalu Simpan & Uji Koneksi.");
+    } catch (err) {
+      setError(err instanceof ApiError ? err : "Gagal menyimpan kunci API.");
+    } finally {
+      setSavingAiCredential(false);
+    }
+  };
+
+  const handleSaveAndTestAi = async (event: FormEvent) => {
+    event.preventDefault();
+    setError(null);
+    setFeedback(null);
+    setAiDiagnostic(null);
+
+    const model = aiCustomModelId.trim() || aiSelectedModel;
+    if (!aiCredentialSaved) {
+      setError("Simpan kunci API terlebih dahulu dengan tombol Simpan Kunci & Muat Model.");
       return;
     }
     if (!model) {
@@ -387,29 +432,20 @@ export function OnboardingWizard({
 
     setSavingAi(true);
     try {
-      const credentialPayload: { api_key?: string; base_url?: string } = {};
-      if (trimmedKey) credentialPayload.api_key = trimmedKey;
-      if (isCustom) credentialPayload.base_url = trimmedBaseUrl;
-
       const apiAny = api as unknown as Record<string, unknown>;
-      const putCredential = (apiAny.putAiCredential ?? apiAny.saveAiCredential) as
-        | ((providerId: string, payload: { api_key?: string; base_url?: string }) => Promise<unknown>)
+      const putSelection = (apiAny.putAiSelection ?? apiAny.saveAiSelection) as
+        | ((payload: { provider: string; model: string }) => Promise<unknown>)
         | undefined;
-      if (Object.keys(credentialPayload).length > 0 && putCredential) {
-        await putCredential(aiProvider, credentialPayload);
-      }
+      if (!putSelection) throw new Error("Metode simpan pilihan model AI tidak tersedia.");
+      await putSelection({ provider: aiProvider, model });
 
-      await api.saveAiSelection({ provider: aiProvider, model });
-
-      const testConnection = (apiAny.testConnection ?? apiAny.testAiConnection) as
+      const testConnection = (apiAny.testAiConnection ?? apiAny.testConnection) as
         | ((payload: { provider: string; model: string }) => Promise<unknown>)
         | undefined;
       if (testConnection) {
         const raw = await testConnection({ provider: aiProvider, model });
-        const diagnostic = parseAiTestResult(raw);
-        setAiDiagnostic(diagnostic);
+        setAiDiagnostic(parseAiTestResult(raw));
       }
-      setAiApiKey("");
       setAiSaved(true);
     } catch (err) {
       setError(err instanceof ApiError ? err : "Gagal menyimpan atau menguji koneksi AI.");
@@ -445,6 +481,14 @@ export function OnboardingWizard({
 
   const aiProviderLabel = AI_PROVIDERS.find((p) => p.id === aiProvider)?.label ?? aiProvider;
   const effectiveModel = aiCustomModelId.trim() || aiSelectedModel;
+  const routineIssues = validateRoutineWeeklyWindows({
+    sleepStart,
+    sleepEnd,
+    weeklyWindows: windows
+  });
+  const firstRoutineIssue = routineIssues[0];
+  const aiBusy = savingAi || savingAiCredential;
+  const canTestAi = aiCredentialSaved && effectiveModel !== "";
 
   return (
     <div className="min-h-screen bg-canvas px-4 py-8 text-ink">
@@ -666,15 +710,14 @@ export function OnboardingWizard({
           </section>
         )}
 
-        {/* Step 2: Rutinitas & Fokus (opsional) */}
+        {/* Step 2: Rutinitas & Fokus */}
         {progress.step === 1 && (
           <section className="rounded-2xl border border-border bg-surface p-6 space-y-5">
             <div>
-              <h2 className="text-lg font-semibold text-ink">Rutinitas & Fokus (Opsional)</h2>
+              <h2 className="text-lg font-semibold text-ink">Rutinitas & Fokus</h2>
               <p className="mt-1 text-sm leading-5 text-muted">
-                Jika dilewati, MalamIn tidak menganggap kamu bebas komitmen dan akan meminta
-                jendela waktu satu kali saat menyusun rencana. Jam Tenang notifikasi mengikuti
-                Jam Tidur dan dapat dipisahkan nanti di Pengaturan.
+                Jam Tenang notifikasi mengikuti Jam Tidur dan dapat dipisahkan nanti di
+                Pengaturan.
               </p>
             </div>
 
@@ -711,11 +754,13 @@ export function OnboardingWizard({
                   value={windows}
                   onChange={setWindows}
                   disabled={savingRoutine || completing}
+                  sleepStart={sleepStart}
+                  sleepEnd={sleepEnd}
                 />
               </div>
 
               <div className="space-y-3">
-                <p className="text-xs font-semibold text-ink">Profil Fokus (singkat)</p>
+                <p className="text-xs font-semibold text-ink">Profil Fokus (Opsional)</p>
                 <p className="text-xs leading-5 text-muted">
                   Ritme kerja &amp; jeda agar AI memecah tugas panjang menjadi blok yang nyaman.
                 </p>
@@ -763,15 +808,21 @@ export function OnboardingWizard({
                 >
                   Kembali
                 </Button>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-col items-end gap-2">
+                  {firstRoutineIssue && (
+                    <p role="alert" className="max-w-sm text-right text-xs leading-5 text-danger">
+                      {firstRoutineIssue.message}
+                      {routineIssues.length > 1
+                        ? ` (+${routineIssues.length - 1} masalah lain)`
+                        : ""}
+                    </p>
+                  )}
                   <Button
-                    variant="ghost"
-                    disabled={savingRoutine || completing}
-                    onClick={handleSkipRoutine}
+                    type="submit"
+                    variant="primary"
+                    loading={savingRoutine}
+                    disabled={routineIssues.length > 0}
                   >
-                    Lewati
-                  </Button>
-                  <Button type="submit" variant="primary" loading={savingRoutine}>
                     Simpan Rutinitas & Lanjut
                   </Button>
                 </div>
@@ -800,14 +851,16 @@ export function OnboardingWizard({
                 <select
                   id="onb-ai-provider"
                   value={aiProvider}
-                  disabled={savingAi}
+                  disabled={aiBusy}
                   onChange={(e) => {
                     setAiProvider(e.target.value);
+                    setAiSelectedModel("");
                     setAiCustomModelId("");
+                    setAiCredentialSaved(false);
                     setAiDiagnostic(null);
                     setAiSaved(false);
                   }}
-                  className={INPUT_CLASSES}
+                  className={STEP3_INPUT_CLASSES}
                 >
                   {AI_PROVIDERS.map((provider) => (
                     <option key={provider.id} value={provider.id}>
@@ -826,10 +879,13 @@ export function OnboardingWizard({
                     id="onb-ai-base-url"
                     type="url"
                     value={aiBaseUrl}
-                    disabled={savingAi}
-                    onChange={(e) => setAiBaseUrl(e.target.value)}
+                    disabled={aiBusy}
+                    onChange={(e) => {
+                      setAiBaseUrl(e.target.value);
+                      setAiCredentialSaved(false);
+                    }}
                     placeholder="Contoh: https://api.example.com/v1"
-                    className={INPUT_CLASSES}
+                    className={STEP3_INPUT_CLASSES}
                   />
                   <p className="mt-1 text-xs text-muted">
                     Wajib untuk Custom OpenAI-compatible; kunci API boleh kosong bila servermu
@@ -847,15 +903,34 @@ export function OnboardingWizard({
                   type="password"
                   autoComplete="off"
                   value={aiApiKey}
-                  disabled={savingAi}
-                  onChange={(e) => setAiApiKey(e.target.value)}
+                  disabled={aiBusy}
+                  onChange={(e) => {
+                    setAiApiKey(e.target.value);
+                    setAiCredentialSaved(false);
+                  }}
                   placeholder={
                     aiProvider === "custom-openai"
                       ? "Kosongkan bila tidak diperlukan"
                       : "Tempel kunci API provider"
                   }
-                  className={INPUT_CLASSES}
+                  className={STEP3_INPUT_CLASSES}
                 />
+              </div>
+
+              <div>
+                <Button
+                  variant="secondary"
+                  onClick={() => void handleSaveAiKeyAndLoadModels()}
+                  loading={savingAiCredential}
+                  disabled={aiBusy}
+                >
+                  Simpan Kunci & Muat Model
+                </Button>
+                {aiCredentialSaved && (
+                  <p className="mt-1.5 text-xs leading-5 text-muted">
+                    Kunci tersimpan untuk {aiProviderLabel}.
+                  </p>
+                )}
               </div>
 
               <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] items-end">
@@ -863,25 +938,24 @@ export function OnboardingWizard({
                   <label htmlFor="onb-ai-model" className={LABEL_CLASSES}>
                     Model
                   </label>
-                  <select
+                  <ModelSelect
                     id="onb-ai-model"
+                    ariaLabel="Model"
                     value={aiSelectedModel}
-                    disabled={savingAi || aiModelsLoading}
-                    onChange={(e) => setAiSelectedModel(e.target.value)}
-                    className={INPUT_CLASSES}
-                  >
-                    {aiModels.length === 0 && <option value="">Belum ada model terambil</option>}
-                    {aiModels.map((modelId) => (
-                      <option key={modelId} value={modelId}>
-                        {modelId}
-                      </option>
-                    ))}
-                  </select>
+                    options={aiModels.map((modelId) => ({ id: modelId }))}
+                    onChange={(modelId) => {
+                      setAiSelectedModel(modelId);
+                      setAiCustomModelId("");
+                    }}
+                    disabled={aiBusy}
+                    loading={aiModelsLoading}
+                    emptyMessage="Belum ada model terambil"
+                  />
                 </div>
                 <Button
                   variant="secondary"
                   size="sm"
-                  disabled={savingAi}
+                  disabled={aiBusy}
                   loading={aiModelsLoading}
                   onClick={() => void loadAiModels(aiProvider, true)}
                 >
@@ -902,10 +976,10 @@ export function OnboardingWizard({
                   id="onb-ai-custom-model"
                   type="text"
                   value={aiCustomModelId}
-                  disabled={savingAi}
+                  disabled={aiBusy}
                   onChange={(e) => setAiCustomModelId(e.target.value)}
                   placeholder="Atau ketik ID model sendiri (mis. gpt-4o-mini)"
-                  className={INPUT_CLASSES}
+                  className={STEP3_INPUT_CLASSES}
                 />
                 <p className="mt-1 text-xs text-muted">
                   Bila diisi, Custom Model ID dipakai sebagai model aktif ({aiProviderLabel}
@@ -947,14 +1021,14 @@ export function OnboardingWizard({
                 <Button
                   variant="secondary"
                   onClick={() => setStep(1)}
-                  disabled={savingAi || completing}
+                  disabled={aiBusy || completing}
                 >
                   Kembali
                 </Button>
                 <div className="flex flex-wrap gap-2">
                   <Button
                     variant="ghost"
-                    disabled={savingAi || completing}
+                    disabled={aiBusy || completing}
                     onClick={() =>
                       onProgressChange({ ...progress, aiSkipped: true, step: 3 })
                     }
@@ -964,7 +1038,7 @@ export function OnboardingWizard({
                   {aiSaved && (
                     <Button
                       variant="secondary"
-                      disabled={savingAi || completing}
+                      disabled={aiBusy || completing}
                       onClick={() =>
                         onProgressChange({ ...progress, aiSkipped: false, step: 3 })
                       }
@@ -972,7 +1046,12 @@ export function OnboardingWizard({
                       Lanjut
                     </Button>
                   )}
-                  <Button type="submit" variant="primary" loading={savingAi}>
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    loading={savingAi}
+                    disabled={!canTestAi || savingAiCredential}
+                  >
                     Simpan & Uji Koneksi
                   </Button>
                 </div>
