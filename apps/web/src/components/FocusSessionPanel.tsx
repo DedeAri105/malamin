@@ -40,6 +40,12 @@ function formatElapsed(startedAt: string, nowMs: number): string {
     : `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 }
 
+// TodayFocusItem carries no accumulated-pause field, so wall-clock elapsed
+// minutes are computed straight from started_at (pause deduction = 0).
+function freshElapsedMinutes(startedAt: string, atMs: number = Date.now()): number {
+  return Math.max(0, Math.round((atMs - Date.parse(startedAt)) / 60_000));
+}
+
 export function FocusSessionPanel({
   activeFocus,
   startTarget,
@@ -60,15 +66,29 @@ export function FocusSessionPanel({
     null
   );
 
+  // The interval only refreshes the display. When the tab was throttled in the
+  // background, visibility/focus handlers refresh `nowMs` immediately so the
+  // shown elapsed time (and the finish-form placeholder) are never stale.
   useEffect(() => {
     if (!activeFocus) return;
-    const id = window.setInterval(() => setNowMs(Date.now()), 1000);
-    return () => window.clearInterval(id);
+    const refreshNow = () => setNowMs(Date.now());
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") refreshNow();
+    };
+    refreshNow();
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    window.addEventListener("focus", refreshNow);
+    const id = window.setInterval(refreshNow, 1000);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener("focus", refreshNow);
+    };
   }, [activeFocus]);
 
   const elapsedMinutes = useMemo(() => {
     if (!activeFocus) return 0;
-    return Math.max(0, Math.round((nowMs - Date.parse(activeFocus.started_at)) / 60_000));
+    return freshElapsedMinutes(activeFocus.started_at, nowMs);
   }, [activeFocus, nowMs]);
 
   const startFocus = async () => {
@@ -93,7 +113,10 @@ export function FocusSessionPanel({
 
   const finishFocus = async () => {
     if (!activeFocus) return;
-    const parsedMinutes = actualMinutes.trim() ? Number(actualMinutes) : elapsedMinutes;
+    // Compute wall-clock minutes fresh at submit time: the 1s display state
+    // can be stale when the browser throttled the tab in the background.
+    const wallClockMinutes = freshElapsedMinutes(activeFocus.started_at);
+    const parsedMinutes = actualMinutes.trim() ? Number(actualMinutes) : wallClockMinutes;
     if (!Number.isInteger(parsedMinutes) || parsedMinutes < 0 || parsedMinutes > 1440) {
       setError("Durasi aktual harus 0–1440 menit.");
       return;
@@ -180,7 +203,13 @@ export function FocusSessionPanel({
 
           {!formOpen ? (
             <div className="flex flex-wrap gap-2">
-              <Button variant="primary" onClick={() => setFormOpen(true)}>
+              <Button
+                variant="primary"
+                onClick={() => {
+                  setNowMs(Date.now());
+                  setFormOpen(true);
+                }}
+              >
                 <CheckCircleIcon size={15} /> Selesai & catat hasil
               </Button>
               <Button

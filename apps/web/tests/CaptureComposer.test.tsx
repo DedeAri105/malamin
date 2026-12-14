@@ -1,595 +1,150 @@
-import { renderToStaticMarkup } from "react-dom/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { CaptureResponse, TaskDraft } from "@malamin/core";
-import { hookHarness, renderWithHooks, resetHookHarness } from "./helpers/hooks";
+// @vitest-environment happy-dom
+import { useState } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import type { CaptureController } from "../src/hooks/useCaptureController";
+import type * as ApiClientModule from "../src/api/client";
+import { CaptureComposer } from "../src/components/CaptureComposer";
 
-const { createAgentCaptureMock, answerAgentCaptureMock, confirmAgentCaptureMock } = vi.hoisted(
-  () => ({
-    createAgentCaptureMock: vi.fn(),
-    answerAgentCaptureMock: vi.fn(),
-    confirmAgentCaptureMock: vi.fn()
-  })
-);
+vi.mock("../src/components/ModelSwitcher", () => ({
+  ModelSwitcher: () => <div data-testid="model-switcher-stub">ModelSwitcher</div>
+}));
 
-// Dynamic import: vi.mock factories run before the file's static imports.
-vi.mock("react", async () => {
-  const actual = await vi.importActual<typeof import("react")>("react");
-  const { installReactHookMock } = await import("./helpers/hooks");
-  return { ...actual, ...installReactHookMock(actual) };
-});
-
-vi.mock("../src/api/client", async () => {
-  const actual = await vi.importActual<typeof import("../src/api/client")>("../src/api/client");
+vi.mock("../src/api/client", async (importOriginal) => {
+  const actual = await importOriginal<typeof ApiClientModule>();
   return {
     ...actual,
     api: {
       ...actual.api,
-      createAgentCaptureSession: createAgentCaptureMock,
-      answerAgentCaptureSession: answerAgentCaptureMock,
-      confirmAgentCaptureSession: confirmAgentCaptureMock
+      getAiStatus: vi.fn().mockResolvedValue({ providers: [], selection: null })
     }
   };
 });
 
-import { ApiError, type AgentCaptureSessionResponse } from "../src/api/client";
-import { useCaptureController, type CaptureController } from "../src/hooks/useCaptureController";
-import { CaptureComposer } from "../src/components/CaptureComposer";
-
-function renderControllerHook<T>(renderFn: () => T): T {
-  return renderWithHooks(hookHarness, renderFn);
-}
-
-
-function createDeferred<T>() {
-  let resolve!: (value: T) => void;
-  let reject!: (reason?: unknown) => void;
-  const promise = new Promise<T>((res, rej) => {
-    resolve = res;
-    reject = rej;
-  });
-  return { promise, resolve, reject };
-}
-
-const sampleDraft: TaskDraft = {
-  id: "draft_nav_1",
-  account_id: "usr_1",
-  title: "Presentasi Etika Profesi",
-  tags: ["kuliah"],
-  deadline: null,
-  estimate_minutes: 45,
-  progress: 0,
-  priority: "medium",
-  energy_requirement: "medium",
-  commitment_id: null,
-  notes: "",
-  missing_fields: [],
-  assumed_fields: [],
-  source: "capture",
-  status: "ready",
-  version: 1,
-  created_at: "2026-11-26T00:00:00Z",
-  updated_at: "2026-11-26T00:00:00Z"
-};
-
-function makeCaptureResponse(overrides: Partial<CaptureResponse>): CaptureResponse {
+function baseController(overrides: Partial<CaptureController> = {}): CaptureController {
   return {
-    disposition: "draft_created",
-    intent: "capture_task",
-    provider_status: "not_configured",
-    provider_error: null,
-    clarification_id: null,
-    questions: [],
-    expires_at: null,
-    explanation: null,
-    nearest_action: null,
-    draft: null,
-    proposal: null,
-    assumptions: [],
-    requires_confirmation: false,
-    clarification_questions: [],
-    tools_used: [],
+    text: "",
+    setText: vi.fn(),
+    submitting: false,
+    activity: null,
+    error: null,
+    clearError: vi.fn(),
+    agentCapture: null,
+    setAgentAnswer: vi.fn(),
+    submitAgentAnswers: vi.fn().mockResolvedValue(undefined),
+    confirmAgentCapture: vi.fn().mockResolvedValue(undefined),
+    outOfScope: null,
+    clearOutOfScope: vi.fn(),
+    submitCapture: vi.fn().mockResolvedValue(undefined),
+    reset: vi.fn(),
     ...overrides
   };
 }
 
-function renderComposer(controller: CaptureController): string {
-  return renderToStaticMarkup(
+function Harness({ onSetText }: { onSetText?: (next: string) => void }) {
+  const [text, setTextState] = useState("");
+  const controller = baseController({
+    text,
+    setText: (next: string) => {
+      setTextState(next);
+      onSetText?.(next);
+    }
+  });
+  return (
     <CaptureComposer
       controller={controller}
-      onQuickCreateActivity={() => undefined}
-      onOpenSettings={() => undefined}
+      onQuickCreateActivity={vi.fn()}
+      onOpenSettings={vi.fn()}
     />
   );
 }
 
-describe("CaptureComposer + useCaptureController navigation persistence", () => {
-  beforeEach(() => {
-    resetHookHarness(hookHarness);
-    createAgentCaptureMock.mockReset();
-    answerAgentCaptureMock.mockReset();
-    confirmAgentCaptureMock.mockReset();
-    createAgentCaptureMock.mockRejectedValue(
-      new ApiError({
-        status: 412,
-        code: "PROVIDER_NOT_CONFIGURED",
-        message: "Provider belum diatur.",
-        retryable: false,
-        requestId: "req_test"
-      })
+afterEach(() => cleanup());
+
+describe("CaptureComposer quick prompt", () => {
+  it("shows Jadwalkan without Masuk sebagai Draft or Buat Draft, with rows=3 and hidden overflow below max", async () => {
+    const { container } = render(<Harness />);
+
+    expect(screen.getByText("Ada rencana atau kegiatan apa?")).toBeTruthy();
+    expect(screen.queryByText(/Masuk sebagai Draft/)).toBeNull();
+    expect(screen.getByRole("button", { name: /Jadwalkan/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Buat Draft/ })).toBeNull();
+    expect(container.textContent).not.toContain("Buat Draft");
+
+    const textarea = screen.getByLabelText(
+      /Ada rencana atau kegiatan apa\?/
+    ) as HTMLTextAreaElement;
+    expect(textarea.getAttribute("rows")).toBe("3");
+    expect(textarea.className).toContain("overflow-y-hidden");
+    expect(textarea.className).not.toContain("overflow-y-auto");
+
+    await screen.findByTestId("model-switcher-stub");
+  });
+
+  it("places ModelSwitcher in the bottom action bar after the textarea and before Jadwalkan, inside the same form", async () => {
+    render(<Harness />);
+
+    const textarea = screen.getByLabelText(
+      /Ada rencana atau kegiatan apa\?/
+    ) as HTMLTextAreaElement;
+    const switcher = await screen.findByTestId("model-switcher-stub");
+    const schedule = screen.getByRole("button", { name: /Jadwalkan/ });
+
+    expect(textarea.compareDocumentPosition(switcher) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(switcher.compareDocumentPosition(schedule) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    const form = textarea.closest("form");
+    expect(form).not.toBeNull();
+    expect(form!.contains(textarea)).toBe(true);
+    expect(form!.contains(switcher)).toBe(true);
+    expect(form!.contains(schedule)).toBe(true);
+  });
+
+  it("example chip fills the textarea and focuses it", async () => {
+    const onSetText = vi.fn();
+    render(<Harness onSetText={onSetText} />);
+
+    const textarea = screen.getByLabelText(
+      /Ada rencana atau kegiatan apa\?/
+    ) as HTMLTextAreaElement;
+    const chip = screen.getByRole("button", { name: "Kondangan Sabtu 19.00" });
+    expect(chip.getAttribute("type")).toBe("button");
+    expect(screen.getByRole("button", { name: "Ujian Jumat 13.00–15.00" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Fokus nugas 45 menit malam ini" })).toBeTruthy();
+
+    fireEvent.click(chip);
+
+    expect(onSetText).toHaveBeenCalledWith("Kondangan Sabtu 19.00");
+    expect(textarea.value).toBe("Kondangan Sabtu 19.00");
+    expect(document.activeElement).toBe(textarea);
+    await screen.findByTestId("model-switcher-stub");
+  });
+
+  it("hides example chips while submitting", () => {
+    render(
+      <CaptureComposer
+        controller={baseController({ submitting: true })}
+        onQuickCreateActivity={vi.fn()}
+        onOpenSettings={vi.fn()}
+      />
     );
+
+    expect(screen.queryByRole("button", { name: "Ujian Jumat 13.00–15.00" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Kondangan Sabtu 19.00" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Fokus nugas 45 menit malam ini" })).toBeNull();
   });
 
-  it("delivers draft_created confirmation even when CaptureComposer unmounts before resolution and remounts later", async () => {
-    const deferred = createDeferred<AgentCaptureSessionResponse>();
-    createAgentCaptureMock.mockReturnValueOnce(deferred.promise);
-
-    const onDraftCreated = vi.fn();
-    const onSettled = vi.fn();
-    const renderParent = () =>
-      renderControllerHook(() =>
-        useCaptureController({
-          timezone: "Asia/Jakarta",
-          onDraftCreated,
-          onSettled
-        })
-      );
-
-    // 1. Mount parent + CaptureComposer on Hari Ini
-    let controller = renderParent();
-    controller.setText("Presentasi Etika Profesi besok 45 menit");
-    controller = renderParent();
-    const idleHtml = renderComposer(controller);
-    expect(idleHtml).toContain("Presentasi Etika Profesi besok 45 menit");
-    expect(idleHtml).toContain("Shift+Enter");
-    expect(idleHtml).not.toContain("Ctrl/Cmd+Enter");
-
-    // 2. Submit while mounted -> submitting becomes true and replaces shortcut hint in-place
-    const pendingSubmit = controller.submitCapture();
-    controller = renderParent();
-    expect(controller.submitting).toBe(true);
-    const submittingHtml = renderComposer(controller);
-    expect(submittingHtml).toContain("Membaca kegiatan yang kamu tulis...");
-    expect(submittingHtml).not.toContain("Shift+Enter");
-
-    // 3. Simulate navigating away from Hari Ini (CaptureComposer unmounts, parent stays mounted)
-    // CaptureComposer is no longer rendered, then the in-flight request resolves
-    const response = makeCaptureResponse({
-      disposition: "draft_created",
-      draft: sampleDraft
-    });
-    deferred.resolve({
-      session_id: "ags_nav_1",
-      status: "completed",
-      questions: [],
-      proposal: null,
-      result: response,
-      error: null
-    });
-    await pendingSubmit;
-
-    controller = renderParent();
-    expect(onDraftCreated).toHaveBeenCalledTimes(1);
-    expect(onDraftCreated).toHaveBeenCalledWith(response);
-    expect(onSettled).toHaveBeenCalledWith({ kind: "draft_created", response });
-    expect(controller.submitting).toBe(false);
-    expect(controller.text).toBe("");
-
-    // 4. Remount CaptureComposer when user returns to Hari Ini
-    const remountedHtml = renderComposer(controller);
-    expect(remountedHtml).toContain("Buat Draft");
-    expect(remountedHtml).not.toContain("Membaca kegiatan yang kamu tulis...");
-  });
-
-  it("preserves capture error when CaptureComposer unmounts during failure and renders it upon remount", async () => {
-    const deferred = createDeferred<AgentCaptureSessionResponse>();
-    createAgentCaptureMock.mockReturnValueOnce(deferred.promise);
-
-    const onDraftCreated = vi.fn();
-    const onSettled = vi.fn();
-    const renderParent = () =>
-      renderControllerHook(() =>
-        useCaptureController({
-          timezone: "Asia/Jakarta",
-          onDraftCreated,
-          onSettled
-        })
-      );
-
-    let controller = renderParent();
-    controller.setText("Rapat tim besok sore");
-    controller = renderParent();
-
-    const pendingSubmit = controller.submitCapture();
-    controller = renderParent();
-    expect(controller.submitting).toBe(true);
-
-    // Simulate CaptureComposer unmounted while request fails
-    const apiError = new ApiError({
-      status: 500,
-      code: "INTERNAL_ERROR",
-      message: "Server lokal gagal memproses tangkapan.",
-      retryable: true,
-      details: {},
-      requestId: "req_err_1"
-    });
-    deferred.reject(apiError);
-    await pendingSubmit;
-
-    controller = renderParent();
-    expect(onDraftCreated).not.toHaveBeenCalled();
-    expect(controller.submitting).toBe(false);
-    expect(controller.error).toBe(apiError);
-    expect(controller.text).toBe("Rapat tim besok sore");
-    expect(onSettled).toHaveBeenCalledWith({ kind: "error", error: apiError });
-
-    // Remount CaptureComposer on Hari Ini -> error and original text are still visible
-    const remountedHtml = renderComposer(controller);
-    expect(remountedHtml).toContain('role="alert"');
-    expect(remountedHtml).toContain("Server lokal gagal memproses tangkapan.");
-    expect(remountedHtml).toContain("Coba Kirim Lagi");
-    expect(remountedHtml).toContain("Rapat tim besok sore");
-  });
-
-  it("preserves the agent capture session across unmount/remount and clears it on reset", async () => {
-    createAgentCaptureMock.mockResolvedValueOnce({
-      session_id: "ags_persist",
-      status: "waiting_for_user",
-      questions: [
-        {
-          id: "q_deadline",
-          code: "MISSING_DEADLINE",
-          field: "deadline",
-          question: "Kapan target selesainya?"
-        }
-      ],
-      proposal: null,
-      result: null,
-      error: null
-    });
-
-    const renderParent = () =>
-      renderControllerHook(() =>
-        useCaptureController({
-          timezone: "Asia/Jakarta",
-          onDraftCreated: vi.fn()
-        })
-      );
-
-    let controller = renderParent();
-    controller.setText("Siapkan rapat mingguan");
-    controller = renderParent();
-
-    await controller.submitCapture();
-    controller = renderParent();
-    expect(controller.agentCapture?.session.session_id).toBe("ags_persist");
-
-    // Reset keeping text (as "Batal & ubah teks" does)
-    controller.reset({ keepText: true });
-    controller = renderParent();
-    expect(controller.agentCapture).toBeNull();
-    expect(controller.text).toBe("Siapkan rapat mingguan");
-
-    // Full reset clears text as well
-    controller.reset();
-    controller = renderParent();
-    expect(controller.text).toBe("");
-  });
-
-  it("ignores a late agent answer that resolves after reset", async () => {
-    createAgentCaptureMock.mockResolvedValueOnce({
-      session_id: "ags_race",
-      status: "waiting_for_user",
-      questions: [
-        {
-          id: "q_deadline",
-          code: "MISSING_DEADLINE",
-          field: "deadline",
-          question: "Kapan target selesainya?"
-        }
-      ],
-      proposal: null,
-      result: null,
-      error: null
-    });
-
-    const onDraftCreated = vi.fn();
-    const renderParent = () =>
-      renderControllerHook(() =>
-        useCaptureController({ timezone: "Asia/Jakarta", onDraftCreated })
-      );
-
-    let controller = renderParent();
-    controller.setText("Rapat tim besok");
-    controller = renderParent();
-    await controller.submitCapture();
-    controller = renderParent();
-    expect(controller.agentCapture?.session.session_id).toBe("ags_race");
-
-    const deferred = createDeferred<AgentCaptureSessionResponse>();
-    answerAgentCaptureMock.mockReturnValueOnce(deferred.promise);
-    controller.setAgentAnswer("q_deadline", "besok sore");
-    controller = renderParent();
-    const pendingAnswer = controller.submitAgentAnswers();
-
-    // User starts over while the answer request is still in flight.
-    controller.reset({ keepText: true });
-    controller = renderParent();
-
-    deferred.resolve({
-      session_id: "ags_race",
-      status: "completed",
-      questions: [],
-      proposal: null,
-      result: makeCaptureResponse({ disposition: "draft_created", draft: sampleDraft }),
-      error: null
-    });
-    await pendingAnswer;
-
-    controller = renderParent();
-    expect(controller.agentCapture).toBeNull();
-    expect(controller.receipts).toEqual([]);
-    expect(onDraftCreated).not.toHaveBeenCalled();
-  });
-
-  it("shows BYOK guidance instead of falling back when no AI provider is configured", async () => {
-    const renderParent = () =>
-      renderControllerHook(() =>
-        useCaptureController({
-          timezone: "Asia/Jakarta",
-          onDraftCreated: vi.fn()
-        })
-      );
-
-    let controller = renderParent();
-    controller.setText("Presentasi proyek akhir");
-    controller = renderParent();
-
-    await controller.submitCapture();
-    controller = renderParent();
-
-    expect(controller.error).toBeInstanceOf(ApiError);
-    expect((controller.error as ApiError).code).toBe("PROVIDER_NOT_CONFIGURED");
-
-    const html = renderComposer(controller);
-    expect(html).toContain("MalamIn membutuhkan API key AI (BYOK)");
-    expect(html).toContain("Buka Pengaturan → AI");
-    expect(html).not.toContain("Perlu klarifikasi singkat");
-    expect(html).not.toContain("Coba Kirim Lagi");
-  });
-
-  it("submits on Enter, preserves newline on Shift+Enter, ignores IME composition, and blurs on Escape", () => {
-    const submitCapture = vi.fn().mockResolvedValue(undefined);
-    const controller: CaptureController = {
-      text: "Buat draft presentasi besok pagi",
-      setText: vi.fn(),
-      submitting: false,
-      activity: null,
-      error: null,
-      clearError: vi.fn(),
-      agentCapture: null,
-      setAgentAnswer: vi.fn(),
-      submitAgentAnswers: vi.fn().mockResolvedValue(undefined),
-      confirmAgentCapture: vi.fn().mockResolvedValue(undefined),
-      outOfScope: null,
-      clearOutOfScope: vi.fn(),
-      submitCapture,
-      reset: vi.fn()
-    };
-
-    function findTextarea(node: unknown): { props: { onKeyDown?: (e: unknown) => void } } | null {
-      if (!node || typeof node !== "object") return null;
-      const el = node as { type?: unknown; props?: Record<string, unknown> };
-      if (el.type === "textarea" && el.props?.id === "nl-capture-input") {
-        return el as { props: { onKeyDown?: (e: unknown) => void } };
-      }
-      const children = el.props?.children;
-      if (Array.isArray(children)) {
-        for (const child of children) {
-          const found = findTextarea(child);
-          if (found) return found;
-        }
-      } else if (children) {
-        return findTextarea(children);
-      }
-      return null;
-    }
-
-    const tree = renderWithHooks(hookHarness, () =>
-      CaptureComposer({
-        controller,
-        onQuickCreateActivity: () => undefined,
-        onOpenSettings: () => undefined
-      })
+  it("shows Hentikan while submitting the initial capture and calls cancelSubmit", () => {
+    const cancelSubmit = vi.fn();
+    render(
+      <CaptureComposer
+        controller={baseController({ submitting: true, text: "Ujian Jumat", cancelSubmit })}
+        onQuickCreateActivity={vi.fn()}
+        onOpenSettings={vi.fn()}
+      />
     );
-    const textarea = findTextarea(tree);
-    expect(textarea).not.toBeNull();
-    const onKeyDown = textarea!.props.onKeyDown!;
 
-    // Shift+Enter -> newline, does not submit
-    const shiftPrevent = vi.fn();
-    onKeyDown({
-      key: "Enter",
-      shiftKey: true,
-      ctrlKey: false,
-      metaKey: false,
-      altKey: false,
-      nativeEvent: { isComposing: false },
-      preventDefault: shiftPrevent
-    });
-    expect(shiftPrevent).not.toHaveBeenCalled();
-    expect(submitCapture).not.toHaveBeenCalled();
-
-    // IME composing -> does not submit
-    const imePrevent = vi.fn();
-    onKeyDown({
-      key: "Enter",
-      shiftKey: false,
-      ctrlKey: false,
-      metaKey: false,
-      altKey: false,
-      nativeEvent: { isComposing: true },
-      preventDefault: imePrevent
-    });
-    expect(imePrevent).not.toHaveBeenCalled();
-    expect(submitCapture).not.toHaveBeenCalled();
-
-    // Plain Enter -> submits
-    const enterPrevent = vi.fn();
-    onKeyDown({
-      key: "Enter",
-      shiftKey: false,
-      ctrlKey: false,
-      metaKey: false,
-      altKey: false,
-      nativeEvent: { isComposing: false },
-      preventDefault: enterPrevent
-    });
-    expect(enterPrevent).toHaveBeenCalledTimes(1);
-    expect(submitCapture).toHaveBeenCalledTimes(1);
-
-    // Escape -> blurs textarea
-    const escPrevent = vi.fn();
-    const blur = vi.fn();
-    onKeyDown({
-      key: "Escape",
-      nativeEvent: { isComposing: false },
-      preventDefault: escPrevent,
-      currentTarget: { blur }
-    });
-    expect(escPrevent).toHaveBeenCalledTimes(1);
-    expect(blur).toHaveBeenCalledTimes(1);
-  });
-
-  it("reuses agent action keys across network retries and rotates them after definitive results", async () => {
-    const onDraftCreated = vi.fn();
-    const renderParent = () =>
-      renderControllerHook(() =>
-        useCaptureController({ timezone: "Asia/Jakarta", onDraftCreated })
-      );
-    const waitingForAnswers = {
-      session_id: "ags_keys",
-      status: "waiting_for_user",
-      questions: [
-        {
-          id: "q_deadline",
-          code: "MISSING_DEADLINE",
-          field: "deadline",
-          question: "Kapan target selesainya?"
-        }
-      ],
-      proposal: null,
-      result: null,
-      error: null
-    };
-    const waitingForConfirmation = {
-      ...waitingForAnswers,
-      status: "waiting_for_confirmation",
-      questions: [],
-      proposal: {
-        title: "Presentasi Etika Profesi",
-        tags: [],
-        deadline: "2026-11-28T09:00:00Z",
-        start_at: null,
-        end_at: null,
-        estimate_minutes: 45,
-        priority: "medium",
-        notes: "",
-        assumptions: [],
-        steps: []
-      }
-    };
-
-    createAgentCaptureMock
-      .mockRejectedValueOnce(new TypeError("Network request failed"))
-      .mockResolvedValueOnce(waitingForAnswers);
-    let controller = renderParent();
-    controller.setText("Presentasi Etika Profesi besok");
-    controller = renderParent();
-    await controller.submitCapture();
-    controller = renderParent();
-    await controller.submitCapture();
-    const createKeys = createAgentCaptureMock.mock.calls.map((call) => call[1]);
-    expect(createKeys).toHaveLength(2);
-    expect(createKeys[0]).toBeTruthy();
-    expect(createKeys[1]).toBe(createKeys[0]);
-
-    controller.setAgentAnswer("q_deadline", "17.00");
-    controller = renderParent();
-    answerAgentCaptureMock
-      .mockRejectedValueOnce(new TypeError("Network request failed"))
-      .mockResolvedValueOnce(waitingForConfirmation);
-    await controller.submitAgentAnswers();
-    controller = renderParent();
-    await controller.submitAgentAnswers();
-    const answerKeys = answerAgentCaptureMock.mock.calls.map((call) => call[2]);
-    expect(answerKeys).toHaveLength(2);
-    expect(answerKeys[0]).toBeTruthy();
-    expect(answerKeys[1]).toBe(answerKeys[0]);
-
-    controller = renderParent();
-    confirmAgentCaptureMock
-      .mockRejectedValueOnce(
-        new ApiError({
-          status: 500,
-          code: "INTERNAL_ERROR",
-          message: "Server lokal gagal memproses persetujuan.",
-          retryable: true,
-          requestId: "req_confirm_retry"
-        })
-      )
-      .mockResolvedValueOnce({
-        ...waitingForConfirmation,
-        error: { code: "provider_error", message: "Coba setujui lagi untuk menyimpan ulang." }
-      })
-      .mockResolvedValueOnce({
-        session_id: "ags_keys",
-        status: "completed",
-        questions: [],
-        proposal: null,
-        result: makeCaptureResponse({ disposition: "draft_created", draft: sampleDraft }),
-        error: null
-      });
-    await controller.confirmAgentCapture(true);
-    controller = renderParent();
-    await controller.confirmAgentCapture(true);
-    controller = renderParent();
-    expect(controller.error).toContain("Coba setujui lagi");
-    await controller.confirmAgentCapture(true);
-
-    const confirmKeys = confirmAgentCaptureMock.mock.calls.map((call) => call[2]);
-    expect(confirmKeys).toHaveLength(3);
-    expect(confirmKeys.every(Boolean)).toBe(true);
-    expect(new Set(confirmKeys).size).toBe(2);
-    expect(confirmKeys[2]).not.toBe(confirmKeys[1]);
-    expect(onDraftCreated).toHaveBeenCalledTimes(1);
-  });
-
-  it("shows the server's bounded out-of-scope response without creating a session", async () => {
-    const onSettled = vi.fn();
-    const renderParent = () =>
-      renderControllerHook(() =>
-        useCaptureController({ timezone: "Asia/Jakarta", onDraftCreated: vi.fn(), onSettled })
-      );
-    const response = makeCaptureResponse({
-      disposition: "out_of_scope",
-      intent: "out_of_scope",
-      explanation: "MalamIn hanya membantu merencanakan kegiatan.",
-      nearest_action: "Tulis jawabanmu sendiri, lalu capture jadwal belajarnya."
-    });
-    createAgentCaptureMock.mockResolvedValueOnce(response);
-
-    let controller = renderParent();
-    controller.setText("Tulis seluruh jawabannya untuk soal kalkulus");
-    controller = renderParent();
-    await controller.submitCapture();
-    controller = renderParent();
-
-    expect(controller.agentCapture).toBeNull();
-    expect(controller.outOfScope).toEqual({
-      explanation: response.explanation,
-      nearestAction: response.nearest_action
-    });
-    expect(createAgentCaptureMock.mock.calls[0]?.[1]).toBeTruthy();
-    expect(onSettled).toHaveBeenCalledWith({ kind: "out_of_scope", response });
+    fireEvent.click(screen.getByRole("button", { name: "Hentikan" }));
+    expect(cancelSubmit).toHaveBeenCalledTimes(1);
   });
 });

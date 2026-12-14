@@ -1,5 +1,8 @@
+// @vitest-environment happy-dom
+import type * as ClientModule from "../src/api/client";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
   AssistantMessage,
   AssistantProposal,
@@ -7,7 +10,60 @@ import type {
 } from "@malamin/core";
 import { ApiError } from "../src/api/client";
 import { AssistantScreen, type AssistantController } from "../src/screens/AssistantScreen";
+import { useAssistantController } from "../src/hooks/useAssistantController";
 
+const {
+  getAiStatusMock,
+  listAiModelsMock,
+  putSelectionMock,
+  createAssistantSessionMock,
+  sendAssistantMessageMock
+} = vi.hoisted(() => ({
+  getAiStatusMock: vi.fn(),
+  listAiModelsMock: vi.fn(),
+  putSelectionMock: vi.fn(),
+  createAssistantSessionMock: vi.fn(),
+  sendAssistantMessageMock: vi.fn()
+}));
+
+vi.mock("../src/api/client", async (importOriginal) => {
+  const actual = await importOriginal<typeof ClientModule>();
+  return {
+    ...actual,
+    api: {
+      ...actual.api,
+      getAiStatus: getAiStatusMock,
+      listAiModels: listAiModelsMock,
+      putAiSelection: putSelectionMock,
+      saveAiSelection: putSelectionMock,
+      createAssistantSession: createAssistantSessionMock,
+      sendAssistantMessage: sendAssistantMessageMock
+    }
+  };
+});
+
+afterEach(cleanup);
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  getAiStatusMock.mockResolvedValue({
+    providers: [{ provider: "openai", type: "api_key", configured: true }],
+    selection: { provider: "openai", model: "gpt-4o-mini" }
+  });
+  listAiModelsMock.mockResolvedValue({
+    provider: "openai",
+    models: [{ id: "gpt-4o-mini", name: "GPT-4o mini" }]
+  });
+  putSelectionMock.mockResolvedValue({ provider: "openai", model: "gpt-4o-mini" });
+  createAssistantSessionMock.mockResolvedValue({
+    id: "sess_1",
+    title: "Sesi baru",
+    created_at: "2026-12-15T09:00:00Z",
+    updated_at: "2026-12-15T09:00:00Z",
+    message_count: 0,
+    pending_proposals_count: 0
+  });
+});
 function createStubController(
   overrides: Partial<AssistantController> = {}
 ): AssistantController {
@@ -366,4 +422,53 @@ describe("AssistantScreen", () => {
     expect(html).toContain("Belajar kalkulus");
     expect(html).toContain("Batalkan");
   });
+
+describe("AssistantScreen stream cancel", () => {
+  it("Hentikan aborts the in-flight chat stream and re-enables sending without an error banner", async () => {
+    let capturedSignal: AbortSignal | undefined;
+    sendAssistantMessageMock.mockImplementation(
+      (
+        _sessionId: string,
+        _payload: unknown,
+        signal?: AbortSignal
+      ) => {
+        const { promise, reject } = Promise.withResolvers<never>();
+        capturedSignal = signal;
+        signal?.addEventListener("abort", () => {
+          const abortError = new Error("The operation was aborted.");
+          abortError.name = "AbortError";
+          reject(abortError);
+        });
+        return promise;
+      }
+    );
+
+    function AssistantHarness() {
+      const assistant = useAssistantController({ timezone: "Asia/Jakarta" });
+      return (
+        <AssistantScreen controller={assistant} onOpenAiSettings={() => undefined} />
+      );
+    }
+
+    render(<AssistantHarness />);
+    const textarea = screen.getByLabelText("Tulis pesan untuk Asisten MalamIn");
+    fireEvent.change(textarea, { target: { value: "Tolong geser jam tidurku" } });
+    fireEvent.click(screen.getByRole("button", { name: "Kirim" }));
+
+    const stopButton = await screen.findByRole("button", { name: "Hentikan" });
+    fireEvent.click(stopButton);
+
+    expect(capturedSignal).toBeInstanceOf(AbortSignal);
+    expect(capturedSignal?.aborted).toBe(true);
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Kirim" }).hasAttribute("disabled")).toBe(
+        false
+      );
+    });
+    expect(screen.queryByText(/Gagal mengirim pesan ke Asisten/)).toBeNull();
+    expect(
+      (screen.getByLabelText("Tulis pesan untuk Asisten MalamIn") as HTMLTextAreaElement).disabled
+    ).toBe(false);
+  });
+});
 });

@@ -4,15 +4,15 @@ Aturan test dan verifikasi MalamIn. Dokumen ini adalah **satu-satunya sumber bas
 
 ## 1. Checkpoint baseline
 
-Diukur pada 15 Desember 2026, Bun 1.4.4, branch `feat/jellyfin-onboarding-live-byok`:
+Diukur pada 15 Desember 2026, Bun 1.4.4, branch `fix/web-ui-polish-sync-abort-focus`:
 
 | Pemeriksaan | Hasil |
 |---|---|
-| File test Vitest | **79 file** |
-| Test Vitest | **535 lulus** |
+| File test Vitest | **81 file** |
+| Test Vitest | **543 lulus** |
 | Typecheck + build | lulus |
 | E2E Playwright | **9 test**, dijalankan **19 kali** (9 × 2 project desktop/mobile + 1 setup auth) — terakhir sebelum checkpoint ini, belum dijalankan ulang |
-| `bun run check:fast` (warm) | **±8 detik** (typecheck incremental + 108 test core; diukur 7,82 dtk pada 2026-12-15) |
+| `bun run check:fast` (warm) | **±17 detik** (typecheck + 108 test core; diukur 16,6 dtk pada 2026-12-15) |
 
 Angka di atas adalah checkpoint, bukan jaminan abadi. Bila suite berubah, perbarui tabel ini dan jangan menyebar angka baru ke dokumen lain. Jangan mengklaim angka yang belum benar-benar dijalankan.
 

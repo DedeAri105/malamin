@@ -286,3 +286,34 @@ describe("App loader sequencing", () => {
     });
   });
 });
+
+describe("App syncing indicator", () => {
+  it("clears Menyinkronkan even when an individual Today load interleaves with a full refresh", async () => {
+    await renderAuthenticatedApp();
+
+    const refreshToday = Promise.withResolvers<TodayResponse>();
+    vi.spyOn(api, "getToday")
+      .mockReset()
+      .mockReturnValueOnce(refreshToday.promise)
+      .mockReturnValueOnce(new Promise<TodayResponse>(() => {}));
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /Muat ulang data dari server lokal/i })
+    );
+    expect(await screen.findByText("Menyinkronkan...")).toBeTruthy();
+
+    // Interleaved loadToday increments todayRequestRef; the refresh finally
+    // must still clear syncing (regression: over-strict isCurrent guard).
+    fireEvent.click(screen.getByRole("button", { name: "Muat Ulang Hari" }));
+
+    await act(async () => {
+      refreshToday.resolve(todayStub(2));
+    });
+
+    expect(await screen.findByText("Tersinkron")).toBeTruthy();
+    const refreshButton = screen.getByRole("button", {
+      name: /Muat ulang data dari server lokal/i
+    }) as HTMLButtonElement;
+    expect(refreshButton.disabled).toBe(false);
+  });
+});

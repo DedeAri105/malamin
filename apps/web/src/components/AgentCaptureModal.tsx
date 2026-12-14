@@ -201,6 +201,18 @@ export function AgentCaptureModal({
           </div>
         )}
 
+        {controller.submitting && controller.cancelSubmit && (
+          <div className="mt-4 flex justify-end">
+            <button
+              type="button"
+              onClick={() => controller.cancelSubmit?.()}
+              className="rounded-lg border border-danger/40 px-3 py-2 text-sm font-medium text-danger hover:bg-danger/5"
+            >
+              Hentikan
+            </button>
+          </div>
+        )}
+
         {controller.error && (
           <p role="alert" className="mt-4 rounded-lg border border-danger/30 bg-danger/5 px-3 py-2 text-sm text-danger">
             {controller.error instanceof Error ? controller.error.message : controller.error}

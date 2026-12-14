@@ -8,7 +8,6 @@ import { CaptureConfirmationCard, type CaptureConfirmation } from "../components
 import { FocusSessionPanel, type FocusStartTarget } from "../components/FocusSessionPanel";
 import { PlanRevisionHistory } from "../components/PlanRevisionHistory";
 import { ReminderCenter } from "../components/ReminderCenter";
-import { ModelSwitcher } from "../components/ModelSwitcher";
 import { AskUserCard } from "../components/hybrid/AskUserCard";
 import { AutoAppliedReceiptCard } from "../components/hybrid/AutoAppliedReceiptCard";
 import { ProposalPreviewCard } from "../components/hybrid/ProposalPreviewCard";
@@ -218,9 +217,6 @@ export function TodayScreen({
       <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
         {/* Main Column: NL Capture Composer + Priority / Next Session Hero + Alur Waktu Hari Ini */}
         <div className="space-y-6 min-w-0">
-          <div className="flex justify-end">
-            <ModelSwitcher />
-          </div>
 
           <CaptureComposer
             controller={captureController}

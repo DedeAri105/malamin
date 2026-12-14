@@ -228,4 +228,37 @@ describe("TodayScreen commitments", () => {
     expect(escalateAgentCapture).toHaveBeenCalledTimes(1);
     expect(onOpenAssistantSession).toHaveBeenCalledWith("asx_9");
   });
+
+  it("renders the quick prompt card with Jadwalkan, example chips, and no draft badge", () => {
+    const html = renderToStaticMarkup(
+      <TodayScreen
+        today={null}
+        loading={false}
+        error={null}
+        tasks={[]}
+        onRetry={vi.fn()}
+        onNavigate={vi.fn()}
+        onQuickCreateActivity={vi.fn()}
+        captureController={captureController()}
+        onOpenPlanPreview={vi.fn()}
+      />
+    );
+
+    expect(html).toContain("Ada rencana atau kegiatan apa?");
+    expect(html).toContain("Jadwalkan");
+    expect(html).not.toContain("Masuk sebagai Draft");
+    expect(html).not.toContain("Buat Draft");
+    expect(html).not.toContain("Tinjau draft &amp; usulan langkah");
+    expect(html).toContain("Ujian Jumat 13.00–15.00");
+    expect(html).toContain("Kondangan Sabtu 19.00");
+    expect(html).toContain("Fokus nugas 45 menit malam ini");
+    expect(html).toContain('rows="3"');
+    expect(html).toContain("overflow-y-hidden");
+    const textareaIndex = html.indexOf('id="nl-capture-input"');
+    const switcherIndex = html.indexOf("AI · Model");
+    const scheduleIndex = html.indexOf("Jadwalkan");
+    expect(textareaIndex).toBeGreaterThan(-1);
+    expect(switcherIndex).toBeGreaterThan(textareaIndex);
+    expect(scheduleIndex).toBeGreaterThan(switcherIndex);
+  });
 });

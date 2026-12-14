@@ -35,6 +35,12 @@ export interface AssistantProcessSummary {
   hasThinking: boolean;
 }
 
+
+function isAbortError(err: unknown, signal?: AbortSignal): boolean {
+  if (signal?.aborted) return true;
+  if (typeof err !== "object" || err === null || !("name" in err)) return false;
+  return err.name === "AbortError";
+}
 type ClientStreamEvent =
   | { kind: "thinking"; delta: string }
   | { kind: "text"; delta: string; reset?: boolean }
@@ -172,6 +178,8 @@ export interface AssistantController {
   sendMessage: (overrideContent?: string) => Promise<boolean>;
   retryLastMessage: (assistantMessageId: string) => Promise<boolean>;
   retryFailedSend: () => Promise<boolean>;
+  /** Aborts the in-flight streamed turn without surfacing an error banner. */
+  cancelStreaming?: () => void;
   approveProposal: (proposal: AssistantProposal) => Promise<boolean>;
   undoProposal: (proposal: AssistantProposal) => Promise<boolean>;
   rejectProposal: (proposal: AssistantProposal) => Promise<boolean>;
@@ -276,6 +284,7 @@ export function useAssistantController(
   const latestOptionsRef = useRef(options);
   const answeringRef = useRef(false);
   const streamedProposalsRef = useRef<AssistantProposal[]>([]);
+  const streamAbortRef = useRef<AbortController | null>(null);
 
   latestOptionsRef.current = options;
   sessionsRef.current = sessions;
@@ -294,6 +303,10 @@ export function useAssistantController(
 
   const clearError = useCallback(() => {
     setError(null);
+  }, []);
+
+  const cancelStreaming = useCallback(() => {
+    streamAbortRef.current?.abort();
   }, []);
 
   /** Clears the ephemeral unified cards that belong to the previously active session. */
@@ -558,6 +571,8 @@ export function useAssistantController(
         hasThinking: false
       };
       const streamAcc = { current: initialStream };
+      const abortController = new AbortController();
+      streamAbortRef.current = abortController;
 
       sendingRef.current = true;
       setSending(true);
@@ -587,7 +602,7 @@ export function useAssistantController(
             content,
             timezone: latestOptionsRef.current.timezone
           },
-          undefined,
+          abortController.signal,
           (nextActivity) => {
             if (generationRef.current === gen) {
               setActivity(nextActivity);
@@ -649,6 +664,7 @@ export function useAssistantController(
         return true;
       } catch (err) {
         if (generationRef.current !== gen) return false;
+        if (isAbortError(err, abortController.signal)) return false;
         if (err instanceof ApiError && err.status === 401) return false;
         setLastFailedContent(content);
         setError(
@@ -658,6 +674,7 @@ export function useAssistantController(
         );
         return false;
       } finally {
+        if (streamAbortRef.current === abortController) streamAbortRef.current = null;
         if (generationRef.current === gen) {
           sendingRef.current = false;
           setSending(false);
@@ -715,6 +732,8 @@ export function useAssistantController(
         hasThinking: false
       };
       const streamAcc = { current: initialStream };
+      const abortController = new AbortController();
+      streamAbortRef.current = abortController;
 
       sendingRef.current = true;
       setSending(true);
@@ -733,7 +752,7 @@ export function useAssistantController(
             timezone: latestOptionsRef.current.timezone,
             retry_of_message_id: assistantMessageId
           },
-          undefined,
+          abortController.signal,
           (nextActivity) => {
             if (generationRef.current === gen) {
               setActivity(nextActivity);
@@ -799,6 +818,7 @@ export function useAssistantController(
         return true;
       } catch (err) {
         if (generationRef.current !== gen) return false;
+        if (isAbortError(err, abortController.signal)) return false;
         if (err instanceof ApiError && err.status === 401) return false;
         setError(
           err instanceof ApiError
@@ -807,6 +827,7 @@ export function useAssistantController(
         );
         return false;
       } finally {
+        if (streamAbortRef.current === abortController) streamAbortRef.current = null;
         if (generationRef.current === gen) {
           sendingRef.current = false;
           setSending(false);
@@ -1025,6 +1046,8 @@ export function useAssistantController(
         hasThinking: false
       };
       const streamAcc = { current: initialStream };
+      const abortController = new AbortController();
+      streamAbortRef.current = abortController;
       answeringRef.current = true;
       setAnsweringAskUser(true);
       setActivity(null);
@@ -1034,6 +1057,7 @@ export function useAssistantController(
         const res = await api.resumeAssistantAskUser(pending.sessionId, answers, {
           timezone: latestOptionsRef.current.timezone,
           questions: pending.questions,
+          signal: abortController.signal,
           onActivity: (nextActivity) => {
             if (generationRef.current === gen) setActivity(nextActivity);
           },
@@ -1085,10 +1109,12 @@ export function useAssistantController(
         return true;
       } catch (err) {
         if (generationRef.current !== gen) return false;
+        if (isAbortError(err, abortController.signal)) return false;
         if (err instanceof ApiError && err.status === 401) return false;
         setError(err instanceof ApiError ? err : "Gagal mengirim jawaban ke Asisten.");
         return false;
       } finally {
+        if (streamAbortRef.current === abortController) streamAbortRef.current = null;
         answeringRef.current = false;
         setAnsweringAskUser(false);
         if (generationRef.current === gen) {
@@ -1161,8 +1187,9 @@ export function useAssistantController(
   );
 
   const reset = useCallback(() => {
+    streamAbortRef.current?.abort();
+    streamAbortRef.current = null;
     generationRef.current += 1;
-    detailRequestIdRef.current += 1;
     sendingRef.current = false;
     decidingRef.current = false;
     sessionsRef.current = [];
@@ -1225,6 +1252,7 @@ export function useAssistantController(
     sendMessage,
     retryLastMessage,
     retryFailedSend,
+    cancelStreaming,
     approveProposal,
     undoProposal,
     rejectProposal,

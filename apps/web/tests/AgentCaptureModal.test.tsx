@@ -1,12 +1,20 @@
 // @vitest-environment happy-dom
 import type * as ClientModule from "../src/api/client";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { getAiStatusMock, listAiModelsMock, putSelectionMock } = vi.hoisted(() => ({
+const {
+  getAiStatusMock,
+  listAiModelsMock,
+  putSelectionMock,
+  createAgentCaptureSessionMock,
+  answerAgentCaptureSessionMock
+} = vi.hoisted(() => ({
   getAiStatusMock: vi.fn(),
   listAiModelsMock: vi.fn(),
-  putSelectionMock: vi.fn()
+  putSelectionMock: vi.fn(),
+  createAgentCaptureSessionMock: vi.fn(),
+  answerAgentCaptureSessionMock: vi.fn()
 }));
 
 vi.mock("../src/api/client", async (importOriginal) => {
@@ -18,11 +26,16 @@ vi.mock("../src/api/client", async (importOriginal) => {
       getAiStatus: getAiStatusMock,
       listAiModels: listAiModelsMock,
       putAiSelection: putSelectionMock,
-      saveAiSelection: putSelectionMock
+      saveAiSelection: putSelectionMock,
+      createAgentCaptureSession: createAgentCaptureSessionMock,
+      answerAgentCaptureSession: answerAgentCaptureSessionMock
     }
   };
 });
-import type { CaptureController } from "../src/hooks/useCaptureController";
+import {
+  useCaptureController,
+  type CaptureController
+} from "../src/hooks/useCaptureController";
 import { AgentCaptureModal } from "../src/components/AgentCaptureModal";
 
 afterEach(cleanup);
@@ -41,6 +54,7 @@ function controller(
     setAgentAnswer: vi.fn(),
     submitAgentAnswers: vi.fn().mockResolvedValue(undefined),
     confirmAgentCapture: vi.fn().mockResolvedValue(undefined),
+    cancelSubmit: vi.fn(),
     outOfScope: null,
     clearOutOfScope: vi.fn(),
     submitCapture: vi.fn().mockResolvedValue(undefined),
@@ -168,5 +182,87 @@ describe("AgentCaptureModal", () => {
     render(<AgentCaptureModal controller={busy} timezone="Asia/Jakarta" />);
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
     expect(busy.reset).not.toHaveBeenCalled();
+  });
+
+  it("Hentikan aborts the in-flight answer stream and returns to a sendable state without an error", async () => {
+    let capturedSignal: AbortSignal | undefined;
+    createAgentCaptureSessionMock.mockResolvedValue({
+      session_id: "ags_cancel",
+      status: "waiting_for_user",
+      questions: [
+        {
+          id: "q_start",
+          code: "CLARIFY_DETAILS",
+          question: "Mau mulai jam berapa?",
+          field: "start_at",
+          options: []
+        }
+      ],
+      proposal: null,
+      result: null,
+      error: null
+    });
+    answerAgentCaptureSessionMock.mockImplementation(
+      (
+        _sessionId: string,
+        _answers: Record<string, string>,
+        _key: string,
+        signal?: AbortSignal
+      ) => {
+        const { promise, reject } = Promise.withResolvers<never>();
+        capturedSignal = signal;
+        signal?.addEventListener("abort", () => {
+          const abortError = new Error("The operation was aborted.");
+          abortError.name = "AbortError";
+          reject(abortError);
+        });
+        return promise;
+      }
+    );
+
+    function CaptureHarness() {
+      const capture = useCaptureController({
+        timezone: "Asia/Jakarta",
+        onDraftCreated: async () => undefined
+      });
+      return (
+        <div>
+          <textarea
+            aria-label="teks tangkapan"
+            value={capture.text}
+            onChange={(event) => capture.setText(event.target.value)}
+          />
+          <button type="button" onClick={() => void capture.submitCapture()}>
+            Kirim tangkapan
+          </button>
+          <AgentCaptureModal controller={capture} timezone="Asia/Jakarta" />
+        </div>
+      );
+    }
+
+    render(<CaptureHarness />);
+    fireEvent.change(screen.getByLabelText("teks tangkapan"), {
+      target: { value: "belajar SPK besok jam 9" }
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Kirim tangkapan" }));
+
+    expect(await screen.findByText("Mau mulai jam berapa?")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Mau mulai jam berapa?"), {
+      target: { value: "09.00" }
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Kirim ke AI" }));
+
+    const stopButton = await screen.findByRole("button", { name: "Hentikan" });
+    fireEvent.click(stopButton);
+
+    expect(capturedSignal).toBeInstanceOf(AbortSignal);
+    expect(capturedSignal?.aborted).toBe(true);
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: "Kirim ke AI" }).hasAttribute("disabled")
+      ).toBe(false);
+    });
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByText("Mau mulai jam berapa?")).toBeTruthy();
   });
 });

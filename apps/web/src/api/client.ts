@@ -552,6 +552,15 @@ async function request<T>(options: RequestOptions): Promise<T> {
         signal
       });
     } catch (err) {
+      // An aborted request is a deliberate cancel, not a connection failure:
+      // surface the original AbortError so callers can clean up silently.
+      if (
+        signal?.aborted ||
+        (typeof err === "object" && err !== null && "name" in err && err.name === "AbortError")
+      ) {
+        keepPendingKey = false;
+        throw err;
+      }
       keepPendingKey = !signal?.aborted;
       throw new ApiError({
         status: 0,
@@ -1362,60 +1371,72 @@ export const api = {
   // AI-first capture session: questions and confirmations are popups; writes happen through the agent.
   async createAgentCaptureSession(
     payload: { text: string; timezone: string },
-    idempotencyKey?: string
+    idempotencyKey?: string,
+    signal?: AbortSignal
   ): Promise<AgentCaptureSessionResponse> {
     return request<AgentCaptureSessionResponse>({
       method: "POST",
       path: "/agent/capture-sessions",
       body: payload,
-      idempotencyKey
+      idempotencyKey,
+      signal
     });
   },
 
   async answerAgentCaptureSession(
     sessionId: string,
     answers: Record<string, string>,
-    idempotencyKey?: string
+    idempotencyKey?: string,
+    signal?: AbortSignal
   ): Promise<AgentCaptureSessionResponse> {
     return request<AgentCaptureSessionResponse>({
       method: "POST",
       path: `/agent/capture-sessions/${encodeURIComponent(sessionId)}/answers`,
       body: { answers },
-      idempotencyKey
+      idempotencyKey,
+      signal
     });
   },
 
   async confirmAgentCaptureSession(
     sessionId: string,
     approved: boolean,
-    idempotencyKey?: string
+    idempotencyKey?: string,
+    signal?: AbortSignal
   ): Promise<AgentCaptureSessionResponse> {
     return request<AgentCaptureSessionResponse>({
       method: "POST",
       path: `/agent/capture-sessions/${encodeURIComponent(sessionId)}/confirm`,
       body: { approved },
-      idempotencyKey
+      idempotencyKey,
+      signal
     });
   },
 
   async reviseAgentCapture(
     sessionId: string,
     instruction: string,
-    idempotencyKey?: string
+    idempotencyKey?: string,
+    signal?: AbortSignal
   ): Promise<AgentCaptureSessionResponse> {
     return request<AgentCaptureSessionResponse>({
       method: "POST",
       path: `/agent/capture-sessions/${encodeURIComponent(sessionId)}/revise`,
       body: { instruction },
-      idempotencyKey
+      idempotencyKey,
+      signal
     });
   },
 
-  async escalateAgentCapture(sessionId: string): Promise<AgentCaptureEscalation> {
+  async escalateAgentCapture(
+    sessionId: string,
+    signal?: AbortSignal
+  ): Promise<AgentCaptureEscalation> {
     return request<AgentCaptureEscalation>({
       method: "POST",
       path: `/agent/capture-sessions/${encodeURIComponent(sessionId)}/escalate`,
-      body: {}
+      body: {},
+      signal
     });
   },
 
@@ -1708,15 +1729,17 @@ export function updateAvailabilityProfile(
 
 export function reviseAgentCapture(
   sessionId: string,
-  instruction: string
+  instruction: string,
+  signal?: AbortSignal
 ): Promise<AgentCaptureSessionResponse> {
-  return api.reviseAgentCapture(sessionId, instruction);
+  return api.reviseAgentCapture(sessionId, instruction, undefined, signal);
 }
 
 export function escalateAgentCapture(
-  sessionId: string
+  sessionId: string,
+  signal?: AbortSignal
 ): Promise<AgentCaptureEscalation> {
-  return api.escalateAgentCapture(sessionId);
+  return api.escalateAgentCapture(sessionId, signal);
 }
 
 export function resumeAssistantAskUser(

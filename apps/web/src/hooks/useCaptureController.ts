@@ -50,10 +50,18 @@ export interface CaptureController {
   outOfScope: OutOfScopeState | null;
   clearOutOfScope: () => void;
   submitCapture: () => Promise<void>;
+  /** Aborts the in-flight capture request without surfacing an error banner. */
+  cancelSubmit?: () => void;
   reset: (options?: { keepText?: boolean }) => void;
 }
 
 type AgentActionKey = { identity: string; key: string };
+
+function isAbortError(err: unknown, signal?: AbortSignal): boolean {
+  if (signal?.aborted) return true;
+  if (typeof err !== "object" || err === null || !("name" in err)) return false;
+  return err.name === "AbortError";
+}
 
 function nextAgentActionKey(current: AgentActionKey | null, identity: string): AgentActionKey {
   if (current?.identity === identity) return current;
@@ -89,6 +97,11 @@ export function useCaptureController(options: UseCaptureControllerOptions): Capt
   const lastSessionIdRef = useRef<string | null>(null);
   const textRef = useRef(text);
   textRef.current = text;
+  const abortRef = useRef<AbortController | null>(null);
+
+  const cancelSubmit = useCallback(() => {
+    abortRef.current?.abort();
+  }, []);
 
   const setText = useCallback((nextText: string) => {
     setTextState(nextText);
@@ -182,22 +195,27 @@ export function useCaptureController(options: UseCaptureControllerOptions): Capt
     submittingRef.current = true;
     setSubmitting(true);
     setError(null);
+    const abortController = new AbortController();
+    abortRef.current = abortController;
     try {
       const session = await api.answerAgentCaptureSession(
         current.session.session_id,
         answersToSend,
-        action.key
+        action.key,
+        abortController.signal
       );
       if (runGenerationRef.current !== runId) return;
       if (answerActionKeyRef.current?.key === action.key) answerActionKeyRef.current = null;
       await applyAgentSession(session, runId);
     } catch (err) {
       if (runGenerationRef.current !== runId) return;
+      if (isAbortError(err, abortController.signal)) return;
       if (err instanceof ApiError && !err.retryable && answerActionKeyRef.current?.key === action.key) {
         answerActionKeyRef.current = null;
       }
       setError(err instanceof ApiError ? err : "Gagal mengirim jawaban ke AI.");
     } finally {
+      if (abortRef.current === abortController) abortRef.current = null;
       if (runGenerationRef.current === runId) {
         submittingRef.current = false;
         setSubmitting(false);
@@ -218,22 +236,27 @@ export function useCaptureController(options: UseCaptureControllerOptions): Capt
       submittingRef.current = true;
       setSubmitting(true);
       setError(null);
+      const abortController = new AbortController();
+      abortRef.current = abortController;
       try {
         const session = await api.confirmAgentCaptureSession(
           current.session.session_id,
           approved,
-          action.key
+          action.key,
+          abortController.signal
         );
         if (runGenerationRef.current !== runId) return;
         if (confirmActionKeyRef.current?.key === action.key) confirmActionKeyRef.current = null;
         await applyAgentSession(session, runId);
       } catch (err) {
         if (runGenerationRef.current !== runId) return;
+        if (isAbortError(err, abortController.signal)) return;
         if (err instanceof ApiError && !err.retryable && confirmActionKeyRef.current?.key === action.key) {
           confirmActionKeyRef.current = null;
         }
         setError(err instanceof ApiError ? err : "Gagal memproses persetujuan AI.");
       } finally {
+        if (abortRef.current === abortController) abortRef.current = null;
         if (runGenerationRef.current === runId) {
           submittingRef.current = false;
           setSubmitting(false);
@@ -252,17 +275,23 @@ export function useCaptureController(options: UseCaptureControllerOptions): Capt
       setSubmitting(true);
       setRevisingAgentProposal(true);
       setError(null);
+      const abortController = new AbortController();
+      abortRef.current = abortController;
       try {
         const session = await api.reviseAgentCapture(
           current.session.session_id,
-          instruction.trim()
+          instruction.trim(),
+          undefined,
+          abortController.signal
         );
         if (runGenerationRef.current !== runId) return;
         await applyAgentSession(session, runId);
       } catch (err) {
         if (runGenerationRef.current !== runId) return;
+        if (isAbortError(err, abortController.signal)) return;
         setError(err instanceof ApiError ? err : "Gagal meminta AI mengubah usulan.");
       } finally {
+        if (abortRef.current === abortController) abortRef.current = null;
         if (runGenerationRef.current === runId) {
           submittingRef.current = false;
           setSubmitting(false);
@@ -311,6 +340,8 @@ export function useCaptureController(options: UseCaptureControllerOptions): Capt
   );
 
   const reset = useCallback((resetOptions?: { keepText?: boolean }) => {
+    abortRef.current?.abort();
+    abortRef.current = null;
     runGenerationRef.current += 1;
     submittingRef.current = false;
     createActionKeyRef.current = null;
@@ -339,6 +370,8 @@ export function useCaptureController(options: UseCaptureControllerOptions): Capt
     setSubmitting(true);
     setError(null);
     setOutOfScope(null);
+    const abortController = new AbortController();
+    abortRef.current = abortController;
 
     try {
       const timezone = latestOptionsRef.current.timezone;
@@ -351,7 +384,8 @@ export function useCaptureController(options: UseCaptureControllerOptions): Capt
       try {
         agentSession = await api.createAgentCaptureSession(
           { text: trimmedText, timezone },
-          action.key
+          action.key,
+          abortController.signal
         );
       } catch (agentError) {
         if (
@@ -385,6 +419,7 @@ export function useCaptureController(options: UseCaptureControllerOptions): Capt
       setAgentCapture({ session: agentSession, answers: {} });
     } catch (err) {
       if (runGenerationRef.current !== runId) return;
+      if (isAbortError(err, abortController.signal)) return;
       const normalizedError =
         err instanceof ApiError
           ? err
@@ -392,6 +427,7 @@ export function useCaptureController(options: UseCaptureControllerOptions): Capt
       setError(normalizedError);
       latestOptionsRef.current.onSettled?.({ kind: "error", error: normalizedError });
     } finally {
+      if (abortRef.current === abortController) abortRef.current = null;
       if (runGenerationRef.current === runId) {
         submittingRef.current = false;
         setSubmitting(false);
@@ -420,6 +456,7 @@ export function useCaptureController(options: UseCaptureControllerOptions): Capt
     outOfScope,
     clearOutOfScope,
     submitCapture,
+    cancelSubmit,
     reset
   };
 }

@@ -3,12 +3,12 @@ import type { AiStatusResponse } from "@malamin/core";
 import { api } from "../api/client";
 import type { CaptureController } from "../hooks/useCaptureController";
 import { CaptureThinkingCard } from "./CaptureThinkingCard";
-import { AlertIcon, CloseIcon, DraftsIcon, PlusIcon } from "./Icons";
+import { ModelSwitcher } from "./ModelSwitcher";
+import { AlertIcon, CloseIcon, PlusIcon } from "./Icons";
 import {
   Button,
   ErrorBanner,
   ProviderNotConfiguredCard,
-  StatusPill,
   isProviderNotConfigured
 } from "./ui";
 
@@ -19,6 +19,13 @@ export interface CaptureComposerProps {
 }
 
 const MAX_TEXTAREA_HEIGHT_PX = 240;
+const MIN_TEXTAREA_HEIGHT_PX = 80;
+
+const EXAMPLE_CHIPS = [
+  "Ujian Jumat 13.00–15.00",
+  "Kondangan Sabtu 19.00",
+  "Fokus nugas 45 menit malam ini"
+] as const;
 
 const THINKING_PHRASES = [
   "Membaca kegiatan yang kamu tulis...",
@@ -45,6 +52,7 @@ export function CaptureComposer({
   const [aiStatusFailed, setAiStatusFailed] = useState(false);
 
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const [textareaOverflowAuto, setTextareaOverflowAuto] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -69,8 +77,13 @@ export function CaptureComposer({
     const el = textareaRef.current;
     if (!el) return;
     el.style.height = "auto";
-    const nextHeight = Math.min(Math.max(el.scrollHeight, 68), MAX_TEXTAREA_HEIGHT_PX);
+    const atMax = el.scrollHeight > MAX_TEXTAREA_HEIGHT_PX;
+    const nextHeight = Math.min(
+      Math.max(el.scrollHeight, MIN_TEXTAREA_HEIGHT_PX),
+      MAX_TEXTAREA_HEIGHT_PX
+    );
     el.style.height = `${nextHeight}px`;
+    setTextareaOverflowAuto(atMax);
   };
 
   useEffect(() => {
@@ -115,18 +128,12 @@ export function CaptureComposer({
 
   return (
     <section
-      aria-label="Tangkap kegiatan dengan bahasa alami"
       className="rounded-xl border border-border bg-surface p-4 sm:p-5 space-y-3"
     >
       <form onSubmit={handleFormSubmit} className="space-y-3" noValidate>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <label htmlFor="nl-capture-input" className="text-sm sm:text-base font-semibold text-ink">
-            Tangkap kegiatan dengan bahasa alami
-          </label>
-          <StatusPill tone="draft" icon={<DraftsIcon size={12} />}>
-            Masuk sebagai Draft
-          </StatusPill>
-        </div>
+        <label htmlFor="nl-capture-input" className="block text-sm sm:text-base font-semibold text-ink">
+          Ada rencana atau kegiatan apa?
+        </label>
 
         <div
           data-testid="composer-mode-indicator"
@@ -184,20 +191,21 @@ export function CaptureComposer({
         <textarea
           ref={textareaRef}
           id="nl-capture-input"
-          rows={2}
+          rows={3}
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={handleTextareaKeyDown}
           disabled={submitting}
           maxLength={4000}
-          placeholder="Contoh: Presentasi etika minggu depan jam 10, baru punya judul dan malam ini bisa fokus 45 menit"
-          className="w-full min-h-[68px] max-h-[240px] resize-none overflow-y-auto rounded-lg border border-border bg-canvas px-3.5 py-2.5 text-sm leading-5 text-ink placeholder:text-muted/80 focus:border-primary focus:bg-surface disabled:opacity-60"
+          placeholder="Contoh: Ujian Jumat 13.00–15.00, atau fokus nugas 45 menit malam ini"
+          className={`w-full min-h-[80px] max-h-[240px] resize-none ${textareaOverflowAuto ? "overflow-y-auto" : "overflow-y-hidden"} rounded-lg border border-border bg-canvas px-3.5 py-2.5 text-sm leading-5 text-ink placeholder:text-muted/80 focus:border-primary focus:bg-surface disabled:opacity-60`}
         />
 
         {submitting && <CaptureThinkingCard fallbackPhrases={THINKING_PHRASES} />}
 
         <div className="flex min-h-10 flex-wrap items-center justify-between gap-2">
-          <div className="min-w-0 flex-1">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3">
+            <ModelSwitcher />
             {submitting ? null : (
               <p className="hidden sm:block text-xs text-muted">
                 Tekan <span className="font-mono text-[11px]">Enter</span> untuk kirim ·{" "}
@@ -207,6 +215,15 @@ export function CaptureComposer({
             )}
           </div>
           <div className="flex flex-wrap items-center gap-2 shrink-0 ml-auto">
+            {submitting && (
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => controller.cancelSubmit?.()}
+              >
+                Hentikan
+              </Button>
+            )}
             <Button
               type="submit"
               variant="primary"
@@ -214,10 +231,28 @@ export function CaptureComposer({
               loading={submitting}
               className="min-w-[120px]"
             >
-              <span>{submitting ? "Menyusun..." : "Buat Draft"}</span>
+              <span>{submitting ? "Menyusun..." : "Jadwalkan"}</span>
             </Button>
           </div>
         </div>
+
+        {!submitting && (
+          <div className="flex flex-wrap gap-2" aria-label="Contoh kegiatan">
+            {EXAMPLE_CHIPS.map((chip) => (
+              <button
+                key={chip}
+                type="button"
+                onClick={() => {
+                  setText(chip);
+                  textareaRef.current?.focus();
+                }}
+                className="rounded-full border border-border bg-canvas px-3 py-1.5 text-xs font-medium text-ink hover:border-primary hover:bg-surface cursor-pointer"
+              >
+                {chip}
+              </button>
+            ))}
+          </div>
+        )}
       </form>
 
       {!isProviderNotConfigured(error) && (

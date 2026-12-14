@@ -528,7 +528,7 @@ export function App() {
           err instanceof ApiError ? err : "Gagal memuat data awal dari server lokal."
         );
       } finally {
-        if (isCurrent()) {
+        if (syncRequestRef.current === syncRequestId) {
           setBootstrapping(false);
           setSyncing(false);
         }

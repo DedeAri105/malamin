@@ -128,6 +128,7 @@ export function AssistantScreen({
     sendMessage,
     retryLastMessage,
     retryFailedSend,
+    cancelStreaming,
     approveProposal,
     undoProposal,
     rejectProposal,
@@ -850,6 +851,18 @@ export function AssistantScreen({
                 >
                   Kirim
                 </Button>
+
+                {turnActive && cancelStreaming ? (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => cancelStreaming()}
+                    className="shrink-0 sm:min-h-10 sm:px-4 sm:py-2 sm:text-sm"
+                  >
+                    Hentikan
+                  </Button>
+                ) : null}
               </div>
             </form>
           </div>

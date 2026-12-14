@@ -130,7 +130,7 @@ export function AppShell({
           }}
         >
           <PlusIcon size={16} />
-          <span>Tambah Kegiatan</span>
+          <span>Tambah Manual</span>
         </Button>
 
         <nav aria-label="Navigasi utama" className="space-y-1">
@@ -223,7 +223,7 @@ export function AppShell({
         <header className="sticky top-0 z-20 border-b border-border bg-canvas px-4 py-3 sm:px-6 lg:px-8">
           <div
             className={`mx-auto flex items-start justify-between gap-2.5 sm:items-center sm:gap-3 ${
-              wide ? "max-w-none" : "max-w-6xl"
+              wide ? "max-w-none" : "max-w-[1440px]"
             }`}
           >
             <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center">
@@ -272,7 +272,7 @@ export function AppShell({
           id="main-content"
           tabIndex={-1}
           className={`mx-auto w-full flex-1 px-3.5 py-4 pb-20 sm:px-6 sm:py-6 sm:pb-24 lg:px-8 lg:pb-10 focus:outline-none ${
-            wide ? "max-w-none" : "max-w-6xl"
+            wide ? "max-w-none" : "max-w-[1440px]"
           }`}
         >
           {children}
