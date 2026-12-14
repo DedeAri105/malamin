@@ -32,7 +32,21 @@ describe("WeeklyScheduleEditor", () => {
 
     fireEvent.click(screen.getByLabelText("Aktif Selasa"));
 
-    expect(onChange).toHaveBeenCalledWith([{ day: 2, start: "19:00", end: "21:00" }]);
+    expect(onChange).toHaveBeenCalledWith([{ day: 2, start: "08:00", end: "21:00" }]);
+  });
+
+  it("shows the Jam Aktif Berkegiatan title, help text, and + Tambah jam button", () => {
+    renderEditor([{ day: 1, start: "08:00", end: "21:00" }]);
+
+    expect(screen.getByRole("heading", { name: "Jam Aktif Berkegiatan" })).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Atur rentang jam kamu siap berkegiatan setiap hari. Hari yang Off dihindari asisten AI untuk blok otomatis kecuali diminta eksplisit."
+      )
+    ).toBeTruthy();
+    expect(screen.getByText("+ Tambah jam")).toBeTruthy();
+    expect((screen.getByLabelText("Mulai Senin slot 1") as HTMLInputElement).value).toBe("08:00");
+    expect((screen.getByLabelText("Selesai Senin slot 1") as HTMLInputElement).value).toBe("21:00");
   });
 
   it("toggling Minggu On uses core day 0, and toggling it Off removes its windows", () => {
@@ -52,7 +66,7 @@ describe("WeeklyScheduleEditor", () => {
     expect((screen.getByLabelText("Aktif Rabu") as HTMLInputElement).checked).toBe(false);
   });
 
-  it("adds slots up to the maximum of 3 per day, then disables + slot", () => {
+  it("adds slots up to the maximum of 3 per day, then disables + Tambah jam", () => {
     const { onChange } = renderEditor([
       { day: 3, start: "08:00", end: "09:00" },
       { day: 3, start: "10:00", end: "11:00" }
@@ -69,7 +83,7 @@ describe("WeeklyScheduleEditor", () => {
     const full = renderEditor([
       { day: 3, start: "08:00", end: "09:00" },
       { day: 3, start: "10:00", end: "11:00" },
-      { day: 3, start: "19:00", end: "21:00" }
+      { day: 3, start: "12:00", end: "13:00" }
     ]);
     expect(
       (screen.getByRole("button", { name: "Tambah slot Rabu" }) as HTMLButtonElement).disabled
@@ -77,14 +91,14 @@ describe("WeeklyScheduleEditor", () => {
     expect(full.onChange).not.toHaveBeenCalled();
   });
 
-  it("adding a slot continues the last slot instead of duplicating it", () => {
-    const { onChange } = renderEditor([{ day: 2, start: "19:00", end: "21:00" }]);
+  it("adding a slot from the default continues at 21:00 instead of duplicating it", () => {
+    const { onChange } = renderEditor([{ day: 2, start: "08:00", end: "21:00" }]);
 
     fireEvent.click(screen.getByRole("button", { name: "Tambah slot Selasa" }));
 
     expect(onChange).toHaveBeenCalledWith([
-      { day: 2, start: "19:00", end: "21:00" },
-      { day: 2, start: "21:00", end: "23:00" }
+      { day: 2, start: "08:00", end: "21:00" },
+      { day: 2, start: "21:00", end: "23:59" }
     ]);
   });
 
@@ -99,19 +113,36 @@ describe("WeeklyScheduleEditor", () => {
     ]);
   });
 
-  it("adding a slot falls back to the default when no room remains after 23:59", () => {
-    const { onChange } = renderEditor([{ day: 2, start: "22:30", end: "23:59" }]);
+  it("adding another slot after 21:00-23:59 does not duplicate the default slot", () => {
+    const { onChange, rerender } = renderEditor([{ day: 2, start: "08:00", end: "21:00" }]);
 
     fireEvent.click(screen.getByRole("button", { name: "Tambah slot Selasa" }));
-
+    expect(onChange).toHaveBeenCalledTimes(1);
     expect(onChange).toHaveBeenCalledWith([
-      { day: 2, start: "19:00", end: "21:00" },
-      { day: 2, start: "22:30", end: "23:59" }
+      { day: 2, start: "08:00", end: "21:00" },
+      { day: 2, start: "21:00", end: "23:59" }
     ]);
+
+    const twoSlots = onChange.mock.calls[0][0] as WeeklyWindow[];
+    rerender(<WeeklyScheduleEditor value={twoSlots} onChange={onChange} />);
+    const button = screen.getByRole("button", { name: "Tambah slot Selasa" }) as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+
+    fireEvent.click(button);
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it("disables + Tambah jam and adds nothing when the last slot ends at 23:59", () => {
+    const { onChange } = renderEditor([{ day: 2, start: "22:30", end: "23:59" }]);
+    const button = screen.getByRole("button", { name: "Tambah slot Selasa" }) as HTMLButtonElement;
+
+    expect(button.disabled).toBe(true);
+    fireEvent.click(button);
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it("deleting the last slot turns the day Off", () => {
-    const { onChange } = renderEditor([{ day: 5, start: "19:00", end: "21:00" }]);
+    const { onChange } = renderEditor([{ day: 5, start: "08:00", end: "21:00" }]);
 
     fireEvent.click(screen.getByRole("button", { name: "Hapus slot Jumat 1" }));
 
@@ -124,11 +155,11 @@ describe("WeeklyScheduleEditor", () => {
     fireEvent.click(screen.getByRole("button", { name: "Samakan hari kerja" }));
 
     expect(onChange).toHaveBeenCalledWith([
-      { day: 1, start: "19:00", end: "21:00" },
-      { day: 2, start: "19:00", end: "21:00" },
-      { day: 3, start: "19:00", end: "21:00" },
-      { day: 4, start: "19:00", end: "21:00" },
-      { day: 5, start: "19:00", end: "21:00" }
+      { day: 1, start: "08:00", end: "21:00" },
+      { day: 2, start: "08:00", end: "21:00" },
+      { day: 3, start: "08:00", end: "21:00" },
+      { day: 4, start: "08:00", end: "21:00" },
+      { day: 5, start: "08:00", end: "21:00" }
     ]);
   });
 
@@ -140,10 +171,11 @@ describe("WeeklyScheduleEditor", () => {
     const next = onChange.mock.calls[0][0] as WeeklyWindow[];
     expect(next).toHaveLength(7);
     expect(next.map((w) => w.day)).toEqual([1, 2, 3, 4, 5, 6, 0]);
+    expect(next.every((w) => w.start === "08:00" && w.end === "21:00")).toBe(true);
   });
 
   it("editing a time input emits the updated slot", () => {
-    const { onChange } = renderEditor([{ day: 4, start: "19:00", end: "21:00" }]);
+    const { onChange } = renderEditor([{ day: 4, start: "08:00", end: "21:00" }]);
     const input = screen.getByLabelText("Mulai Kamis slot 1");
 
     fireEvent.change(input, {

@@ -324,9 +324,6 @@ export function RoutineCommitmentsScreen({
 
           <div className="rounded-xl bg-sand p-4 space-y-3">
             <div>
-              <p className="text-xs font-semibold text-ink">
-                Jendela ketersediaan mingguan ({windows.length}/21)
-              </p>
               <p className="text-xs text-muted">
                 Tentukan jam kosong rutinmu untuk tiap hari yang ingin dipakai fokus.
               </p>
@@ -361,6 +358,13 @@ export function RoutineCommitmentsScreen({
           aria-label="Profil fokus dan ritme kerja"
           className="space-y-4"
         >
+          <div>
+            <p className="text-xs font-semibold text-ink">Jam Paling Produktif (Opsional)</p>
+            <p className="mt-1 text-xs leading-5 text-muted">
+              Rentang waktu favorit di dalam jam aktifmu agar AI memprioritaskan tugas berat di
+              jam ini.
+            </p>
+          </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <label htmlFor="focus-start" className={LABEL_CLASSES}>

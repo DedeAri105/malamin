@@ -35,7 +35,7 @@ export function uiIndexForCoreDay(coreDay: number): number {
 }
 
 export const MAX_SLOTS_PER_DAY = 3;
-export const DEFAULT_SLOT = { start: "19:00", end: "21:00" } as const;
+export const DEFAULT_SLOT = { start: "08:00", end: "21:00" } as const;
 
 function parseTimeToMinutes(value: string): number | null {
   const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(value);
@@ -49,13 +49,25 @@ function formatMinutes(totalMinutes: number): string {
 }
 
 /** Slot lanjutan: mulai tepat saat slot terakhir selesai, dengan durasi yang sama. */
-function nextSlotAfter(last: WeeklyWindow): { start: string; end: string } {
+function nextSlotAfter(last: WeeklyWindow): { start: string; end: string } | null {
   const lastStart = parseTimeToMinutes(last.start);
   const lastEnd = parseTimeToMinutes(last.end);
   if (lastStart === null || lastEnd === null) return { ...DEFAULT_SLOT };
   const endMinutes = Math.min(lastEnd + (lastEnd - lastStart), 23 * 60 + 59);
-  if (endMinutes <= lastEnd) return { ...DEFAULT_SLOT };
+  if (endMinutes <= lastEnd) return null;
   return { start: last.end, end: formatMinutes(endMinutes) };
+}
+
+function lastSlotOfDay(slots: WeeklyWindow[]): WeeklyWindow | undefined {
+  return [...slots].sort(
+    (a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end)
+  )[slots.length - 1];
+}
+
+/** True bila masih ada rentang valid sesudah slot terakhir hari itu. */
+function hasValidNextSlot(slots: WeeklyWindow[]): boolean {
+  const last = lastSlotOfDay(slots);
+  return last ? nextSlotAfter(last) !== null : true;
 }
 
 function sortWindows(windows: WeeklyWindow[]): WeeklyWindow[] {
@@ -93,10 +105,10 @@ export function WeeklyScheduleEditor({ value, onChange, disabled = false }: Week
   const addSlot = (coreDay: number) => {
     const slots = slotsForDay(coreDay);
     if (slots.length >= MAX_SLOTS_PER_DAY) return;
-    const last = [...slots].sort(
-      (a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end)
-    )[slots.length - 1];
-    emit([...value, { day: coreDay, ...(last ? nextSlotAfter(last) : DEFAULT_SLOT) }]);
+    const last = lastSlotOfDay(slots);
+    const next = last ? nextSlotAfter(last) : { ...DEFAULT_SLOT };
+    if (!next) return;
+    emit([...value, { day: coreDay, ...next }]);
   };
 
   const removeSlot = (target: WeeklyWindow) => {
@@ -109,6 +121,7 @@ export function WeeklyScheduleEditor({ value, onChange, disabled = false }: Week
 
   return (
     <div className="space-y-3">
+      <h3 className="text-sm font-semibold text-ink">Jam Aktif Berkegiatan</h3>
       <div className="flex flex-wrap items-center gap-2">
         <ButtonPreset
           label="Samakan hari kerja"
@@ -122,13 +135,14 @@ export function WeeklyScheduleEditor({ value, onChange, disabled = false }: Week
         />
       </div>
       <p className="text-xs leading-5 text-muted">
-        Hari yang Off dihindari asisten AI untuk blok otomatis kecuali diminta eksplisit.
+        Atur rentang jam kamu siap berkegiatan setiap hari. Hari yang Off dihindari asisten AI untuk blok otomatis kecuali diminta eksplisit.
       </p>
 
       <div className="space-y-2">
         {UI_DAYS.map((day) => {
           const slots = slotsForDay(day.coreDay);
           const enabled = slots.length > 0;
+          const canAddSlot = slots.length < MAX_SLOTS_PER_DAY && hasValidNextSlot(slots);
           return (
             <section
               key={day.coreDay}
@@ -152,11 +166,11 @@ export function WeeklyScheduleEditor({ value, onChange, disabled = false }: Week
                   <button
                     type="button"
                     aria-label={`Tambah slot ${day.label}`}
-                    disabled={disabled || slots.length >= MAX_SLOTS_PER_DAY}
+                    disabled={disabled || !canAddSlot}
                     onClick={() => addSlot(day.coreDay)}
                     className="rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs font-semibold text-ink hover:bg-sand cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    + slot
+                    + Tambah jam
                   </button>
                 )}
               </div>

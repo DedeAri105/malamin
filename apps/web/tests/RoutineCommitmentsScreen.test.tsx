@@ -53,6 +53,12 @@ describe("RoutineCommitmentsScreen focus profile", () => {
     renderScreen({ availability });
 
     expect(screen.getByText(/Profil Fokus & Ritme Kerja/)).toBeTruthy();
+    expect(screen.getByText(/Jam Paling Produktif \(Opsional\)/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        /Rentang waktu favorit di dalam jam aktifmu agar AI memprioritaskan tugas berat di jam ini/
+      )
+    ).toBeTruthy();
     expect((screen.getByLabelText("Mulai fokus") as HTMLInputElement).value).toBe("08:00");
     expect((screen.getByLabelText("Durasi sesi fokus (menit)") as HTMLInputElement).value).toBe("45");
     expect(screen.queryByText("Tambah Komitmen Tetap")).toBeNull();
@@ -65,10 +71,10 @@ describe("RoutineCommitmentsScreen focus profile", () => {
     renderScreen({ onAvailabilitySaved });
 
     const focusStartInput = screen.getByLabelText("Mulai fokus");
-    fireEvent.change(focusStartInput, { target: { value: "19:00" } });
+    fireEvent.change(focusStartInput, { target: { value: "09:00" } });
     fireEvent.keyDown(focusStartInput, { key: "Enter" });
     const focusEndInput = screen.getByLabelText("Selesai fokus");
-    fireEvent.change(focusEndInput, { target: { value: "22:00" } });
+    fireEvent.change(focusEndInput, { target: { value: "16:00" } });
     fireEvent.keyDown(focusEndInput, { key: "Enter" });
     fireEvent.change(screen.getByLabelText("Durasi sesi fokus (menit)"), {
       target: { value: "50" }
@@ -79,8 +85,8 @@ describe("RoutineCommitmentsScreen focus profile", () => {
     fireEvent.submit(focusForm());
 
     expect(updateAvailabilityProfile).toHaveBeenCalledWith({
-      focus_start: "19:00",
-      focus_end: "22:00",
+      focus_start: "09:00",
+      focus_end: "16:00",
       preferred_session_minutes: 50,
       preferred_break_minutes: 10
     });
@@ -135,5 +141,7 @@ describe("RoutineCommitmentsScreen quiet hours toggle", () => {
     expect(screen.getByLabelText("Aktif Senin")).toBeTruthy();
     expect(screen.getByLabelText("Aktif Minggu")).toBeTruthy();
     expect(screen.queryByText("Tambah Slot")).toBeNull();
+    expect(screen.getByText("Jam Aktif Berkegiatan")).toBeTruthy();
+    expect(screen.queryByText(/Jendela ketersediaan mingguan/)).toBeNull();
   });
 });

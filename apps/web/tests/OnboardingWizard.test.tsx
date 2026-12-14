@@ -72,6 +72,8 @@ const availability: Availability = {
   quiet_hours_start: "22:30",
   quiet_hours_end: "06:00",
   weekly_windows: [],
+  focus_start: "08:00",
+  focus_end: "17:00",
   version: 2,
   created_at: "2026-11-26T00:00:00Z",
   updated_at: "2026-11-26T00:00:00Z"
@@ -231,7 +233,7 @@ describe("Onboarding wizard optional steps", () => {
     );
   });
 
-  it("saving routine writes quiet hours equal to sleep hours and shows no quiet inputs", async () => {
+  it("saving routine writes quiet hours equal to sleep hours, shows no focus time inputs, and preserves the saved focus window", async () => {
     render(<WizardHarness />);
 
     fireEvent.click(screen.getByRole("button", { name: "Lanjut" }));
@@ -239,6 +241,14 @@ describe("Onboarding wizard optional steps", () => {
 
     expect(screen.queryByLabelText("Jam tenang mulai")).toBeNull();
     expect(screen.queryByLabelText(/Zona Waktu/)).toBeNull();
+    expect(screen.queryByText(/Jendela ketersediaan mingguan/)).toBeNull();
+    expect(screen.queryByLabelText("Mulai fokus")).toBeNull();
+    expect(screen.queryByLabelText("Selesai fokus")).toBeNull();
+    expect(
+      screen.getByText(/Ritme kerja & jeda agar AI memecah tugas panjang menjadi blok yang nyaman/)
+    ).toBeTruthy();
+    expect(screen.getByLabelText("Durasi sesi fokus (menit)")).toBeTruthy();
+    expect(screen.getByLabelText("Durasi istirahat (menit)")).toBeTruthy();
 
     const sleepStartInput = screen.getByLabelText("Mulai tidur");
     fireEvent.change(sleepStartInput, { target: { value: "23:00" } });
@@ -247,6 +257,7 @@ describe("Onboarding wizard optional steps", () => {
     fireEvent.change(sleepEndInput, { target: { value: "05:30" } });
     fireEvent.keyDown(sleepEndInput, { key: "Enter" });
     fireEvent.click(screen.getByLabelText("Aktif Senin"));
+    fireEvent.change(screen.getByLabelText("Durasi sesi fokus (menit)"), { target: { value: "50" } });
     fireEvent.click(screen.getByRole("button", { name: "Simpan Rutinitas & Lanjut" }));
 
     expect(await screen.findByText(/Asisten AI \/ BYOK \(Opsional\)/)).toBeTruthy();
@@ -256,10 +267,16 @@ describe("Onboarding wizard optional steps", () => {
         sleep_end: "05:30",
         quiet_hours_start: "23:00",
         quiet_hours_end: "05:30",
-        weekly_windows: [{ day: 1, start: "19:00", end: "21:00" }]
+        weekly_windows: [{ day: 1, start: "08:00", end: "21:00" }]
       }),
       availability.version
     );
+    expect(updateAvailabilityProfileMock).toHaveBeenCalledWith({
+      focus_start: "08:00",
+      focus_end: "17:00",
+      preferred_session_minutes: 50,
+      preferred_break_minutes: null
+    });
   });
 });
 

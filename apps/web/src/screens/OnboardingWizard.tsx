@@ -140,8 +140,8 @@ export function OnboardingWizard({
   const [windows, setWindows] = useState<Array<{ day: number; start: string; end: string }>>(
     availability?.weekly_windows ?? DEFAULT_ROUTINE.weekly_windows
   );
-  const [focusStart, setFocusStart] = useState(availability?.focus_start ?? "");
-  const [focusEnd, setFocusEnd] = useState(availability?.focus_end ?? "");
+  const [focusStart] = useState(availability?.focus_start ?? "");
+  const [focusEnd] = useState(availability?.focus_end ?? "");
   const [preferredSessionMinutes, setPreferredSessionMinutes] = useState(
     availability?.preferred_session_minutes?.toString() ?? ""
   );
@@ -707,7 +707,6 @@ export function OnboardingWizard({
               </div>
 
               <div className="rounded-xl bg-sand p-4 space-y-3">
-                <p className="text-xs font-semibold text-ink">Jendela ketersediaan mingguan</p>
                 <WeeklyScheduleEditor
                   value={windows}
                   onChange={setWindows}
@@ -717,31 +716,10 @@ export function OnboardingWizard({
 
               <div className="space-y-3">
                 <p className="text-xs font-semibold text-ink">Profil Fokus (singkat)</p>
+                <p className="text-xs leading-5 text-muted">
+                  Ritme kerja &amp; jeda agar AI memecah tugas panjang menjadi blok yang nyaman.
+                </p>
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <div>
-                    <label htmlFor="onb-focus-start" className={LABEL_CLASSES}>
-                      Mulai fokus
-                    </label>
-                    <TimePicker
-                      id="onb-focus-start"
-                      value={focusStart}
-                      onChange={(v) => setFocusStart(v)}
-                      disabled={savingRoutine || completing}
-                      className="w-full min-w-0"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="onb-focus-end" className={LABEL_CLASSES}>
-                      Selesai fokus
-                    </label>
-                    <TimePicker
-                      id="onb-focus-end"
-                      value={focusEnd}
-                      onChange={(v) => setFocusEnd(v)}
-                      disabled={savingRoutine || completing}
-                      className="w-full min-w-0"
-                    />
-                  </div>
                   <div>
                     <label htmlFor="onb-focus-session" className={LABEL_CLASSES}>
                       Durasi sesi fokus (menit)
