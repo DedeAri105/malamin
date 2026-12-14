@@ -36,6 +36,7 @@ export function TimePicker({
   placeholder = "HH:mm"
 }: TimePickerProps): JSX.Element {
   const containerRef = useRef<HTMLDivElement>(null);
+  const activeHourRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<string | null>(null);
   const [lastPicked, setLastPicked] = useState<string | null>(null);
@@ -72,6 +73,18 @@ export function TimePicker({
       document.removeEventListener("click", handleOutsidePointer);
       document.removeEventListener("keydown", handleKeyDown);
     };
+  }, [open, disabled]);
+
+  // Center the active hour when the popover opens (not on later picks).
+  useEffect(() => {
+    if (!open || disabled) return;
+    const activeHourButton = activeHourRef.current;
+    if (!activeHourButton || typeof activeHourButton.scrollIntoView !== "function") return;
+    try {
+      activeHourButton.scrollIntoView({ block: "center" });
+    } catch {
+      // Some test environments (e.g. happy-dom) don't implement scrollIntoView.
+    }
   }, [open, disabled]);
 
   const trimmedDraft = draft?.trim() ?? null;
@@ -144,6 +157,10 @@ export function TimePicker({
     event.preventDefault();
   };
 
+  const setActiveHourRef = (element: HTMLButtonElement | null) => {
+    activeHourRef.current = element;
+  };
+
   return (
     <div
       ref={containerRef}
@@ -165,7 +182,7 @@ export function TimePicker({
           onFocus={handleFocus}
           onBlur={handleBlur}
           onKeyDown={handleKeyDown}
-          className={`${INPUT_CLASSES} tabular-time min-w-0 pr-10 focus:outline-none focus:ring-2 focus:ring-primary/15`}
+          className={`${INPUT_CLASSES} timepicker-input tabular-time min-w-0 pr-10 focus:outline-none focus:ring-2 focus:ring-primary/15`}
         />
         <span
           aria-hidden="true"
@@ -182,13 +199,14 @@ export function TimePicker({
         >
           <div role="group" aria-label="Jam" className="min-w-0 flex-1">
             <p className="mb-1.5 px-1 text-[11px] font-semibold text-muted">Jam</p>
-            <div className="grid grid-cols-4 gap-1">
+            <div className="flex flex-col gap-1 h-56 overflow-y-auto thin-scroll">
               {HOUR_OPTIONS.map((hour) => {
                 const isActive = hour === highlightedHour;
                 return (
                   <button
                     key={hour}
                     type="button"
+                    ref={isActive ? setActiveHourRef : undefined}
                     aria-current={isActive ? true : undefined}
                     aria-selected={isActive}
                     onMouseDown={handleOptionMouseDown}
@@ -196,7 +214,7 @@ export function TimePicker({
                       event.stopPropagation();
                       handlePickHour(hour);
                     }}
-                    className={`h-9 w-10 cursor-pointer rounded-lg px-1 text-center text-sm tabular-time focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary ${
+                    className={`h-9 w-14 shrink-0 cursor-pointer rounded-lg px-1 text-center text-sm tabular-time focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary ${
                       isActive
                         ? "bg-primary font-semibold text-surface"
                         : "text-ink hover:bg-sand"
@@ -212,7 +230,7 @@ export function TimePicker({
           <div
             role="group"
             aria-label="Menit"
-            className="w-16 shrink-0 border-l border-border pl-2"
+            className="shrink-0 border-l border-border pl-2"
           >
             <p className="mb-1.5 px-1 text-[11px] font-semibold text-muted">Menit</p>
             <div className="flex flex-col gap-1">
@@ -229,7 +247,7 @@ export function TimePicker({
                       event.stopPropagation();
                       handlePickMinute(minute);
                     }}
-                    className={`h-9 w-full cursor-pointer rounded-lg px-1 text-center text-sm tabular-time focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary ${
+                    className={`h-9 w-14 shrink-0 cursor-pointer rounded-lg px-1 text-center text-sm tabular-time focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary ${
                       isActive
                         ? "bg-primary font-semibold text-surface"
                         : "text-ink hover:bg-sand"

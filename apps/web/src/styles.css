@@ -76,6 +76,28 @@ select {
   border: 1.5px dashed var(--color-primary);
 }
 
+.thin-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--color-muted) 40%, transparent) transparent;
+}
+
+.thin-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+
+.thin-scroll::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--color-muted) 40%, transparent);
+  border-radius: 999px;
+}
+
+.thin-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.timepicker-input:focus-visible {
+  outline: none;
+}
+
 @keyframes malamin-dot-bounce {
   0%,
   80%,
