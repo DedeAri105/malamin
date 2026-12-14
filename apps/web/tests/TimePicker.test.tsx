@@ -24,7 +24,7 @@ function minuteGroup(): HTMLElement {
 }
 
 describe("TimePicker", () => {
-  it("opens the popover when clicking directly on the text/number area, with hours 00-23 and minutes 00/15/30/45", () => {
+  it("opens the popover when clicking directly on the text/number area, with hours 00-23 and minutes 00/05/10/15/20/25/30/35/40/45/50/55", () => {
     const { input } = renderPicker("06:00");
 
     expect(input.type).toBe("text");
@@ -39,8 +39,8 @@ describe("TimePicker", () => {
     for (let hour = 0; hour < 24; hour += 1) {
       expect(within(jam).getByText(String(hour).padStart(2, "0"))).toBeTruthy();
     }
-    expect(within(menit).getAllByRole("button")).toHaveLength(4);
-    for (const minute of ["00", "15", "30", "45"]) {
+    expect(within(menit).getAllByRole("button")).toHaveLength(12);
+    for (const minute of ["00", "05", "10", "15", "20", "25", "30", "35", "40", "45", "50", "55"]) {
       expect(within(menit).getByText(minute)).toBeTruthy();
     }
 
@@ -50,19 +50,19 @@ describe("TimePicker", () => {
     expect(within(jam).getByText("06").getAttribute("aria-selected")).toBe("true");
   });
 
-  it('calls onChange with "22:30" after clicking hour 22 then minute 30, with no AM/PM text anywhere', () => {
+  it('calls onChange with "22:35" after clicking hour 22 then minute 35, with no AM/PM text anywhere', () => {
     const { input, onChange } = renderPicker("06:00");
 
     fireEvent.click(input);
     fireEvent.click(within(hourGroup()).getByText("22"));
     expect(onChange).toHaveBeenCalledWith("22:00");
 
-    fireEvent.click(within(minuteGroup()).getByText("30"));
-    expect(onChange).toHaveBeenLastCalledWith("22:30");
-    expect(onChange.mock.calls).toEqual([["22:00"], ["22:30"]]);
+    fireEvent.click(within(minuteGroup()).getByText("35"));
+    expect(onChange).toHaveBeenLastCalledWith("22:35");
+    expect(onChange.mock.calls).toEqual([["22:00"], ["22:35"]]);
 
     // The text input follows the picked value even before the parent re-renders it.
-    expect(input.value).toBe("22:30");
+    expect(input.value).toBe("22:35");
     expect(document.body.textContent ?? "").not.toMatch(/\bAM\b|\bPM\b|A\.M\.|P\.M\./);
     expect(screen.queryByText(/AM|PM/)).toBeNull();
   });

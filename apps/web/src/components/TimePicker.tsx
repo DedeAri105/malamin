@@ -24,7 +24,7 @@ const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 const HOUR_OPTIONS: ReadonlyArray<string> = Array.from({ length: 24 }, (_, hour) =>
   String(hour).padStart(2, "0")
 );
-const MINUTE_OPTIONS: ReadonlyArray<string> = ["00", "15", "30", "45"];
+const MINUTE_OPTIONS: ReadonlyArray<string> = ["00", "05", "10", "15", "20", "25", "30", "35", "40", "45", "50", "55"];
 
 export function TimePicker({
   value,
@@ -37,6 +37,7 @@ export function TimePicker({
 }: TimePickerProps): JSX.Element {
   const containerRef = useRef<HTMLDivElement>(null);
   const activeHourRef = useRef<HTMLButtonElement>(null);
+  const activeMinuteRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<string | null>(null);
   const [lastPicked, setLastPicked] = useState<string | null>(null);
@@ -75,15 +76,16 @@ export function TimePicker({
     };
   }, [open, disabled]);
 
-  // Center the active hour when the popover opens (not on later picks).
+  // Center the active hour/minute when the popover opens (not on later picks).
   useEffect(() => {
     if (!open || disabled) return;
-    const activeHourButton = activeHourRef.current;
-    if (!activeHourButton || typeof activeHourButton.scrollIntoView !== "function") return;
-    try {
-      activeHourButton.scrollIntoView({ block: "center" });
-    } catch {
-      // Some test environments (e.g. happy-dom) don't implement scrollIntoView.
+    for (const activeButton of [activeHourRef.current, activeMinuteRef.current]) {
+      if (!activeButton || typeof activeButton.scrollIntoView !== "function") continue;
+      try {
+        activeButton.scrollIntoView({ block: "center" });
+      } catch {
+        // Some test environments (e.g. happy-dom) don't implement scrollIntoView.
+      }
     }
   }, [open, disabled]);
 
@@ -161,6 +163,10 @@ export function TimePicker({
     activeHourRef.current = element;
   };
 
+  const setActiveMinuteRef = (element: HTMLButtonElement | null) => {
+    activeMinuteRef.current = element;
+  };
+
   return (
     <div
       ref={containerRef}
@@ -199,7 +205,7 @@ export function TimePicker({
         >
           <div role="group" aria-label="Jam" className="min-w-0 flex-1">
             <p className="mb-1.5 px-1 text-[11px] font-semibold text-muted">Jam</p>
-            <div className="flex flex-col gap-1 h-56 overflow-y-auto thin-scroll">
+            <div className="flex flex-col gap-1 h-56 overflow-y-auto thin-scroll overscroll-contain">
               {HOUR_OPTIONS.map((hour) => {
                 const isActive = hour === highlightedHour;
                 return (
@@ -233,13 +239,14 @@ export function TimePicker({
             className="shrink-0 border-l border-border pl-2"
           >
             <p className="mb-1.5 px-1 text-[11px] font-semibold text-muted">Menit</p>
-            <div className="flex flex-col gap-1">
+            <div className="flex flex-col gap-1 h-56 overflow-y-auto thin-scroll overscroll-contain">
               {MINUTE_OPTIONS.map((minute) => {
                 const isActive = minute === highlightedMinute;
                 return (
                   <button
                     key={minute}
                     type="button"
+                    ref={isActive ? setActiveMinuteRef : undefined}
                     aria-current={isActive ? true : undefined}
                     aria-selected={isActive}
                     onMouseDown={handleOptionMouseDown}
