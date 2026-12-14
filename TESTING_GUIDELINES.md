@@ -47,9 +47,7 @@ bun run generate:api        # regenerate openapi.json + tipe client Web
 2. Bun 1.4.4,
 3. cache install Bun,
 4. `bun install --frozen-lockfile`,
-5. `bun run typecheck`,
-6. `bun run test`,
-7. `bun run build`.
+5. `bun run check` (gerbang yang sama dengan lokal: typecheck + seluruh Vitest + build, dengan test di runtime Bun).
 
 E2E tidak dijalankan di CI karena membutuhkan browser dan dua server; jalankan lokal sebelum mengubah alur Web. `docker.yml` hanya untuk rilis tag/manual.
 

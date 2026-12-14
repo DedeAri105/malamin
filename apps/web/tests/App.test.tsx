@@ -1,39 +1,24 @@
-import { isValidElement, type ReactElement, type ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { Account, PlanDraft, SessionResponse, TodayResponse } from "@malamin/core";
-import { hookHarness, renderWithHooks, resetHookHarness } from "./helpers/hooks";
-import { ApiError } from "../src/api/client";
+// @vitest-environment happy-dom
+import type * as ClientModule from "../src/api/client";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type {
+  Account,
+  Bootstrap,
+  CalendarResponse,
+  PlanDraft,
+  SessionResponse,
+  TodayResponse
+} from "@malamin/core";
 
-const { apiMocks, clearAuthTokenMock } = vi.hoisted(() => ({
-  apiMocks: {
-    logout: vi.fn(),
-    getBootstrap: vi.fn(),
-    getAuthStatus: vi.fn(),
-    listTags: vi.fn(),
-    listCommitments: vi.fn(),
-    listTaskDrafts: vi.fn(),
-    listTasks: vi.fn(),
-    listPlanRevisions: vi.fn(),
-    getToday: vi.fn(),
-    getCalendar: vi.fn()
-  },
-  clearAuthTokenMock: vi.fn()
-}));
+const { clearAuthTokenMock } = vi.hoisted(() => ({ clearAuthTokenMock: vi.fn() }));
 
-// Dynamic import: vi.mock factories run before the file's static imports.
-vi.mock("react", async () => {
-  const actual = await vi.importActual<typeof import("react")>("react");
-  const { installReactHookMock } = await import("./helpers/hooks");
-  return { ...actual, ...installReactHookMock(actual) };
-});
-
-vi.mock("../src/api/client", async () => {
-  const actual = await vi.importActual<typeof import("../src/api/client")>("../src/api/client");
+vi.mock("../src/api/client", async (importOriginal) => {
+  const actual = await importOriginal<typeof ClientModule>();
   return {
     ...actual,
-    api: { ...actual.api, ...apiMocks },
     clearAuthToken: clearAuthTokenMock,
-    onSessionExpired: vi.fn()
+    onSessionExpired: vi.fn(() => () => {})
   };
 });
 
@@ -54,13 +39,87 @@ vi.mock("../src/hooks/useAssistantController", () => ({
   })
 }));
 
+// Leaf screens are stubbed at their boundary: these specs exercise App-level
+// session/loader state, and the stubs surface the props App passes as text.
+// vi.mock factories are hoisted above static imports, so react is loaded
+// inside each factory rather than referenced from module scope.
+vi.mock("../src/screens/TodayScreen", async () => {
+  const React = await import("react");
+  return {
+    TodayScreen: (props: Record<string, unknown>) => {
+      const errorText =
+        props.error instanceof Error
+          ? props.error.message
+          : props.error
+            ? String(props.error)
+            : "";
+      const versionText =
+        typeof props.today === "object" &&
+        props.today !== null &&
+        "context_version" in props.today
+          ? String(props.today.context_version)
+          : "null";
+      return React.createElement(
+        "div",
+        null,
+        React.createElement("span", { "data-testid": "today-loading" }, String(props.loading)),
+        React.createElement("span", { "data-testid": "today-error" }, errorText),
+        React.createElement("span", { "data-testid": "today-version" }, versionText),
+        React.createElement(
+          "button",
+          { type: "button", onClick: props.onRetry as () => void },
+          "Muat Ulang Hari"
+        ),
+        React.createElement(
+          "button",
+          { type: "button", onClick: props.onOpenReplan as () => void },
+          "Buka Replan"
+        )
+      );
+    }
+  };
+});
+
+vi.mock("../src/components/ReplanModal", async () => {
+  const React = await import("react");
+  return {
+    ReplanModal: (props: { open: boolean; onDraft: (draft: PlanDraft) => void }) =>
+      props.open
+        ? React.createElement(
+            "div",
+            null,
+            React.createElement("span", null, "Replan Terbuka"),
+            React.createElement(
+              "button",
+              {
+                type: "button",
+                onClick: () => props.onDraft({} as PlanDraft)
+              },
+              "Buat Draft Replan"
+            )
+          )
+        : React.createElement("span", null, "Replan Tertutup")
+  };
+});
+
+vi.mock("../src/components/PlanPreviewModal", async () => {
+  const React = await import("react");
+  return {
+    PlanPreviewModal: (props: { open: boolean }) =>
+      React.createElement("span", null, props.open ? "Pratinjau Terbuka" : "Pratinjau Tertutup")
+  };
+});
+
+vi.mock("../src/components/DraftComposerModal", () => ({
+  DraftComposerModal: () => null
+}));
+
+vi.mock("../src/components/AgentCaptureModal", () => ({
+  AgentCaptureModal: () => null
+}));
+
 import { App } from "../src/App";
-import { AppShell } from "../src/components/AppShell";
-import { ErrorBanner } from "../src/components/ui";
-import { AuthScreen } from "../src/screens/AuthScreen";
-import { TodayScreen } from "../src/screens/TodayScreen";
-import { PlanPreviewModal } from "../src/components/PlanPreviewModal";
-import { ReplanModal } from "../src/components/ReplanModal";
+import { api } from "../src/api/client";
 
 const account: Account = {
   id: "usr_1",
@@ -72,159 +131,158 @@ const account: Account = {
   updated_at: "2026-11-26T00:00:00Z"
 };
 
+const bootstrap: Bootstrap = {
+  account,
+  availability: null,
+  commitments: [],
+  active_session: null
+};
+
 const session: SessionResponse = {
   token: "session-token",
   expires_at: "2026-11-27T00:00:00Z",
   account
 };
 
-function renderApp() {
-  return renderWithHooks(hookHarness, () => App());
+const emptyPage = { items: [], next_cursor: null, has_more: false };
+
+function todayStub(contextVersion: number): TodayResponse {
+  return { context_version: contextVersion } as unknown as TodayResponse;
 }
 
-function elements(node: ReactNode): ReactElement<any>[] {
-  if (Array.isArray(node)) return node.flatMap(elements);
-  if (!isValidElement<Record<string, any>>(node)) return [];
-  return [node, ...elements(node.props.children)];
+function calendarStub(): CalendarResponse {
+  return {
+    view: "week",
+    start_at: "2026-11-24T00:00:00Z",
+    end_at: "2026-12-01T00:00:00Z",
+    timezone: "Asia/Jakarta",
+    active_revision_id: null,
+    commitments: [],
+    sessions: [],
+    deadlines: [],
+    unscheduled: []
+  } as unknown as CalendarResponse;
 }
 
-function findElement<T>(node: ReactNode, type: T): ReactElement<any> {
-  const match = elements(node).find((element) => element.type === type);
-  if (!match) throw new Error("Expected element not found");
-  return match;
+function mockApiDefaults() {
+  vi.spyOn(api, "getAuthStatus").mockResolvedValue({ account_exists: true });
+  vi.spyOn(api, "getBootstrap").mockResolvedValue(bootstrap);
+  vi.spyOn(api, "listTags").mockResolvedValue(emptyPage);
+  vi.spyOn(api, "listCommitments").mockResolvedValue(emptyPage);
+  vi.spyOn(api, "listTaskDrafts").mockResolvedValue(emptyPage);
+  vi.spyOn(api, "listTasks").mockResolvedValue(emptyPage);
+  vi.spyOn(api, "listPlanRevisions").mockResolvedValue(emptyPage);
+  vi.spyOn(api, "getCalendar").mockResolvedValue(calendarStub());
+  vi.spyOn(api, "getToday").mockResolvedValue(todayStub(1));
+  vi.spyOn(api, "login").mockResolvedValue(session);
 }
 
 async function renderAuthenticatedApp() {
-  // A rejected bootstrap settles the post-auth load without touching other mocks.
-  apiMocks.getBootstrap.mockRejectedValue(
-    new ApiError({
-      status: 401,
-      code: "AUTH_REQUIRED",
-      message: "Tidak ada sesi lokal.",
-      retryable: false,
-      requestId: "req_test"
-    })
-  );
-  apiMocks.getAuthStatus.mockResolvedValue({ account_exists: true });
-  let view = renderApp();
-  await flushAsyncUpdates();
-  await flushAsyncUpdates();
-  view = renderApp();
-  findElement(view, AuthScreen).props.onAuthenticated(session);
-  await flushAsyncUpdates();
-  return renderApp();
-}
-
-async function flushAsyncUpdates() {
-  await Promise.resolve();
-  await Promise.resolve();
-}
-
-function deferred<T>() {
-  let resolve!: (value: T) => void;
-  let reject!: (reason: unknown) => void;
-  const promise = new Promise<T>((resolvePromise, rejectPromise) => {
-    resolve = resolvePromise;
-    reject = rejectPromise;
-  });
-  return { promise, resolve, reject };
+  mockApiDefaults();
+  render(<App />);
+  await screen.findByRole("button", { name: /Keluar Sesi/i });
 }
 
 beforeEach(() => {
-  resetHookHarness(hookHarness);
-  vi.resetAllMocks();
-  const pending = new Promise<never>(() => undefined);
-  for (const mock of Object.values(apiMocks)) mock.mockReturnValue(pending);
+  clearAuthTokenMock.mockReset();
+});
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
 });
 
 describe("App logout", () => {
   it("keeps the authenticated screen on failure and resets only after a successful retry", async () => {
-    apiMocks.logout
+    const logoutSpy = vi
+      .spyOn(api, "logout")
       .mockRejectedValueOnce(new TypeError("network unavailable"))
       .mockResolvedValueOnce(undefined);
-    let view = await renderAuthenticatedApp();
+    await renderAuthenticatedApp();
 
-    findElement(view, AppShell).props.onLogout();
-    await flushAsyncUpdates();
-    view = renderApp();
-
-    expect(findElement(view, AppShell)).toBeTruthy();
-    const error = elements(view).find(
-      (element) => element.type === ErrorBanner && element.props.error
-    );
-    expect(error?.props.error).toContain("Sesi server masih aktif");
+    fireEvent.click(screen.getByRole("button", { name: /Keluar Sesi/i }));
+    expect(
+      await screen.findByRole("button", { name: /Coba Keluar Lagi/i })
+    ).toBeTruthy();
+    expect(screen.getByText(/Sesi server masih aktif/)).toBeTruthy();
     expect(clearAuthTokenMock).not.toHaveBeenCalled();
 
-    error!.props.onRetry();
-    await flushAsyncUpdates();
-    view = renderApp();
-
-    expect(findElement(view, AuthScreen)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Coba Keluar Lagi/i }));
+    expect(await screen.findByText("Masuk ke Akun Lokal")).toBeTruthy();
     expect(clearAuthTokenMock).toHaveBeenCalledTimes(1);
-    expect(apiMocks.logout).toHaveBeenCalledTimes(2);
+    expect(logoutSpy).toHaveBeenCalledTimes(2);
   });
 });
 
 describe("App replan state", () => {
   it("clears replan state on logout so it cannot reopen after re-authentication", async () => {
-    apiMocks.logout.mockResolvedValue(undefined);
-    let view = await renderAuthenticatedApp();
+    vi.spyOn(api, "logout").mockResolvedValue(undefined);
+    await renderAuthenticatedApp();
 
-    findElement(view, TodayScreen).props.onOpenReplan();
-    view = renderApp();
-    expect(findElement(view, ReplanModal).props.open).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Buka Replan" }));
+    expect(screen.getByText("Replan Terbuka")).toBeTruthy();
 
-    findElement(view, ReplanModal).props.onDraft({} as PlanDraft);
-    view = renderApp();
-    expect(findElement(view, PlanPreviewModal).props.open).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Buat Draft Replan" }));
+    expect(screen.getByText("Pratinjau Terbuka")).toBeTruthy();
 
-    findElement(view, AppShell).props.onLogout();
-    await flushAsyncUpdates();
-    view = renderApp();
-    expect(findElement(view, AuthScreen)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Keluar Sesi/i }));
+    expect(await screen.findByText("Masuk ke Akun Lokal")).toBeTruthy();
 
-    findElement(view, AuthScreen).props.onAuthenticated(session);
-    await flushAsyncUpdates();
-    view = renderApp();
-    expect(findElement(view, ReplanModal).props.open).toBe(false);
-    expect(findElement(view, PlanPreviewModal).props.open).toBe(false);
+    fireEvent.change(screen.getByLabelText("Nama tampilan"), {
+      target: { value: "Pengguna Lokal" }
+    });
+    fireEvent.change(screen.getByLabelText(/PIN lokal/i), {
+      target: { value: "123456" }
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Masuk" }));
+
+    await screen.findByRole("button", { name: /Keluar Sesi/i });
+    expect(screen.getByText("Replan Tertutup")).toBeTruthy();
+    expect(screen.getByText("Pratinjau Tertutup")).toBeTruthy();
   });
 });
 
 describe("App loader sequencing", () => {
   it("ignores stale Today responses, errors, and finally blocks while a newer load is pending", async () => {
-    const first = deferred<TodayResponse>();
-    const second = deferred<TodayResponse>();
-    const third = deferred<TodayResponse>();
-    apiMocks.getToday
+    await renderAuthenticatedApp();
+    expect(screen.getByTestId("today-version").textContent).toBe("1");
+
+    const first = Promise.withResolvers<TodayResponse>();
+    const second = Promise.withResolvers<TodayResponse>();
+    const third = Promise.withResolvers<TodayResponse>();
+    vi.spyOn(api, "getToday")
       .mockReset()
       .mockReturnValueOnce(first.promise)
       .mockReturnValueOnce(second.promise)
       .mockReturnValueOnce(third.promise);
-    let view = await renderAuthenticatedApp();
 
-    findElement(view, TodayScreen).props.onRetry();
-    findElement(view, TodayScreen).props.onRetry();
-    findElement(view, TodayScreen).props.onRetry();
+    fireEvent.click(screen.getByRole("button", { name: "Muat Ulang Hari" }));
+    fireEvent.click(screen.getByRole("button", { name: "Muat Ulang Hari" }));
+    fireEvent.click(screen.getByRole("button", { name: "Muat Ulang Hari" }));
 
-    first.resolve({ context_version: 1 } as TodayResponse);
-    await flushAsyncUpdates();
-    view = renderApp();
-    expect(findElement(view, TodayScreen).props.today).toBeNull();
-    expect(findElement(view, TodayScreen).props.loading).toBe(true);
+    await act(async () => {
+      first.resolve(todayStub(1));
+    });
+    await waitFor(() => {
+      expect(screen.getByTestId("today-version").textContent).toBe("1");
+      expect(screen.getByTestId("today-loading").textContent).toBe("true");
+    });
 
-    second.reject(new Error("stale failure"));
-    await flushAsyncUpdates();
-    view = renderApp();
-    expect(findElement(view, TodayScreen).props.error).toBeNull();
-    expect(findElement(view, TodayScreen).props.loading).toBe(true);
+    await act(async () => {
+      second.reject(new Error("stale failure"));
+    });
+    await waitFor(() => {
+      expect(screen.getByTestId("today-error").textContent).toBe("");
+      expect(screen.getByTestId("today-loading").textContent).toBe("true");
+    });
 
-    const fresh = { context_version: 3 } as TodayResponse;
-    third.resolve(fresh);
-    await flushAsyncUpdates();
-    view = renderApp();
-    expect(findElement(view, TodayScreen).props.today).toBe(fresh);
-    expect(findElement(view, TodayScreen).props.error).toBeNull();
-    expect(findElement(view, TodayScreen).props.loading).toBe(false);
+    await act(async () => {
+      third.resolve(todayStub(3));
+    });
+    await waitFor(() => {
+      expect(screen.getByTestId("today-version").textContent).toBe("3");
+      expect(screen.getByTestId("today-error").textContent).toBe("");
+      expect(screen.getByTestId("today-loading").textContent).toBe("false");
+    });
   });
 });

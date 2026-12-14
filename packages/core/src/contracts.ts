@@ -302,6 +302,17 @@ export const updateCommitmentSchema = z
     message: "Minimal satu field harus diubah"
   });
 
+export const timeResolutionSchema = z.object({
+  resolution_id: idSchema,
+  status: z.enum(["resolved", "needs_clarification", "invalid"]),
+  start_at: utcDateTimeSchema.nullable(),
+  end_at: utcDateTimeSchema.nullable(),
+  timezone: z.string(),
+  source_window: z.enum(["explicit", "availability", "routine", "now"]).nullable(),
+  assumptions: z.array(z.string()),
+  requires_confirmation: z.boolean()
+});
+
 
 const createCaptureRequestSchema = z.object({
   text: z.string().trim().min(1).max(4000),
@@ -1380,6 +1391,7 @@ export type TaskDraft = z.infer<typeof taskDraftSchema>;
 export type Task = z.infer<typeof taskSchema>;
 export type Availability = z.infer<typeof availabilitySchema>;
 export type Commitment = z.infer<typeof commitmentSchema>;
+export type TimeResolution = z.infer<typeof timeResolutionSchema>;
 export type DeviceSession = z.infer<typeof deviceSessionSchema>;
 type PairDevice = z.infer<typeof pairDeviceSchema>;
 export type Bootstrap = z.infer<typeof bootstrapSchema>;
