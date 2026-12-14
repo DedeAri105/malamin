@@ -6,6 +6,8 @@ import type { FastifyInstance } from "fastify";
 import type { SessionResponse } from "@malamin/core";
 import type { AgentLimits } from "../src/config";
 import { createApp } from "../src/app";
+import { EncryptedCredentialStore } from "../src/ai/credential-store";
+import { createEnvMasterKeyProtector } from "../src/ai/env-key-protector";
 
 export type TestApp = {
   app: FastifyInstance;
@@ -39,7 +41,12 @@ export async function createTestApp(
   const app = await createApp({
     databasePath,
     credentialsDir,
-    credentials: options.credentials,
+    credentials:
+      options.credentials ??
+      new EncryptedCredentialStore(
+        credentialsDir,
+        createEnvMasterKeyProtector(TEST_MASTER_KEY)
+      ),
     models: options.models,
     agentLimits: options.agentLimits,
     clock: options.clock,
