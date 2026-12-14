@@ -165,7 +165,7 @@ export function TimePicker({
           onFocus={handleFocus}
           onBlur={handleBlur}
           onKeyDown={handleKeyDown}
-          className={`${INPUT_CLASSES} tabular-time min-w-0 pr-10`}
+          className={`${INPUT_CLASSES} tabular-time min-w-0 pr-10 focus:outline-none focus:ring-2 focus:ring-primary/15`}
         />
         <span
           aria-hidden="true"
@@ -177,12 +177,12 @@ export function TimePicker({
 
       {open && !disabled ? (
         <div
-          className="overlay-lift absolute left-0 top-full z-50 mt-1.5 flex min-w-[220px] gap-2 rounded-lg border border-border bg-surface p-2"
+          className="overlay-lift absolute left-0 top-full z-50 mt-1.5 flex w-max gap-2 rounded-lg border border-border bg-surface p-3 shadow-lg"
           onClick={(event) => event.stopPropagation()}
         >
           <div role="group" aria-label="Jam" className="min-w-0 flex-1">
             <p className="mb-1.5 px-1 text-[11px] font-semibold text-muted">Jam</p>
-            <div className="grid max-h-56 grid-cols-4 gap-0.5 overflow-y-auto pr-0.5">
+            <div className="grid grid-cols-4 gap-1">
               {HOUR_OPTIONS.map((hour) => {
                 const isActive = hour === highlightedHour;
                 return (
@@ -196,7 +196,7 @@ export function TimePicker({
                       event.stopPropagation();
                       handlePickHour(hour);
                     }}
-                    className={`cursor-pointer rounded-md px-1 py-1.5 text-center text-sm tabular-time focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary ${
+                    className={`h-9 w-10 cursor-pointer rounded-lg px-1 text-center text-sm tabular-time focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary ${
                       isActive
                         ? "bg-primary font-semibold text-surface"
                         : "text-ink hover:bg-sand"
@@ -215,7 +215,7 @@ export function TimePicker({
             className="w-16 shrink-0 border-l border-border pl-2"
           >
             <p className="mb-1.5 px-1 text-[11px] font-semibold text-muted">Menit</p>
-            <div className="grid grid-cols-1 gap-0.5">
+            <div className="flex flex-col gap-1">
               {MINUTE_OPTIONS.map((minute) => {
                 const isActive = minute === highlightedMinute;
                 return (
@@ -229,7 +229,7 @@ export function TimePicker({
                       event.stopPropagation();
                       handlePickMinute(minute);
                     }}
-                    className={`cursor-pointer rounded-md px-1 py-1.5 text-center text-sm tabular-time focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary ${
+                    className={`h-9 w-full cursor-pointer rounded-lg px-1 text-center text-sm tabular-time focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary ${
                       isActive
                         ? "bg-primary font-semibold text-surface"
                         : "text-ink hover:bg-sand"
