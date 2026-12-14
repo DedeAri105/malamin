@@ -11,6 +11,7 @@ import {
   SuccessBanner
 } from "../components/ui";
 import { WeeklyScheduleEditor } from "../components/WeeklyScheduleEditor";
+import { TimePicker } from "../components/TimePicker";
 import {
   COMMON_TIMEZONES,
   getDayLabel,
@@ -241,28 +242,22 @@ export function RoutineCommitmentsScreen({
               <label htmlFor="routine-sleep-start" className={LABEL_CLASSES}>
                 Jam mulai tidur
               </label>
-              <input
+              <TimePicker
                 id="routine-sleep-start"
-                type="time"
-                required
                 value={sleepStart}
-                onChange={(e) => setSleepStart(e.target.value)}
+                onChange={(v) => setSleepStart(v)}
                 disabled={savingRoutine}
-                className={`${INPUT_CLASSES} tabular-time`}
               />
             </div>
             <div>
               <label htmlFor="routine-sleep-end" className={LABEL_CLASSES}>
                 Jam bangun
               </label>
-              <input
+              <TimePicker
                 id="routine-sleep-end"
-                type="time"
-                required
                 value={sleepEnd}
-                onChange={(e) => setSleepEnd(e.target.value)}
+                onChange={(v) => setSleepEnd(v)}
                 disabled={savingRoutine}
-                className={`${INPUT_CLASSES} tabular-time`}
               />
             </div>
           </div>
@@ -297,28 +292,24 @@ export function RoutineCommitmentsScreen({
                   <label htmlFor="routine-quiet-start" className={LABEL_CLASSES}>
                     Jam tenang mulai
                   </label>
-                  <input
+                  <TimePicker
                     id="routine-quiet-start"
-                    type="time"
-                    required
                     value={quietHoursStart}
-                    onChange={(e) => setQuietHoursStart(e.target.value)}
+                    onChange={(v) => setQuietHoursStart(v)}
                     disabled={savingRoutine}
-                    className={`${INPUT_CLASSES} tabular-time w-full min-w-0`}
+                    className="w-full min-w-0"
                   />
                 </div>
                 <div>
                   <label htmlFor="routine-quiet-end" className={LABEL_CLASSES}>
                     Jam tenang selesai
                   </label>
-                  <input
+                  <TimePicker
                     id="routine-quiet-end"
-                    type="time"
-                    required
                     value={quietHoursEnd}
-                    onChange={(e) => setQuietHoursEnd(e.target.value)}
+                    onChange={(v) => setQuietHoursEnd(v)}
                     disabled={savingRoutine}
-                    className={`${INPUT_CLASSES} tabular-time w-full min-w-0`}
+                    className="w-full min-w-0"
                   />
                 </div>
               </div>
@@ -375,26 +366,22 @@ export function RoutineCommitmentsScreen({
               <label htmlFor="focus-start" className={LABEL_CLASSES}>
                 Mulai fokus
               </label>
-              <input
+              <TimePicker
                 id="focus-start"
-                type="time"
                 value={focusStart}
-                onChange={(e) => setFocusStart(e.target.value)}
+                onChange={(v) => setFocusStart(v)}
                 disabled={savingFocusProfile}
-                className={`${INPUT_CLASSES} tabular-time`}
               />
             </div>
             <div>
               <label htmlFor="focus-end" className={LABEL_CLASSES}>
                 Selesai fokus
               </label>
-              <input
+              <TimePicker
                 id="focus-end"
-                type="time"
                 value={focusEnd}
-                onChange={(e) => setFocusEnd(e.target.value)}
+                onChange={(v) => setFocusEnd(v)}
                 disabled={savingFocusProfile}
-                className={`${INPUT_CLASSES} tabular-time`}
               />
             </div>
           </div>

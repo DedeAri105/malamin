@@ -64,8 +64,12 @@ describe("RoutineCommitmentsScreen focus profile", () => {
     vi.mocked(updateAvailabilityProfile).mockResolvedValue(availability);
     renderScreen({ onAvailabilitySaved });
 
-    fireEvent.change(screen.getByLabelText("Mulai fokus"), { target: { value: "19:00" } });
-    fireEvent.change(screen.getByLabelText("Selesai fokus"), { target: { value: "22:00" } });
+    const focusStartInput = screen.getByLabelText("Mulai fokus");
+    fireEvent.change(focusStartInput, { target: { value: "19:00" } });
+    fireEvent.keyDown(focusStartInput, { key: "Enter" });
+    const focusEndInput = screen.getByLabelText("Selesai fokus");
+    fireEvent.change(focusEndInput, { target: { value: "22:00" } });
+    fireEvent.keyDown(focusEndInput, { key: "Enter" });
     fireEvent.change(screen.getByLabelText("Durasi sesi fokus (menit)"), {
       target: { value: "50" }
     });

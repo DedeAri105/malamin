@@ -240,8 +240,12 @@ describe("Onboarding wizard optional steps", () => {
     expect(screen.queryByLabelText("Jam tenang mulai")).toBeNull();
     expect(screen.queryByLabelText(/Zona Waktu/)).toBeNull();
 
-    fireEvent.change(screen.getByLabelText("Mulai tidur"), { target: { value: "23:00" } });
-    fireEvent.change(screen.getByLabelText("Bangun"), { target: { value: "05:30" } });
+    const sleepStartInput = screen.getByLabelText("Mulai tidur");
+    fireEvent.change(sleepStartInput, { target: { value: "23:00" } });
+    fireEvent.keyDown(sleepStartInput, { key: "Enter" });
+    const sleepEndInput = screen.getByLabelText("Bangun");
+    fireEvent.change(sleepEndInput, { target: { value: "05:30" } });
+    fireEvent.keyDown(sleepEndInput, { key: "Enter" });
     fireEvent.click(screen.getByLabelText("Aktif Senin"));
     fireEvent.click(screen.getByRole("button", { name: "Simpan Rutinitas & Lanjut" }));
 

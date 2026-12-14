@@ -1,4 +1,4 @@
-import { INPUT_CLASSES } from "./ui";
+import { TimePicker } from "./TimePicker";
 import { TrashIcon } from "./Icons";
 
 export interface WeeklyWindow {
@@ -37,6 +37,27 @@ export function uiIndexForCoreDay(coreDay: number): number {
 export const MAX_SLOTS_PER_DAY = 3;
 export const DEFAULT_SLOT = { start: "19:00", end: "21:00" } as const;
 
+function parseTimeToMinutes(value: string): number | null {
+  const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(value);
+  return match ? Number(match[1]) * 60 + Number(match[2]) : null;
+}
+
+function formatMinutes(totalMinutes: number): string {
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
+}
+
+/** Slot lanjutan: mulai tepat saat slot terakhir selesai, dengan durasi yang sama. */
+function nextSlotAfter(last: WeeklyWindow): { start: string; end: string } {
+  const lastStart = parseTimeToMinutes(last.start);
+  const lastEnd = parseTimeToMinutes(last.end);
+  if (lastStart === null || lastEnd === null) return { ...DEFAULT_SLOT };
+  const endMinutes = Math.min(lastEnd + (lastEnd - lastStart), 23 * 60 + 59);
+  if (endMinutes <= lastEnd) return { ...DEFAULT_SLOT };
+  return { start: last.end, end: formatMinutes(endMinutes) };
+}
+
 function sortWindows(windows: WeeklyWindow[]): WeeklyWindow[] {
   return [...windows].sort((a, b) => {
     const byDay = uiIndexForCoreDay(a.day) - uiIndexForCoreDay(b.day);
@@ -72,7 +93,10 @@ export function WeeklyScheduleEditor({ value, onChange, disabled = false }: Week
   const addSlot = (coreDay: number) => {
     const slots = slotsForDay(coreDay);
     if (slots.length >= MAX_SLOTS_PER_DAY) return;
-    emit([...value, { day: coreDay, ...DEFAULT_SLOT }]);
+    const last = [...slots].sort(
+      (a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end)
+    )[slots.length - 1];
+    emit([...value, { day: coreDay, ...(last ? nextSlotAfter(last) : DEFAULT_SLOT) }]);
   };
 
   const removeSlot = (target: WeeklyWindow) => {
@@ -151,14 +175,13 @@ export function WeeklyScheduleEditor({ value, onChange, disabled = false }: Week
                         >
                           Mulai
                         </label>
-                        <input
+                        <TimePicker
                           id={`weekly-${day.coreDay}-${slotIndex}-start`}
-                          aria-label={`Mulai ${day.label} slot ${slotIndex + 1}`}
-                          type="time"
+                          ariaLabel={`Mulai ${day.label} slot ${slotIndex + 1}`}
                           value={slot.start}
                           disabled={disabled}
-                          onChange={(e) => updateSlot(slot, { start: e.target.value })}
-                          className={`${INPUT_CLASSES} tabular-time w-full min-w-0`}
+                          onChange={(v) => updateSlot(slot, { start: v })}
+                          className="w-full min-w-0"
                         />
                       </div>
                       <div className="min-w-0">
@@ -168,14 +191,13 @@ export function WeeklyScheduleEditor({ value, onChange, disabled = false }: Week
                         >
                           Selesai
                         </label>
-                        <input
+                        <TimePicker
                           id={`weekly-${day.coreDay}-${slotIndex}-end`}
-                          aria-label={`Selesai ${day.label} slot ${slotIndex + 1}`}
-                          type="time"
+                          ariaLabel={`Selesai ${day.label} slot ${slotIndex + 1}`}
                           value={slot.end}
                           disabled={disabled}
-                          onChange={(e) => updateSlot(slot, { end: e.target.value })}
-                          className={`${INPUT_CLASSES} tabular-time w-full min-w-0`}
+                          onChange={(v) => updateSlot(slot, { end: v })}
+                          className="w-full min-w-0"
                         />
                       </div>
                       <button

@@ -8,6 +8,7 @@ import {
 } from "../components/Icons";
 import { MobilePairingSection } from "../components/MobilePairingSection";
 import { WeeklyScheduleEditor } from "../components/WeeklyScheduleEditor";
+import { TimePicker } from "../components/TimePicker";
 import {
   Button,
   ErrorBanner,
@@ -683,26 +684,24 @@ export function OnboardingWizard({
                   <label htmlFor="onb-sleep-start" className={LABEL_CLASSES}>
                     Mulai tidur
                   </label>
-                  <input
+                  <TimePicker
                     id="onb-sleep-start"
-                    type="time"
                     value={sleepStart}
-                    onChange={(e) => setSleepStart(e.target.value)}
+                    onChange={(v) => setSleepStart(v)}
                     disabled={savingRoutine || completing}
-                    className={`${INPUT_CLASSES} tabular-time w-full min-w-0`}
+                    className="w-full min-w-0"
                   />
                 </div>
                 <div>
                   <label htmlFor="onb-sleep-end" className={LABEL_CLASSES}>
                     Bangun
                   </label>
-                  <input
+                  <TimePicker
                     id="onb-sleep-end"
-                    type="time"
                     value={sleepEnd}
-                    onChange={(e) => setSleepEnd(e.target.value)}
+                    onChange={(v) => setSleepEnd(v)}
                     disabled={savingRoutine || completing}
-                    className={`${INPUT_CLASSES} tabular-time w-full min-w-0`}
+                    className="w-full min-w-0"
                   />
                 </div>
               </div>
@@ -723,26 +722,24 @@ export function OnboardingWizard({
                     <label htmlFor="onb-focus-start" className={LABEL_CLASSES}>
                       Mulai fokus
                     </label>
-                    <input
+                    <TimePicker
                       id="onb-focus-start"
-                      type="time"
                       value={focusStart}
-                      onChange={(e) => setFocusStart(e.target.value)}
+                      onChange={(v) => setFocusStart(v)}
                       disabled={savingRoutine || completing}
-                      className={`${INPUT_CLASSES} tabular-time w-full min-w-0`}
+                      className="w-full min-w-0"
                     />
                   </div>
                   <div>
                     <label htmlFor="onb-focus-end" className={LABEL_CLASSES}>
                       Selesai fokus
                     </label>
-                    <input
+                    <TimePicker
                       id="onb-focus-end"
-                      type="time"
                       value={focusEnd}
-                      onChange={(e) => setFocusEnd(e.target.value)}
+                      onChange={(v) => setFocusEnd(v)}
                       disabled={savingRoutine || completing}
-                      className={`${INPUT_CLASSES} tabular-time w-full min-w-0`}
+                      className="w-full min-w-0"
                     />
                   </div>
                   <div>

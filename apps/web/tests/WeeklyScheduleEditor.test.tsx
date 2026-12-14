@@ -62,7 +62,7 @@ describe("WeeklyScheduleEditor", () => {
     expect(onChange).toHaveBeenCalledWith([
       { day: 3, start: "08:00", end: "09:00" },
       { day: 3, start: "10:00", end: "11:00" },
-      { day: 3, start: "19:00", end: "21:00" }
+      { day: 3, start: "11:00", end: "12:00" }
     ]);
 
     cleanup();
@@ -75,6 +75,39 @@ describe("WeeklyScheduleEditor", () => {
       (screen.getByRole("button", { name: "Tambah slot Rabu" }) as HTMLButtonElement).disabled
     ).toBe(true);
     expect(full.onChange).not.toHaveBeenCalled();
+  });
+
+  it("adding a slot continues the last slot instead of duplicating it", () => {
+    const { onChange } = renderEditor([{ day: 2, start: "19:00", end: "21:00" }]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Tambah slot Selasa" }));
+
+    expect(onChange).toHaveBeenCalledWith([
+      { day: 2, start: "19:00", end: "21:00" },
+      { day: 2, start: "21:00", end: "23:00" }
+    ]);
+  });
+
+  it("adding a slot clamps the continuation end to 23:59", () => {
+    const { onChange } = renderEditor([{ day: 2, start: "22:00", end: "23:30" }]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Tambah slot Selasa" }));
+
+    expect(onChange).toHaveBeenCalledWith([
+      { day: 2, start: "22:00", end: "23:30" },
+      { day: 2, start: "23:30", end: "23:59" }
+    ]);
+  });
+
+  it("adding a slot falls back to the default when no room remains after 23:59", () => {
+    const { onChange } = renderEditor([{ day: 2, start: "22:30", end: "23:59" }]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Tambah slot Selasa" }));
+
+    expect(onChange).toHaveBeenCalledWith([
+      { day: 2, start: "19:00", end: "21:00" },
+      { day: 2, start: "22:30", end: "23:59" }
+    ]);
   });
 
   it("deleting the last slot turns the day Off", () => {
@@ -111,10 +144,12 @@ describe("WeeklyScheduleEditor", () => {
 
   it("editing a time input emits the updated slot", () => {
     const { onChange } = renderEditor([{ day: 4, start: "19:00", end: "21:00" }]);
+    const input = screen.getByLabelText("Mulai Kamis slot 1");
 
-    fireEvent.change(screen.getByLabelText("Mulai Kamis slot 1"), {
+    fireEvent.change(input, {
       target: { value: "18:30" }
     });
+    fireEvent.keyDown(input, { key: "Enter" });
 
     expect(onChange).toHaveBeenCalledWith([{ day: 4, start: "18:30", end: "21:00" }]);
   });
