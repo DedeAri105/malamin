@@ -90,7 +90,6 @@ type Commitment = ApiSchemas["Commitment"];
 type SessionResponse = ApiSchemas["SessionResponse"];
 type Task = ApiSchemas["Task"];
 type TaskDraft = ApiSchemas["TaskDraft"];
-type TimeResolution = ApiSchemas["TimeResolution"];
 
 export type { TagSummary, TagsListResponse };
 
@@ -124,6 +123,30 @@ export interface LoginPayload {
   display_name: string;
   pin: string;
 }
+
+export interface PutAiCredentialInput {
+  api_key?: string;
+  base_url?: string;
+}
+
+export type AiModelsResult = AiModelsResponse & {
+  source?: "live" | "fallback";
+  fetched_at?: string;
+  warning?: string;
+};
+
+export type AiConnectionTestResult = AiConnectionTestResponse & {
+  category?: "auth" | "model" | "network" | "rate_limit" | "app_error";
+  latency_ms?: number;
+  verified?: boolean;
+};
+
+export type AiCredentialStatusResult = AiProviderCredentialStatus & {
+  verification_status?: "untested" | "verified" | "failed";
+  verified_at?: string | null;
+  last_error_category?: string | null;
+  last_latency_ms?: number | null;
+};
 
 export interface CreateTaskDraftPayload {
   title: string;
@@ -184,14 +207,6 @@ export interface UpdateCommitmentPayload {
   title?: string;
   start_at?: string;
   end_at?: string;
-}
-
-export interface TimeResolutionPayload {
-  expression?: string;
-  start_at?: string;
-  end_at?: string;
-  now?: string;
-  timezone: string;
 }
 
 export class ApiError extends Error {
@@ -845,6 +860,30 @@ export const api = {
     });
   },
 
+  async changePin(currentPin: string, newPin: string, idempotencyKey?: string): Promise<void> {
+    await request<void>({
+      method: "POST",
+      path: "/auth/change-pin",
+      body: { current_pin: currentPin, new_pin: newPin },
+      idempotencyKey
+    });
+  },
+
+  async resetAccount(
+    pin: string,
+    confirmationText: string,
+    idempotencyKey?: string
+  ): Promise<{ reset: true }> {
+    const res = await request<{ reset: true }>({
+      method: "POST",
+      path: "/auth/reset-account",
+      body: { pin, confirmation_text: confirmationText },
+      idempotencyKey
+    });
+    clearAuthToken();
+    return res;
+  },
+
   async createPairingToken(): Promise<PairingTokenResult> {
     return request<PairingTokenResult>({
       method: "POST",
@@ -1118,19 +1157,6 @@ export const api = {
       path: `/commitments/${encodeURIComponent(id)}/cancel`,
       body: {},
       ifMatch: formatIfMatch(version),
-      idempotencyKey
-    });
-  },
-
-  // Time Resolution
-  async resolveTime(
-    payload: TimeResolutionPayload,
-    idempotencyKey?: string
-  ): Promise<TimeResolution> {
-    return request<TimeResolution>({
-      method: "POST",
-      path: "/time-resolutions",
-      body: payload,
       idempotencyKey
     });
   },
@@ -1410,24 +1436,37 @@ export const api = {
     });
   },
 
-  async listAiModels(provider: string, signal?: AbortSignal): Promise<AiModelsResponse> {
-    return request<AiModelsResponse>({
+  async listAiModels(
+    provider: string,
+    refresh?: boolean | AbortSignal,
+    signal?: AbortSignal
+  ): Promise<AiModelsResult> {
+    const refreshFlag = refresh === true;
+    const effectiveSignal = signal ?? (refresh && typeof refresh === "object" ? refresh : undefined);
+    return request<AiModelsResult>({
       method: "GET",
-      path: `/ai/models${buildQuery({ provider })}`,
-      signal
+      path: `/ai/models${buildQuery({ provider, refresh: refreshFlag ? "true" : undefined })}`,
+      signal: effectiveSignal
     });
   },
 
   async testAiConnection(
     payload: AiConnectionTestRequest,
     idempotencyKey?: string
-  ): Promise<AiConnectionTestResponse> {
-    return request<AiConnectionTestResponse>({
+  ): Promise<AiConnectionTestResult> {
+    return request<AiConnectionTestResult>({
       method: "POST",
       path: "/ai/test-connection",
       body: payload,
       idempotencyKey
     });
+  },
+
+  async testConnection(
+    payload: AiConnectionTestRequest,
+    idempotencyKey?: string
+  ): Promise<AiConnectionTestResult> {
+    return api.testAiConnection(payload, idempotencyKey);
   },
 
   async saveAiSelection(payload: AiSelection, idempotencyKey?: string): Promise<AiSelection> {
@@ -1447,12 +1486,25 @@ export const api = {
     });
   },
 
+  async putAiCredential(
+    provider: string,
+    input: PutAiCredentialInput,
+    idempotencyKey?: string
+  ): Promise<AiCredentialStatusResult> {
+    return request<AiCredentialStatusResult>({
+      method: "PUT",
+      path: `/ai/credentials/${encodeURIComponent(provider)}`,
+      body: input,
+      idempotencyKey
+    });
+  },
+
   async saveAiCredential(
     provider: string,
     payload: PutAiCredentialRequest,
     idempotencyKey?: string
-  ): Promise<AiProviderCredentialStatus> {
-    return request<AiProviderCredentialStatus>({
+  ): Promise<AiCredentialStatusResult> {
+    return request<AiCredentialStatusResult>({
       method: "PUT",
       path: `/ai/credentials/${encodeURIComponent(provider)}`,
       body: payload,
@@ -1673,4 +1725,12 @@ export function resumeAssistantAskUser(
   options?: Parameters<typeof api.resumeAssistantAskUser>[2]
 ): Promise<SendAssistantMessageResponse> {
   return api.resumeAssistantAskUser(sessionId, answers, options);
+}
+
+export function putAiCredential(
+  provider: string,
+  input: PutAiCredentialInput,
+  idempotencyKey?: string
+): Promise<AiCredentialStatusResult> {
+  return api.putAiCredential(provider, input, idempotencyKey);
 }

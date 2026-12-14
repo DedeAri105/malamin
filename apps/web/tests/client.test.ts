@@ -472,3 +472,105 @@ describe("Assistant API client", () => {
     expect(events).toEqual(["thinking"]);
   });
 });
+
+describe("Account security & AI credential client", () => {
+  it("posts change-pin with current and new PINs and resolves on 204", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { api } = await import("../src/api/client");
+    await api.changePin("123456", "654321");
+
+    expect(fetchMock.mock.calls[0]?.[0]).toBe("/v1/auth/change-pin");
+    expect(fetchMock.mock.calls[0]?.[1]?.method).toBe("POST");
+    expect(JSON.parse(fetchMock.mock.calls[0]?.[1]?.body as string)).toEqual({
+      current_pin: "123456",
+      new_pin: "654321"
+    });
+  });
+
+  it("posts reset-account, returns {reset:true}, and clears the in-memory token", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ reset: true }), {
+        status: 200,
+        headers: { "content-type": "application/json" }
+      })
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { api, hasAuthToken, setAuthToken } = await import("../src/api/client");
+    setAuthToken("session-token");
+
+    await expect(api.resetAccount("123456", "HAPUS SEMUA DATA")).resolves.toEqual({
+      reset: true
+    });
+    expect(fetchMock.mock.calls[0]?.[0]).toBe("/v1/auth/reset-account");
+    expect(JSON.parse(fetchMock.mock.calls[0]?.[1]?.body as string)).toEqual({
+      pin: "123456",
+      confirmation_text: "HAPUS SEMUA DATA"
+    });
+    expect(hasAuthToken()).toBe(false);
+  });
+
+  it("passes refresh=true to the AI models endpoint only when requested", async () => {
+    const modelsResponse = {
+      provider: "groq",
+      models: [{ id: "llama-3" }],
+      source: "live",
+      fetched_at: "2026-01-01T00:00:00Z"
+    };
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(modelsResponse), {
+          status: 200,
+          headers: { "content-type": "application/json" }
+        })
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(modelsResponse), {
+          status: 200,
+          headers: { "content-type": "application/json" }
+        })
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { api } = await import("../src/api/client");
+
+    const refreshed = await api.listAiModels("groq", true);
+    expect(refreshed.source).toBe("live");
+    expect(fetchMock.mock.calls[0]?.[0]).toBe("/v1/ai/models?provider=groq&refresh=true");
+
+    await api.listAiModels("groq");
+    expect(fetchMock.mock.calls[1]?.[0]).toBe("/v1/ai/models?provider=groq");
+  });
+
+  it("puts AI credentials with api_key and base_url", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ provider: "custom-openai", configured: true }), {
+        status: 200,
+        headers: { "content-type": "application/json" }
+      })
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { api } = await import("../src/api/client");
+    await api.putAiCredential("custom-openai", {
+      api_key: "sk-test",
+      base_url: "https://contoh.invalid/v1"
+    });
+
+    expect(fetchMock.mock.calls[0]?.[0]).toBe("/v1/ai/credentials/custom-openai");
+    expect(fetchMock.mock.calls[0]?.[1]?.method).toBe("PUT");
+    expect(JSON.parse(fetchMock.mock.calls[0]?.[1]?.body as string)).toEqual({
+      api_key: "sk-test",
+      base_url: "https://contoh.invalid/v1"
+    });
+  });
+
+  it("no longer exposes the removed time-resolution method", async () => {
+    const { api } = await import("../src/api/client");
+
+    expect("resolveTime" in api).toBe(false);
+  });
+});

@@ -1,5 +1,14 @@
 import { DateTime } from "luxon";
-import type { TimeResolution } from "./contracts";
+export type TimeResolution = {
+  resolution_id: string;
+  status: "resolved" | "needs_clarification" | "invalid";
+  start_at: string | null;
+  end_at: string | null;
+  timezone: string;
+  source_window: "explicit" | "availability" | "routine" | "now" | null;
+  assumptions: string[];
+  requires_confirmation: boolean;
+};
 import { invalidRequest, invalidTimeWindow, validationFailed } from "./errors";
 import { createId } from "./ids";
 

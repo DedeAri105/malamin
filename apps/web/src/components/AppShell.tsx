@@ -50,8 +50,6 @@ export interface AppShellProps {
   activeTimezone: string;
   syncing: boolean;
   onRefresh: () => void;
-  onRestartOnboarding: () => void;
-  restartingOnboarding: boolean;
   onLogout: () => void;
   loggingOut: boolean;
   wide?: boolean;
@@ -66,8 +64,6 @@ export function AppShell({
   activeTimezone,
   syncing,
   onRefresh,
-  onRestartOnboarding,
-  restartingOnboarding,
   onLogout,
   loggingOut,
   wide = false,
@@ -169,20 +165,6 @@ export function AppShell({
         </div>
 
         <div className="space-y-1">
-          <button
-            type="button"
-            onClick={() => {
-              setDrawerOpen(false);
-              onRestartOnboarding();
-            }}
-            disabled={restartingOnboarding}
-            className="flex w-full min-h-9 items-center gap-2 rounded-lg px-3 py-1.5 text-left text-xs font-semibold text-muted hover:bg-surface/70 hover:text-ink cursor-pointer disabled:opacity-50"
-          >
-            <SlidersIcon size={15} />
-            <span>
-              {restartingOnboarding ? "Membuka pengaturan awal..." : "Ulangi Pengaturan Awal"}
-            </span>
-          </button>
           <button
             type="button"
             onClick={onLogout}

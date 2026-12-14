@@ -39,11 +39,20 @@ describe("M4 AI Settings & BYOK", () => {
     });
     expect(providersRes.statusCode).toBe(200);
     const providersBody = providersRes.json() as { providers: string[] };
-    expect(providersBody.providers.length).toBeGreaterThanOrEqual(40);
+    expect(providersBody.providers).toContain("opencode-go");
     expect(providersBody.providers).toContain("openai");
     expect(providersBody.providers).toContain("anthropic");
     expect(providersBody.providers).toContain("google");
-    expect([...providersBody.providers].sort()).toEqual(providersBody.providers);
+    expect(providersBody.providers).toContain("openrouter");
+    expect(providersBody.providers).toContain("groq");
+    expect(providersBody.providers).toContain("deepseek");
+    expect(providersBody.providers).toContain("mistral");
+    expect(providersBody.providers).toContain("xai");
+    expect(providersBody.providers).toContain("custom-openai");
+    expect(providersBody.providers).not.toContain("amazon-bedrock");
+    expect(providersBody.providers).not.toContain("azure");
+    expect(providersBody.providers).not.toContain("github-copilot");
+    expect(providersBody.providers).not.toContain("openai-codex");
 
     const modelsRes = await app.inject({
       method: "GET",
@@ -283,6 +292,7 @@ describe("M4 AI Settings & BYOK", () => {
     }));
     const readSpy = vi.spyOn(credentials, "read");
     const runtime = createAiRuntime({ credentials });
+    readSpy.mockClear();
 
     expect(await runtime.hasConfiguredCredential("openai")).toBe(true);
     expect(await runtime.hasConfiguredCredential("openai")).toBe(true);

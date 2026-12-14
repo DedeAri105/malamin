@@ -82,6 +82,22 @@ export const loginSchema = z.object({
   pin: z.string().regex(/^\d{6,12}$/)
 });
 
+export const changePinRequestSchema = z.object({
+  current_pin: z.string().regex(/^\d{6,12}$/),
+  new_pin: z.string().regex(/^\d{6,12}$/)
+});
+
+export const resetAccountConfirmationText = "HAPUS SEMUA DATA" as const;
+
+export const resetAccountRequestSchema = z.object({
+  pin: z.string().regex(/^\d{6,12}$/),
+  confirmation_text: z.literal(resetAccountConfirmationText)
+});
+
+export const resetAccountResponseSchema = z.object({
+  reset: z.literal(true)
+});
+
 export const authStatusResponseSchema = z.object({
   account_exists: z.boolean()
 });
@@ -286,24 +302,6 @@ export const updateCommitmentSchema = z
     message: "Minimal satu field harus diubah"
   });
 
-export const timeResolutionRequestSchema = z.object({
-  expression: z.string().trim().min(1).max(160).optional(),
-  start_at: utcDateTimeSchema.optional(),
-  end_at: utcDateTimeSchema.optional(),
-  now: utcDateTimeSchema.optional(),
-  timezone: z.string().min(1).max(64)
-});
-
-export const timeResolutionSchema = z.object({
-  resolution_id: idSchema,
-  status: z.enum(["resolved", "needs_clarification", "invalid"]),
-  start_at: utcDateTimeSchema.nullable(),
-  end_at: utcDateTimeSchema.nullable(),
-  timezone: z.string(),
-  source_window: z.enum(["explicit", "availability", "routine", "now"]).nullable(),
-  assumptions: z.array(z.string()),
-  requires_confirmation: z.boolean()
-});
 
 const createCaptureRequestSchema = z.object({
   text: z.string().trim().min(1).max(4000),
@@ -355,10 +353,18 @@ const aiIntentSchema = z.enum([
 
 const aiCredentialTypeSchema = z.enum(["api_key", "oauth"]);
 
+export const aiVerificationStatusSchema = z.enum(["untested", "verified", "failed"]);
+
+export const aiErrorCategorySchema = z.enum(["auth", "model", "network", "rate_limit", "app_error"]);
+
 export const aiProviderCredentialStatusSchema = z.object({
   provider: z.string().min(1).max(128),
   type: aiCredentialTypeSchema,
-  configured: z.literal(true)
+  configured: z.boolean(),
+  verification_status: aiVerificationStatusSchema.optional(),
+  verified_at: utcDateTimeSchema.nullable().optional(),
+  last_error_category: aiErrorCategorySchema.nullable().optional(),
+  last_latency_ms: z.number().int().nonnegative().nullable().optional()
 });
 
 const thinkingLevelSchema = z.enum(["off", "low", "medium", "high"]);
@@ -396,7 +402,10 @@ export const aiModelInfoSchema = z.object({
 
 export const aiModelsResponseSchema = z.object({
   provider: z.string().min(1),
-  models: z.array(aiModelInfoSchema)
+  models: z.array(aiModelInfoSchema),
+  source: z.enum(["live", "fallback"]).optional(),
+  fetched_at: utcDateTimeSchema.nullable().optional(),
+  warning: z.string().max(300).optional()
 });
 
 export const aiConnectionTestRequestSchema = z.object({
@@ -416,13 +425,21 @@ export const aiConnectionTestResponseSchema = z.object({
     "timeout",
     "provider_error"
   ]),
+  category: aiErrorCategorySchema.optional(),
+  latency_ms: z.number().int().nonnegative().optional(),
+  verified: z.boolean().optional(),
   message: z.string().min(1).max(300),
   checked_at: utcDateTimeSchema
 });
 
-export const putAiCredentialRequestSchema = z.object({
-  api_key: z.string().trim().min(1).max(4096)
-});
+export const putAiCredentialRequestSchema = z
+  .object({
+    api_key: z.string().trim().min(1).max(4096).optional(),
+    base_url: z.string().trim().url().max(512).optional()
+  })
+  .refine((value) => value.api_key !== undefined || value.base_url !== undefined, {
+    message: "api_key atau base_url wajib diisi"
+  });
 
 export const deleteAiCredentialResponseSchema = z.object({
   provider: z.string().min(1),
@@ -1363,7 +1380,6 @@ export type TaskDraft = z.infer<typeof taskDraftSchema>;
 export type Task = z.infer<typeof taskSchema>;
 export type Availability = z.infer<typeof availabilitySchema>;
 export type Commitment = z.infer<typeof commitmentSchema>;
-export type TimeResolution = z.infer<typeof timeResolutionSchema>;
 export type DeviceSession = z.infer<typeof deviceSessionSchema>;
 type PairDevice = z.infer<typeof pairDeviceSchema>;
 export type Bootstrap = z.infer<typeof bootstrapSchema>;
@@ -1422,6 +1438,11 @@ export type CalendarDeadlineItem = z.infer<typeof calendarDeadlineItemSchema>;
 export type CalendarResponse = z.infer<typeof calendarResponseSchema>;
 type AiIntent = z.infer<typeof aiIntentSchema>;
 export type AiProviderCredentialStatus = z.infer<typeof aiProviderCredentialStatusSchema>;
+export type AiVerificationStatus = z.infer<typeof aiVerificationStatusSchema>;
+export type AiErrorCategory = z.infer<typeof aiErrorCategorySchema>;
+export type ChangePinRequest = z.infer<typeof changePinRequestSchema>;
+export type ResetAccountRequest = z.infer<typeof resetAccountRequestSchema>;
+export type ResetAccountResponse = z.infer<typeof resetAccountResponseSchema>;
 export type AiSelection = z.infer<typeof aiSelectionSchema>;
 export type AiStatusResponse = z.infer<typeof aiStatusResponseSchema>;
 export type AiProvidersResponse = z.infer<typeof aiProvidersResponseSchema>;

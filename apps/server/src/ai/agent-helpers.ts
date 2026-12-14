@@ -1,5 +1,6 @@
 import type { AgentToolResult } from "@earendil-works/pi-agent-core";
 import type { z } from "@malamin/core";
+import type { AiErrorCategory } from "@malamin/core";
 import { redactString } from "./redaction";
 
 const ISO_WITH_ZONE_RE =
@@ -84,6 +85,144 @@ export function classifyProviderError(message: string): ProviderErrorClass {
     return "timeout";
   }
   return "provider_error";
+}
+
+/**
+ * Extracts an explicit HTTP status code from a provider error, looking at
+ * numeric `status`/`statusCode`/`code` fields (including the cause chain)
+ * first, then at a status-looking number inside the message text.
+ */
+export function extractProviderStatusCode(error: unknown): number | undefined {
+  const seen = new Set<object>();
+  let current: unknown = error;
+  for (let depth = 0; depth < 5 && typeof current === "object" && current !== null; depth += 1) {
+    if (seen.has(current)) break;
+    seen.add(current);
+    const record = current as Record<string, unknown>;
+    for (const key of ["status", "statusCode", "status_code"]) {
+      const value = record[key];
+      if (typeof value === "number" && Number.isFinite(value)) return value;
+    }
+    const code = record["code"];
+    if (typeof code === "number" && Number.isFinite(code)) return code;
+    current = record["cause"];
+  }
+  let message = "";
+  if (error instanceof Error) {
+    message = error.message;
+  } else if (typeof error === "string") {
+    message = error;
+  } else if (typeof current === "object" && current !== null && "message" in current && typeof current.message === "string") {
+    message = current.message;
+  }
+  const match = message.match(/\b(400|401|403|404|408|429|500|502|503|504)\b/);
+  return match ? Number(match[1]) : undefined;
+}
+
+function errorMessageText(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  if (typeof error === "string") return error;
+  if (typeof error === "object" && error !== null && "message" in error && typeof error.message === "string") {
+    return error.message;
+  }
+  return "";
+}
+
+const NETWORK_ERROR_TEXT = [
+  "timeout",
+  "timed out",
+  "aborted",
+  "batas waktu",
+  "fetch failed",
+  "network",
+  "econnrefused",
+  "econnreset",
+  "enetunreach",
+  "enotfound",
+  "eai_again",
+  "etimedout",
+  "socket",
+  "dns",
+  "connection"
+] as const;
+
+/**
+ * Classifies a provider failure into the core `AiErrorCategory` buckets:
+ * explicit HTTP status wins (401/403 → auth, 400/404 → model, 429 →
+ * rate_limit, 408/504 → network); otherwise the message text decides, with
+ * timeout/DNS/fetch failures as network and everything else as app_error.
+ */
+export function classifyAiErrorCategory(error: unknown): AiErrorCategory {
+  if (typeof error === "number") {
+    if (error === 401 || error === 403) return "auth";
+    if (error === 429) return "rate_limit";
+    if (error === 400 || error === 404) return "model";
+    if (error === 408 || error === 504) return "network";
+    return "app_error";
+  }
+
+  const statusCode = extractProviderStatusCode(error);
+  if (statusCode !== undefined) return classifyAiErrorCategory(statusCode);
+
+  const text = errorMessageText(error).toLowerCase();
+  if (NETWORK_ERROR_TEXT.some((needle) => text.includes(needle))) return "network";
+  if (
+    text.includes("429") ||
+    text.includes("rate limit") ||
+    text.includes("usage limit") ||
+    text.includes("quota")
+  ) {
+    return "rate_limit";
+  }
+  if (
+    text.includes("model access is disabled") ||
+    text.includes("model access disabled") ||
+    text.includes("permission_error") ||
+    text.includes("401") ||
+    text.includes("403") ||
+    text.includes("unauthorized") ||
+    text.includes("invalid api key") ||
+    text.includes("api key")
+  ) {
+    return "auth";
+  }
+  if (
+    text.includes("404") ||
+    text.includes("model not found") ||
+    text.includes("unknown model") ||
+    text.includes("invalid model") ||
+    text.includes("400") ||
+    text.includes("bad request")
+  ) {
+    return "model";
+  }
+  return "app_error";
+}
+
+/** Maps a diagnostic category back to the legacy connection-test status enum. */
+export function connectionStatusForCategory(
+  category: AiErrorCategory,
+  message?: string
+): Exclude<ProviderErrorClass, "provider_error"> | "provider_error" {
+  switch (category) {
+    case "auth":
+      return message && classifyProviderError(message) === "model_access_disabled"
+        ? "model_access_disabled"
+        : "auth";
+    case "rate_limit":
+      return "rate_limited";
+    case "model":
+      return "model_unavailable";
+    case "network":
+      return "timeout";
+    case "app_error":
+      return "provider_error";
+  }
+}
+
+/** Safe token budget for the connection diagnostic: reasoning models get room to think. */
+export function testConnectionMaxTokens(model: { reasoning?: boolean }): number {
+  return model.reasoning ? 1024 : 32;
 }
 
 export function truncateToolText(text: string, maxChars: number): string {

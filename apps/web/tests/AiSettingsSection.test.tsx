@@ -3,10 +3,22 @@ import type * as ClientModule from "../src/api/client";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { getAiStatusMock, listAiProvidersMock, listAiModelsMock } = vi.hoisted(() => ({
+const {
+  getAiStatusMock,
+  listAiProvidersMock,
+  listAiModelsMock,
+  putCredentialMock,
+  putSelectionMock,
+  testConnectionMock,
+  deleteCredentialMock
+} = vi.hoisted(() => ({
   getAiStatusMock: vi.fn(),
   listAiProvidersMock: vi.fn(),
-  listAiModelsMock: vi.fn()
+  listAiModelsMock: vi.fn(),
+  putCredentialMock: vi.fn(),
+  putSelectionMock: vi.fn(),
+  testConnectionMock: vi.fn(),
+  deleteCredentialMock: vi.fn()
 }));
 
 vi.mock("../src/api/client", async (importOriginal) => {
@@ -17,7 +29,14 @@ vi.mock("../src/api/client", async (importOriginal) => {
       ...actual.api,
       getAiStatus: getAiStatusMock,
       listAiProviders: listAiProvidersMock,
-      listAiModels: listAiModelsMock
+      listAiModels: listAiModelsMock,
+      putAiCredential: putCredentialMock,
+      saveAiCredential: putCredentialMock,
+      putAiSelection: putSelectionMock,
+      saveAiSelection: putSelectionMock,
+      testConnection: testConnectionMock,
+      testAiConnection: testConnectionMock,
+      deleteAiCredential: deleteCredentialMock
     },
     updateAiSelectionSettings: vi.fn().mockResolvedValue({}),
     updateAvailabilityProfile: vi.fn().mockResolvedValue({}),
@@ -34,14 +53,24 @@ const DEFAULT_PROVIDERS = [
   "anthropic",
   "opencode-go",
   "openai",
-  "cerebras",
   "google",
-  "openrouter"
+  "openrouter",
+  "groq",
+  "custom-openai"
 ];
 
 type Overrides = { temperature?: number; max_output_tokens?: number; thinking_level?: string };
+type ProviderStatus = {
+  provider: string;
+  type: "api_key";
+  configured: boolean;
+  verification_status?: "untested" | "verified" | "failed";
+  verified_at?: string | null;
+  last_error_category?: string | null;
+  last_latency_ms?: number | null;
+};
 type StatusExtras = {
-  providers: Array<{ provider: string; type: "api_key"; configured: true }>;
+  providers: ProviderStatus[];
   selection: {
     provider: string;
     model: string;
@@ -59,76 +88,230 @@ function aiStatus(extras: Partial<StatusExtras> = {}): StatusExtras {
   return { providers: [], selection: null, ...extras };
 }
 
+const CHECKED_AT = "2026-12-14T09:30:00.000Z";
+
 async function renderSection() {
   render(<AiSettingsSection />);
   await screen.findByRole("region", { name: "Pengaturan AI dan BYOK" });
 }
 
-describe("AiSettingsSection M3 audit polish", () => {
+describe("AiSettingsSection Gelombang 2", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     listAiProvidersMock.mockResolvedValue({ providers: DEFAULT_PROVIDERS });
-    listAiModelsMock.mockResolvedValue({
-      provider: "openai",
-      models: [{ id: "gpt-4o-mini", name: "GPT-4o mini", contextWindow: 128000 }]
-    });
+    listAiModelsMock.mockImplementation(async (provider: string) => ({
+      provider,
+      source: "live",
+      fetched_at: CHECKED_AT,
+      models:
+        provider === "custom-openai"
+          ? []
+          : [{ id: "gpt-4o-mini", name: "GPT-4o mini", contextWindow: 128000 }]
+    }));
     getAiStatusMock.mockResolvedValue(aiStatus());
+    putCredentialMock.mockResolvedValue({ provider: "custom-openai", configured: true });
+    putSelectionMock.mockImplementation(async (payload: { provider: string; model: string }) => ({
+      provider: payload.provider,
+      model: payload.model
+    }));
+    testConnectionMock.mockResolvedValue({
+      status: "connected",
+      provider: "openai",
+      model: "gpt-4o-mini",
+      message: "OK",
+      checked_at: CHECKED_AT,
+      category: undefined,
+      latency_ms: 842,
+      verified: true
+    });
   });
 
-  it("orders popular providers first, followed by alphabetical", () => {
+  it("orders curated providers with opencode-go first and custom-openai last", () => {
     const sorted = sortProvidersPopularFirst([
       "xai",
       "google",
-      "cerebras",
-      "openai",
+      "custom-openai",
       "opencode-go",
       "anthropic",
-      "openrouter"
+      "openai",
+      "deepseek"
     ]);
     expect(sorted).toEqual([
+      "opencode-go",
       "openai",
       "anthropic",
       "google",
-      "openrouter",
-      "opencode-go",
-      "cerebras",
-      "xai"
+      "deepseek",
+      "xai",
+      "custom-openai"
     ]);
   });
 
-  it("hides model selection, test connection, and unsaved badge until a credential is configured for the selected provider", async () => {
+  it("shows the unconfigured badge and the single save-and-test action before any credential exists", async () => {
+    await renderSection();
+    await screen.findByText("API key AI belum diatur");
+    expect(screen.getAllByText("Belum dikonfigurasi").length).toBeGreaterThan(0);
+    expect(screen.getByText("Simpan & Uji Koneksi")).toBeTruthy();
+    expect(screen.getByText("Segarkan Daftar Model")).toBeTruthy();
+    expect(screen.getByLabelText("Model ID Kustom")).toBeTruthy();
+    expect(screen.queryByText("Test Connection")).toBeNull();
+    expect(screen.queryByText("Simpan Kunci")).toBeNull();
+  });
+
+  it("shows Tersimpan · Belum teruji for a configured but untested provider", async () => {
+    getAiStatusMock.mockResolvedValue(
+      aiStatus({
+        providers: [
+          { provider: "openai", type: "api_key", configured: true, verification_status: "untested" }
+        ],
+        selection: { provider: "openai", model: "gpt-4o-mini" }
+      })
+    );
+    await renderSection();
+    expect((await screen.findAllByText("Tersimpan · Belum teruji")).length).toBeGreaterThan(0);
+    expect(screen.getByText("Hapus Kunci")).toBeTruthy();
+  });
+
+  it("shows Tersimpan · Gagal with category and latency for a failed verification", async () => {
+    getAiStatusMock.mockResolvedValue(
+      aiStatus({
+        providers: [
+          {
+            provider: "openai",
+            type: "api_key",
+            configured: true,
+            verification_status: "failed",
+            last_error_category: "auth",
+            last_latency_ms: 210,
+            verified_at: CHECKED_AT
+          }
+        ],
+        selection: { provider: "openai", model: "gpt-4o-mini" }
+      })
+    );
+    await renderSection();
+    expect((await screen.findAllByText("Tersimpan · Gagal")).length).toBeGreaterThan(0);
+    expect(screen.getByText(/Kunci API ditolak/)).toBeTruthy();
+    expect(screen.getByText(/210 ms/)).toBeTruthy();
+  });
+
+  it("shows Terhubung & Terverifikasi with verified_at and latency for a verified provider", async () => {
+    getAiStatusMock.mockResolvedValue(
+      aiStatus({
+        providers: [
+          {
+            provider: "openai",
+            type: "api_key",
+            configured: true,
+            verification_status: "verified",
+            verified_at: CHECKED_AT,
+            last_latency_ms: 842
+          }
+        ],
+        selection: { provider: "openai", model: "gpt-4o-mini" }
+      })
+    );
+    await renderSection();
+    expect((await screen.findAllByText("Terhubung & Terverifikasi")).length).toBeGreaterThan(0);
+    expect(screen.getByText(/842 ms/)).toBeTruthy();
+  });
+
+  it("saves custom-openai with only a base URL and a custom model id (no api key)", async () => {
     await renderSection();
     await screen.findByText("API key AI belum diatur");
 
-    expect(screen.getByText("API key AI belum diatur")).toBeTruthy();
-    expect(screen.getByText("Simpan Kunci")).toBeTruthy();
-    expect(
-      screen.getByText("Simpan kunci API di atas untuk memilih model dan menguji koneksi.")
-    ).toBeTruthy();
-    expect(screen.queryByText("Pilihan model belum disimpan")).toBeNull();
-    expect(screen.queryByText("Simpan Pilihan Model")).toBeNull();
-    expect(screen.queryByText("Test Connection")).toBeNull();
+    fireEvent.click(screen.getByText("Lokal / Custom OpenAI-Compatible"));
+    fireEvent.change(screen.getByLabelText(/Base URL/), {
+      target: { value: "http://localhost:11434/v1" }
+    });
+    fireEvent.change(screen.getByLabelText("Model ID Kustom"), {
+      target: { value: "llama3.1:8b" }
+    });
+    fireEvent.click(screen.getByText("Simpan & Uji Koneksi"));
+
+    expect(await screen.findByText(/Terhubung & Terverifikasi/)).toBeTruthy();
+    expect(putCredentialMock).toHaveBeenCalledWith("custom-openai", {
+      base_url: "http://localhost:11434/v1"
+    });
+    const credentialPayload = putCredentialMock.mock.calls[0][1] as Record<string, unknown>;
+    expect("api_key" in credentialPayload).toBe(false);
+    expect(putSelectionMock).toHaveBeenCalledWith({
+      provider: "custom-openai",
+      model: "llama3.1:8b"
+    });
+    expect(testConnectionMock).toHaveBeenCalledWith({
+      provider: "custom-openai",
+      model: "llama3.1:8b"
+    });
   });
 
-  it("unlocks model selection, test connection, and unsaved badge once the selected provider has a configured key", async () => {
+  it("refreshes the live model list with listAiModels refresh=true", async () => {
     getAiStatusMock.mockResolvedValue(
       aiStatus({
-        providers: [{ provider: "opencode-go", type: "api_key", configured: true }],
-        selection: { provider: "opencode-go", model: "glm-4" }
+        providers: [{ provider: "openai", type: "api_key", configured: true }],
+        selection: { provider: "openai", model: "gpt-4o-mini" }
       })
     );
-    listAiModelsMock.mockResolvedValue({
-      provider: "opencode-go",
-      models: [{ id: "glm-5", name: "GLM 5", contextWindow: 128000 }]
-    });
-
     await renderSection();
+    await screen.findAllByText("Tersimpan · Belum teruji");
 
-    expect(await screen.findByText("Terkonfigurasi · belum diuji")).toBeTruthy();
-    expect(screen.getByText("Hapus Kunci")).toBeTruthy();
-    expect(screen.getByText("Simpan Pilihan Model")).toBeTruthy();
-    expect(screen.getAllByText("Pilihan model belum disimpan").length).toBeGreaterThan(0);
-    expect(screen.getByText("Test Connection")).toBeTruthy();
+    listAiModelsMock.mockClear();
+    fireEvent.click(screen.getByText("Segarkan Daftar Model"));
+
+    expect(await screen.findByText("Segarkan Daftar Model")).toBeTruthy();
+    expect(listAiModelsMock).toHaveBeenCalledWith("openai", true);
+  });
+
+  it("shows the Indonesian auth diagnostic with latency after a failed test", async () => {
+    getAiStatusMock.mockResolvedValue(
+      aiStatus({
+        providers: [{ provider: "openai", type: "api_key", configured: true }],
+        selection: { provider: "openai", model: "gpt-4o-mini" }
+      })
+    );
+    testConnectionMock.mockResolvedValue({
+      status: "auth",
+      provider: "openai",
+      model: "gpt-4o-mini",
+      message: "401 Unauthorized",
+      checked_at: CHECKED_AT,
+      category: "auth",
+      latency_ms: 45,
+      verified: false
+    });
+    await renderSection();
+    await screen.findAllByText("Tersimpan · Belum teruji");
+
+    fireEvent.click(screen.getByText("Simpan & Uji Koneksi"));
+
+    expect(await screen.findByText(/Kunci API ditolak — periksa kembali API key/)).toBeTruthy();
+    expect(screen.getByText(/45 ms/)).toBeTruthy();
+  });
+
+  it("shows the Indonesian network diagnostic after a timeout test", async () => {
+    getAiStatusMock.mockResolvedValue(
+      aiStatus({
+        providers: [{ provider: "openai", type: "api_key", configured: true }],
+        selection: { provider: "openai", model: "gpt-4o-mini" }
+      })
+    );
+    testConnectionMock.mockResolvedValue({
+      status: "timeout",
+      provider: "openai",
+      model: "gpt-4o-mini",
+      message: "fetch failed",
+      checked_at: CHECKED_AT,
+      category: "network",
+      latency_ms: 3000,
+      verified: false
+    });
+    await renderSection();
+    await screen.findAllByText("Tersimpan · Belum teruji");
+
+    fireEvent.click(screen.getByText("Simpan & Uji Koneksi"));
+
+    expect(await screen.findByText(/Provider tidak terjangkau/)).toBeTruthy();
+    expect(screen.getByText(/3000 ms/)).toBeTruthy();
   });
 
   it("shows capability badges and disables temperature for a reasoning model", async () => {

@@ -46,7 +46,7 @@ function resolveAutoParameters(input: {
   if (input.capabilities.reasoning) {
     return {
       maxTokens: Math.max(input.limits.maxOutputTokens, REASONING_MIN_OUTPUT_TOKENS),
-      thinkingLevel: input.mode === "quick" ? "low" : "medium",
+      thinkingLevel: "low",
       contextProfile
     };
   }

@@ -20,7 +20,6 @@ import {
   saveAvailabilitySchema,
   taskDraftSchema,
   taskSchema,
-  timeResolutionRequestSchema,
   updateCommitmentSchema
 } from "../src/index";
 
@@ -202,16 +201,4 @@ describe("shared contracts", () => {
     expect(() => updateCommitmentSchema.parse({ end_at: "2026-11-25T11:00:00Z" })).not.toThrow();
   });
 
-  it("ignores client-supplied availability and commitments in time resolution input", () => {
-    const parsed = timeResolutionRequestSchema.parse({
-      expression: "malam ini",
-      timezone: "Asia/Jakarta",
-      availability: { sleep_start: "23:00" },
-      commitments: [{ start_at: TIMESTAMP, end_at: TIMESTAMP }]
-    }) as Record<string, unknown>;
-
-    expect(parsed).toEqual({ expression: "malam ini", timezone: "Asia/Jakarta" });
-    expect(parsed.availability).toBeUndefined();
-    expect(parsed.commitments).toBeUndefined();
-  });
 });

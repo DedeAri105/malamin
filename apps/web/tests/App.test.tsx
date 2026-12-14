@@ -8,6 +8,7 @@ const { apiMocks, clearAuthTokenMock } = vi.hoisted(() => ({
   apiMocks: {
     logout: vi.fn(),
     getBootstrap: vi.fn(),
+    getAuthStatus: vi.fn(),
     listTags: vi.fn(),
     listCommitments: vi.fn(),
     listTaskDrafts: vi.fn(),
@@ -104,7 +105,9 @@ async function renderAuthenticatedApp() {
       requestId: "req_test"
     })
   );
+  apiMocks.getAuthStatus.mockResolvedValue({ account_exists: true });
   let view = renderApp();
+  await flushAsyncUpdates();
   await flushAsyncUpdates();
   view = renderApp();
   findElement(view, AuthScreen).props.onAuthenticated(session);

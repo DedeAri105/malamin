@@ -28,7 +28,6 @@ import { registerPlanningRoutes } from "./routes/planning";
 import { registerReminderRoutes } from "./routes/reminders";
 import { registerTaskDraftRoutes } from "./routes/task-drafts";
 import { registerTaskRoutes } from "./routes/tasks";
-import { registerTimeResolutionRoutes } from "./routes/time-resolutions";
 import { registerViewRoutes } from "./routes/views";
 
 export type AppOptions = {
@@ -126,7 +125,6 @@ export async function createApp(options: AppOptions = {}) {
   registerTaskRoutes(app, { db, requireAuth });
   registerAvailabilityRoutes(app, { db, requireAuth });
   registerCommitmentRoutes(app, { db, requireAuth });
-  registerTimeResolutionRoutes(app, { db, requireAuth });
   registerDeviceRoutes(app, { db, requireAuth, rateLimit });
   registerPlanningRoutes(app, { db, requireAuth, ai, limits, clock });
   registerReminderRoutes(app, { db, requireAuth, clock });

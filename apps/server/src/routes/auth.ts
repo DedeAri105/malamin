@@ -1,13 +1,18 @@
 import type { Database } from "bun:sqlite";
+import { existsSync, readdirSync, unlinkSync } from "node:fs";
+import { dirname, join } from "node:path";
 import type { FastifyInstance, preHandlerHookHandler } from "fastify";
 import {
   authRequired,
   authStatusResponseSchema,
+  changePinRequestSchema,
   constraintViolation,
   createId,
   isValidIanaZone,
   loginSchema,
   registerSchema,
+  resetAccountRequestSchema,
+  resetAccountResponseSchema,
   sessionResponseSchema,
   validationFailed
 } from "@malamin/core";
@@ -20,14 +25,51 @@ import { AUTH_RATE_LIMITS, type RateLimit } from "../http/security-controls";
 import { buildSession, sessionResponse } from "../lib/sessions";
 import {
   countUsers,
+  deleteAllAccountData,
   getUserByDisplayName,
   getUserById,
   insertSession,
   insertUser,
   revokeSession,
-  toAccount
+  toAccount,
+  updateUserPinHash
 } from "../repositories/accounts";
 import { insertDefaultArea } from "../repositories/areas";
+
+/**
+ * Directories that can hold this app's BYOK credential files. Mirrors the
+ * defaults in app.ts (`MALAMIN_CREDENTIALS_DIR`, otherwise a
+ * `.malamin-credentials` folder next to the database file); an explicitly
+ * configured directory from the caller wins. Contents are never read here.
+ */
+function credentialDirectories(db: Database, configuredDir?: string): string[] {
+  const dirs = new Set<string>();
+  if (configuredDir) dirs.add(configuredDir);
+  const envDir = process.env.MALAMIN_CREDENTIALS_DIR;
+  if (envDir) dirs.add(envDir);
+  // bun:sqlite exposes the database filename at runtime but its types do not.
+  const dbWithFilename = db as Database & { filename?: string };
+  const filename = dbWithFilename.filename;
+  if (filename && filename !== ":memory:") {
+    dirs.add(join(dirname(filename), ".malamin-credentials"));
+  }
+  return [...dirs];
+}
+
+/**
+ * Account reset removes the one local account, so every file in the dedicated
+ * credential directory (`<provider>.cred.json`, in-flight `.tmp` writes, and
+ * any verification metadata files) must go. File contents are never read.
+ */
+function deleteAllCredentialFiles(db: Database, configuredDir?: string): void {
+  for (const dir of credentialDirectories(db, configuredDir)) {
+    if (!existsSync(dir)) continue;
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (!entry.isFile() && !entry.isSymbolicLink()) continue;
+      unlinkSync(join(dir, entry.name));
+    }
+  }
+}
 
 export function registerAuthRoutes(
   app: FastifyInstance,
@@ -36,9 +78,10 @@ export function registerAuthRoutes(
     requireAuth: preHandlerHookHandler;
     rateLimit: RateLimit;
     secureCookies: boolean;
+    credentialsDir?: string;
   }
 ): void {
-  const { db, requireAuth, rateLimit, secureCookies } = deps;
+  const { db, requireAuth, rateLimit, secureCookies, credentialsDir } = deps;
 
   app.get("/v1/auth/status", async (_request, reply) => {
     reply.header("Cache-Control", "no-store");
@@ -163,6 +206,72 @@ export function registerAuthRoutes(
 
       clearSessionCookie(reply, secureCookies);
       return reply.code(204).send();
+    }
+  );
+
+  app.post(
+    "/v1/auth/change-pin",
+    { preHandler: requireAuth },
+    async (request, reply) => {
+      const auth = authOf(request);
+      const input = changePinRequestSchema.parse(request.body);
+
+      const user = getUserById(db, auth.accountId);
+      if (!user || !(await verifyPin(input.current_pin, user.pin_hash))) {
+        throw authRequired("PIN saat ini salah.");
+      }
+
+      const pinHash = await hashPin(input.new_pin);
+      const updatedAt = nowIso();
+
+      withTransaction(db, () => {
+        const fresh = getUserById(db, auth.accountId);
+        if (!fresh) throw authRequired("PIN saat ini salah.");
+        updateUserPinHash(db, fresh.id, pinHash, updatedAt);
+        recordAudit(db, request, {
+          action: "auth.pin.change",
+          resourceType: "account",
+          resourceId: fresh.id,
+          statusCode: 204
+        });
+      });
+
+      reply.header("Cache-Control", "no-store");
+      return reply.code(204).send();
+    }
+  );
+
+  app.post(
+    "/v1/auth/reset-account",
+    { preHandler: requireAuth },
+    async (request, reply) => {
+      const auth = authOf(request);
+      const input = resetAccountRequestSchema.parse(request.body);
+
+      const user = getUserById(db, auth.accountId);
+      if (!user || !(await verifyPin(input.pin, user.pin_hash))) {
+        throw authRequired("PIN salah.");
+      }
+
+      // FK enforcement must be toggled outside the transaction (the pragma is
+      // a no-op inside one); the block below is fully synchronous, so no other
+      // request can interleave on this connection while it is off.
+      db.exec("PRAGMA foreign_keys = OFF");
+      try {
+        withTransaction(db, () => {
+          const fresh = getUserById(db, auth.accountId);
+          if (!fresh) throw authRequired("PIN salah.");
+          deleteAllAccountData(db, fresh.id);
+        });
+      } finally {
+        db.exec("PRAGMA foreign_keys = ON");
+      }
+
+      deleteAllCredentialFiles(db, credentialsDir);
+
+      reply.header("Cache-Control", "no-store");
+      clearSessionCookie(reply, secureCookies);
+      return reply.send(resetAccountResponseSchema.parse({ reset: true }));
     }
   );
 }

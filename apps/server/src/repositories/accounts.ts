@@ -127,3 +127,83 @@ export function touchSession(db: Database, sessionId: string, usedAt: string): v
 export function revokeSession(db: Database, sessionId: string, revokedAt: string): void {
   db.prepare("UPDATE sessions SET revoked_at = ? WHERE id = ?").run(revokedAt, sessionId);
 }
+
+export function listUsers(db: Database): UserRow[] {
+  return db.query("SELECT * FROM users ORDER BY created_at ASC, id ASC").all() as UserRow[];
+}
+
+export function updateUserPinHash(
+  db: Database,
+  id: string,
+  pinHash: string,
+  updatedAt: string
+): void {
+  db.prepare("UPDATE users SET pin_hash = ?, version = version + 1, updated_at = ? WHERE id = ?").run(
+    pinHash,
+    updatedAt,
+    id
+  );
+}
+
+export function deleteAllSessions(db: Database, accountId: string): void {
+  db.prepare("DELETE FROM sessions WHERE account_id = ?").run(accountId);
+}
+
+// Every account-owned table from src/db/migrations/*.sql, ordered child -> parent
+// so foreign keys (including the NO ACTION references between tasks, drafts,
+// areas, commitments, plan revisions, approvals and plan drafts) never block a
+// delete. `schema_migrations` is deliberately absent. Caller must run this
+// inside a transaction.
+const ACCOUNT_DATA_TABLES_CHILD_FIRST = [
+  "outcomes",
+  "focus_sessions",
+  "reminders",
+  "preparation_steps",
+  "preparation_proposals",
+  "assistant_proposals",
+  "assistant_messages",
+  "assistant_sessions",
+  "agent_capture_sessions",
+  "capture_clarifications",
+  "plan_revisions",
+  "approvals",
+  "plan_drafts",
+  "tasks",
+  "task_drafts",
+  "commitments",
+  "areas",
+  "ai_selections",
+  "availability",
+  "planning_contexts",
+  "device_pairing_tokens",
+  "sessions",
+  "audit_events"
+] as const;
+
+const KNOWN_ACCOUNT_DATA_TABLES = new Set<string>(ACCOUNT_DATA_TABLES_CHILD_FIRST);
+
+export function deleteAllAccountData(db: Database, accountId: string): void {
+  for (const table of ACCOUNT_DATA_TABLES_CHILD_FIRST) {
+    db.prepare(`DELETE FROM "${table}" WHERE account_id = ?`).run(accountId);
+  }
+
+  // Sweep any account_id table added by a later migration that is not listed
+  // above yet, so a reset can never silently leave a future table behind.
+  const tables = db
+    .query("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")
+    .all() as { name: string }[];
+  for (const { name } of tables) {
+    if (name === "schema_migrations" || name === "users" || name === "idempotency_keys") continue;
+    if (KNOWN_ACCOUNT_DATA_TABLES.has(name)) continue;
+    const quoted = name.replaceAll('"', '""');
+    const columns = db.query(`PRAGMA table_info("${quoted}")`).all() as { name: string }[];
+    if (columns.some((column) => column.name === "account_id")) {
+      db.prepare(`DELETE FROM "${quoted}" WHERE account_id = ?`).run(accountId);
+    }
+  }
+
+  // Idempotency rows are keyed by scope = account id (see http/idempotency.ts);
+  // their stored responses can contain a previous session token.
+  db.prepare("DELETE FROM idempotency_keys WHERE scope = ?").run(accountId);
+  db.prepare("DELETE FROM users WHERE id = ?").run(accountId);
+}

@@ -1,9 +1,4 @@
-import type {
-  Priority,
-  TaskDraftStatus,
-  TaskStatus,
-  TimeResolution
-} from "@malamin/core";
+import type { Priority, TaskDraftStatus, TaskStatus } from "@malamin/core";
 
 export const PRIORITY_LABELS: Record<Priority, string> = {
   low: "Rendah",
@@ -25,16 +20,6 @@ export const DRAFT_STATUS_LABELS: Record<TaskDraftStatus, string> = {
   ready: "Draft Siap",
   staged: "Sudah Jadi Kegiatan",
   discarded: "Dibuang"
-};
-
-export const SOURCE_WINDOW_LABELS: Record<
-  NonNullable<TimeResolution["source_window"]>,
-  string
-> = {
-  explicit: "Rentang Eksplisit",
-  availability: "Ketersediaan Mingguan",
-  routine: "Rutinitas Tidur/Bangun",
-  now: "Waktu Saat Ini"
 };
 
 /**

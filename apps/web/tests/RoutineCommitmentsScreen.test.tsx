@@ -96,3 +96,40 @@ describe("RoutineCommitmentsScreen focus profile", () => {
     expect(await screen.findByText(/5-240 menit/)).toBeTruthy();
   });
 });
+
+describe("RoutineCommitmentsScreen quiet hours toggle", () => {
+  it("hides separate quiet inputs by default and reveals them when the toggle is enabled", () => {
+    renderScreen({ availability: null });
+
+    const toggle = screen.getByLabelText(
+      "Bedakan Jam Tenang notifikasi dari Jam Tidur"
+    ) as HTMLInputElement;
+    expect(toggle.checked).toBe(false);
+    expect(screen.queryByLabelText("Jam tenang mulai")).toBeNull();
+    expect(screen.queryByLabelText("Jam tenang selesai")).toBeNull();
+
+    fireEvent.click(toggle);
+
+    expect(toggle.checked).toBe(true);
+    expect(screen.getByLabelText("Jam tenang mulai")).toBeTruthy();
+    expect(screen.getByLabelText("Jam tenang selesai")).toBeTruthy();
+  });
+
+  it("starts separated when saved quiet hours differ from sleep hours", () => {
+    renderScreen({ availability });
+
+    const toggle = screen.getByLabelText(
+      "Bedakan Jam Tenang notifikasi dari Jam Tidur"
+    ) as HTMLInputElement;
+    expect(toggle.checked).toBe(true);
+    expect((screen.getByLabelText("Jam tenang mulai") as HTMLInputElement).value).toBe("22:00");
+  });
+
+  it("renders the weekly schedule editor days instead of the old slot list", () => {
+    renderScreen({ availability: null });
+
+    expect(screen.getByLabelText("Aktif Senin")).toBeTruthy();
+    expect(screen.getByLabelText("Aktif Minggu")).toBeTruthy();
+    expect(screen.queryByText("Tambah Slot")).toBeNull();
+  });
+});

@@ -55,7 +55,8 @@ export const calendarQuerySchema = z.object({
 });
 
 export const aiModelsQuerySchema = z.object({
-  provider: z.string().trim().min(1).max(128)
+  provider: z.string().trim().min(1).max(128),
+  refresh: z.string().optional()
 });
 
 export const deviceSessionListSchema = z.object({

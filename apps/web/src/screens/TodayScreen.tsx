@@ -8,6 +8,7 @@ import { CaptureConfirmationCard, type CaptureConfirmation } from "../components
 import { FocusSessionPanel, type FocusStartTarget } from "../components/FocusSessionPanel";
 import { PlanRevisionHistory } from "../components/PlanRevisionHistory";
 import { ReminderCenter } from "../components/ReminderCenter";
+import { ModelSwitcher } from "../components/ModelSwitcher";
 import { AskUserCard } from "../components/hybrid/AskUserCard";
 import { AutoAppliedReceiptCard } from "../components/hybrid/AutoAppliedReceiptCard";
 import { ProposalPreviewCard } from "../components/hybrid/ProposalPreviewCard";
@@ -217,6 +218,10 @@ export function TodayScreen({
       <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
         {/* Main Column: NL Capture Composer + Priority / Next Session Hero + Alur Waktu Hari Ini */}
         <div className="space-y-6 min-w-0">
+          <div className="flex justify-end">
+            <ModelSwitcher />
+          </div>
+
           <CaptureComposer
             controller={captureController}
             onQuickCreateActivity={onQuickCreateActivity}
@@ -377,11 +382,19 @@ export function TodayScreen({
               </div>
             ) : activeRevision === null && activeTasks.length === 0 ? (
               <div className="rounded-xl bg-sand p-4 space-y-3">
-                <h3 className="text-sm font-semibold text-ink">Mulai di sini</h3>
+                <h3 className="text-sm font-semibold text-ink">
+                  Ceritakan kegiatanmu, biar asisten menyusunnya
+                </h3>
+                <p className="text-xs leading-5 text-muted">
+                  Tulis kegiatan dengan bahasa sehari-hari — misalnya “Belajar SPK besok jam
+                  10–12” — asisten akan membaca jadwalmu, menanyakan hal yang belum jelas bila
+                  perlu, lalu mengusulkan rencana untuk kamu setujui. Tidak ada form rumit:
+                  cukup tulis seperti bicara.
+                </p>
                 <ol className="list-decimal space-y-1.5 pl-4 text-xs leading-5 text-ink">
-                  <li>Tulis kegiatan di kotak atas</li>
-                  <li>Tinjau draft &amp; usulan langkah</li>
-                  <li>Setujui rencana → muncul di Kalender</li>
+                  <li>Tulis kegiatanmu di kotak atas dengan bahasa sehari-hari</li>
+                  <li>Asisten menanyakan hal yang belum jelas, lalu menyiapkan usulan rencana</li>
+                  <li>Setujui usulan → jadwalmu muncul di Kalender</li>
                 </ol>
                 {!routineConfigured && (
                   <div className="pt-1">
@@ -395,8 +408,8 @@ export function TodayScreen({
             ) : activeRevision === null ? (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-sand p-4">
                 <p className="text-xs leading-5 text-ink">
-                  Belum ada jadwal aktif hari ini — pilih kegiatan di Tugas atau tangkap kegiatan
-                  baru di atas.
+                  Belum ada jadwal aktif hari ini — ceritakan kegiatan baru di kotak atas, atau
+                  pilih kegiatan yang sudah ada di Tugas.
                 </p>
                 <Button variant="secondary" size="sm" onClick={() => onNavigate("tasks")}>
                   Lihat Tugas
@@ -580,7 +593,7 @@ export function TodayScreen({
 
             {!today || today.priorities.length === 0 ? (
               <div className="rounded-xl bg-sand p-4 text-xs leading-5 text-muted">
-                Belum ada kegiatan aktif. Tambahkan kegiatan baru untuk mulai menyusun prioritas.
+                Belum ada kegiatan aktif. Ceritakan kegiatanmu di kotak atas, asisten akan membantu menyusun prioritasnya.
               </div>
             ) : (
               <ul className="divide-y divide-border">
@@ -633,7 +646,7 @@ export function TodayScreen({
                               onClick={() => onOpenPlanPreview(fullTask)}
                             >
                               <LayersIcon size={13} />
-                              <span>Planning Plan</span>
+                              <span>Minta asisten menyusun rencana</span>
                             </Button>
                           ) : null}
                         </div>

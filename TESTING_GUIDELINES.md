@@ -4,15 +4,15 @@ Aturan test dan verifikasi MalamIn. Dokumen ini adalah **satu-satunya sumber bas
 
 ## 1. Checkpoint baseline
 
-Diukur pada 13 Desember 2026, Bun 1.4.4, branch `chore/ci-test-hygiene-and-docs`:
+Diukur pada 15 Desember 2026, Bun 1.4.4, branch `feat/jellyfin-onboarding-live-byok`:
 
 | Pemeriksaan | Hasil |
 |---|---|
-| File test Vitest | **73 file** |
-| Test Vitest | **478 lulus** |
+| File test Vitest | **79 file** |
+| Test Vitest | **535 lulus** |
 | Typecheck + build | lulus |
-| E2E Playwright | **9 test**, dijalankan **19 kali** (9 × 2 project desktop/mobile + 1 setup auth) |
-| `bun run check:fast` (warm) | **±7-11 detik** (typecheck incremental + 109 test core; diukur 7,65 dtk dan 10,47 dtk pada 2026-12-14, bervariasi dengan beban mesin) |
+| E2E Playwright | **9 test**, dijalankan **19 kali** (9 × 2 project desktop/mobile + 1 setup auth) — terakhir sebelum checkpoint ini, belum dijalankan ulang |
+| `bun run check:fast` (warm) | **±8 detik** (typecheck incremental + 108 test core; diukur 7,82 dtk pada 2026-12-15) |
 
 Angka di atas adalah checkpoint, bukan jaminan abadi. Bila suite berubah, perbarui tabel ini dan jangan menyebar angka baru ke dokumen lain. Jangan mengklaim angka yang belum benar-benar dijalankan.
 
@@ -59,7 +59,7 @@ E2E tidak dijalankan di CI karena membutuhkan browser dan dua server; jalankan l
 |---|---|---|
 | Unit domain | Vitest (`packages/core/tests/`) | Waktu/DST/cross-midnight, planner (konflik, commitment, deadline, durasi, jeda), distribusi sesi, reminder, parameter model. |
 | Contract server | Vitest (`apps/server/tests/`) | REST/OpenAPI, auth/session/pairing, tool input/output, error shape, approval/hash/context version, SSE, redaksi secret, idempotency, transaksi SQLite. |
-| Web component | Vitest (`apps/web/tests/`) | Render komponen via hook harness, state, aksesibilitas, interaksi, tiga kartu hybrid. |
+| Web component | Vitest (`apps/web/tests/`) | Render komponen via Testing Library + happy-dom, state, aksesibilitas, interaksi, tiga kartu hybrid. |
 | E2E Web | Playwright (`e2e/*.spec.ts`) | First-run, tiga kanvas konsisten, plan preview → approval, focus/outcome/replan, capture tanpa provider, Asisten, BYOK settings roundtrip, session reload. Desktop + mobile. |
 
 ## 5. Larangan

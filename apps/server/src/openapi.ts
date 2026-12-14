@@ -27,6 +27,9 @@ import {
   availabilitySchema,
   bootstrapSchema,
   calendarResponseSchema,
+  changePinRequestSchema,
+  resetAccountRequestSchema,
+  resetAccountResponseSchema,
   captureClarificationQuestionSchema,
   capturePreparationProposalSchema,
   capturePreparationStepSchema,
@@ -79,8 +82,6 @@ import {
   tagsListResponseSchema,
   taskDraftSchema,
   taskSchema,
-  timeResolutionRequestSchema,
-  timeResolutionSchema,
   todayResponseSchema,
   updateCommitmentSchema,
   updatePreparationStepSchema,
@@ -161,6 +162,9 @@ export function buildOpenApiDocument() {
     SessionResponse: sessionResponseSchema,
     RegisterRequest: registerSchema,
     LoginRequest: loginSchema,
+    ChangePinRequest: changePinRequestSchema,
+    ResetAccountRequest: resetAccountRequestSchema,
+    ResetAccountResponse: resetAccountResponseSchema,
     AuthStatusResponse: authStatusResponseSchema,
     PairDeviceRequest: pairDeviceSchema,
     DeviceSession: deviceSessionSchema,
@@ -176,8 +180,6 @@ export function buildOpenApiDocument() {
     Commitment: commitmentSchema,
     CreateCommitmentRequest: createCommitmentSchema,
     UpdateCommitmentRequest: updateCommitmentSchema,
-    TimeResolutionRequest: timeResolutionRequestSchema,
-    TimeResolution: timeResolutionSchema,
     Bootstrap: bootstrapSchema,
     PreparationStep: preparationStepSchema,
     PreparationProposal: preparationProposalSchema,
@@ -282,6 +284,29 @@ export function buildOpenApiDocument() {
     summary: "Mencabut sesi saat ini",
     security: bearer,
     responses: { 204: { description: "Sesi dicabut" }, ...errorResponses }
+  });
+
+  registry.registerPath({
+    method: "post",
+    path: "/v1/auth/change-pin",
+    tags: ["Auth"],
+    summary: "Mengganti PIN lokal akun (sesi aktif wajib)",
+    security: bearer,
+    request: { body: { content: { "application/json": { schema: changePinRequestSchema } } } },
+    responses: { 204: { description: "PIN diganti" }, ...errorResponses }
+  });
+
+  registry.registerPath({
+    method: "post",
+    path: "/v1/auth/reset-account",
+    tags: ["Auth"],
+    summary: "Menghapus akun beserta seluruh data dan kredensial BYOK",
+    security: bearer,
+    request: { body: { content: { "application/json": { schema: resetAccountRequestSchema } } } },
+    responses: {
+      200: { description: "Akun direset", ...json(resetAccountResponseSchema) },
+      ...errorResponses
+    }
   });
 
   registry.registerPath({
@@ -576,20 +601,6 @@ export function buildOpenApiDocument() {
     }
   });
 
-  registry.registerPath({
-    method: "post",
-    path: "/v1/time-resolutions",
-    tags: ["Time"],
-    summary: "Menyelesaikan ekspresi waktu deterministik",
-    security: bearer,
-    request: {
-      body: { content: { "application/json": { schema: timeResolutionRequestSchema } } }
-    },
-    responses: {
-      201: { description: "Hasil resolusi waktu", ...json(timeResolutionSchema) },
-      ...errorResponses
-    }
-  });
 
   registry.registerPath({
     method: "get",
@@ -1356,11 +1367,6 @@ export function buildOpenApiDocument() {
     "/v1/devices/pair": true,
     "/v1/auth/pair": true
   };
-  // The route computes the resolution and writes an audit entry, but it does not
-  // participate in the idempotency-key store, so the header must not be advertised.
-  const noIdempotencyPaths: Record<string, true> = {
-    "/v1/time-resolutions": true
-  };
   const ifMatchSuffixes = [
     "/archive",
     "/stage",
@@ -1447,9 +1453,7 @@ export function buildOpenApiDocument() {
       operation.operationId ??= operationIdFor(method, path);
 
       if (
-        (["post", "patch", "put"].includes(method) &&
-          !tokenIssuingPaths[path] &&
-          !noIdempotencyPaths[path]) ||
+        (["post", "patch", "put"].includes(method) && !tokenIssuingPaths[path]) ||
         (method === "delete" &&
           (path === "/v1/ai/credentials/{provider}" ||
             path === "/v1/assistant/sessions/{sessionId}"))

@@ -15,10 +15,16 @@ import {
   notFound,
   putAiCredentialRequestSchema,
   validationFailed,
-  type AiParameterOverrides
+  type AiErrorCategory,
+  type AiParameterOverrides,
 } from "@malamin/core";
-import { createAiSessionId, MALAMIN_AI_IDENTITY, type AiRuntime } from "../ai/catalog";
-import { classifyProviderError } from "../ai/agent-helpers";
+import { createAiSessionId, CUSTOM_OPENAI_PROVIDER_ID, MALAMIN_AI_IDENTITY, type AiRuntime } from "../ai/catalog";
+import {
+  classifyAiErrorCategory,
+  connectionStatusForCategory,
+  testConnectionMaxTokens
+} from "../ai/agent-helpers";
+import { CREDENTIAL_BASE_URL_ENV_KEY, getCredentialBaseUrl } from "../ai/credential-store";
 import { resolveStreamParameters } from "../ai/parameter-resolver";
 import { AI_RATE_LIMITS, DEFAULT_AGENT_LIMITS, type AgentLimits } from "../config";
 import { nowIso } from "../db";
@@ -93,12 +99,28 @@ export function registerAiRoutes(
     });
   });
 
-  app.get("/v1/ai/models", { preHandler: requireAuth }, async (request) => {
+  app.get("/v1/ai/models", { preHandler: requireAuth }, async (request, reply) => {
     const query = aiModelsQuerySchema.parse(request.query ?? {});
-    const models = ai.listModels(query.provider);
+    const rawQuery = (request.query ?? {}) as Record<string, unknown>;
+    const refresh =
+      rawQuery["refresh"] === "true" || rawQuery["refresh"] === "1" || rawQuery["refresh"] === true;
+    if (!ai.hasProvider(query.provider)) {
+      throw notFound(`Provider AI '${query.provider}' tidak ditemukan di katalog.`);
+    }
+    reply.header("Cache-Control", "no-store");
+    if (ai.getLiveModels) {
+      const live = await ai.getLiveModels(query.provider, { refresh });
+      return aiModelsResponseSchema.parse({
+        provider: query.provider,
+        models: live.models,
+        source: live.source,
+        fetched_at: live.fetched_at,
+        ...(live.warning ? { warning: live.warning } : {})
+      });
+    }
     return aiModelsResponseSchema.parse({
       provider: query.provider,
-      models
+      models: ai.listModels(query.provider)
     });
   });
 
@@ -130,8 +152,31 @@ export function registerAiRoutes(
         },
         async () => {
           const checkedAt = nowIso();
+          const startedAt = performance.now();
           let status: "connected" | "rate_limited" | "auth" | "model_access_disabled" | "model_unavailable" | "timeout" | "provider_error" = "connected";
+          let category: AiErrorCategory | undefined;
           let message = "Koneksi berhasil. Model merespons permintaan uji.";
+
+          const applyFailure = (failure: unknown, fallbackText: string): void => {
+            category = classifyAiErrorCategory(failure);
+            const text =
+              failure instanceof Error
+                ? failure.message
+                : typeof failure === "string"
+                  ? failure
+                  : fallbackText;
+            status = connectionStatusForCategory(category, text);
+            message =
+              category === "auth"
+                ? "Provider menolak kredensial yang disimpan."
+                : category === "rate_limit"
+                  ? "Provider membatasi kuota permintaan."
+                  : category === "model"
+                    ? "Model tidak ditemukan atau tidak dapat memproses permintaan uji."
+                    : category === "network"
+                      ? "Provider tidak dapat dijangkau atau tidak merespons tepat waktu."
+                      : "Model tidak dapat memproses permintaan uji.";
+          };
 
           try {
             const response = await ai.models.completeSimple(
@@ -140,44 +185,54 @@ export function registerAiRoutes(
                 messages: [
                   {
                     role: "user",
-                    content: "Reply with OK.",
+                    content: "Balas OK.",
                     timestamp: Date.now()
                   }
                 ]
               },
               {
-                maxTokens: 1,
+                maxTokens: testConnectionMaxTokens(model),
                 sessionId: createAiSessionId(),
                 identity: MALAMIN_AI_IDENTITY,
                 signal: AbortSignal.timeout(15_000)
               }
             );
             if (response.errorMessage || response.stopReason === "error") {
-              status = classifyProviderError(response.errorMessage ?? "Provider returned an error");
-              message = status === "auth"
-                ? "Provider menolak kredensial yang disimpan."
-                : status === "rate_limited"
-                  ? "Provider membatasi kuota permintaan."
-                  : "Model tidak dapat memproses permintaan uji.";
+              applyFailure(
+                response.errorMessage ?? "Provider returned an error",
+                "Provider returned an error"
+              );
             } else if (response.stopReason === "aborted") {
-              status = "timeout";
-              message = "Provider tidak merespons tepat waktu.";
+              applyFailure(new Error("Provider timeout"), "Provider timeout");
             }
           } catch (err) {
-            status = classifyProviderError(err instanceof Error ? err.message : String(err));
-            message = status === "auth"
-              ? "Provider menolak kredensial yang disimpan."
-              : status === "rate_limited"
-                ? "Provider membatasi kuota permintaan."
-                : status === "timeout"
-                  ? "Provider tidak merespons tepat waktu."
-                  : "Model tidak dapat memproses permintaan uji.";
+            applyFailure(err, String(err));
+          }
+
+          const latencyMs = Math.max(0, Math.round(performance.now() - startedAt));
+          const verified = status === "connected";
+
+          if (ai.saveProviderVerification) {
+            try {
+              await ai.saveProviderVerification(input.provider, {
+                verification_status: verified ? "verified" : "failed",
+                verified_at: verified ? checkedAt : null,
+                last_error_category: verified ? null : (category ?? "app_error"),
+                last_latency_ms: latencyMs
+              });
+            } catch {
+              // Verification metadata is best-effort; the diagnostic result
+              // above is authoritative for this response.
+            }
           }
 
           const body = aiConnectionTestResponseSchema.parse({
             provider: input.provider,
             model: input.model,
             status,
+            ...(category !== undefined ? { category } : {}),
+            latency_ms: latencyMs,
+            verified,
             message,
             checked_at: checkedAt
           });
@@ -189,7 +244,7 @@ export function registerAiRoutes(
                 resourceType: "ai_provider",
                 resourceId: input.provider,
                 statusCode: 200,
-                details: { provider: input.provider, model: input.model, status }
+                details: { provider: input.provider, model: input.model, status, category: category ?? null, latency_ms: latencyMs, verified }
               });
 
               return {
@@ -217,6 +272,14 @@ export function registerAiRoutes(
       }
 
       const input = putAiCredentialRequestSchema.parse(request.body);
+      const isCustomOpenAi = providerId === CUSTOM_OPENAI_PROVIDER_ID;
+      const normalizedBaseUrl = input.base_url?.replace(/\/+$/, "");
+      if (normalizedBaseUrl !== undefined && !isCustomOpenAi && input.api_key === undefined) {
+        throw validationFailed(
+          "base_url hanya tersedia untuk provider Lokal/Custom OpenAI-Compatible.",
+          { field: "base_url" }
+        );
+      }
       const outcome = await executeIdempotentAsync(
         db,
         request,
@@ -227,10 +290,20 @@ export function registerAiRoutes(
           required: true
         },
         async () => {
-          await ai.credentials.modify(providerId, async () => ({
-            type: "api_key",
-            key: input.api_key
-          }));
+          await ai.credentials.modify(providerId, async (current) => {
+            const currentApiKey = current?.type === "api_key" ? current : undefined;
+            const nextKey = input.api_key ?? currentApiKey?.key;
+            const nextBaseUrl = isCustomOpenAi
+              ? (normalizedBaseUrl ?? getCredentialBaseUrl(currentApiKey))
+              : undefined;
+            return {
+              type: "api_key" as const,
+              ...(nextKey !== undefined ? { key: nextKey } : {}),
+              ...(nextBaseUrl !== undefined
+                ? { env: { [CREDENTIAL_BASE_URL_ENV_KEY]: nextBaseUrl } }
+                : {})
+            };
+          });
           ai.invalidateConfiguredCredential(providerId);
 
           const statusBody = aiProviderCredentialStatusSchema.parse({
@@ -246,8 +319,13 @@ export function registerAiRoutes(
                 resourceType: "ai_credential",
                 resourceId: providerId,
                 statusCode: 200,
-                details: { provider: providerId, type: "api_key", configured: true },
-                extraSecrets: [input.api_key]
+                details: {
+                  provider: providerId,
+                  type: "api_key",
+                  configured: true,
+                  base_url_configured: normalizedBaseUrl !== undefined
+                },
+                extraSecrets: input.api_key ? [input.api_key] : []
               });
 
               return {

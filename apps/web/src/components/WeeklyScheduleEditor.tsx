@@ -1,0 +1,226 @@
+import { INPUT_CLASSES } from "./ui";
+import { TrashIcon } from "./Icons";
+
+export interface WeeklyWindow {
+  day: number;
+  start: string;
+  end: string;
+}
+
+/**
+ * UI order Senin..Minggu mapped to core day numbers.
+ * Verified against packages/core/src/planner.ts: Luxon weekday is
+ * Senin=1 .. Sabtu=6, Minggu=7, and the planner uses `weekday % 7`,
+ * so Minggu is stored as 0.
+ */
+export const UI_DAYS: ReadonlyArray<{ label: string; coreDay: number }> = [
+  { label: "Senin", coreDay: 1 },
+  { label: "Selasa", coreDay: 2 },
+  { label: "Rabu", coreDay: 3 },
+  { label: "Kamis", coreDay: 4 },
+  { label: "Jumat", coreDay: 5 },
+  { label: "Sabtu", coreDay: 6 },
+  { label: "Minggu", coreDay: 0 }
+];
+
+/** UI index 0=Senin..6=Minggu -> core day number (Minggu=0). */
+export function coreDayForUiIndex(uiIndex: number): number {
+  return UI_DAYS[uiIndex]?.coreDay ?? uiIndex;
+}
+
+/** Core day number -> UI index 0=Senin..6=Minggu. */
+export function uiIndexForCoreDay(coreDay: number): number {
+  const index = UI_DAYS.findIndex((day) => day.coreDay === coreDay);
+  return index === -1 ? 0 : index;
+}
+
+export const MAX_SLOTS_PER_DAY = 3;
+export const DEFAULT_SLOT = { start: "19:00", end: "21:00" } as const;
+
+function sortWindows(windows: WeeklyWindow[]): WeeklyWindow[] {
+  return [...windows].sort((a, b) => {
+    const byDay = uiIndexForCoreDay(a.day) - uiIndexForCoreDay(b.day);
+    return byDay !== 0 ? byDay : a.start.localeCompare(b.start);
+  });
+}
+
+export interface WeeklyScheduleEditorProps {
+  value: WeeklyWindow[];
+  onChange: (next: WeeklyWindow[]) => void;
+  disabled?: boolean;
+}
+
+export function WeeklyScheduleEditor({ value, onChange, disabled = false }: WeeklyScheduleEditorProps) {
+  const emit = (next: WeeklyWindow[]) => onChange(sortWindows(next));
+
+  const slotsForDay = (coreDay: number) => value.filter((w) => w.day === coreDay);
+
+  const setDayEnabled = (coreDay: number, enabled: boolean) => {
+    if (!enabled) {
+      emit(value.filter((w) => w.day !== coreDay));
+      return;
+    }
+    if (slotsForDay(coreDay).length === 0) {
+      emit([...value, { day: coreDay, ...DEFAULT_SLOT }]);
+    }
+  };
+
+  const updateSlot = (target: WeeklyWindow, patch: Partial<WeeklyWindow>) => {
+    emit(value.map((w) => (w === target ? { ...w, ...patch } : w)));
+  };
+
+  const addSlot = (coreDay: number) => {
+    const slots = slotsForDay(coreDay);
+    if (slots.length >= MAX_SLOTS_PER_DAY) return;
+    emit([...value, { day: coreDay, ...DEFAULT_SLOT }]);
+  };
+
+  const removeSlot = (target: WeeklyWindow) => {
+    emit(value.filter((w) => w !== target));
+  };
+
+  const applyPreset = (coreDays: number[]) => {
+    emit(coreDays.map((day) => ({ day, ...DEFAULT_SLOT })));
+  };
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <ButtonPreset
+          label="Samakan hari kerja"
+          disabled={disabled}
+          onClick={() => applyPreset([1, 2, 3, 4, 5])}
+        />
+        <ButtonPreset
+          label="Setiap hari"
+          disabled={disabled}
+          onClick={() => applyPreset(UI_DAYS.map((d) => d.coreDay))}
+        />
+      </div>
+      <p className="text-xs leading-5 text-muted">
+        Hari yang Off dihindari asisten AI untuk blok otomatis kecuali diminta eksplisit.
+      </p>
+
+      <div className="space-y-2">
+        {UI_DAYS.map((day) => {
+          const slots = slotsForDay(day.coreDay);
+          const enabled = slots.length > 0;
+          return (
+            <section
+              key={day.coreDay}
+              aria-label={`Jadwal ${day.label}`}
+              className="rounded-lg bg-surface/60 p-3 space-y-2"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="flex items-center gap-2 text-sm font-semibold text-ink">
+                  <input
+                    type="checkbox"
+                    aria-label={`Aktif ${day.label}`}
+                    checked={enabled}
+                    disabled={disabled}
+                    onChange={(e) => setDayEnabled(day.coreDay, e.target.checked)}
+                    className="h-4 w-4 shrink-0 cursor-pointer disabled:cursor-not-allowed"
+                  />
+                  <span>{day.label}</span>
+                  <span className="text-xs font-medium text-muted">{enabled ? "On" : "Off"}</span>
+                </label>
+                {enabled && (
+                  <button
+                    type="button"
+                    aria-label={`Tambah slot ${day.label}`}
+                    disabled={disabled || slots.length >= MAX_SLOTS_PER_DAY}
+                    onClick={() => addSlot(day.coreDay)}
+                    className="rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs font-semibold text-ink hover:bg-sand cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    + slot
+                  </button>
+                )}
+              </div>
+
+              {enabled ? (
+                <div className="space-y-2">
+                  {slots.map((slot, slotIndex) => (
+                    <div
+                      key={`${slot.day}-${slotIndex}-${slot.start}`}
+                      className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-2"
+                    >
+                      <div className="min-w-0">
+                        <label
+                          htmlFor={`weekly-${day.coreDay}-${slotIndex}-start`}
+                          className="block text-[11px] font-semibold text-muted mb-1"
+                        >
+                          Mulai
+                        </label>
+                        <input
+                          id={`weekly-${day.coreDay}-${slotIndex}-start`}
+                          aria-label={`Mulai ${day.label} slot ${slotIndex + 1}`}
+                          type="time"
+                          value={slot.start}
+                          disabled={disabled}
+                          onChange={(e) => updateSlot(slot, { start: e.target.value })}
+                          className={`${INPUT_CLASSES} tabular-time w-full min-w-0`}
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <label
+                          htmlFor={`weekly-${day.coreDay}-${slotIndex}-end`}
+                          className="block text-[11px] font-semibold text-muted mb-1"
+                        >
+                          Selesai
+                        </label>
+                        <input
+                          id={`weekly-${day.coreDay}-${slotIndex}-end`}
+                          aria-label={`Selesai ${day.label} slot ${slotIndex + 1}`}
+                          type="time"
+                          value={slot.end}
+                          disabled={disabled}
+                          onChange={(e) => updateSlot(slot, { end: e.target.value })}
+                          className={`${INPUT_CLASSES} tabular-time w-full min-w-0`}
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        aria-label={`Hapus slot ${day.label} ${slotIndex + 1}`}
+                        disabled={disabled}
+                        onClick={() => removeSlot(slot)}
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-muted hover:text-danger cursor-pointer disabled:opacity-50"
+                      >
+                        <TrashIcon size={15} />
+                      </button>
+                    </div>
+                  ))}
+                  {slots.length >= MAX_SLOTS_PER_DAY && (
+                    <p className="text-[11px] text-muted">Maksimal 3 slot per hari.</p>
+                  )}
+                </div>
+              ) : (
+                <p className="text-xs text-muted">Off — tidak ada jendela untuk hari ini.</p>
+              )}
+            </section>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function ButtonPreset({
+  label,
+  disabled,
+  onClick
+}: {
+  label: string;
+  disabled: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+      className="rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-ink hover:bg-sand cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+    >
+      {label}
+    </button>
+  );
+}

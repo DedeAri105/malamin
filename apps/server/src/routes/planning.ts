@@ -4,6 +4,7 @@ import {
   AppError,
   applyPlanRequestSchema,
   applyPlanResponseSchema,
+  aiParameterOverridesSchema,
   approvalRequired,
   assertPreparationStepTransition,
   buildDefaultPreparationSteps,
@@ -603,6 +604,13 @@ export function registerPlanningRoutes(
               ]
             };
           } else {
+            const storedOverrides = (() => {
+              try {
+                return aiParameterOverridesSchema.parse(JSON.parse(selection.overrides_json));
+              } catch {
+                return undefined;
+              }
+            })();
             const authored = await withClientDisconnect(reply.raw, (signal) =>
               authorPlanSessions({
                 ai,
@@ -612,6 +620,7 @@ export function registerPlanningRoutes(
                 provider: selection.provider,
                 sessionId: createAiSessionId(),
                 instruction: input.planning_note,
+                selection: { mode: selection.mode, overrides: storedOverrides },
                 signal
               })
             );

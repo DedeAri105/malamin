@@ -20,7 +20,7 @@ describe("resolveModelParameters", () => {
         limits: { maxOutputTokens: 1024 },
         selectionMode: "auto"
       }).thinkingLevel
-    ).toBe("medium");
+    ).toBe("low");
     expect(
       resolveModelParameters({
         capabilities: { reasoning: true },
@@ -28,7 +28,7 @@ describe("resolveModelParameters", () => {
         limits: { maxOutputTokens: 1024 },
         selectionMode: "auto"
       }).thinkingLevel
-    ).toBe("medium");
+    ).toBe("low");
   });
 
   it("keeps a provider output limit that is above the reasoning floor", () => {

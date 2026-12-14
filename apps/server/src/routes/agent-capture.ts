@@ -7,12 +7,14 @@ import type {
   preHandlerHookHandler
 } from "fastify";
 import {
+  aiParameterOverridesSchema,
   AppError,
   createId,
   isValidIanaZone,
   notFound,
   sanitizeCaptureTitle,
   validationFailed,
+  type AiParameterOverrides,
   type AssistantProposalDiffItem,
   type CaptureClarificationQuestion,
   type CaptureProviderStatus,
@@ -21,7 +23,7 @@ import {
 } from "@malamin/core";
 import { buildWorkspaceSnapshot } from "../services/workspace-context";
 import type { AiRuntime } from "../ai/catalog";
-import type { DigestProfile } from "../ai/context-digest";
+import type { DigestProfile, DigestWeeklyWindow } from "../ai/context-digest";
 import {
   createMemoryTurnStore,
   resumeUnifiedTurn,
@@ -50,7 +52,7 @@ import {
   SSE_HEADERS,
   type SseEmitter
 } from "../http/sse";
-import { getAiSelection } from "../repositories/ai";
+import { getAiSelection, type AiSelectionRow } from "../repositories/ai";
 import {
   createAgentCaptureSession,
   getAgentCaptureSession,
@@ -319,6 +321,45 @@ function emptyUnifiedProposal(
   };
 }
 
+function parseStoredOverrides(json: string | undefined): AiParameterOverrides {
+  if (!json) return {};
+  try {
+    return aiParameterOverridesSchema.parse(JSON.parse(json));
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * Maps the stored AI selection row to the shape the unified harness resolves
+ * stream parameters from, so Manual mode/overrides actually reach the model
+ * call instead of silently falling back to Auto defaults.
+ */
+export function harnessSelectionFromRow(row: AiSelectionRow) {
+  return {
+    provider: row.provider,
+    model: row.model,
+    mode: row.mode,
+    overrides: parseStoredOverrides(row.overrides_json)
+  };
+}
+
+function parseWeeklyWindows(json: string): DigestWeeklyWindow[] {
+  try {
+    const parsed: unknown = JSON.parse(json);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.flatMap((entry) => {
+      if (entry === null || typeof entry !== "object") return [];
+      const { day, start, end } = entry as { day?: unknown; start?: unknown; end?: unknown };
+      if (typeof day !== "number" || !Number.isInteger(day) || day < 0 || day > 6) return [];
+      if (typeof start !== "string" || typeof end !== "string" || !start || !end) return [];
+      return [{ day, start, end }];
+    });
+  } catch {
+    return [];
+  }
+}
+
 /**
  * Builds the workspace/profile snapshot the unified harness needs from the
  * account's calendar, active plan, and availability. Shared with the Chat route.
@@ -337,6 +378,7 @@ export function buildUnifiedTurnContext(
     new Date(nowMs - 24 * 60 * 60 * 1000).toISOString(),
     new Date(nowMs + 14 * 24 * 60 * 60 * 1000).toISOString()
   ).map(toCommitment);
+  const weeklyWindows = availability ? parseWeeklyWindows(availability.weekly_windows) : [];
   return {
     ...(availability
       ? {
@@ -350,7 +392,8 @@ export function buildUnifiedTurnContext(
               : {}),
             ...(availability.preferred_break_minutes
               ? { preferred_break_minutes: availability.preferred_break_minutes }
-              : {})
+              : {}),
+            ...(weeklyWindows.length > 0 ? { weekly_windows: weeklyWindows } : {})
           }
         }
       : {}),
@@ -765,6 +808,7 @@ export function registerAgentCaptureRoutes(
                 limits,
                 sessionId: created.id,
                 contextVersion: context.contextVersion,
+                selection: harnessSelectionFromRow(runtime.selection),
                 store: createMemoryTurnStore(),
                 ...(context.profile ? { profile: context.profile } : {}),
                 ...(sse ? { emit: sse } : {})
@@ -883,6 +927,7 @@ export function registerAgentCaptureRoutes(
               limits,
               sessionId: row.id,
               contextVersion: context.contextVersion,
+              selection: harnessSelectionFromRow(selection),
               snapshot: {
                 messages: parseAgentCaptureMessages(row) as AgentMessage[],
                 pending_tool_call_id: row.pending_tool_call_id,
@@ -1092,6 +1137,7 @@ export function registerAgentCaptureRoutes(
               limits,
               sessionId: row.id,
               contextVersion: context.contextVersion,
+              selection: harnessSelectionFromRow(selection),
               history: parseAgentCaptureMessages(row) as AgentMessage[],
               store: createMemoryTurnStore(),
               ...(context.profile ? { profile: context.profile } : {}),

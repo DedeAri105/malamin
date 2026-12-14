@@ -10,6 +10,7 @@ import {
   utcDateTimeSchema,
   validatePlanSessions,
   z,
+  type AiParameterOverrides,
   type PlanAlternative,
   type PlanConflict,
   type PlannerInput,
@@ -105,6 +106,7 @@ export async function authorPlanSessions(input: {
   sessionId: string;
   instruction?: string;
   signal?: AbortSignal;
+  selection?: { mode?: "auto" | "manual"; overrides?: AiParameterOverrides };
 }): Promise<PlanAuthorResult> {
   let attempts = 0;
   let stepsExecuted = 0;
@@ -203,7 +205,10 @@ export async function authorPlanSessions(input: {
     model: { reasoning: input.model.reasoning, contextWindow: input.model.contextWindow },
     mode: "plan",
     limits: { maxOutputTokens: input.limits.maxOutputTokens },
-    selection: { mode: "auto" }
+    selection: {
+      mode: input.selection?.mode ?? "auto",
+      overrides: input.selection?.overrides
+    }
   });
   const agent = new Agent({
     initialState: {

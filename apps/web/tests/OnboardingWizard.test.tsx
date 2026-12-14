@@ -1,26 +1,55 @@
 // @vitest-environment happy-dom
+import { useState } from "react";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Account, Availability } from "@malamin/core";
+import type * as ClientModule from "../src/api/client";
 
-const { saveAvailabilityMock, completeOnboardingMock } = vi.hoisted(() => ({
+const {
+  registerMock,
+  saveAvailabilityMock,
+  updateAvailabilityProfileMock,
+  completeOnboardingMock,
+  listAiModelsMock,
+  saveAiCredentialMock,
+  saveAiSelectionMock,
+  testAiConnectionMock
+} = vi.hoisted(() => ({
+  registerMock: vi.fn(),
   saveAvailabilityMock: vi.fn(),
-  completeOnboardingMock: vi.fn()
+  updateAvailabilityProfileMock: vi.fn(),
+  completeOnboardingMock: vi.fn(),
+  listAiModelsMock: vi.fn(),
+  saveAiCredentialMock: vi.fn(),
+  saveAiSelectionMock: vi.fn(),
+  testAiConnectionMock: vi.fn()
 }));
 
 vi.mock("../src/api/client", async () => {
-  const actual = await vi.importActual<typeof import("../src/api/client")>("../src/api/client");
+  const actual = await vi.importActual<typeof ClientModule>("../src/api/client");
   return {
     ...actual,
     api: {
       ...actual.api,
+      register: registerMock,
       saveAvailability: saveAvailabilityMock,
-      completeOnboarding: completeOnboardingMock
+      updateAvailabilityProfile: updateAvailabilityProfileMock,
+      completeOnboarding: completeOnboardingMock,
+      listAiModels: listAiModelsMock,
+      saveAiCredential: saveAiCredentialMock,
+      saveAiSelection: saveAiSelectionMock,
+      putAiCredential: saveAiCredentialMock,
+      testConnection: testAiConnectionMock,
+      testAiConnection: testAiConnectionMock
     }
   };
 });
 
-import { OnboardingWizard, type OnboardingWizardProps } from "../src/screens/OnboardingWizard";
+import {
+  OnboardingWizard,
+  type OnboardingProgressState,
+  type OnboardingWizardProps
+} from "../src/screens/OnboardingWizard";
 
 afterEach(cleanup);
 
@@ -40,7 +69,7 @@ const availability: Availability = {
   timezone: "Asia/Jakarta",
   sleep_start: "22:30",
   sleep_end: "06:00",
-  quiet_hours_start: "22:00",
+  quiet_hours_start: "22:30",
   quiet_hours_end: "06:00",
   weekly_windows: [],
   version: 2,
@@ -48,13 +77,19 @@ const availability: Availability = {
   updated_at: "2026-11-26T00:00:00Z"
 };
 
-function renderWizard(overrides: Partial<OnboardingWizardProps> = {}) {
-  return render(
+function WizardHarness(overrides: Partial<OnboardingWizardProps> = {}) {
+  const [progress, setProgress] = useState<OnboardingProgressState>({
+    step: 0,
+    routineSkipped: false,
+    mobileSkipped: false
+  });
+  const [currentAccount, setCurrentAccount] = useState<Account | null>(account);
+  return (
     <OnboardingWizard
-      account={account}
+      account={currentAccount}
       availability={availability}
-      progress={{ step: 0, routineSkipped: false, mobileSkipped: false }}
-      onProgressChange={vi.fn()}
+      progress={progress}
+      onProgressChange={setProgress}
       onAvailabilitySaved={vi.fn()}
       onCompleted={vi.fn()}
       onLogout={vi.fn()}
@@ -63,87 +98,229 @@ function renderWizard(overrides: Partial<OnboardingWizardProps> = {}) {
       onRetryLogout={vi.fn()}
       onDismissLogoutError={vi.fn()}
       {...overrides}
+      onRegistered={(session) => {
+        setCurrentAccount(session.account);
+        overrides.onRegistered?.(session);
+      }}
     />
   );
 }
 
 beforeEach(() => {
-  saveAvailabilityMock.mockReset();
-  completeOnboardingMock.mockReset();
+  vi.clearAllMocks();
+  listAiModelsMock.mockResolvedValue({ models: [{ id: "model-a" }, { id: "model-b" }] });
+  saveAiCredentialMock.mockResolvedValue({ provider: "opencode-go", configured: true });
+  saveAiSelectionMock.mockImplementation(async (payload: { provider: string; model: string }) => ({
+    provider: payload.provider,
+    model: payload.model
+  }));
+  testAiConnectionMock.mockResolvedValue({
+    status: "connected",
+    provider: "opencode-go",
+    model: "model-a",
+    category: "ok",
+    latency_ms: 250,
+    verified: true
+  });
+  saveAvailabilityMock.mockImplementation(async (payload: Record<string, unknown>) => ({
+    ...availability,
+    ...payload,
+    version: 3
+  }));
+  updateAvailabilityProfileMock.mockResolvedValue(availability);
+  completeOnboardingMock.mockResolvedValue({ ...account, onboarding_completed: true, version: 4 });
 });
 
-describe("Onboarding timezone persistence", () => {
-  it("persists the chosen timezone with saved routine values when routine is skipped", async () => {
-    const saved = { ...availability, timezone: "Asia/Makassar", version: 5 };
-    const onProgressChange = vi.fn();
-    const onAvailabilitySaved = vi.fn();
-    saveAvailabilityMock.mockResolvedValue(saved);
-
-    renderWizard({
-      progress: { step: 2, routineSkipped: false, mobileSkipped: false },
-      onProgressChange,
-      onAvailabilitySaved
+describe("Onboarding wizard Step 1 (Akun)", () => {
+  it("first run: registers with name, timezone and confirmed PIN, then shows Step 2", async () => {
+    const sessionAccount = { ...account, display_name: "Nadia", timezone: "Asia/Makassar" };
+    registerMock.mockResolvedValue({
+      token: "tok",
+      account: sessionAccount,
+      session: {},
+      expires_at: "2026-11-26T01:00:00Z"
     });
+    const onRegistered = vi.fn();
 
-    fireEvent.change(document.getElementById("onb-tz")!, { target: { value: "Asia/Makassar" } });
-    fireEvent.change(document.getElementById("onb-sleep-start")!, {
-      target: { value: "20:00" }
-    });
-
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Lewati" }));
-    });
-
-    expect(saveAvailabilityMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        timezone: "Asia/Makassar",
-        sleep_start: availability.sleep_start,
-        sleep_end: availability.sleep_end,
-        quiet_hours_start: availability.quiet_hours_start,
-        quiet_hours_end: availability.quiet_hours_end,
-        weekly_windows: availability.weekly_windows
-      }),
-      availability.version
+    render(
+      <WizardHarness account={null} accountExists={false} onRegistered={onRegistered} />
     );
-    expect(onAvailabilitySaved).toHaveBeenCalledWith(saved);
-    expect(onProgressChange).toHaveBeenCalledWith({
-      step: 3,
-      routineSkipped: true,
-      mobileSkipped: false
-    });
-    expect(completeOnboardingMock).not.toHaveBeenCalled();
-  });
 
-  it("waits for timezone persistence before completing onboarding", async () => {
-    const saved = { ...availability, timezone: "Asia/Makassar", version: 1 };
-    saveAvailabilityMock.mockImplementation(async () => {
-      await Promise.resolve();
-      return saved;
-    });
-    const completedAccount = { ...account, onboarding_completed: true, version: 4 };
-    completeOnboardingMock.mockResolvedValue(completedAccount);
-    const onCompleted = vi.fn();
+    expect(screen.getByText("Buat Akun Lokal")).toBeTruthy();
+    expect(screen.queryByText(/Bahasa antarmuka/)).toBeNull();
 
-    renderWizard({
-      availability: null,
-      onCompleted,
-      onAvailabilitySaved: vi.fn()
-    });
-
-    fireEvent.change(document.getElementById("onb-welcome-tz")!, {
+    fireEvent.change(screen.getByLabelText("Nama tampilan"), { target: { value: "Nadia" } });
+    fireEvent.change(screen.getByLabelText("Zona Waktu (IANA)"), {
       target: { value: "Asia/Makassar" }
     });
+    fireEvent.change(screen.getByLabelText("PIN lokal (6–12 digit)"), {
+      target: { value: "123456" }
+    });
+    fireEvent.change(screen.getByLabelText("Konfirmasi PIN lokal"), {
+      target: { value: "123456" }
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Buat Akun & Lanjut" }));
 
-    fireEvent.click(screen.getByRole("button", { name: "Lewati semua & masuk" }));
-
-    expect(saveAvailabilityMock).toHaveBeenCalledWith(
-      expect.objectContaining({ timezone: "Asia/Makassar" }),
-      undefined
+    expect(
+      await screen.findByText(/Rutinitas & Fokus \(Opsional\)/)
+    ).toBeTruthy();
+    expect(registerMock).toHaveBeenCalledWith({
+      display_name: "Nadia",
+      timezone: "Asia/Makassar",
+      pin: "123456"
+    });
+    expect(onRegistered).toHaveBeenCalledWith(
+      expect.objectContaining({ account: sessionAccount })
     );
-    expect(completeOnboardingMock).not.toHaveBeenCalled();
+  });
+
+  it("first run: rejects a mismatched PIN confirmation without calling register", async () => {
+    render(<WizardHarness account={null} accountExists={false} />);
+
+    fireEvent.change(screen.getByLabelText("Nama tampilan"), { target: { value: "Nadia" } });
+    fireEvent.change(screen.getByLabelText("PIN lokal (6–12 digit)"), {
+      target: { value: "123456" }
+    });
+    fireEvent.change(screen.getByLabelText("Konfirmasi PIN lokal"), {
+      target: { value: "654321" }
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Buat Akun & Lanjut" }));
+
+    expect(await screen.findByText(/Konfirmasi PIN tidak cocok/)).toBeTruthy();
+    expect(registerMock).not.toHaveBeenCalled();
+  });
+
+  it("restart with an existing account: shows current name/timezone, no PIN or register, Lanjut advances", async () => {
+    render(<WizardHarness />);
+
+    expect(screen.getByText("Pengguna Lokal")).toBeTruthy();
+    expect(
+      (screen.getByLabelText("Zona Waktu (IANA)") as HTMLSelectElement).value
+    ).toBe("Asia/Jakarta");
+    expect(screen.queryByLabelText(/PIN lokal/)).toBeNull();
+    expect(screen.queryByLabelText("Konfirmasi PIN lokal")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Lanjut" }));
+
+    expect(await screen.findByText(/Rutinitas & Fokus \(Opsional\)/)).toBeTruthy();
+    expect(registerMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("Onboarding wizard optional steps", () => {
+  it("routine can be skipped, AI can be deferred, and HP step completes onboarding", async () => {
+    const onCompleted = vi.fn();
+    render(<WizardHarness onCompleted={onCompleted} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Lanjut" }));
+    expect(await screen.findByText(/Rutinitas & Fokus \(Opsional\)/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Lewati" }));
+    expect(await screen.findByText(/Asisten AI \/ BYOK \(Opsional\)/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Atur Nanti" }));
+    expect(await screen.findByText(/Sambungkan HP & Selesai/)).toBeTruthy();
+    expect(screen.getByText(/Hubungkan Perangkat HP/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: /Mulai Gunakan MalamIn/ }));
 
     await act(async () => {});
     expect(completeOnboardingMock).toHaveBeenCalledWith(account.version);
-    expect(onCompleted).toHaveBeenCalledWith(completedAccount);
+    expect(onCompleted).toHaveBeenCalledWith(
+      expect.objectContaining({ onboarding_completed: true })
+    );
+  });
+
+  it("saving routine writes quiet hours equal to sleep hours and shows no quiet inputs", async () => {
+    render(<WizardHarness />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Lanjut" }));
+    await screen.findByText(/Rutinitas & Fokus \(Opsional\)/);
+
+    expect(screen.queryByLabelText("Jam tenang mulai")).toBeNull();
+    expect(screen.queryByLabelText(/Zona Waktu/)).toBeNull();
+
+    fireEvent.change(screen.getByLabelText("Mulai tidur"), { target: { value: "23:00" } });
+    fireEvent.change(screen.getByLabelText("Bangun"), { target: { value: "05:30" } });
+    fireEvent.click(screen.getByLabelText("Aktif Senin"));
+    fireEvent.click(screen.getByRole("button", { name: "Simpan Rutinitas & Lanjut" }));
+
+    expect(await screen.findByText(/Asisten AI \/ BYOK \(Opsional\)/)).toBeTruthy();
+    expect(saveAvailabilityMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sleep_start: "23:00",
+        sleep_end: "05:30",
+        quiet_hours_start: "23:00",
+        quiet_hours_end: "05:30",
+        weekly_windows: [{ day: 1, start: "19:00", end: "21:00" }]
+      }),
+      availability.version
+    );
+  });
+});
+
+describe("Onboarding wizard Step 3 (BYOK)", () => {
+  it("saves credential and selection, tests the connection, and shows latency", async () => {
+    render(<WizardHarness />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Lanjut" }));
+    await screen.findByText(/Rutinitas & Fokus \(Opsional\)/);
+    fireEvent.click(screen.getByRole("button", { name: "Lewati" }));
+    expect(await screen.findByText(/Asisten AI \/ BYOK \(Opsional\)/)).toBeTruthy();
+
+    // Live model list loads for the default opencode-go provider.
+    expect(await screen.findByRole("option", { name: "model-a" })).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText("Kunci API"), { target: { value: "sk-test" } });
+    fireEvent.click(screen.getByRole("button", { name: "Simpan & Uji Koneksi" }));
+
+    expect(await screen.findByText(/Koneksi terverifikasi/)).toBeTruthy();
+    expect(screen.getByText(/latensi 250 ms/)).toBeTruthy();
+    expect(saveAiCredentialMock).toHaveBeenCalledWith("opencode-go", { api_key: "sk-test" });
+    expect(saveAiSelectionMock).toHaveBeenCalledWith({
+      provider: "opencode-go",
+      model: "model-a"
+    });
+    expect(testAiConnectionMock).toHaveBeenCalledWith({
+      provider: "opencode-go",
+      model: "model-a"
+    });
+  });
+
+  it("custom provider requires Base URL and accepts an optional API key", async () => {
+    render(<WizardHarness />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Lanjut" }));
+    await screen.findByText(/Rutinitas & Fokus \(Opsional\)/);
+    fireEvent.click(screen.getByRole("button", { name: "Lewati" }));
+    await screen.findByText(/Asisten AI \/ BYOK \(Opsional\)/);
+
+    fireEvent.change(screen.getByLabelText("Provider"), {
+      target: { value: "custom-openai" }
+    });
+    expect(screen.getByLabelText("Base URL")).toBeTruthy();
+    expect(screen.getByLabelText("Kunci API (opsional)")).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText("Custom Model ID"), {
+      target: { value: "my-model" }
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Simpan & Uji Koneksi" }));
+
+    expect(await screen.findByText(/Base URL wajib diisi/)).toBeTruthy();
+    expect(saveAiCredentialMock).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText("Base URL"), {
+      target: { value: "https://api.example.com/v1" }
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Simpan & Uji Koneksi" }));
+
+    expect(await screen.findByText(/Koneksi terverifikasi/)).toBeTruthy();
+    expect(saveAiCredentialMock).toHaveBeenCalledWith("custom-openai", {
+      base_url: "https://api.example.com/v1"
+    });
+    expect(saveAiSelectionMock).toHaveBeenCalledWith({
+      provider: "custom-openai",
+      model: "my-model"
+    });
   });
 });

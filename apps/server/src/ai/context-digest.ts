@@ -14,6 +14,8 @@ export const DIGEST_COMPACT_WINDOW_DAYS = 4;
 export const DIGEST_COMPACT_MAX_DAYS = 4;
 
 const DAY_NAMES = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"] as const;
+const WEEKDAY_ORDER_MONDAY_FIRST = [1, 2, 3, 4, 5, 6, 0] as const;
+const LOCAL_TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 const MONTH_NAMES = [
   "Jan",
   "Feb",
@@ -32,6 +34,13 @@ const MONTH_NAMES = [
 const DEFAULT_SLEEP_START = "23:00";
 const DEFAULT_SLEEP_END = "06:00";
 
+export interface DigestWeeklyWindow {
+  /** 0 = Minggu, 1 = Senin, ..., 6 = Sabtu (konvensi availability). */
+  day: number;
+  start: string;
+  end: string;
+}
+
 export interface DigestProfile {
   sleep_start?: string;
   sleep_end?: string;
@@ -39,6 +48,7 @@ export interface DigestProfile {
   focus_end?: string;
   preferred_session_minutes?: number;
   preferred_break_minutes?: number;
+  weekly_windows?: DigestWeeklyWindow[];
 }
 
 export interface DigestCommitment {
@@ -100,6 +110,7 @@ export interface ContextDigest {
     focus_end: string | null;
     preferred_session_minutes: number | null;
     preferred_break_minutes: number | null;
+    weekly_windows?: DigestWeeklyWindow[];
   };
   days: DigestDay[];
   assumptions: string[];
@@ -177,6 +188,29 @@ function clampWindowDays(value: number | undefined): number {
 }
 
 /**
+ * Keeps only well-formed weekly windows (day 0..6, HH:MM start/end, no
+ * zero-length window) and sorts them by day then start time so rendering is
+ * deterministic regardless of stored order.
+ */
+function normalizeWeeklyWindows(
+  windows: readonly DigestWeeklyWindow[] | undefined
+): DigestWeeklyWindow[] {
+  if (!windows) return [];
+  return windows
+    .filter(
+      (window) =>
+        Number.isInteger(window.day) &&
+        window.day >= 0 &&
+        window.day <= 6 &&
+        LOCAL_TIME_PATTERN.test(window.start) &&
+        LOCAL_TIME_PATTERN.test(window.end) &&
+        window.start !== window.end
+    )
+    .map((window) => ({ day: window.day, start: window.start, end: window.end }))
+    .sort((a, b) => a.day - b.day || a.start.localeCompare(b.start));
+}
+
+/**
  * Builds the lightweight per-turn context block: local time, weekday, the
  * user's focus/sleep profile, and a busy/free slot map over the planning
  * horizon. Pure: the caller supplies now, timezone, profile, commitments,
@@ -204,11 +238,13 @@ export function buildContextDigest(input: ContextDigestInput): ContextDigest {
     );
   }
 
+  const weeklyWindows = normalizeWeeklyWindows(profile.weekly_windows);
+
   const availability = {
     timezone,
     sleep_start: sleepStart,
     sleep_end: sleepEnd,
-    weekly_windows: [] as Array<{ day: number; start: string; end: string }>
+    weekly_windows: weeklyWindows
   };
 
   const commitments = (input.commitments ?? [])
@@ -289,7 +325,8 @@ export function buildContextDigest(input: ContextDigestInput): ContextDigest {
       focus_start: profile.focus_start ?? null,
       focus_end: profile.focus_end ?? null,
       preferred_session_minutes: profile.preferred_session_minutes ?? null,
-      preferred_break_minutes: profile.preferred_break_minutes ?? null
+      preferred_break_minutes: profile.preferred_break_minutes ?? null,
+      weekly_windows: weeklyWindows
     },
     days,
     assumptions,
@@ -323,9 +360,33 @@ export function renderContextDigest(digest: ContextDigest): string {
     digest.profile.preferred_session_minutes !== null
       ? `, sesi ${digest.profile.preferred_session_minutes}m`
       : "";
+  const breakPreference =
+    digest.profile.preferred_break_minutes !== null
+      ? `, istirahat ${digest.profile.preferred_break_minutes}m`
+      : "";
   lines.push(
-    `Profil: tidur ${digest.profile.sleep_start}–${digest.profile.sleep_end}${focus}${sessionPreference}.`
+    `Profil: tidur ${digest.profile.sleep_start}–${digest.profile.sleep_end}${focus}${sessionPreference}${breakPreference}.`
   );
+  const weeklyWindows = normalizeWeeklyWindows(digest.profile.weekly_windows);
+  if (weeklyWindows.length > 0) {
+    lines.push("Rutinitas mingguan:");
+    const offDays: string[] = [];
+    for (const day of WEEKDAY_ORDER_MONDAY_FIRST) {
+      const name = DAY_NAMES[day];
+      const slots = weeklyWindows.filter((window) => window.day === day);
+      if (slots.length === 0) {
+        offDays.push(name);
+        lines.push(`- ${name}: Off`);
+      } else {
+        lines.push(`- ${name}: ${slots.map((slot) => `${slot.start}–${slot.end}`).join(", ")}`);
+      }
+    }
+    if (offDays.length > 0) {
+      lines.push(
+        `Hari Off: ${offDays.join(", ")}. Hindari menjadwalkan blok belajar/persiapan otomatis di hari Off kecuali pengguna secara eksplisit memintanya di prompt.`
+      );
+    }
+  }
   if (digest.assumptions.length > 0) {
     lines.push(`Asumsi: ${digest.assumptions.join(" ")}`);
   }

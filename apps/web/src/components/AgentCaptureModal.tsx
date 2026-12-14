@@ -1,5 +1,6 @@
 import { useEffect, useRef, type KeyboardEvent } from "react";
 import type { CaptureController } from "../hooks/useCaptureController";
+import { ModelSwitcher } from "./ModelSwitcher";
 
 function formatRange(start: string | null, end: string | null, timezone: string): string {
   if (!start) return "Belum ada rentang waktu";
@@ -84,6 +85,9 @@ export function AgentCaptureModal({
           >
             ×
           </button>
+        </div>
+        <div className="mt-2.5 flex justify-start">
+          <ModelSwitcher />
         </div>
 
         {questions.length > 0 && (

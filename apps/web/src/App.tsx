@@ -51,6 +51,7 @@ import {
 export function App() {
   const [authenticated, setAuthenticated] = useState(false);
   const [sessionExpiredNotice, setSessionExpiredNotice] = useState<ApiError | null>(null);
+  const [accountExists, setAccountExists] = useState<boolean | null>(null);
   const sessionProbeDone = useRef(false);
   const [sessionProbePending, setSessionProbePending] = useState(true);
 
@@ -544,11 +545,18 @@ export function App() {
       try {
         const bootstrap = await api.getBootstrap(undefined, { silentAuth: true });
         setSessionExpiredNotice(null);
+        setAccountExists(true);
         setAuthenticated(true);
         setAccount(bootstrap.account);
         void loadAllData(true);
       } catch {
-        // No usable session cookie: the auth screen handles sign-in.
+        // No usable session cookie: probe whether first-run wizard applies.
+        try {
+          const status = await api.getAuthStatus();
+          setAccountExists(status.account_exists);
+        } catch {
+          setAccountExists(true);
+        }
       } finally {
         // Must always run: under StrictMode the second mount returns early on the ref,
         // so a cancelled guard here would leave the app stuck on the loading skeleton.
@@ -566,6 +574,7 @@ export function App() {
   const handleAuthenticated = useCallback(
     (session: SessionResponse) => {
       setSessionExpiredNotice(null);
+      setAccountExists(true);
       setAuthenticated(true);
       setAccount(session.account);
       void loadAllData(true);
@@ -588,6 +597,13 @@ export function App() {
       setLoggingOut(false);
     }
   }, [loggingOut, resetClientState]);
+
+  const handleAccountReset = useCallback(() => {
+    clearAuthToken();
+    resetClientState();
+    setSessionExpiredNotice(null);
+    setAccountExists(false);
+  }, [resetClientState]);
 
   const handleRestartOnboarding = useCallback(async () => {
     if (!account) return;
@@ -894,10 +910,41 @@ export function App() {
         </div>
       );
     }
+    if (accountExists === false) {
+      return (
+        <OnboardingWizard
+          account={null}
+          accountExists={false}
+          availability={null}
+          progress={onboardingProgress}
+          onProgressChange={setOnboardingProgress}
+          onAvailabilitySaved={(saved) => setAvailability(saved)}
+          onCompleted={(updatedAccount) => {
+            setAccount(updatedAccount);
+            setAuthenticated(true);
+            setAccountExists(true);
+            handleNavigate("today");
+            void loadAllData(false);
+          }}
+          onRegistered={(session) => {
+            setSessionExpiredNotice(null);
+            setAccountExists(true);
+            setAuthenticated(true);
+            setAccount(session.account);
+          }}
+          onLogout={() => void handleLogout()}
+          logoutError={logoutError}
+          loggingOut={loggingOut}
+          onRetryLogout={() => void handleLogout()}
+          onDismissLogoutError={() => setLogoutError(null)}
+        />
+      );
+    }
     return (
       <AuthScreen
         sessionExpiredNotice={sessionExpiredNotice}
         onAuthenticated={handleAuthenticated}
+        onFirstRun={() => setAccountExists(false)}
       />
     );
   }
@@ -922,6 +969,7 @@ export function App() {
     return (
       <OnboardingWizard
         account={account}
+        accountExists
         availability={availability}
         progress={onboardingProgress}
         onProgressChange={setOnboardingProgress}
@@ -951,8 +999,6 @@ export function App() {
         activeTimezone={activeTimezone}
         syncing={syncing}
         onRefresh={() => void loadAllData(false)}
-        onRestartOnboarding={() => void handleRestartOnboarding()}
-        restartingOnboarding={restartingOnboarding}
         onLogout={() => void handleLogout()}
         loggingOut={loggingOut}
         wide={activeSection === "calendar" && calendarView === "week"}
@@ -1217,9 +1263,6 @@ export function App() {
             <SettingsScreen
               account={account}
               availability={availability}
-              commitments={commitments}
-              commitmentsLoading={syncing && commitments.length === 0}
-              activeRevision={activeRevision}
               activeTab={settingsTab}
               onTabChange={setSettingsTab}
               onAvailabilitySaved={(saved) => {
@@ -1231,6 +1274,7 @@ export function App() {
               restartingOnboarding={restartingOnboarding}
               onLogout={() => void handleLogout()}
               loggingOut={loggingOut}
+              onAccountReset={handleAccountReset}
             />
           )}
         </div>

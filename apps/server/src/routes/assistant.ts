@@ -92,7 +92,7 @@ import {
   undoProposalActionInTx
 } from "./assistant-apply";
 import { applyUnifiedProposalIds } from "../services/unified-apply";
-import { buildUnifiedTurnContext, unifiedAppliedChangeProposal } from "./agent-capture";
+import { buildUnifiedTurnContext, harnessSelectionFromRow, unifiedAppliedChangeProposal } from "./agent-capture";
 
 const DEFAULT_SESSION_TITLES = new Set(["Sesi Baru", "Konsultasi Baru"]);
 
@@ -491,6 +491,7 @@ export function registerAssistantRoutes(
                     limits,
                     sessionId: session.id,
                     contextVersion: context.contextVersion,
+                    selection: harnessSelectionFromRow(selection),
                     snapshot: {
                       messages: sessionMessages,
                       pending_tool_call_id: session.pending_tool_call_id,
@@ -514,6 +515,7 @@ export function registerAssistantRoutes(
                     limits,
                     sessionId: session.id,
                     contextVersion: context.contextVersion,
+                    selection: harnessSelectionFromRow(selection),
                     history: historyForRetry(
                       sessionMessages,
                       input.retry_of_message_id !== undefined

@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "bun --env-file=../../.env run src/main.ts",
     "build": "bun run scripts/build.ts",
-    "export:openapi": "bun run src/export-openapi.ts"
+    "export:openapi": "bun run src/export-openapi.ts",
+    "reset-pin": "bun run src/cli/reset-pin.ts"
   },
   "dependencies": {
     "@asteasolutions/zod-to-openapi": "9.1.0",

@@ -14,7 +14,7 @@ describe("resolveStreamParameters", () => {
 
     expect(result).toEqual({
       maxTokens: 4096,
-      thinkingLevel: "medium",
+      thinkingLevel: "low",
       contextProfile: "standard"
     });
     expect("temperature" in result).toBe(false);
@@ -110,6 +110,6 @@ describe("resolveStreamParameters", () => {
     });
 
     expect(result.maxTokens).toBe(12_000);
-    expect(result.thinkingLevel).toBe("medium");
+    expect(result.thinkingLevel).toBe("low");
   });
 });

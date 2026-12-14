@@ -1,6 +1,27 @@
 // @vitest-environment happy-dom
+import type * as ClientModule from "../src/api/client";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const { getAiStatusMock, listAiModelsMock, putSelectionMock } = vi.hoisted(() => ({
+  getAiStatusMock: vi.fn(),
+  listAiModelsMock: vi.fn(),
+  putSelectionMock: vi.fn()
+}));
+
+vi.mock("../src/api/client", async (importOriginal) => {
+  const actual = await importOriginal<typeof ClientModule>();
+  return {
+    ...actual,
+    api: {
+      ...actual.api,
+      getAiStatus: getAiStatusMock,
+      listAiModels: listAiModelsMock,
+      putAiSelection: putSelectionMock,
+      saveAiSelection: putSelectionMock
+    }
+  };
+});
 import type { CaptureController } from "../src/hooks/useCaptureController";
 import { AgentCaptureModal } from "../src/components/AgentCaptureModal";
 
@@ -28,6 +49,43 @@ function controller(
 }
 
 describe("AgentCaptureModal", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    getAiStatusMock.mockResolvedValue({
+      providers: [{ provider: "openai", type: "api_key", configured: true }],
+      selection: { provider: "openai", model: "gpt-4o-mini" }
+    });
+    listAiModelsMock.mockResolvedValue({
+      provider: "openai",
+      models: [{ id: "gpt-4o-mini", name: "GPT-4o mini" }]
+    });
+    putSelectionMock.mockResolvedValue({ provider: "openai", model: "gpt-4o-mini" });
+  });
+
+  it("shows the model switcher chip in the modal header", async () => {
+    render(
+      <AgentCaptureModal
+        timezone="Asia/Jakarta"
+        controller={controller({
+          session_id: "ags_switcher",
+          status: "waiting_for_user",
+          questions: [
+            {
+              id: "q_model",
+              code: "CLARIFY_DETAILS",
+              question: "Mau mulai jam berapa?",
+              field: "start_at",
+              options: []
+            }
+          ],
+          proposal: null,
+          result: null,
+          error: null
+        })}
+      />
+    );
+    expect(await screen.findByText(/OpenAI · gpt-4o-mini/)).toBeTruthy();
+  });
   it("renders AI questions as a popup", () => {
     render(
       <AgentCaptureModal

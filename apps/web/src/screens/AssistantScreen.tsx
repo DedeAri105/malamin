@@ -8,6 +8,7 @@ import { api } from "../api/client";
 import { AgentThinkingPanel } from "../components/AgentThinkingPanel";
 import { ThreeDotsWave } from "../components/AgentWorkingIndicator";
 import { MarkdownMessage } from "../components/MarkdownMessage";
+import { ModelSwitcher } from "../components/ModelSwitcher";
 import { AskUserCard } from "../components/hybrid/AskUserCard";
 import { AutoAppliedReceiptCard } from "../components/hybrid/AutoAppliedReceiptCard";
 import { ProposalPreviewCard } from "../components/hybrid/ProposalPreviewCard";
@@ -171,7 +172,7 @@ export function AssistantScreen({
   const isNearBottomRef = useRef(true);
   const prevLoadingDetailRef = useRef(loadingDetail);
 
-  useEffect(() => {
+  const refreshAiStatus = useCallback(() => {
     let active = true;
     api
       .getAiStatus()
@@ -189,6 +190,8 @@ export function AssistantScreen({
       active = false;
     };
   }, []);
+
+  useEffect(() => refreshAiStatus(), [refreshAiStatus]);
 
   useEffect(() => {
     const el = textareaRef.current;
@@ -810,6 +813,10 @@ export function AssistantScreen({
                 placeholder="Tanyakan jadwal, minta penyesuaian jam tidur, atau usulkan perubahan komitmen..."
                 className="w-full min-h-[52px] sm:min-h-[64px] max-h-[200px] resize-none overflow-y-auto rounded-lg border border-border bg-canvas px-3.5 py-2 text-sm leading-5 text-ink placeholder:text-muted/80 focus:border-primary focus:bg-surface disabled:opacity-60"
               />
+
+              <div className="flex justify-start">
+                <ModelSwitcher onChanged={() => refreshAiStatus()} />
+              </div>
 
               <div className="flex min-h-9 sm:min-h-10 flex-wrap items-center justify-between gap-2">
                 <div className="min-w-0 flex-1">

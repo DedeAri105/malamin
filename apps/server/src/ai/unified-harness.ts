@@ -378,6 +378,8 @@ export interface UnifiedTurnInput {
   sessionId: string;
   contextVersion?: number;
   selection?: {
+    provider?: string;
+    model?: string;
     mode: "auto" | "manual";
     overrides?: {
       temperature?: number;
@@ -531,7 +533,7 @@ function resolverAvailability(profile: DigestProfile | undefined, timezone: stri
     timezone,
     sleep_start: profile.sleep_start,
     sleep_end: profile.sleep_end,
-    weekly_windows: [] as Array<{ day: number; start: string; end: string }>
+    weekly_windows: profile.weekly_windows ?? []
   };
 }
 
