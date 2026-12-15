@@ -1,9 +1,22 @@
+// @vitest-environment happy-dom
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
-import type { CalendarResponse, Task } from "@malamin/core";
-import { CalendarScreen, layoutDayTimelineBlocks } from "../src/screens/CalendarScreen";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Availability, CalendarResponse, Task } from "@malamin/core";
+import {
+  CalendarScreen,
+  getCalendarSlotState,
+  getCurrentTimeLineTopPx,
+  layoutDayTimelineBlocks,
+  type CalendarScreenProps
+} from "../src/screens/CalendarScreen";
 import { formatSessionStepLabel, getSessionDisplayLabels } from "../src/utils/labels";
 import type { CalendarDayColumn } from "../src/utils/time";
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 const dayColumn: CalendarDayColumn = {
   isoDate: "2026-11-27",
@@ -84,6 +97,62 @@ const sampleCalendar: CalendarResponse = {
   ],
   unscheduled: [unscheduledTask]
 };
+
+const availabilityFixture: Availability = {
+  id: "ava_1",
+  account_id: "usr_1",
+  timezone: "Asia/Jakarta",
+  sleep_start: "22:30",
+  sleep_end: "06:00",
+  quiet_hours_start: "22:00",
+  quiet_hours_end: "06:00",
+  weekly_windows: [{ day: 1, start: "08:00", end: "21:00" }],
+  version: 1,
+  created_at: "2026-11-26T00:00:00Z",
+  updated_at: "2026-11-26T00:00:00Z"
+};
+
+const weekDays: CalendarDayColumn[] = Array.from({ length: 7 }, (_, i) => ({
+  isoDate: `2026-11-${23 + i}`,
+  weekdayShort: ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"][i]!,
+  dayNumber: 23 + i,
+  monthShort: "Nov",
+  isToday: false
+}));
+
+const weekDaysWithTodayWednesday: CalendarDayColumn[] = weekDays.map((day) => ({
+  ...day,
+  isToday: day.isoDate === "2026-11-25"
+}));
+
+function renderCalendarScreen(overrides: Partial<CalendarScreenProps> = {}) {
+  const onCreateAtSlot = vi.fn<(localDateTime: string) => void>();
+  const onScheduleWithAi = vi.fn<(prefillText?: string) => void>();
+  const utils = render(
+    <CalendarScreen
+      calendar={{ ...sampleCalendar, view: "week" }}
+      days={weekDays}
+      view="week"
+      timezone="Asia/Jakarta"
+      loading={false}
+      error={null}
+      tasks={[unscheduledTask]}
+      commitments={sampleCalendar.commitments}
+      commitmentsLoading={false}
+      onCommitmentsChanged={async () => undefined}
+      onViewChange={() => undefined}
+      onShiftRange={() => undefined}
+      onJumpToday={() => undefined}
+      onRetry={() => undefined}
+      onCreateAtSlot={onCreateAtSlot}
+      onOpenPlanPreview={() => undefined}
+      availability={availabilityFixture}
+      onScheduleWithAi={onScheduleWithAi}
+      {...overrides}
+    />
+  );
+  return { ...utils, onCreateAtSlot, onScheduleWithAi };
+}
 
 describe("CalendarScreen H1 agenda view and Tag migration", () => {
   it("renders a 7-day strip and chronological Agenda Harian cards in day view without areas", () => {
@@ -282,5 +351,149 @@ describe("CalendarScreen H1 agenda view and Tag migration", () => {
       primary: "Tugas Basis Data",
       context: null
     });
+  });
+});
+
+describe("CalendarScreen routine shading, current time, and agent-first actions", () => {
+  it("classifies slots by sleep, inactive days, and inactive hours", () => {
+    expect(getCalendarSlotState(null, "2026-11-23", 22)).toBe("active");
+    expect(getCalendarSlotState(undefined, "2026-11-23", 22)).toBe("active");
+    expect(
+      getCalendarSlotState({ ...availabilityFixture, weekly_windows: [] }, "2026-11-23", 10)
+    ).toBe("active");
+    expect(getCalendarSlotState(availabilityFixture, "2026-11-23", 5)).toBe("sleep");
+    expect(getCalendarSlotState(availabilityFixture, "2026-11-23", 6)).toBe("inactive");
+    expect(getCalendarSlotState(availabilityFixture, "2026-11-23", 10)).toBe("active");
+    expect(getCalendarSlotState(availabilityFixture, "2026-11-23", 21)).toBe("inactive");
+    expect(getCalendarSlotState(availabilityFixture, "2026-11-23", 22)).toBe("sleep");
+    expect(getCalendarSlotState(availabilityFixture, "2026-11-24", 10)).toBe("inactive");
+    expect(getCalendarSlotState(availabilityFixture, "2026-11-24", 22)).toBe("sleep");
+  });
+
+  it("shades week grid hour rows with data-slot-state from availability", () => {
+    const { container } = renderCalendarScreen();
+    const slotState = (date: string, hour: number) =>
+      container
+        .querySelector(`[data-slot-state][data-date="${date}"][data-hour="${hour}"]`)
+        ?.getAttribute("data-slot-state");
+
+    expect(slotState("2026-11-23", 10)).toBe("active");
+    expect(slotState("2026-11-23", 6)).toBe("inactive");
+    expect(slotState("2026-11-23", 21)).toBe("inactive");
+    expect(slotState("2026-11-23", 22)).toBe("sleep");
+    expect(slotState("2026-11-24", 10)).toBe("inactive");
+    expect(slotState("2026-11-24", 22)).toBe("sleep");
+    expect(
+      container
+        .querySelector('[data-slot-state="sleep"][data-date="2026-11-23"][data-hour="22"]')
+        ?.className
+    ).toContain("bg-ink/10");
+    expect(
+      container
+        .querySelector('[data-slot-state="inactive"][data-date="2026-11-23"][data-hour="6"]')
+        ?.className
+    ).toContain("bg-sand/60");
+  });
+
+  it("maps current time inside the grid to pixels and rejects times outside it", () => {
+    expect(getCurrentTimeLineTopPx(6, 0)).toBe(0);
+    expect(getCurrentTimeLineTopPx(10, 30)).toBe(360);
+    expect(getCurrentTimeLineTopPx(23, 0)).toBe(1360);
+    expect(getCurrentTimeLineTopPx(5, 59)).toBeNull();
+    expect(getCurrentTimeLineTopPx(23, 1)).toBeNull();
+  });
+
+  it("shows the current-time line only in today column in week view", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-11-25T03:30:00Z"));
+    const { container } = renderCalendarScreen({ days: weekDaysWithTodayWednesday });
+
+    const lines = screen.getAllByTestId("current-time-line");
+    expect(lines).toHaveLength(1);
+    expect(lines[0]?.getAttribute("style")).toContain("top: 360px");
+    expect(lines[0]?.closest("[data-date]")?.getAttribute("data-date")).toBe("2026-11-25");
+    expect(container.querySelectorAll('[data-testid="current-time-line"]')).toHaveLength(1);
+    expect(
+      container.querySelector('[data-date="2026-11-24"] [data-testid="current-time-line"]')
+    ).toBeNull();
+  });
+
+  it("hides the manual commitment create form but keeps commitment filters", () => {
+    const { container } = renderCalendarScreen({
+      calendar: { ...sampleCalendar, view: "day" },
+      days: [dayColumn],
+      view: "day",
+      commitments: []
+    });
+    const details = container.querySelector("details");
+    if (details) details.open = true;
+
+    expect(container.textContent).toContain("Kelola Jadwal Tetap");
+    expect(container.textContent).not.toContain("Tambah Jadwal Tetap");
+    expect(container.textContent).not.toContain("Simpan Jadwal Tetap");
+    expect(container.textContent).toContain(
+      "Belum ada jadwal tetap. Cukup ceritakan jadwal rapat, ujian, atau janji ke Asisten agar dikunci otomatis."
+    );
+    expect(screen.getByRole("button", { name: "Aktif" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Dibatalkan" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Semua" })).toBeTruthy();
+  });
+
+  it("uses Jadwalkan dengan AI in day view and calls onScheduleWithAi with the selected date", () => {
+    const onScheduleWithAi = vi.fn<(prefillText?: string) => void>();
+    const onCreateAtSlot = vi.fn<(localDateTime: string) => void>();
+    renderCalendarScreen({
+      calendar: { ...sampleCalendar, view: "day" },
+      days: [dayColumn],
+      view: "day",
+      onScheduleWithAi,
+      onCreateAtSlot
+    });
+
+    expect(screen.queryByText("Tambah di Hari Ini")).toBeNull();
+    expect(screen.queryByText("Tambah Kegiatan")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Jadwalkan dengan AI/ }));
+
+    expect(onScheduleWithAi).toHaveBeenCalledTimes(1);
+    expect(onScheduleWithAi.mock.calls[0]?.[0]).toContain("2026-11-27");
+    expect(onCreateAtSlot).not.toHaveBeenCalled();
+  });
+
+  it("uses Jadwalkan dengan AI for the day empty state", () => {
+    const onScheduleWithAi = vi.fn<(prefillText?: string) => void>();
+    renderCalendarScreen({
+      calendar: {
+        ...sampleCalendar,
+        view: "day",
+        commitments: [],
+        sessions: [],
+        deadlines: [],
+        unscheduled: []
+      },
+      days: [dayColumn],
+      view: "day",
+      commitments: [],
+      onScheduleWithAi
+    });
+
+    const buttons = screen.getAllByRole("button", { name: /Jadwalkan dengan AI/ });
+    expect(buttons).toHaveLength(2);
+    fireEvent.click(buttons[1]!);
+    expect(onScheduleWithAi.mock.calls[0]?.[0]).toContain("2026-11-27");
+    expect(screen.queryByText("Tambah Kegiatan")).toBeNull();
+  });
+
+  it("falls back to onCreateAtSlot when onScheduleWithAi is unavailable", () => {
+    const onCreateAtSlot = vi.fn<(localDateTime: string) => void>();
+    renderCalendarScreen({
+      calendar: { ...sampleCalendar, view: "day" },
+      days: [dayColumn],
+      view: "day",
+      onScheduleWithAi: undefined,
+      onCreateAtSlot
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /Jadwalkan dengan AI/ }));
+    expect(onCreateAtSlot).toHaveBeenCalledWith("2026-11-27T09:00");
   });
 });

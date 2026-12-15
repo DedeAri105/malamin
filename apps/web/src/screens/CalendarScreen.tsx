@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type {
+  Availability,
   CalendarDeadlineItem,
   CalendarResponse,
   CalendarSessionItem,
@@ -9,6 +10,7 @@ import type {
 } from "@malamin/core";
 import type { ApiError } from "../api/client";
 import {
+  AssistantIcon,
   CalendarClockIcon,
   CheckCircleIcon,
   ChevronLeftIcon,
@@ -56,6 +58,8 @@ export interface CalendarScreenProps {
   onCreateAtSlot: (localDateTime: string) => void;
   onOpenPlanPreview: (task: Task) => void;
   onAskAssistant?: (prompt: string) => void;
+  availability?: Availability | null;
+  onScheduleWithAi?: (prefillText?: string) => void;
 }
 
 const GRID_START_HOUR = 6;
@@ -67,6 +71,76 @@ const HOURS = Array.from(
   { length: GRID_END_HOUR - GRID_START_HOUR },
   (_, idx) => GRID_START_HOUR + idx
 );
+
+export type CalendarSlotState = "sleep" | "inactive" | "active";
+
+function parseLocalTimeToMinutes(value: string): number | null {
+  const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(value.trim());
+  if (!match) return null;
+  return Number(match[1]) * 60 + Number(match[2]);
+}
+
+function timeRangeSegments(startMin: number, endMin: number): Array<[number, number]> {
+  if (startMin === endMin) return [];
+  if (startMin < endMin) return [[startMin, endMin]];
+  return [
+    [startMin, 1440],
+    [0, endMin]
+  ];
+}
+
+function slotOverlapsRange(
+  hour: number,
+  startMin: number | null,
+  endMin: number | null
+): boolean {
+  if (startMin === null || endMin === null) return false;
+  const slotStartMin = hour * 60;
+  const slotEndMin = slotStartMin + 60;
+  return timeRangeSegments(startMin, endMin).some(
+    ([segmentStartMin, segmentEndMin]) =>
+      slotStartMin < segmentEndMin && slotEndMin > segmentStartMin
+  );
+}
+
+export function getCalendarSlotState(
+  availability: Availability | null | undefined,
+  isoDate: string,
+  hour: number
+): CalendarSlotState {
+  if (!availability) return "active";
+  if (
+    slotOverlapsRange(
+      hour,
+      parseLocalTimeToMinutes(availability.sleep_start),
+      parseLocalTimeToMinutes(availability.sleep_end)
+    )
+  ) {
+    return "sleep";
+  }
+  const weeklyWindows = availability.weekly_windows ?? [];
+  if (weeklyWindows.length === 0) return "active";
+  const [year, month, day] = isoDate.split("-").map(Number);
+  const weekday = new Date(Date.UTC(year, month - 1, day, 12, 0, 0)).getUTCDay();
+  const todaysWindows = weeklyWindows.filter((window) => window.day === weekday);
+  if (todaysWindows.length === 0) return "inactive";
+  const isActive = todaysWindows.some((window) =>
+    slotOverlapsRange(
+      hour,
+      parseLocalTimeToMinutes(window.start),
+      parseLocalTimeToMinutes(window.end)
+    )
+  );
+  return isActive ? "active" : "inactive";
+}
+
+export function getCurrentTimeLineTopPx(hour: number, minute: number): number | null {
+  const nowMinutes = hour * 60 + minute;
+  const startMinutes = GRID_START_HOUR * 60;
+  const endMinutes = GRID_END_HOUR * 60;
+  if (nowMinutes < startMinutes || nowMinutes > endMinutes) return null;
+  return Math.round((nowMinutes - startMinutes) * (HOUR_HEIGHT_PX / 60));
+}
 
 export interface TimelineInputItem<T = unknown> {
   id: string;
@@ -294,7 +368,9 @@ export function CalendarScreen({
   onRetry,
   onCreateAtSlot,
   onOpenPlanPreview,
-  onAskAssistant
+  onAskAssistant,
+  availability,
+  onScheduleWithAi
 }: CalendarScreenProps) {
   const [selectedItem, setSelectedItem] = useState<SelectedCalendarItem | null>(null);
   const selectedSessionLabels =
@@ -304,6 +380,22 @@ export function CalendarScreen({
   const detailDialogRef = useRef<HTMLDivElement | null>(null);
   const detailCloseBtnRef = useRef<HTMLButtonElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  const [nowIso, setNowIso] = useState(() => new Date().toISOString());
+
+  useEffect(() => {
+    if (view !== "week") return;
+    const updateNow = () => setNowIso(new Date().toISOString());
+    updateNow();
+    const intervalId = window.setInterval(updateNow, 60_000);
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") updateNow();
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      window.clearInterval(intervalId);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, [view]);
 
   useEffect(() => {
     if (!selectedItem) return;
@@ -469,6 +561,17 @@ export function CalendarScreen({
 
   const pad = (n: number) => String(n).padStart(2, "0");
 
+  const handleScheduleWithAi = () => {
+    if (!activeDay) return;
+    if (onScheduleWithAi) {
+      onScheduleWithAi(
+        `Jadwalkan kegiatan pada ${activeDay.isoDate} — ceritakan kegiatan dan waktu yang diinginkan.`
+      );
+      return;
+    }
+    onCreateAtSlot(`${activeDay.isoDate}T09:00`);
+  };
+
   return (
     <div className="space-y-6">
       <ErrorBanner error={error} onRetry={onRetry} retryLabel="Muat Ulang Kalender" />
@@ -608,13 +711,9 @@ export function CalendarScreen({
                 </span>
               )}
             </div>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => onCreateAtSlot(`${activeDay.isoDate}T09:00`)}
-            >
-              <PlusIcon size={14} />
-              <span>Tambah di Hari Ini</span>
+            <Button variant="secondary" size="sm" onClick={handleScheduleWithAi}>
+              <AssistantIcon size={14} />
+              <span>Jadwalkan dengan AI</span>
             </Button>
           </div>
 
@@ -626,13 +725,9 @@ export function CalendarScreen({
               title="Belum ada agenda pada hari ini"
               description="Belum ada komitmen tetap, sesi terencana, atau target pada tanggal ini."
               action={
-                <Button
-                  variant="primary"
-                  size="sm"
-                  onClick={() => onCreateAtSlot(`${activeDay.isoDate}T09:00`)}
-                >
-                  <PlusIcon size={14} />
-                  <span>Tambah Kegiatan</span>
+                <Button variant="primary" size="sm" onClick={handleScheduleWithAi}>
+                  <AssistantIcon size={14} />
+                  <span>Jadwalkan dengan AI</span>
                 </Button>
               }
             />
@@ -811,10 +906,16 @@ export function CalendarScreen({
               {days.map((day) => {
                 const dayBlocks = timelineBlocksByDay.get(day.isoDate) ?? [];
                 const timedDeadlines = timelineDeadlinesByDay.timed.get(day.isoDate) ?? [];
+                let currentTimeTopPx: number | null = null;
+                if (day.isToday) {
+                  const { hour, minute } = getLocalHourMinuteInZone(nowIso, timezone);
+                  currentTimeTopPx = getCurrentTimeLineTopPx(hour, minute);
+                }
 
                 return (
                   <div
                     key={day.isoDate}
+                    data-date={day.isoDate}
                     style={{ height: `${TIMELINE_HEIGHT_PX}px` }}
                     className={`relative border-r border-border last:border-r-0 ${
                       day.isToday ? "bg-primary-soft/15" : ""
@@ -824,11 +925,21 @@ export function CalendarScreen({
                     <div className="divide-y divide-border">
                       {HOURS.map((hour) => {
                         const slotValue = `${day.isoDate}T${pad(hour)}:00`;
+                        const slotState = getCalendarSlotState(availability, day.isoDate, hour);
                         return (
                           <div
                             key={`${day.isoDate}:${hour}`}
+                            data-slot-state={slotState}
+                            data-date={day.isoDate}
+                            data-hour={hour}
                             style={{ height: `${HOUR_HEIGHT_PX}px` }}
-                            className="group relative"
+                            className={`group relative ${
+                              slotState === "sleep"
+                                ? "bg-ink/10"
+                                : slotState === "inactive"
+                                  ? "bg-sand/60"
+                                  : ""
+                            }`}
                           >
                             <button
                               type="button"
@@ -924,6 +1035,18 @@ export function CalendarScreen({
                         </button>
                       </div>
                     ))}
+
+                    {/* Current time marker (today column only) */}
+                    {currentTimeTopPx !== null && (
+                      <div
+                        data-testid="current-time-line"
+                        aria-hidden="true"
+                        style={{ top: `${currentTimeTopPx}px` }}
+                        className="pointer-events-none absolute inset-x-0 z-30 border-t-2 border-primary"
+                      >
+                        <span className="absolute left-0 top-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary" />
+                      </div>
+                    )}
                   </div>
                 );
               })}
@@ -948,6 +1071,7 @@ export function CalendarScreen({
             commitments={commitments}
             loading={commitmentsLoading}
             onCommitmentsChanged={onCommitmentsChanged}
+            hideCreateForm
           />
         </div>
       </details>

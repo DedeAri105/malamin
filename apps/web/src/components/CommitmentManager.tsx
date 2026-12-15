@@ -30,13 +30,15 @@ export interface CommitmentManagerProps {
   commitments: Commitment[];
   loading: boolean;
   onCommitmentsChanged: () => Promise<void>;
+  hideCreateForm?: boolean;
 }
 
 export function CommitmentManager({
   timezone,
   commitments,
   loading,
-  onCommitmentsChanged
+  onCommitmentsChanged,
+  hideCreateForm = false
 }: CommitmentManagerProps) {
   const [filter, setFilter] = useState<CommitmentFilter>("active");
   const [title, setTitle] = useState("");
@@ -165,7 +167,8 @@ export function CommitmentManager({
       <ErrorBanner error={error} onDismiss={() => setError(null)} />
       <SuccessBanner message={success} onDismiss={() => setSuccess(null)} />
 
-      <div className="grid gap-4 xl:grid-cols-[360px_1fr]">
+      <div className={hideCreateForm ? undefined : "grid gap-4 xl:grid-cols-[360px_1fr]"}>
+        {!hideCreateForm && (
         <section className="rounded-xl border border-border bg-surface p-4">
           <h3 className="text-sm font-semibold text-ink">Tambah Jadwal Tetap</h3>
           <p className="mt-1 text-xs leading-5 text-muted">
@@ -225,6 +228,7 @@ export function CommitmentManager({
             </Button>
           </form>
         </section>
+        )}
 
         <section className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -265,8 +269,16 @@ export function CommitmentManager({
           ) : filtered.length === 0 ? (
             <EmptyState
               icon={<CalendarClockIcon size={20} />}
-              title="Belum ada jadwal tetap pada filter ini"
-              description="Tambahkan jadwal tetap agar planner tidak menabrak waktu yang sudah terpakai."
+              title={
+                hideCreateForm && commitments.length === 0
+                  ? "Jadwal tetap kosong"
+                  : "Belum ada jadwal tetap pada filter ini"
+              }
+              description={
+                hideCreateForm && commitments.length === 0
+                  ? "Belum ada jadwal tetap. Cukup ceritakan jadwal rapat, ujian, atau janji ke Asisten agar dikunci otomatis."
+                  : "Tambahkan jadwal tetap agar planner tidak menabrak waktu yang sudah terpakai."
+              }
             />
           ) : (
             <div className="space-y-2.5">

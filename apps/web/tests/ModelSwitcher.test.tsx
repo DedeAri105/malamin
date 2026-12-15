@@ -74,6 +74,9 @@ describe("ModelSwitcher", () => {
     expect(await screen.findByText("Claude Sonnet 4")).toBeTruthy();
     expect(screen.getByText("GPT-4o")).toBeTruthy();
     expect(screen.queryByText("Gemini 2.0 Flash")).toBeNull();
+    // Daftar berasal dari mock live fetch, bukan katalog statis.
+    expect(screen.queryByText("gpt-4-turbo-statis")).toBeNull();
+    expect(screen.queryByText("Model Katalog Statis")).toBeNull();
     expect(screen.queryByText("Google")).toBeNull();
 
     const fetchedProviders = listAiModelsMock.mock.calls.map((call) => call[0]);
@@ -95,22 +98,52 @@ describe("ModelSwitcher", () => {
     expect(onChanged).toHaveBeenCalledWith({ provider: "openai", model: "gpt-4o" });
   });
 
-  it("memilih Model ID Kustom memanggil putAiSelection untuk provider aktif", async () => {
+  it("tidak menampilkan input Model ID Kustom", async () => {
     render(<ModelSwitcher />);
     fireEvent.click(await screen.findByRole("button", { name: /Model AI aktif/ }));
     await screen.findByText("GPT-4o");
 
-    fireEvent.change(screen.getByLabelText(/Model ID Kustom/), {
-      target: { value: "my-local-model" }
+    expect(screen.queryByLabelText(/kustom/i)).toBeNull();
+    expect(screen.queryByText(/Model ID Kustom/)).toBeNull();
+  });
+
+  it("pencarian menyaring daftar model secara real-time lintas provider", async () => {
+    render(<ModelSwitcher />);
+    fireEvent.click(await screen.findByRole("button", { name: /Model AI aktif/ }));
+    await screen.findByText("GPT-4o");
+
+    const search = screen.getByPlaceholderText("Cari model...");
+    fireEvent.change(search, { target: { value: "claude" } });
+    expect(screen.getByText("Claude Sonnet 4")).toBeTruthy();
+    expect(screen.queryByText("GPT-4o")).toBeNull();
+
+    fireEvent.change(search, { target: { value: "GPT" } });
+    expect(screen.getByText("GPT-4o")).toBeTruthy();
+    expect(screen.queryByText("Claude Sonnet 4")).toBeNull();
+
+    fireEvent.change(search, { target: { value: "tidak-ada-model-xyz" } });
+    expect(await screen.findByText("Tidak ada model yang cocok")).toBeTruthy();
+  });
+
+  it("tombol refresh memuat ulang model live melewati cache", async () => {
+    render(<ModelSwitcher />);
+    fireEvent.click(await screen.findByRole("button", { name: /Model AI aktif/ }));
+    await screen.findByText("Claude Sonnet 4");
+
+    const before = listAiModelsMock.mock.calls.length;
+    expect(before).toBeGreaterThan(0);
+    const refresh = screen.getByRole("button", { name: /muat ulang/i });
+    await waitFor(() => {
+      expect((refresh as HTMLButtonElement).disabled).toBe(false);
     });
-    fireEvent.click(screen.getByRole("button", { name: "Gunakan" }));
+    fireEvent.click(refresh);
 
     await waitFor(() => {
-      expect(putSelectionMock).toHaveBeenCalledWith({
-        provider: "openai",
-        model: "my-local-model"
-      });
+      expect(listAiModelsMock.mock.calls.length).toBeGreaterThan(before);
     });
+    const fetchedProviders = listAiModelsMock.mock.calls.map((call) => call[0]);
+    expect(fetchedProviders.filter((p) => p === "openai").length).toBeGreaterThan(1);
+    expect(fetchedProviders.filter((p) => p === "anthropic").length).toBeGreaterThan(1);
   });
 
   it("model reasoning menawarkan effort lalu menyimpan thinking_level pilihan", async () => {
@@ -119,9 +152,11 @@ describe("ModelSwitcher", () => {
     await screen.findByText("o3 mini");
 
     fireEvent.click(screen.getByText("o3 mini"));
-    expect(await screen.findByText("Tingkat berpikir (effort)")).toBeTruthy();
+    expect(await screen.findByText("Effort")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "high" }));
+    // Klik level saat pending hanya mengubah state lokal; belum menyimpan.
+    expect(putSelectionMock).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Gunakan Model Ini" }));
 
     await waitFor(() => {

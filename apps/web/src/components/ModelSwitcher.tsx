@@ -7,7 +7,8 @@ import {
   putSelectionCompat,
   type ProviderCredentialStatusExt
 } from "./AiSettingsSection";
-import { INPUT_CLASSES, LABEL_CLASSES, StatusPill } from "./ui";
+import { RefreshIcon } from "./Icons";
+import { INPUT_CLASSES, StatusPill } from "./ui";
 
 export interface ModelSwitcherSelection {
   provider: string;
@@ -25,6 +26,13 @@ const EFFORT_LEVELS: ThinkingLevel[] = ["low", "medium", "high"];
 
 type SelectionExt = AiSelection & { reasoning?: boolean; overrides?: { thinking_level?: string } };
 
+// Same single-highlight treatment as ModelSelect's search input: strip
+// `focus:border-primary` so the global `:focus-visible` outline is the
+// only focus highlight — no stacked second border under the outline.
+const SEARCH_INPUT_CLASSES = INPUT_CLASSES.split(" ")
+  .filter((cls) => cls !== "" && cls !== "focus:border-primary")
+  .join(" ");
+
 /**
  * Self-contained model chip + popover for Quick Prompt and Chat.
  * Fetches its own status (configured providers + active selection) and,
@@ -41,7 +49,7 @@ export function ModelSwitcher({ onChanged, className = "" }: ModelSwitcherProps)
   const [open, setOpen] = useState(false);
   const [modelsByProvider, setModelsByProvider] = useState<Record<string, AiModelInfo[]>>({});
   const [modelsLoading, setModelsLoading] = useState(false);
-  const [customModelId, setCustomModelId] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
   const [pending, setPending] = useState<ModelSwitcherSelection & { reasoning: boolean } | null>(null);
   const [effort, setEffort] = useState<ThinkingLevel>("medium");
   const [saving, setSaving] = useState(false);
@@ -81,33 +89,44 @@ export function ModelSwitcher({ onChanged, className = "" }: ModelSwitcherProps)
     return () => document.removeEventListener("mousedown", onPointerDown);
   }, [open]);
 
-  const loadModelsForOpen = useCallback(async () => {
-    if (configuredProviders.length === 0) return;
-    setModelsLoading(true);
-    setError(null);
-    try {
-      const entries = await Promise.all(
-        configuredProviders.map(async (provider) => {
-          if (modelsByProvider[provider]) return [provider, modelsByProvider[provider]] as const;
-          const res = await listModelsCompat(provider);
-          return [provider, res.models] as const;
-        })
-      );
-      setModelsByProvider((prev) => {
-        const next = { ...prev };
-        for (const [provider, list] of entries) next[provider] = list;
-        return next;
-      });
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Gagal memuat daftar model AI.");
-    } finally {
-      setModelsLoading(false);
-    }
-  }, [configuredProviders, modelsByProvider]);
+  const loadModelsForOpen = useCallback(
+    async (options?: { force?: boolean }) => {
+      const force = options?.force ?? false;
+      if (configuredProviders.length === 0) return;
+      setModelsLoading(true);
+      setError(null);
+      let failed = false;
+      try {
+        const entries = await Promise.all(
+          configuredProviders.map(async (provider) => {
+            if (!force && modelsByProvider[provider])
+              return [provider, modelsByProvider[provider]] as const;
+            try {
+              const res = await listModelsCompat(provider, force);
+              return [provider, res.models] as const;
+            } catch {
+              failed = true;
+              return [provider, [] as AiModelInfo[]] as const;
+            }
+          })
+        );
+        setModelsByProvider((prev) => {
+          const next = { ...prev };
+          for (const [provider, list] of entries) next[provider] = list;
+          return next;
+        });
+        if (failed) setError("Gagal memuat daftar model AI. Coba muat ulang.");
+      } finally {
+        setModelsLoading(false);
+      }
+    },
+    [configuredProviders, modelsByProvider]
+  );
 
   // Initialise effort from the saved selection when the popover opens.
   useEffect(() => {
     if (!open) return;
+    setSearchQuery("");
     const saved = (selection?.overrides?.thinking_level ?? "") as string;
     if (saved === "low" || saved === "medium" || saved === "high") setEffort(saved);
     void loadModelsForOpen();
@@ -123,6 +142,17 @@ export function ModelSwitcher({ onChanged, className = "" }: ModelSwitcherProps)
   const effortTarget: ModelSwitcherSelection | null =
     pending ?? (selection ? { provider: selection.provider, model: selection.model } : null);
   const showEffort = Boolean(effortTarget && (pendingReasoning || activeReasoning));
+
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const matchesSearch = (model: AiModelInfo) =>
+    `${model.id} ${model.name ?? ""}`.toLowerCase().includes(normalizedQuery);
+  const filteredModelsCount = normalizedQuery
+    ? configuredProviders.reduce(
+        (total, provider) =>
+          total + (modelsByProvider[provider] ?? []).filter(matchesSearch).length,
+        0
+      )
+    : 0;
 
   const saveSelection = async (
     next: ModelSwitcherSelection,
@@ -144,7 +174,6 @@ export function ModelSwitcher({ onChanged, className = "" }: ModelSwitcherProps)
       const saved = await putSelectionCompat(payload);
       setSelection(saved as SelectionExt);
       setPending(null);
-      setCustomModelId("");
       setOpen(false);
       onChanged?.({ provider: saved.provider, model: saved.model });
     } catch (err) {
@@ -161,14 +190,6 @@ export function ModelSwitcher({ onChanged, className = "" }: ModelSwitcherProps)
       return;
     }
     void saveSelection({ provider, model: model.id }, false);
-  };
-
-  const handlePickCustom = () => {
-    const target = pending ?? effortTarget;
-    const provider = target?.provider ?? configuredProviders[0];
-    const modelId = customModelId.trim();
-    if (!provider || !modelId || saving) return;
-    void saveSelection({ provider, model: modelId }, false);
   };
 
   const chipLabel = selection
@@ -210,18 +231,30 @@ export function ModelSwitcher({ onChanged, className = "" }: ModelSwitcherProps)
               setOpen(false);
             }
           }}
-          className="absolute right-0 z-30 mt-2 w-80 max-w-[90vw] space-y-3 rounded-xl border border-border bg-surface p-4 shadow-xl"
+          className="absolute right-0 z-30 mt-2 w-72 max-w-[90vw] space-y-2.5 rounded-xl border border-border bg-surface p-3 shadow-xl sm:w-80"
         >
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-sm font-semibold text-ink">Model AI</h3>
-            <button
-              type="button"
-              aria-label="Tutup pilihan model"
-              onClick={() => setOpen(false)}
-              className="rounded-lg border border-border px-2 py-0.5 text-xs text-muted hover:text-ink cursor-pointer"
-            >
-              ×
-            </button>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                aria-label="Muat ulang daftar model"
+                title="Muat ulang daftar model"
+                disabled={modelsLoading || saving}
+                onClick={() => void loadModelsForOpen({ force: true })}
+                className="cursor-pointer rounded-lg border border-border p-1.5 text-muted hover:text-ink disabled:opacity-60"
+              >
+                <RefreshIcon size={14} />
+              </button>
+              <button
+                type="button"
+                aria-label="Tutup pilihan model"
+                onClick={() => setOpen(false)}
+                className="cursor-pointer rounded-lg border border-border px-2 py-1 text-xs text-muted hover:text-ink"
+              >
+                ×
+              </button>
+            </div>
           </div>
 
           {statusError && (
@@ -248,22 +281,35 @@ export function ModelSwitcher({ onChanged, className = "" }: ModelSwitcherProps)
 
           {configuredProviders.length > 0 && (
             <>
+              <input
+                type="text"
+                autoComplete="off"
+                spellCheck={false}
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                placeholder="Cari model..."
+                aria-label="Cari model"
+                className={`${SEARCH_INPUT_CLASSES} min-w-0`}
+              />
               {modelsLoading && <p className="text-xs text-muted">Memuat daftar model…</p>}
-              <div className="max-h-64 space-y-3 overflow-y-auto pr-1">
+              <div className="thin-scroll max-h-56 space-y-3 overflow-y-auto overscroll-contain pr-1">
                 {configuredProviders.map((provider) => {
-                  const providerModels = modelsByProvider[provider] ?? [];
+                  const providerAll = modelsByProvider[provider] ?? [];
+                  const providerModels = normalizedQuery
+                    ? providerAll.filter(matchesSearch)
+                    : providerAll;
+                  if (normalizedQuery && providerModels.length === 0) return null;
                   return (
-                    <div key={provider} className="space-y-1.5">
-                      <p className="text-xs font-semibold text-ink">
-                        {providerLabel(provider)}{" "}
-                        <span className="font-mono text-[10px] text-muted">{provider}</span>
+                    <div key={provider} className="space-y-1">
+                      <p className="px-1 text-[11px] font-semibold text-muted">
+                        {providerLabel(provider)}
                       </p>
-                      {providerModels.length === 0 && !modelsLoading && (
-                        <p className="text-[11px] leading-4 text-muted">
-                          Model belum terambil untuk provider ini — pakai Model ID Kustom di bawah.
+                      {providerAll.length === 0 && !modelsLoading && !normalizedQuery && (
+                        <p className="px-1 text-[11px] leading-4 text-muted">
+                          Model belum tersedia — periksa API key di Pengaturan → AI &amp; BYOK.
                         </p>
                       )}
-                      <div className="space-y-1">
+                      <div className="flex flex-col gap-0.5">
                         {providerModels.map((model) => {
                           const isActive =
                             selection?.provider === provider && selection.model === model.id;
@@ -276,20 +322,36 @@ export function ModelSwitcher({ onChanged, className = "" }: ModelSwitcherProps)
                               aria-pressed={isActive || isPending}
                               disabled={saving}
                               onClick={() => handlePickModel(provider, model)}
-                              className={`flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-xs cursor-pointer disabled:opacity-60 ${
-                                isActive || isPending
-                                  ? "border-primary bg-primary-soft/40 text-ink"
-                                  : "border-border bg-canvas text-ink hover:bg-sand"
+                              className={`flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs disabled:opacity-60 ${
+                                isActive
+                                  ? "bg-primary font-semibold text-surface"
+                                  : isPending
+                                    ? "bg-primary-soft/60 font-semibold text-ink"
+                                    : "text-ink hover:bg-sand"
                               }`}
                             >
-                              <span className="min-w-0">
-                                <span className="block truncate font-semibold">{model.name}</span>
-                                <span className="block truncate font-mono text-[10px] text-muted">
-                                  {model.id}
-                                </span>
+                              <span className="min-w-0 flex-1 truncate">
+                                <span className="font-semibold">{model.name}</span>
+                                {model.name !== model.id && (
+                                  <span
+                                    className={`ml-1.5 font-mono text-[10px] ${
+                                      isActive ? "text-surface/70" : "text-muted"
+                                    }`}
+                                  >
+                                    {model.id}
+                                  </span>
+                                )}
                               </span>
                               {model.reasoning && (
-                                <StatusPill tone="primary">Reasoning</StatusPill>
+                                <span
+                                  className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
+                                    isActive
+                                      ? "bg-surface/20 text-surface"
+                                      : "bg-primary-soft text-primary"
+                                  }`}
+                                >
+                                  Reasoning
+                                </span>
                               )}
                             </button>
                           );
@@ -298,40 +360,49 @@ export function ModelSwitcher({ onChanged, className = "" }: ModelSwitcherProps)
                     </div>
                   );
                 })}
+                {normalizedQuery && !modelsLoading && filteredModelsCount === 0 && (
+                  <p className="px-1 py-2 text-xs text-muted">Tidak ada model yang cocok</p>
+                )}
               </div>
 
               {showEffort && effortTarget && (
-                <div className="space-y-2 rounded-lg bg-sand p-3">
-                  <p className={LABEL_CLASSES}>Tingkat berpikir (effort)</p>
-                  <div role="group" aria-label="Tingkat berpikir" className="flex gap-1.5">
-                    {EFFORT_LEVELS.map((level) => (
-                      <button
-                        key={level}
-                        type="button"
-                        aria-pressed={effort === level}
-                        disabled={saving}
-                        onClick={() => {
-                          setEffort(level);
-                          if (!pending) {
-                            void saveSelection(effortTarget, true, level);
-                          }
-                        }}
-                        className={`min-h-8 rounded-md px-3 py-1 text-xs font-semibold capitalize cursor-pointer disabled:opacity-60 ${
-                          effort === level
-                            ? "border border-border bg-surface text-primary"
-                            : "border border-transparent text-muted hover:text-ink"
-                        }`}
-                      >
-                        {level}
-                      </button>
-                    ))}
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-semibold text-muted">Effort</span>
+                    <div
+                      role="group"
+                      aria-label="Tingkat berpikir"
+                      className="inline-flex rounded-full border border-border bg-canvas p-0.5"
+                    >
+                      {EFFORT_LEVELS.map((level) => (
+                        <button
+                          key={level}
+                          type="button"
+                          aria-pressed={effort === level}
+                          disabled={saving}
+                          onClick={() => {
+                            setEffort(level);
+                            if (!pending) {
+                              void saveSelection(effortTarget, true, level);
+                            }
+                          }}
+                          className={`min-h-7 cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-semibold capitalize disabled:opacity-60 ${
+                            effort === level
+                              ? "bg-primary text-surface"
+                              : "text-muted hover:text-ink"
+                          }`}
+                        >
+                          {level === "medium" ? "Med" : level}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                   {pending && (
                     <button
                       type="button"
                       disabled={saving}
                       onClick={() => void saveSelection(pending, true)}
-                      className="w-full rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-white disabled:opacity-60 cursor-pointer"
+                      className="mt-2 w-full cursor-pointer rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-white disabled:opacity-60"
                     >
                       {saving ? "Menyimpan…" : "Gunakan Model Ini"}
                     </button>
@@ -339,33 +410,6 @@ export function ModelSwitcher({ onChanged, className = "" }: ModelSwitcherProps)
                 </div>
               )}
 
-              <div className="space-y-1.5 border-t border-border pt-3">
-                <label htmlFor="model-switcher-custom" className={LABEL_CLASSES}>
-                  Model ID Kustom
-                  {effortTarget ? ` (${providerLabel(effortTarget.provider)})` : ""}
-                </label>
-                <div className="flex gap-1.5">
-                  <input
-                    id="model-switcher-custom"
-                    type="text"
-                    autoComplete="off"
-                    spellCheck={false}
-                    value={customModelId}
-                    onChange={(event) => setCustomModelId(event.target.value)}
-                    disabled={saving}
-                    placeholder="model-id-kustom"
-                    className={`${INPUT_CLASSES} min-w-0 flex-1`}
-                  />
-                  <button
-                    type="button"
-                    disabled={!customModelId.trim() || saving}
-                    onClick={handlePickCustom}
-                    className="shrink-0 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-60 cursor-pointer"
-                  >
-                    Gunakan
-                  </button>
-                </div>
-              </div>
             </>
           )}
 

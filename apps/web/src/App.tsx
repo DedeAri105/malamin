@@ -1178,6 +1178,12 @@ export function App() {
                 setPlanPreviewInitialSteps(null);
                 setPlanPreviewTask(task);
               }}
+              availability={availability}
+              onScheduleWithAi={(prefill) =>
+                handleAskAssistant(
+                  prefill ?? "Jadwalkan kegiatan — ceritakan kegiatan dan waktu yang diinginkan."
+                )
+              }
               onAskAssistant={handleAskAssistant}
             />
           )}
