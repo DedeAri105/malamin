@@ -4,15 +4,15 @@ Aturan test dan verifikasi MalamIn. Dokumen ini adalah **satu-satunya sumber bas
 
 ## 1. Checkpoint baseline
 
-Diukur pada 15 Desember 2026, Bun 1.4.4, branch `feat/tasks-agent-first-and-strategy-steps`:
+Diukur pada 15 Desember 2026, Bun 1.4.4, branch `fix/today-inline-agent-and-tasks-ux`:
 
 | Pemeriksaan | Hasil |
 |---|---|
-| File test Vitest | **88 file** |
-| Test Vitest | **646 lulus** |
+| File test Vitest | **87 file** |
+| Test Vitest | **658 lulus** |
 | Typecheck + build | lulus |
 | E2E Playwright | **9 test**, dijalankan **19 kali** (9 × 2 project desktop/mobile + 1 setup auth) — terakhir sebelum checkpoint ini, belum dijalankan ulang |
-| `bun run check:fast` | **±6 detik** (typecheck + 131 test core; diukur 5,8 dtk pada 2026-12-15) |
+| `bun run check:fast` | **±11 detik** (typecheck + 131 test core; diukur 10,5 dtk pada 2026-12-15) |
 
 Angka di atas adalah checkpoint, bukan jaminan abadi. Bila suite berubah, perbarui tabel ini dan jangan menyebar angka baru ke dokumen lain. Jangan mengklaim angka yang belum benar-benar dijalankan.
 

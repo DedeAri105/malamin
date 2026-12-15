@@ -26,7 +26,6 @@ import { DraftComposerModal } from "./components/DraftComposerModal";
 import { AlertIcon, CloseIcon } from "./components/Icons";
 import { PlanPreviewModal } from "./components/PlanPreviewModal";
 import { ReplanModal } from "./components/ReplanModal";
-import { AgentCaptureModal } from "./components/AgentCaptureModal";
 import { Button, ErrorBanner, LoadingSkeleton, SuccessBanner } from "./components/ui";
 import { useAssistantController } from "./hooks/useAssistantController";
 import { useCaptureController, type CaptureCompletionOutcome } from "./hooks/useCaptureController";
@@ -1237,6 +1236,20 @@ export function App() {
                     "Rencanakan kegiatan baruku — ceritakan kegiatan, tenggat, dan persiapan yang dibutuhkan."
                 )
               }
+              onStartFocus={async (taskId) => {
+                try {
+                  await api.startFocusSession({
+                    task_id: taskId,
+                    preparation_step_id: null,
+                    plan_session_id: null,
+                    notes: ""
+                  });
+                } catch {
+                  // Sesi fokus lain mungkin sudah aktif — panel di Hari Ini menunjukkannya.
+                }
+                setActiveSection("today");
+                await loadAllData(false);
+              }}
             />
           )}
 
@@ -1312,7 +1325,6 @@ export function App() {
         }}
       />
 
-      <AgentCaptureModal controller={captureController} timezone={activeTimezone} />
 
       <ReplanModal
         open={replanOpen}

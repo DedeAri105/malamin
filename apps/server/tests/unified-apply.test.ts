@@ -343,6 +343,143 @@ describe("unified apply: strategy_plan", () => {
     expect(remainingSteps.c).toBe(0);
   });
 
+  it("uses payload title and deadline, and stores only the summary as notes", () => {
+    const proposal = insertHarnessProposal(
+      {
+        title: "Ujian Akhir Basis Data",
+        anchor_event: {
+          title: "Ujian akhir",
+          start_at: "2026-12-05T09:00:00Z",
+          end_at: "2026-12-05T11:00:00Z"
+        },
+        blocks: [
+          {
+            title: "Latihan soal",
+            start_at: "2026-12-03T13:00:00Z",
+            end_at: "2026-12-03T14:00:00Z",
+            reason: "Latihan pagi",
+            order: 0
+          },
+          {
+            title: "Review catatan",
+            start_at: "2026-12-04T15:00:00Z",
+            end_at: "2026-12-04T16:00:00Z",
+            reason: "Review sore",
+            order: 1
+          }
+        ],
+        summary: "Persiapan ujian akhir yang terstruktur.",
+        deadline: "2026-12-10T23:59:00Z"
+      },
+      { actionType: "reschedule_plan" }
+    );
+
+    const result = applyUnifiedProposalIds(db, {
+      accountId: ACCOUNT_ID,
+      proposalIds: [proposal.id],
+      request,
+      now: NOW
+    });
+    expect(result.appliedProposalIds).toEqual([proposal.id]);
+
+    const revision = toPlanRevision(getActivePlanRevision(db, ACCOUNT_ID)!);
+    const task = getTask(db, ACCOUNT_ID, revision.sessions[0]!.task_id)!;
+    expect(task.title).toBe("Ujian Akhir Basis Data");
+    // payload.deadline menang atas anchor.start_at yang lebih awal.
+    expect(task.deadline).toBe("2026-12-10T23:59:00Z");
+    expect(task.notes).toBe("Persiapan ujian akhir yang terstruktur.");
+    expect(task.notes).not.toContain("Latihan soal");
+    expect(task.notes).not.toContain("Review catatan");
+
+    const draft = db
+      .query("SELECT title, deadline, notes FROM task_drafts WHERE id = ?")
+      .get(task.origin_draft_id) as { title: string; deadline: string; notes: string };
+    expect(draft).toEqual({
+      title: "Ujian Akhir Basis Data",
+      deadline: "2026-12-10T23:59:00Z",
+      notes: "Persiapan ujian akhir yang terstruktur."
+    });
+  });
+
+  it("falls back to the anchor title when payload title is absent", () => {
+    const proposal = insertHarnessProposal(
+      {
+        anchor_event: {
+          title: "Ujian akhir",
+          start_at: "2026-12-05T09:00:00Z",
+          end_at: "2026-12-05T11:00:00Z"
+        },
+        blocks: [
+          {
+            title: "Latihan soal",
+            start_at: "2026-12-03T13:00:00Z",
+            end_at: "2026-12-03T14:00:00Z",
+            reason: "Latihan pagi",
+            order: 0
+          }
+        ],
+        summary: "Persiapan ujian akhir yang menyeluruh."
+      },
+      { actionType: "reschedule_plan" }
+    );
+
+    const result = applyUnifiedProposalIds(db, {
+      accountId: ACCOUNT_ID,
+      proposalIds: [proposal.id],
+      request,
+      now: NOW
+    });
+    expect(result.appliedProposalIds).toEqual([proposal.id]);
+
+    const revision = toPlanRevision(getActivePlanRevision(db, ACCOUNT_ID)!);
+    const task = getTask(db, ACCOUNT_ID, revision.sessions[0]!.task_id)!;
+    expect(task.title).toBe("Ujian akhir");
+    expect(task.deadline).toBe("2026-12-05T09:00:00Z");
+    expect(task.notes).toBe("Persiapan ujian akhir yang menyeluruh.");
+  });
+
+  it("falls back to the first ordered block when title and anchor are absent", () => {
+    const proposal = insertHarnessProposal(
+      {
+        blocks: [
+          {
+            title: "Review catatan",
+            start_at: "2026-12-04T15:00:00Z",
+            end_at: "2026-12-04T16:00:00Z",
+            reason: "Review sore",
+            order: 1
+          },
+          {
+            title: "Latihan soal",
+            start_at: "2026-12-03T13:00:00Z",
+            end_at: "2026-12-03T14:00:00Z",
+            reason: "Latihan pagi",
+            order: 0
+          }
+        ]
+      },
+      { actionType: "reschedule_plan" }
+    );
+
+    const result = applyUnifiedProposalIds(db, {
+      accountId: ACCOUNT_ID,
+      proposalIds: [proposal.id],
+      request,
+      now: NOW
+    });
+    expect(result.appliedProposalIds).toEqual([proposal.id]);
+
+    const revision = toPlanRevision(getActivePlanRevision(db, ACCOUNT_ID)!);
+    expect(revision.sessions.map((session) => session.title)).toEqual([
+      "Latihan soal",
+      "Review catatan"
+    ]);
+    const task = getTask(db, ACCOUNT_ID, revision.sessions[0]!.task_id)!;
+    expect(task.title).toBe("Latihan soal");
+    expect(task.notes).toBe("");
+    expect(task.deadline).toBe("2026-12-04T16:00:00Z");
+  });
+
   it("throws 409 on a revalidated conflict and on a stale context version", () => {
     insertCommitment(db, {
       id: "cmt_blocker",

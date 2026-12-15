@@ -105,6 +105,7 @@ const strategyPlanPayloadSchema = z.object({
       end_at: instantSchema
     })
     .optional(),
+  title: z.string().trim().min(1).max(160).optional(),
   blocks: z.array(strategyBlockSchema).min(1).max(200),
   summary: z.string().trim().min(1).max(500).optional(),
   deadline: instantSchema.optional()
@@ -552,11 +553,22 @@ function applyStrategyPlan(params: {
     (latest, block) => (Date.parse(block.end_at) > Date.parse(latest) ? block.end_at : latest),
     plan.blocks[0]!.end_at
   );
-  const deadline = plan.anchor_event?.start_at ?? plan.deadline ?? latestBlockEnd;
+  const orderedBlocks = [...plan.blocks].sort(
+    (left, right) => (left.order ?? 0) - (right.order ?? 0)
+  );
+  const deadline = plan.deadline ?? plan.anchor_event?.start_at ?? latestBlockEnd;
   const taskId = createId("tsk");
   const taskDraftId = createId("tdr");
-  const strategyTitle = plan.summary ?? "Rencana strategi kegiatan";
-  const notes = plan.blocks.map((block) => `${block.title}: ${block.reason}`).join("\n");
+  const cleanedSummary = plan.summary
+    ? plan.summary.slice(0, 160).trim().replace(/\.+$/, "").trim()
+    : "";
+  const strategyTitle =
+    plan.title ??
+    plan.anchor_event?.title ??
+    orderedBlocks[0]?.title ??
+    (cleanedSummary || undefined) ??
+    "Rencana strategi kegiatan";
+  const notes = plan.summary ?? "";
 
   insertTaskDraft(db, {
     id: taskDraftId,
@@ -601,9 +613,6 @@ function applyStrategyPlan(params: {
     updated_at: now
   });
 
-  const orderedBlocks = [...plan.blocks].sort(
-    (left, right) => (left.order ?? 0) - (right.order ?? 0)
-  );
   // Blok strategi yang sudah disetujui lewat approval proposal langsung
   // terjadwal: proposal mengikuti pola planning.ts ("proposed" saat dibuat),
   // step-nya "scheduled" + needs_confirmation = 0 seperti

@@ -114,9 +114,6 @@ vi.mock("../src/components/DraftComposerModal", () => ({
   DraftComposerModal: () => null
 }));
 
-vi.mock("../src/components/AgentCaptureModal", () => ({
-  AgentCaptureModal: () => null
-}));
 
 import { App } from "../src/App";
 import { api } from "../src/api/client";

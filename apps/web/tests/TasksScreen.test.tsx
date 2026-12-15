@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PlanRevision, Task, TaskDraft } from "@malamin/core";
 import type * as ClientModule from "../src/api/client";
+import { formatDateTimeInZone, formatTimeInZone } from "../src/utils/time";
 
 const {
   stageTaskDraftMock,
@@ -141,6 +142,30 @@ const revisionWithStepAndSession = makeRevision({
     }
   ]
 });
+
+const revisionWithStepAndLinkedSession = makeRevision({
+  preparation_steps: revisionWithStepAndSession.preparation_steps,
+  sessions: [
+    {
+      ...revisionWithStepAndSession.sessions[0]!,
+      preparation_step_id: "step_1"
+    }
+  ]
+});
+
+const archivedTask: Task = {
+  ...task,
+  id: "tsk_archived",
+  title: "Kegiatan Arsip Lama",
+  status: "archived"
+};
+
+const completedTask: Task = {
+  ...task,
+  id: "tsk_completed",
+  title: "Kegiatan Selesai Lama",
+  status: "completed"
+};
 
 function renderTasks(overrides: Partial<TasksScreenProps> = {}) {
   return render(
@@ -442,5 +467,129 @@ describe("TasksScreen task filters", () => {
 
     expect(screen.getByText("Tidak ada kegiatan yang cocok")).toBeTruthy();
     expect(screen.getByText(/Daftar Kegiatan \(0\)/)).toBeTruthy();
+  });
+});
+
+describe("TasksScreen default status visibility", () => {
+  it("hides archived tasks in the default filter and selects a visible task", () => {
+    renderTasks({ tasks: [archivedTask, task] });
+
+    expect(screen.queryByText(archivedTask.title)).toBeNull();
+    expect(screen.getAllByText(task.title).length).toBeGreaterThan(0);
+  });
+
+  it("hides completed tasks in the default filter", () => {
+    renderTasks({ tasks: [completedTask, task] });
+
+    expect(screen.queryByText(completedTask.title)).toBeNull();
+    expect(screen.getAllByText(task.title).length).toBeGreaterThan(0);
+  });
+
+  it("shows archived tasks when the status filter is archived", () => {
+    renderTasks({ tasks: [task, archivedTask], taskStatusFilter: "archived" });
+
+    expect(screen.getAllByText(archivedTask.title).length).toBeGreaterThan(0);
+    expect(screen.queryByText(task.title)).toBeNull();
+    const statusSelect = screen.getByLabelText("Status") as HTMLSelectElement;
+    expect(statusSelect.value).toBe("archived");
+    expect(
+      Array.from(statusSelect.options).some(
+        (option) => option.value === "archived" && option.textContent === "Diarsipkan"
+      )
+    ).toBeTruthy();
+  });
+});
+
+describe("TasksScreen actionable detail panel", () => {
+  it("orders metadata, steps, notes, then sessions and shows linked session in the step row", () => {
+    renderTasks({ activeRevision: revisionWithStepAndLinkedSession });
+
+    const priorityLabel = screen.getByText("Prioritas");
+    const stepsHeading = screen.getByText(/Langkah Persiapan \(1\)/);
+    const notesHeading = screen.getByText("Catatan");
+    const sessionsHeading = screen.getByText(/Sesi Terjadwal di Rencana Aktif \(1\)/);
+
+    expect(priorityLabel.compareDocumentPosition(stepsHeading) & 4).toBeTruthy();
+    expect(stepsHeading.compareDocumentPosition(notesHeading) & 4).toBeTruthy();
+    expect(notesHeading.compareDocumentPosition(sessionsHeading) & 4).toBeTruthy();
+
+    const linkedSession = revisionWithStepAndLinkedSession.sessions[0]!;
+    const stepRow = screen.getByText("Susun kerangka presentasi").closest("li");
+    expect(stepRow?.textContent).toContain("1.");
+    expect(stepRow?.textContent).toContain("30 menit");
+    expect(stepRow?.textContent).toContain(
+      formatDateTimeInZone(linkedSession.start_at, "Asia/Jakarta")
+    );
+    expect(stepRow?.textContent).toContain(
+      formatTimeInZone(linkedSession.end_at, "Asia/Jakarta")
+    );
+    expect(screen.getByText("Blok strategi pagi")).toBeTruthy();
+  });
+
+  it("calls onStartFocus with the task id from Mulai Fokus", () => {
+    const onStartFocus = vi.fn();
+    renderTasks({ onStartFocus, activeRevision: revisionWithStepAndSession });
+
+    fireEvent.click(screen.getByRole("button", { name: /Mulai Fokus/ }));
+
+    expect(onStartFocus).toHaveBeenCalledTimes(1);
+    expect(onStartFocus).toHaveBeenCalledWith(task.id);
+  });
+
+  it("hides Mulai Fokus when onStartFocus is not provided", () => {
+    renderTasks();
+
+    expect(screen.queryByRole("button", { name: /Mulai Fokus/ })).toBeNull();
+  });
+
+  it("shows the archived notice and hides actions and step invitation for archived tasks", () => {
+    renderTasks({
+      tasks: [{ ...task, status: "archived" }],
+      taskStatusFilter: "archived",
+      activeRevision: null,
+      onStartFocus: vi.fn()
+    });
+
+    expect(screen.getByText("Kegiatan ini sudah diarsipkan.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Planning Plan/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Mulai Fokus/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Atur ulang dengan AI/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Selesaikan" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Arsipkan" })).toBeNull();
+    expect(screen.queryByText(/Ceritakan kebutuhanmu ke Asisten/)).toBeNull();
+    expect(screen.queryByText(/buka Planning Plan untuk menyusunnya/)).toBeNull();
+    expect(
+      screen.getByText("Belum ada langkah persiapan untuk kegiatan ini.")
+    ).toBeTruthy();
+  });
+
+  it("keeps archived steps and sessions readable without actions", () => {
+    renderTasks({
+      tasks: [{ ...task, status: "archived" }],
+      taskStatusFilter: "archived",
+      activeRevision: revisionWithStepAndLinkedSession,
+      onStartFocus: vi.fn()
+    });
+
+    expect(screen.getByText("Kegiatan ini sudah diarsipkan.")).toBeTruthy();
+    expect(screen.getByText("Susun kerangka presentasi")).toBeTruthy();
+    expect(screen.getByText("Blok strategi pagi")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Planning Plan/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Atur ulang dengan AI/ })).toBeNull();
+  });
+
+  it("hides every quick action for a completed task", () => {
+    renderTasks({
+      tasks: [{ ...task, status: "completed" }],
+      taskStatusFilter: "completed",
+      onStartFocus: vi.fn(),
+      onPlanWithAi: vi.fn()
+    });
+
+    expect(screen.queryByRole("button", { name: /Mulai Fokus/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Atur ulang dengan AI/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Planning Plan/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Selesaikan" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Arsipkan" })).toBeNull();
   });
 });

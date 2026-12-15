@@ -130,6 +130,7 @@ const strategyBlockArgsSchema = z.object({
 });
 
 const strategyPlanArgsSchema = z.object({
+  title: z.string().trim().min(1).max(160).optional(),
   anchor_event: z
     .object({
       title: z.string().trim().min(1).max(160),
@@ -138,7 +139,8 @@ const strategyPlanArgsSchema = z.object({
     })
     .optional(),
   blocks: z.array(strategyBlockArgsSchema).min(1).max(200),
-  summary: z.string().trim().min(1).max(500).optional()
+  summary: z.string().trim().min(1).max(500).optional(),
+  deadline: isoDateTime.optional()
 });
 
 const manageScheduleArgsSchema = z.object({
@@ -1055,7 +1057,17 @@ async function executeTurn(
               additionalProperties: false
             }
           },
-          summary: { type: "string", description: "Ringkasan strategi untuk kartu persetujuan." }
+          summary: { type: "string", description: "Ringkasan strategi untuk kartu persetujuan." },
+          title: {
+            type: "string",
+            description:
+              "Nama spesifik kegiatan/task (mis. \"Ujian Basis Data\"), bukan kalimat strategi. Selalu isi bila kegiatan/task punya nama."
+          },
+          deadline: {
+            type: "string",
+            description:
+              "Tenggat waktu eksplisit dari user dalam ISO datetime, hanya bila user menyebutkannya."
+          }
         },
         required: ["blocks"],
         additionalProperties: false
@@ -1127,14 +1139,27 @@ async function executeTurn(
           (sum, block) => sum + Math.round((Date.parse(block.end_at) - Date.parse(block.start_at)) / 60_000),
           0
         );
+        const firstBlockTitle = [...plan.blocks].sort((left, right) => left.order - right.order)[0]
+          ?.title;
+        const payload: Record<string, unknown> = {
+          ...plan,
+          ...(args.title ? { title: args.title } : {}),
+          ...(args.deadline ? { deadline: args.deadline } : {}),
+          ...(args.summary ? { summary: args.summary } : {})
+        };
         const proposal = stageProposal({
           kind: "strategy_plan",
           actionType: "reschedule_plan",
-          title: args.summary ?? "Rencana strategi kegiatan",
+          title:
+            args.title ??
+            args.anchor_event?.title ??
+            firstBlockTitle ??
+            args.summary ??
+            "Rencana strategi kegiatan",
           summary: `Strategi berisi ${plan.blocks.length} blok (${totalMinutes} menit)${
             plan.anchor_event ? ` di sekitar ${plan.anchor_event.title}` : ""
           } menunggu persetujuan.`,
-          payload: plan as unknown as Record<string, unknown>,
+          payload,
           diff: [
             {
               field: "blok",

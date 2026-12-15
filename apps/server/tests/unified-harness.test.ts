@@ -343,6 +343,53 @@ describe("unified harness", () => {
     expect(harness.sseText()).toContain("event: proposal_preview");
   });
 
+  it("stages a strategy proposal titled by payload title with deadline and summary in the payload", async () => {
+    const harness = createHarness();
+    harness.faux.setResponses([
+      fauxAssistantMessage(
+        fauxToolCall("propose_strategy_plan", {
+          title: "Ujian Basis Data",
+          deadline: "2026-12-20T16:00:00Z",
+          anchor_event: {
+            title: "Ujian di Aula Utama",
+            start_at: "2026-12-17T02:00:00Z",
+            end_at: "2026-12-17T04:00:00Z"
+          },
+          blocks: [
+            {
+              title: "Belajar",
+              start_at: "2026-12-13T05:00:00Z",
+              end_at: "2026-12-13T06:00:00Z",
+              reason: "Latihan soal di jam fokus siang"
+            }
+          ],
+          summary: "Rencana belajar bertahap menjelang ujian."
+        })
+      ),
+      fauxAssistantMessage("Rencana ujian sudah disusun dan menunggu persetujuanmu.")
+    ]);
+
+    const result = await runUnifiedTurn(
+      turnInput(harness, {
+        content: "Ujian Basis Data Kamis, tenggat belajarnya 20 Desember pukul 23.00",
+        workspace: { events: [], sessions: [], commitments: [] }
+      })
+    );
+
+    expect(result.status).toBe("completed");
+    if (result.status !== "completed") return;
+    expect(result.proposals).toHaveLength(1);
+    expect(result.proposals[0]?.title).toBe("Ujian Basis Data");
+    expect(result.proposals[0]?.payload).toMatchObject({
+      title: "Ujian Basis Data",
+      summary: "Rencana belajar bertahap menjelang ujian.",
+      anchor_event: { kind: "fixed", title: "Ujian di Aula Utama" }
+    });
+    expect(Date.parse(String(result.proposals[0]?.payload.deadline))).toBe(
+      Date.parse("2026-12-20T16:00:00Z")
+    );
+  });
+
   it("requires approval instead of auto-applying when an event conflicts with an existing block", async () => {
     const harness = createHarness();
     harness.faux.setResponses([

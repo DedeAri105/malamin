@@ -270,7 +270,7 @@ describe("unified wiring: Quick Prompt", () => {
     });
     expect(revised.statusCode).toBe(200);
     expect(revised.json().proposal.unified.proposals[0].title).toBe(
-      "Rencana Ujian Basis Data Revisi"
+      "Ujian Basis Data"
     );
 
     const confirmed = await app.inject({

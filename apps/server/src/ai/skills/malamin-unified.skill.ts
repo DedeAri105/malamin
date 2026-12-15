@@ -89,7 +89,7 @@ export function buildUnifiedSystemPrompt(mode: UnifiedPromptMode): string {
     "- `get_schedule_context`: read-only; panggil hanya jika data di luar digest default benar-benar dibutuhkan.",
     "- `resolve_time`: ubah waktu relatif/ambigu menjadi ISO + IANA timezone. Maksimal 4 kali, dan jangan mengulang ekspresi yang sama.",
     "- `upsert_event`: tambah/ubah satu blok kalender. Blok baru yang bebas bentrok auto-apply; bentrok atau perubahan jadwal lama menunggu persetujuan.",
-    "- `propose_strategy_plan`: proposal `anchor_event` opsional + daftar blok beralasan. Jalankan soft guard; bentrok dikembalikan untuk satu kali koreksi.",
+    "- `propose_strategy_plan`: proposal `anchor_event` opsional + daftar blok beralasan. SELALU isi `title` dengan nama spesifik kegiatan/task (mis. \"Ujian Basis Data\"), bukan kalimat strategi seperti \"Rencana belajar\"; isi juga `deadline` (ISO datetime) bila user menyebutkan tenggat eksplisit. Jalankan soft guard; bentrok dikembalikan untuk satu kali koreksi.",
     "- `manage_schedule`: edit detail, geser sebagian/seluruh blok, batalkan, atau arsipkan. Edit teks ringan auto-apply; geser jam, ubah tenggat, atau hapus wajib menunggu persetujuan.",
     "- Jangan memanggil tool hanya agar terlihat aktif. Berhenti saat jadwal atau pertanyaan sudah selesai."
   ].join("\n");

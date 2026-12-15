@@ -224,13 +224,26 @@ export function TodayScreen({
             onOpenSettings={openSettingsAi}
           />
 
-          {agentQuestions.length > 0 && (
-            <AskUserCard
-              questions={askUserQuestionsFromCapture(agentQuestions)}
-              submitting={captureController.submitting}
-              error={captureErrorText}
-              onSubmit={(answers) => void captureController.submitAgentAnswers(answers)}
-            />
+          {/* Batal sesi klarifikasi (eks-modal) tetap ada inline; saat submitting kartu
+              digantikan indikator progres composer agar tidak menahan kartu lama. */}
+          {agentQuestions.length > 0 && !captureController.submitting && (
+            <>
+              <AskUserCard
+                questions={askUserQuestionsFromCapture(agentQuestions)}
+                submitting={captureController.submitting}
+                error={captureErrorText}
+                onSubmit={(answers) => void captureController.submitAgentAnswers(answers)}
+              />
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => captureController.reset({ keepText: true })}
+                  className="rounded-lg border border-border px-3 py-2 text-sm text-muted hover:text-ink cursor-pointer"
+                >
+                  Batal
+                </button>
+              </div>
+            </>
           )}
 
           {agentPreview && (

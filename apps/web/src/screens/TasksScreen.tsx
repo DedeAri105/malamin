@@ -62,6 +62,7 @@ export interface TasksScreenProps {
   onOpenComposer: () => void;
   onOpenPlanPreview: (task: Task) => void;
   onPlanWithAi?: (prefillText?: string) => void;
+  onStartFocus?: (taskId: string) => void;
 }
 
 const STATUS_PILL_TONE: Record<TaskStatus, PillTone> = {
@@ -96,7 +97,8 @@ export function TasksScreen({
   activeRevision,
   onOpenComposer,
   onOpenPlanPreview,
-  onPlanWithAi
+  onPlanWithAi,
+  onStartFocus
 }: TasksScreenProps) {
   const [deadlineFilter, setDeadlineFilter] = useState<DeadlineFilter>("all");
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
@@ -137,7 +139,11 @@ export function TasksScreen({
     return tasks.filter((task) => {
       if (taskTagFilter !== "all" && !task.tags.includes(taskTagFilter)) return false;
       if (taskStatusFilter !== "all" && task.status !== taskStatusFilter) return false;
-      if (taskStatusFilter === "all" && task.status === "completed") return false;
+      if (
+        taskStatusFilter === "all" &&
+        (task.status === "completed" || task.status === "archived")
+      )
+        return false;
       if (deadlineFilter === "with_deadline" && !task.deadline) return false;
       if (deadlineFilter === "without_deadline" && task.deadline) return false;
       if (deadlineFilter === "next_7_days") {
@@ -151,8 +157,8 @@ export function TasksScreen({
 
   const selectedTask = useMemo(() => {
     if (!selectedTaskId) return filteredTasks[0] ?? null;
-    return tasks.find((t) => t.id === selectedTaskId) ?? filteredTasks[0] ?? null;
-  }, [selectedTaskId, tasks, filteredTasks]);
+    return filteredTasks.find((t) => t.id === selectedTaskId) ?? filteredTasks[0] ?? null;
+  }, [selectedTaskId, filteredTasks]);
 
   const selectedTaskSteps = useMemo(() => {
     if (!selectedTask || !activeRevision) return [];
@@ -167,6 +173,20 @@ export function TasksScreen({
       .filter((s) => s.task_id === selectedTask.id)
       .sort((a, b) => Date.parse(a.start_at) - Date.parse(b.start_at));
   }, [selectedTask, activeRevision]);
+
+  const sessionsByStepId = useMemo(() => {
+    const map = new Map<string, (typeof selectedTaskSessions)[number][]>();
+    for (const session of selectedTaskSessions) {
+      if (!session.preparation_step_id) continue;
+      const list = map.get(session.preparation_step_id) ?? [];
+      list.push(session);
+      map.set(session.preparation_step_id, list);
+    }
+    return map;
+  }, [selectedTaskSessions]);
+
+  const selectedTaskIsReadOnly =
+    selectedTask?.status === "completed" || selectedTask?.status === "archived";
 
   const activeDrafts = useMemo(
     () =>
@@ -441,7 +461,7 @@ export function TasksScreen({
       </section>
 
       {/* Main Split: Task List + Detail Panel */}
-      <div className="grid gap-6 lg:grid-cols-[1fr_400px]">
+      <div className="grid items-start gap-6 lg:grid-cols-[1fr_400px]">
         {/* Task List */}
         <section className="rounded-xl border border-border bg-surface p-4 sm:p-5 space-y-4 min-w-0">
           <div className="flex items-center justify-between gap-2">
@@ -476,7 +496,7 @@ export function TasksScreen({
               }
             />
           ) : (
-            <ul className="space-y-2.5">
+            <ul className="max-h-[70vh] space-y-2.5 overflow-y-auto pr-1">
               {filteredTasks.map((task) => {
                 const isSelected = selectedTask?.id === task.id;
                 return (
@@ -618,61 +638,65 @@ export function TasksScreen({
                 )}
               </div>
 
-              <div className="space-y-2">
-                {selectedTask.status !== "completed" && selectedTask.status !== "archived" && (
-                  <>
+              {selectedTask.status === "archived" && (
+                <p className="rounded-xl bg-sand p-3 text-xs leading-5 text-muted">
+                  Kegiatan ini sudah diarsipkan.
+                </p>
+              )}
+
+              {!selectedTaskIsReadOnly && (
+                <div className="flex flex-wrap items-center gap-2">
+                  {onStartFocus && (
                     <Button
                       variant="primary"
-                      className="w-full"
-                      onClick={() => onOpenPlanPreview(selectedTask)}
-                    >
-                      <LayersIcon size={15} />
-                      <span>Planning Plan &amp; Pratinjau</span>
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      className="w-full"
-                      onClick={() =>
-                        onPlanWithAi
-                          ? onPlanWithAi(`Atur ulang rencana untuk: ${selectedTask.title}`)
-                          : onOpenPlanPreview(selectedTask)
-                      }
-                    >
-                      <AssistantIcon size={15} />
-                      <span>Atur ulang dengan AI</span>
-                    </Button>
-                  </>
-                )}
-
-                {selectedTask.status !== "archived" && (
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {selectedTask.status !== "completed" && (
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        onClick={() =>
-                          setConfirmingTaskAction({ action: "complete", task: selectedTask })
-                        }
-                        disabled={mutatingTask}
-                        className="px-2.5"
-                      >
-                        Selesaikan
-                      </Button>
-                    )}
-                    <Button
-                      variant="danger-outline"
                       size="sm"
-                      onClick={() =>
-                        setConfirmingTaskAction({ action: "archive", task: selectedTask })
-                      }
-                      disabled={mutatingTask}
-                      className="px-2.5"
+                      onClick={() => onStartFocus(selectedTask.id)}
                     >
-                      Arsipkan
+                      Mulai Fokus
                     </Button>
-                  </div>
-                )}
-              </div>
+                  )}
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() =>
+                      onPlanWithAi
+                        ? onPlanWithAi(`Atur ulang rencana untuk: ${selectedTask.title}`)
+                        : onOpenPlanPreview(selectedTask)
+                    }
+                  >
+                    <AssistantIcon size={15} />
+                    <span>Atur ulang dengan AI</span>
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => onOpenPlanPreview(selectedTask)}
+                  >
+                    <LayersIcon size={15} />
+                    <span>Planning Plan &amp; Pratinjau</span>
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() =>
+                      setConfirmingTaskAction({ action: "complete", task: selectedTask })
+                    }
+                    disabled={mutatingTask}
+                  >
+                    Selesaikan
+                  </Button>
+                  <Button
+                    variant="danger-outline"
+                    size="sm"
+                    onClick={() =>
+                      setConfirmingTaskAction({ action: "archive", task: selectedTask })
+                    }
+                    disabled={mutatingTask}
+                  >
+                    Arsipkan
+                  </Button>
+                </div>
+              )}
 
               <div className="rounded-xl bg-sand p-3.5 space-y-2 text-xs">
                 <div className="flex justify-between">
@@ -705,16 +729,6 @@ export function TasksScreen({
                 </div>
               </div>
 
-              {selectedTask.notes && (
-                <div className="space-y-1">
-                  <p className="text-xs font-semibold text-ink">Catatan</p>
-                  <p className="text-xs leading-5 text-muted whitespace-pre-wrap break-words">
-                    {selectedTask.notes}
-                  </p>
-                </div>
-              )}
-
-              {/* Preparation Steps & Scheduled Sessions */}
               <div className="space-y-2 border-t border-border pt-3">
                 <div className="flex items-center justify-between gap-2">
                   <h4 className="text-xs font-semibold text-ink">
@@ -724,48 +738,77 @@ export function TasksScreen({
 
                 {selectedTaskSteps.length === 0 ? (
                   <p className="text-xs leading-5 text-muted">
-                    {selectedTaskSessions.length > 0
-                      ? "Langkah persiapan belum tercatat untuk kegiatan ini. Blok terjadwal dari strategi tetap tampil di bawah."
-                      : "Belum ada langkah persiapan atau blok terjadwal. Ceritakan kebutuhanmu ke Asisten, atau buka Planning Plan untuk menyusunnya."}
+                    {selectedTaskIsReadOnly
+                      ? "Belum ada langkah persiapan untuk kegiatan ini."
+                      : selectedTaskSessions.length > 0
+                        ? "Langkah persiapan belum tercatat untuk kegiatan ini. Blok terjadwal dari strategi tetap tampil di bawah."
+                        : "Belum ada langkah persiapan atau blok terjadwal. Ceritakan kebutuhanmu ke Asisten, atau buka Planning Plan untuk menyusunnya."}
                   </p>
                 ) : (
                   <ol className="space-y-1.5">
-                    {selectedTaskSteps.map((step) => (
-                      <li key={step.id} className="rounded-lg bg-sand px-3 py-2 text-xs">
-                        <p className="font-semibold text-ink">
-                          {step.order}. {step.title}
-                        </p>
-                        <p className="tabular-time text-muted">
-                          {step.estimated_minutes} menit
+                    {selectedTaskSteps.map((step) => {
+                      const stepSessions = sessionsByStepId.get(step.id) ?? [];
+                      return (
+                        <li
+                          key={step.id}
+                          className="rounded-lg border border-border bg-canvas px-3 py-2 text-xs"
+                        >
+                          <div className="flex items-start gap-2">
+                            <span className="tabular-time shrink-0 font-semibold text-ink-teal">
+                              {step.order}.
+                            </span>
+                            <div className="min-w-0 space-y-1">
+                              <p className="font-semibold text-ink">{step.title}</p>
+                              <p className="tabular-time text-muted">
+                                {step.estimated_minutes} menit
+                              </p>
+                              {stepSessions.map((session) => (
+                                <p key={session.id} className="tabular-time text-ink-teal">
+                                  {formatDateTimeInZone(session.start_at, timezone)} –{" "}
+                                  {formatTimeInZone(session.end_at, timezone)} (
+                                  {session.duration_minutes}m)
+                                </p>
+                              ))}
+                            </div>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                )}
+              </div>
+
+              {selectedTask.notes && (
+                <div className="space-y-1">
+                  <p className="text-xs font-semibold text-ink">Catatan</p>
+                  <p className="text-xs leading-5 text-muted whitespace-pre-wrap break-words">
+                    {selectedTask.notes}
+                  </p>
+                </div>
+              )}
+
+              {selectedTaskSessions.length > 0 && (
+                <div className="space-y-1.5 border-t border-border pt-3">
+                  <p className="text-xs font-semibold text-ink">
+                    Sesi Terjadwal di Rencana Aktif ({selectedTaskSessions.length})
+                  </p>
+                  <ul className="space-y-1.5">
+                    {selectedTaskSessions.map((session) => (
+                      <li
+                        key={session.id}
+                        className="rounded-lg border border-primary bg-primary-soft px-3 py-2 text-xs text-ink-teal"
+                      >
+                        <p className="font-semibold">{session.title}</p>
+                        <p className="tabular-time">
+                          {formatDateTimeInZone(session.start_at, timezone)} –{" "}
+                          {formatTimeInZone(session.end_at, timezone)} ({session.duration_minutes}
+                          m)
                         </p>
                       </li>
                     ))}
-                  </ol>
-                )}
-
-                {selectedTaskSessions.length > 0 && (
-                  <div className="space-y-1.5 pt-2">
-                    <p className="text-xs font-semibold text-ink">
-                      Sesi Terjadwal di Rencana Aktif ({selectedTaskSessions.length})
-                    </p>
-                    <ul className="space-y-1.5">
-                      {selectedTaskSessions.map((session) => (
-                        <li
-                          key={session.id}
-                          className="rounded-lg border border-primary bg-primary-soft px-3 py-2 text-xs text-ink-teal"
-                        >
-                          <p className="font-semibold">{session.title}</p>
-                          <p className="tabular-time">
-                            {formatDateTimeInZone(session.start_at, timezone)} –{" "}
-                            {formatTimeInZone(session.end_at, timezone)} ({session.duration_minutes}
-                            m)
-                          </p>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-              </div>
+                  </ul>
+                </div>
+              )}
             </div>
           )}
         </aside>
