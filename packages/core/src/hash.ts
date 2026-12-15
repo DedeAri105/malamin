@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import * as nodeCrypto from "node:crypto";
 import type {
   Energy,
   PlanDraftInputStep,
@@ -98,6 +98,6 @@ export function computePlanHash(input: PlanHashInput): string {
     }
   };
 
-  const digest = createHash("sha256").update(canonicalJson(payload)).digest("hex");
+  const digest = nodeCrypto.createHash("sha256").update(canonicalJson(payload)).digest("hex");
   return `sha256:${digest}`;
 }
