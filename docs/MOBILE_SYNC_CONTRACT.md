@@ -92,7 +92,7 @@ task persiapan untuk sebuah acara).
 | Kegagalan auth | Tanpa token → `401 AUTH_REQUIRED`; token kedaluwarsa/dicabut → `401 SESSION_EXPIRED`. Mobile wajib memetakan keduanya ke layar login (state `SESSION_EXPIRED`), bukan retry buta. |
 | Header idempotensi | Semua mutasi idempotent (`POST/PATCH/PUT/DELETE` di controller web) mengirim `Idempotency-Key` (unik per upaya logis, **key yang sama dipakai ulang saat retry**, TTL 5 menit di klien web). Endpoint yang mewajibkan key akan menolak tanpa key dengan `400 INVALID_REQUEST`. |
 | Header konkurensi | Update entitas berversi mengirim `If-Match: "<version>"` (dikutip). Tak cocok → `412 SYNC_CONFLICT`. Create availability memakai `If-None-Match: *`. |
-| Timezone | **Tidak ada header timezone.**Timezone selalu lewat body/query (`timezone` IANA, mis. `Asia/Jakarta`). Semua timestamp disimpan ISO-8601 UTC; semua jam dinding `"HH:mm"` 24-jam. |
+| Timezone | **Tidak ada header timezone.** Timezone selalu lewat body/query (`timezone` IANA, mis. `Asia/Jakarta`). Semua timestamp disimpan ISO-8601 UTC; semua jam dinding `"HH:mm"` 24-jam. |
 | Metadata perangkat (opsional) | `X-Device-Name` (maks 80 char, disanitasi) dapat dikirim saat register/login/pair; `platform` diturunkan server dari `User-Agent`. |
 | `requestId` | Klien web membuat `X-Request-Id` per request. Server selalu membalas envelope error dengan `requestId`. |
 | Pagination | List task/draft/commitment/revision: query `limit` + `cursor`; respons `{items, next_cursor, has_more}`. |
@@ -439,6 +439,83 @@ Transisi: sesi dibuat `waiting_for_user` → hasil turn dipetakan
 lainnya→`completed`). `confirm approved:true` menerapkan proposal; bila masih ada proposal
 pending tersisa sesi tetap `waiting_for_confirmation`, selain itu `completed`.
 
+**Contoh objek `proposal`** (nilai field `proposal` pada respons sesi saat
+`waiting_for_confirmation`, dan payload event SSE `proposal_preview`). Ini bentuk
+`UnifiedProposal` (`apps/server/src/ai/unified-harness.ts:200-211`); untuk chat, objek
+tersimpan di server memakai skema `assistantProposalSchema` di bawahnya:
+
+```json
+{
+  "id": "apr_…",
+  "kind": "strategy_plan",
+  "action_type": "reschedule_plan",
+  "title": "Persiapan presentasi minggu depan",
+  "summary": "Anchor presentasi Jumat 13.00, tiga blok persiapan sebelumnya.",
+  "requires_approval": true,
+  "proposal_hash": "sha256:9f2c…",
+  "expected_context_version": 42,
+  "diff": [
+    { "field": "anchor_event", "label": "Acara inti", "before": null, "after": "Presentasi — Jumat 13.00–15.00" },
+    { "field": "blocks", "label": "Blok persiapan", "before": null, "after": "3 blok terjadwal" }
+  ],
+  "payload": {
+    "anchor_event": { "title": "Presentasi", "start_at": "2026-12-18T06:00:00Z", "end_at": "2026-12-18T08:00:00Z" },
+    "blocks": [
+      { "title": "Riset materi", "start_at": "2026-12-15T12:00:00Z", "end_at": "2026-12-15T13:30:00Z", "reason": "Kumpulkan data dulu", "order": 0 },
+      { "title": "Buat slide", "start_at": "2026-12-16T12:00:00Z", "end_at": "2026-12-16T14:00:00Z", "reason": "Setelah riset selesai", "order": 1 }
+    ],
+    "summary": "Dua blok sebelum anchor."
+  },
+  "created_at": "2026-12-15T03:00:00Z"
+}
+```
+
+Field wajib untuk klien: `proposal_hash` + `expected_context_version` adalah pasangan bukti
+persetujuan (dikirim apa adanya pada approve Bab 6.4); `action_type` ∈
+`update_availability | create_commitment | update_commitment | cancel_commitment |
+create_task_draft | update_task | archive_task | reschedule_plan | schedule_direct_block`;
+`kind` ∈ `event | strategy_plan | schedule_change`. Blok strategi di `payload.blocks[]`
+berbentuk persis `{title, start_at, end_at, reason, order?}` (1–200 item), dan
+`payload.anchor_event` (bila ada) persis `{title, start_at, end_at}`.
+
+Bentuk tersimpan untuk chat (`assistantProposalSchema`, `packages/core/src/contracts.ts:1192-1209`)
+menambah `session_id`, `message_id`, `schedule_diff`, `auto_applied`, `can_undo`, `status`
+(`pending|approved|rejected|expired|reverted`), `applied_resource_id`, `decided_at`. Untuk
+proposal `reschedule_plan`, `schedule_diff` berbentuk
+`{timezone, changes:[{key, task_id, preparation_step_id|null, title, change:"moved|added|removed|unchanged", before:{start_at,end_at}|null, after:{start_at,end_at}|null}]}`;
+untuk proposal lain `schedule_diff` adalah `null` dan perubahan diringkas di `diff[]`
+(`{field,label,before|null,after|null}`).
+
+Kartu `ProposalPreviewCard` (web) tidak membaca JSON mentah ini secara langsung, melainkan model
+turunan `ProposalPreviewModel` (`apps/web/src/components/hybrid/types.ts:41-50`):
+`{proposalId, title, summary, kind, anchorEvent:{title,startAt,endAt}|null, blocks:[{id,title,startAt|null,endAt|null,reason,enabledByDefault,editable?}], hasConflict, displacedCount}`.
+Mobile boleh menggambar langsung dari `UnifiedProposal.payload.blocks` — hasilnya setara;
+`id` blok lokal bebas dari klien Python/Flutter.
+
+**Contoh `result.receipts[]`** (respons final sesi `completed` dengan auto-apply; dipakai
+`AutoAppliedReceiptCard`). Tipe server `UnifiedReceipt` (`unified-harness.ts:213-220`):
+
+```json
+{
+  "receipts": [
+    {
+      "receipt_id": "rcp_…",
+      "status": "applied",
+      "summary": "Kondangan Sabtu 19.00–21.00 tercatat sebagai acara tetap.",
+      "undoable": true,
+      "proposal_id": "apr_…",
+      "created_at": "2026-12-15T03:01:00Z"
+    }
+  ]
+}
+```
+
+`status` ∈ `applied | rejected | failed`; hanya `applied` yang berpotensi `undoable:true`.
+Undo memakai `proposal_id` receipt tersebut ke endpoint Bab 6.3. Kartu web memetakan receipt
+*applied change* menjadi `ReceiptCardModel` (`types.ts:4-13`):
+`{receiptId, title, startAt|null, endAt|null, flexibility:"fixed"|"flexible", summary?, undoable, proposalId|null}`
+(judul/rentang/fleksibilitas diambil dari `applied_changes[].after`, bukan dari receipt).
+
 ### 6.2 Event SSE
 
 Aktif hanya bila query `?stream=true` pada `POST` capture/messages; framing
@@ -530,7 +607,72 @@ Efek `upsert_event`: create → insert Commitment (`source:"manual"`, kind sesua
 | `GET /v1/today` | `timezone?` | `{date, now, timezone, context_version, active_revision?, next_session, sessions[], priorities[], progress{completed_tasks_count,total_active_tasks_count,scheduled_sessions_count,total_planned_minutes,average_task_progress}, commitments[], nearest_commitments[], active_focus, reminders[], quiet_hours?, unscheduled_tasks_count}` |
 | `GET /v1/calendar` | `{start_at, end_at, timezone, view?:"week"}` | Rentang maks 48 jam (day) / 35 hari (week), selain itu `INVALID_TIME_WINDOW`. Memuat commitments, sesi revisi aktif, deadline task. |
 | `GET /v1/tags` | — | `{items:[{tag,count}]}` |
-+
+
+**Contoh respons `GET /v1/calendar`** (skema `calendarResponseSchema`,
+`packages/core/src/contracts.ts:1126-1136`; item sesi/deadline adalah schema di :1110-1124):
+
+```json
+{
+  "view": "week",
+  "start_at": "2026-12-14T00:00:00Z",
+  "end_at": "2026-12-21T00:00:00Z",
+  "timezone": "Asia/Jakarta",
+  "active_revision_id": "rev_…",
+  "commitments": [
+    { "id": "com_…", "account_id": "usr_…", "title": "Kuliah SPK", "start_at": "2026-12-15T03:00:00Z",
+      "end_at": "2026-12-15T05:00:00Z", "source": "manual", "status": "active", "block_kind": "fixed",
+      "version": 1, "created_at": "2026-12-14T10:00:00Z", "updated_at": "2026-12-14T10:00:00Z" }
+  ],
+  "sessions": [
+    { "id": "ses_…", "task_id": "tsk_…", "preparation_step_id": "stp_…", "title": "Riset materi",
+      "start_at": "2026-12-15T12:00:00Z", "end_at": "2026-12-15T13:30:00Z", "duration_minutes": 90,
+      "chunk_index": 1, "chunk_count": 1, "energy_requirement": "medium", "reason": "Kumpulkan data dulu",
+      "revision_id": "rev_…", "task_title": "Persiapan presentasi", "tags": ["kuliah"] }
+  ],
+  "deadlines": [
+    { "task_id": "tsk_…", "tags": ["kuliah"], "title": "Persiapan presentasi",
+      "deadline": "2026-12-18T06:00:00Z", "status": "scheduled", "priority": "high", "progress": 0 }
+  ],
+  "unscheduled": []
+}
+```
+
+Setiap item `commitments[]` berbentuk persis `commitmentSchema` (`contracts.ts:261-273`):
+`{id, account_id, title, start_at, end_at, source:"manual|calendar|import", status, block_kind?, version, created_at, updated_at}`.
+Setiap item `sessions[]` adalah `planSessionSchema` (`:735-747`) ditambah
+`{revision_id, task_title, tags[]}`. Item `deadlines[]` persis
+`{task_id, tags[], title, deadline, status, priority, progress}`. Item `unscheduled[]` adalah
+objek Task penuh (`taskSchema`). `block_kind` pada commitment boleh absen untuk baris lama.
+
+**Struktur item `GET /v1/today`** (skema `todayResponseSchema`, `contracts.ts:1092-1108`).
+Field di luar daftar ini: `{date, now, timezone, context_version, active_revision|null
+({id, revision_number, plan_hash, context_version, window, created_at}), progress
+({completed_tasks_count, total_active_tasks_count, scheduled_sessions_count, total_planned_minutes,
+average_task_progress}), commitments[], nearest_commitments[], quiet_hours|null ({start,end}),
+unscheduled_tasks_count}`.
+
+`next_session` dan setiap item `sessions[]` adalah `todaySessionItemSchema`
+(`planSessionSchema` + `{revision_id, task_title, tags[], is_ongoing}`):
+
+```json
+{ "id": "ses_…", "task_id": "tsk_…", "preparation_step_id": "stp_…", "title": "Riset materi",
+  "start_at": "2026-12-15T12:00:00Z", "end_at": "2026-12-15T13:30:00Z", "duration_minutes": 90,
+  "chunk_index": 1, "chunk_count": 1, "energy_requirement": "medium", "reason": "Kumpulkan data dulu",
+  "revision_id": "rev_…", "task_title": "Persiapan presentasi", "tags": ["kuliah"], "is_ongoing": false }
+```
+
+`priorities[]` item (`todayPriorityItemSchema`, `:1058-1067`) persis
+`{task_id, tags[], title, status, priority, deadline|null, progress, next_session_at|null}`:
+
+```json
+{ "task_id": "tsk_…", "tags": ["kuliah"], "title": "Persiapan presentasi", "status": "scheduled",
+  "priority": "high", "deadline": "2026-12-18T06:00:00Z", "progress": 0,
+  "next_session_at": "2026-12-15T12:00:00Z" }
+```
+
+`active_focus` adalah `focusSessionSchema` + `{task_title, tags[]}`, atau `null` bila tidak ada
+sesi fokus aktif. Setiap item `reminders[]` adalah `reminderSchema` + `{task_title, tags[]}`
+(bentuk `reminderSchema` lengkap di Bab 7.6).
 ### 7.2 Jadwal Tetap (`Commitment`)
 
 | Method & Path | Request | Catatan |
@@ -542,7 +684,6 @@ Efek `upsert_event`: create → insert Commitment (`source:"manual"`, kind sesua
 
 Tidak ada `GET /v1/commitments/:id` dan tidak ada DELETE. Di Kalender, panel kelola memakai
 `hideCreateForm` (lihat Bab 8) — mobile **tidak** menyediakan form tambah jadwal tetap di Kalender.
-+
 ### 7.3 Tugas (`Task`) — tidak ada create langsung
 
 | Method & Path | Request | Catatan |
@@ -555,7 +696,6 @@ Tidak ada `GET /v1/commitments/:id` dan tidak ada DELETE. Di Kalender, panel kel
 
 Task lahir **hanya** dari stage draft (§7.4) dan apply strategi agent (§6.6). Tidak ada
 `POST /v1/tasks`, tidak ada DELETE.
-+
 ### 7.4 Draft (`TaskDraft`) + stage
 
 | Method & Path | Request | Catatan |
@@ -567,7 +707,6 @@ Task lahir **hanya** dari stage draft (§7.4) dan apply strategi agent (§6.6). 
 | `POST /v1/task-drafts/:id/stage` | `{}` + `If-Match` | `201` **Task baru** `status:"draft"`, `origin_draft_id=draft.id`; draft menjadi `staged` + `staged_task_id`; stage ganda ditolak |
 
 Tidak ada DELETE draft; buang draft = `PATCH {status:"discarded"}`.
-+
 ### 7.5 Langkah Persiapan & Planning Plan (jalur manual)
 
 | Method & Path | Request | Catatan |
@@ -588,19 +727,40 @@ snapshot gabungan langkah semua task dalam revisi itu — dari sinilah panel det
 "Langkah Persiapan". Steps listing server hanya mengambil proposal **terbaru** per task
 (`listPreparationStepsForTasks`), jadi proposal strategi agent yang lebih baru mengalahkan proposal
 manual lama untuk task yang sama.
-+
 ### 7.6 Fokus & Reminder (endpoint pendukung)
 
-| Method & Path | Catatan |
-|---|---|
-| `POST /v1/focus-sessions` | Mulai sesi fokus untuk task |
-| `POST /v1/focus-sessions/:id/finish` | `If-Match` wajib |
-| `POST /v1/focus-sessions/:id/cancel` | `{}` + `If-Match` |
-| `POST /v1/reminders/:id/snooze` | `{minutes}` + `If-Match`; snooze **tidak** mengubah jadwal |
-| `POST /v1/reminders/:id/dismiss` | `{}` + `If-Match` |
+Semua endpoint di bawah ini `requireAuth`, **wajib `Idempotency-Key`** (header, server menolak tanpa kunci), dan mengembalikan `ETag: "<version>"`. Bentuk sesi fokus (`focusSessionSchema`, `packages/core/src/contracts.ts:972-985`) persis `{id, account_id, task_id, preparation_step_id|null, plan_session_id|null, status:"active|completed|cancelled", started_at, ended_at|null, notes, version, created_at, updated_at}`. Bentuk reminder (`reminderSchema`, `:914-931`) persis `{id, account_id, revision_id, task_id, preparation_step_id|null, session_id|null, kind, title, action_label, scheduled_at, next_attempt_at, status, retry_count, version, created_at, updated_at}`.
 
-Reminder hanya diturunkan dari revisi aktif yang disetujui; menghormati quiet hours; tidak pernah
-mengubah plan. Kegagalan kirim tidak menyelesaikan task.
+| Method & Path | Request (JSON body) | Response sukses | Guard & error |
+|---|---|---|---|
+| `POST /v1/focus-sessions` | `{task_id, preparation_step_id?: string\|null (=null), plan_session_id?: string\|null (=null), notes?: string ≤1000 (="")}` — skema `startFocusSessionSchema` (`contracts.ts:1002-1007`) | `201` + `ETag "\"1\""` body `focusSessionSchema` (`status:"active"`, `ended_at:null`, `version:1`) | Task tak ada → 404; task `completed\|archived` → 409; sudah ada sesi aktif lain → 409 `details.active_focus_session_id` (satu sesi aktif per akun); step harus milik task & belum `completed\|skipped` (404/409); `plan_session_id` harus ada di revisi aktif task itu (404) |
+| `POST /v1/focus-sessions/:focusSessionId/finish` | `{result:"completed\|partial\|stuck\|skipped", actual_minutes?: int 0–1440, notes?: ≤1000 (=""), barriers?: ≤500 (="")}` + `If-Match: "<version>"` — `finishFocusSessionSchema` (`:1009-1014`) | `200` + ETag baru body `{focus_session, outcome}` (`finishFocusSessionResponseSchema`, `:1016-1019`); sesi → `completed`, `ended_at=now`, `version+1`; outcome `{id, account_id, task_id, focus_session_id, result, actual_minutes, notes, barriers, occurred_at, version, created_at, updated_at}` tercipta dalam transaksi yang sama | `actual_minutes` absen → dihitung dari `started_at` (dijepit 0–1440). Tak ada → 404; versi tak cocok → 412; sesi tidak `active` → 409 |
+| `POST /v1/focus-sessions/:focusSessionId/cancel` | `{}` + `If-Match` | `200` + ETag baru body `focusSessionSchema` (`status:"cancelled"`, `ended_at=now`, `version+1`). **Tidak** membuat outcome | Tak ada → 404; versi tak cocok → 412; tidak `active` → 409 |
+| `POST /v1/reminders/:reminderId/snooze` | `{minutes?: int 1–1440, until?: ISO-8601 UTC}` — **salah satu wajib** (`snoozeReminderSchema`, `:958-965`) + `If-Match` | `200` + ETag baru body `reminderSchema` (`status:"snoozed"`, `next_attempt_at` = target yang sudah digeser keluar quiet hours via `shiftOutOfQuietHours`, `version+1`) | `minutes` absen & `until` absen → 422; `until ≤ now` → `400 INVALID_TIME_WINDOW`; transisi status tak sah (mis. snooze pada `dismissed`) → 409; tak ada → 404 |
+| `POST /v1/reminders/:reminderId/dismiss` | `{}` + `If-Match` | `200` + ETag baru body `reminderSchema` (`status:"dismissed"`, `version+1`) | Transisi tak sah → 409; tak ada → 404 |
+
+Contoh alur lengkap:
+
+```json
+// POST /v1/focus-sessions → 201
+{ "id": "foc_…", "account_id": "usr_…", "task_id": "tsk_…", "preparation_step_id": "stp_…",
+  "plan_session_id": "ses_…", "status": "active", "started_at": "2026-12-15T05:00:00Z",
+  "ended_at": null, "notes": "", "version": 1,
+  "created_at": "2026-12-15T05:00:00Z", "updated_at": "2026-12-15T05:00:00Z" }
+
+// POST /v1/focus-sessions/foc_…/finish  { "result": "partial", "actual_minutes": 40 }
+// → 200 { "focus_session": { … "status": "completed", "ended_at": "…", "version": 2 },
+//         "outcome": { "id": "out_…", "task_id": "tsk_…", "focus_session_id": "foc_…",
+//                      "result": "partial", "actual_minutes": 40, "notes": "", "barriers": "",
+//                      "occurred_at": "…", "version": 1, … } }
+
+// POST /v1/reminders/rem_…/snooze  { "minutes": 10 }  → 200 reminder status "snoozed",
+// next_attempt_at = now+10m yang sudah digeser bila jatuh di quiet hours
+```
+
+Reminder hanya diturunkan dari revisi aktif yang disetujui (apply plan/strategi membatalkan
+reminder lama satu akun lalu menurunkan ulang); snooze **tidak** mengubah jadwal sesi mana pun —
+ia hanya mengubah `next_attempt_at` reminder itu sendiri. Kegagalan kirim tidak menyelesaikan task.
 
 ---
 
@@ -614,6 +774,17 @@ di mobile atas nama kelengkapan.
 
 Stepper berlabel persis: `1. Akun`, `2. Rutinitas & Fokus`, `3. Asisten AI`, `4. HP & Selesai`.
 Tidak ada tombol Lewati di Step 2; tidak ada input jam-mulai/selesai fokus di Step 2 (hanya durasi).
+
+**Cabang First-Run Mobile** (gerbang masuk aplikasi, sebelum wizard): panggil
+`GET /v1/auth/status` terhadap server yang dituju user. Bila `account_exists: true`, mobile
+**tidak** menampilkan wizard — tampilkan layar sambung: **Scan QR** (urai
+`malamin://pair?v=1&base=…&token=…`, Bab 3.2) atau **Fallback PIN** (form nama tampilan + PIN +
+nama perangkat → `POST /v1/devices/pair`); bila sesi tersimpan & valid, langsung `GET
+/v1/bootstrap` menuju layar utama. Bila `account_exists: false` (server kosong, belum ada akun),
+mobile menampilkan **Wizard 4 Step** pada bab ini (register pada Step 1 membuat akun pertama;
+register kedua dari perangkat lain akan ditolak server `409 account_exists`). Alasan pemisahan
+ini tegas: wizard adalah alur *menciptakan* akun, sedangkan QR/PIN adalah alur *masuk* ke akun
+yang sudah ada — mobile tidak boleh mencampur keduanya.
 
 | Step | Judul | Aturan & elemen wajib | Dilarang |
 |---|---|---|---|
