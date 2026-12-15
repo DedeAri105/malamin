@@ -117,6 +117,7 @@ export function AssistantScreen({
     lastFailedContent,
     clearError,
     draftInput,
+    composerFocusNonce,
     setDraftInput,
     decidingProposalId,
     deletingSessionId,
@@ -202,6 +203,19 @@ export function AssistantScreen({
     el.style.height = `${nextHeight}px`;
   }, [draftInput]);
 
+
+  useEffect(() => {
+    if (!composerFocusNonce) return;
+    const el = textareaRef.current;
+    if (!el) return;
+    el.focus();
+    const end = el.value.length;
+    try {
+      el.setSelectionRange(end, end);
+    } catch {
+      // Selection range is a nicety; focus alone is enough.
+    }
+  }, [composerFocusNonce]);
   const scrollToBottom = useCallback((behavior: ScrollBehavior) => {
     const el = threadScrollRef.current;
     if (el) {

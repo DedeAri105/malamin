@@ -790,13 +790,16 @@ export function App() {
     [assistantController, handleNavigate]
   );
 
+  // Agent-first entry points (Rencanakan/Jadwalkan/Atur ulang dengan AI):
+  // jump straight to the Assistant, start a fresh session, and prefill the
+  // composer WITHOUT sending — the user completes the details and presses Kirim.
   const handleAskAssistant = useCallback(
     (prompt: string) => {
       setAssistantDetailProposalId(null);
       handleNavigate("assistant");
-      void assistantController.sendMessage(prompt);
+      void assistantController.prefillComposer?.(prompt);
     },
-    [handleNavigate, assistantController.sendMessage]
+    [handleNavigate, assistantController.prefillComposer]
   );
 
   const handleOpenCaptureDraft = useCallback(() => {

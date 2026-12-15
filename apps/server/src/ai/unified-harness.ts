@@ -34,6 +34,7 @@ import {
 } from "../repositories/agent-capture.js";
 import type { SseEmitter } from "../http/sse.js";
 import {
+  sanitizeAgentMessages,
   classifyProviderError,
   formatInvalidToolArgsReason,
   makeToolResult,
@@ -360,7 +361,7 @@ export type UnifiedTurnResult = UnifiedTurnCommon &
       }
     | {
         status: "failed";
-        reason: "provider_unavailable" | "limit_exhausted" | "cancelled";
+        reason: "provider_unavailable" | "internal_error" | "limit_exhausted" | "cancelled";
         errorCode: ProviderErrorClass | "timeout";
         errorMessage: string;
       }
@@ -1355,9 +1356,9 @@ async function executeTurn(
     }
   ];
 
-  const initialMessages = resume
-    ? withoutLeadingSystem(resume.messages)
-    : withoutLeadingSystem(input.history ?? []);
+  const initialMessages = sanitizeAgentMessages(
+    withoutLeadingSystem(resume ? resume.messages : (input.history ?? []))
+  );
 
   let streamedThinkingChars = 0;
   let toolCallsExecuted = 0;
@@ -1511,7 +1512,7 @@ async function executeTurn(
   }
 
   const failureResult = (
-    reason: "provider_unavailable" | "limit_exhausted" | "cancelled",
+    reason: "provider_unavailable" | "internal_error" | "limit_exhausted" | "cancelled",
     errorCode: ProviderErrorClass | "timeout",
     errorMessage: string
   ): UnifiedTurnResult => ({
@@ -1558,10 +1559,16 @@ async function executeTurn(
     if (input.signal?.aborted && !timedOut) {
       return failureResult("cancelled", "timeout", "Permintaan dibatalkan.");
     }
+    const errorClass = timedOut ? "timeout" : classifyProviderError(message);
+    const internal = errorClass === "internal_error";
     return failureResult(
-      "provider_unavailable",
-      timedOut ? "timeout" : classifyProviderError(message),
-      timedOut ? "Provider AI melebihi batas waktu." : message
+      internal ? "internal_error" : "provider_unavailable",
+      errorClass,
+      timedOut
+        ? "Provider AI melebihi batas waktu."
+        : internal
+          ? "Terjadi kesalahan internal saat menjalankan AI. Coba lagi sebentar; bila berulang, mulai sesi baru."
+          : message
     );
   } finally {
     clearTimeout(timeoutHandle);
@@ -1613,10 +1620,16 @@ async function executeTurn(
     lastAssistant.stopReason === "aborted"
   ) {
     const message = redactString(lastAssistant?.errorMessage ?? "Provider AI tidak tersedia.");
+    const errorClass = timedOut ? "timeout" : classifyProviderError(message);
+    const internal = errorClass === "internal_error";
     return failureResult(
-      "provider_unavailable",
-      timedOut ? "timeout" : classifyProviderError(message),
-      timedOut ? "Provider AI melebihi batas waktu." : message
+      internal ? "internal_error" : "provider_unavailable",
+      errorClass,
+      timedOut
+        ? "Provider AI melebihi batas waktu."
+        : internal
+          ? "Terjadi kesalahan internal saat menjalankan AI. Coba lagi sebentar; bila berulang, mulai sesi baru."
+          : message
     );
   }
 

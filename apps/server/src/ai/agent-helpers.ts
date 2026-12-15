@@ -1,4 +1,4 @@
-import type { AgentToolResult } from "@earendil-works/pi-agent-core";
+import type { AgentMessage, AgentToolResult } from "@earendil-works/pi-agent-core";
 import type { z } from "@malamin/core";
 import type { AiErrorCategory } from "@malamin/core";
 import { redactString } from "./redaction";
@@ -37,14 +37,105 @@ export type ProviderErrorClass =
   | "model_access_disabled"
   | "model_unavailable"
   | "timeout"
+  | "internal_error"
   | "provider_error";
 
 /**
  * Maps a provider failure message to an actionable class the UI can explain.
  * Heuristic on purpose: the message already comes redacted from the provider.
  */
+
+const INTERNAL_ERROR_TEXT = [
+  "undefined is not an object",
+  "cannot read properties",
+  "is not a function",
+  "is not iterable",
+  "not an object (evaluating"
+] as const;
+
+/**
+ * True for local runtime TypeErrors thrown inside the agent/SDK stack itself
+ * (never a network or provider failure). Such errors must never be reported
+ * to the user as an unreachable provider.
+ */
+export function isInternalAgentErrorText(text: string): boolean {
+  const lowered = text.toLowerCase();
+  return INTERNAL_ERROR_TEXT.some((needle) => lowered.includes(needle));
+}
+
+/**
+ * Defensively cleans transcript messages restored from storage before they
+ * are handed back to the agent SDK. A persisted toolCall block whose `name`
+ * (or `id`) was lost crashes the SDK while it normalizes history
+ * (`block.name.length`). Invalid toolCall blocks are DROPPED together with
+ * their toolResult pair — never renamed or re-ided, which would break the
+ * toolCall/toolResult pairing strict providers enforce. Orphaned toolResults
+ * (toolCallId without a surviving toolCall) and assistant messages emptied
+ * by filtering are dropped as well; other blocks pass through, with missing
+ * text coerced to "".
+ */
+export function sanitizeAgentMessages(messages: readonly unknown[]): AgentMessage[] {
+  const isValidToolCall = (block: Record<string, unknown>): boolean =>
+    typeof block.id === "string" &&
+    block.id !== "" &&
+    typeof block.name === "string" &&
+    block.name.trim() !== "" &&
+    (block.arguments === undefined || isPlainObject(block.arguments));
+
+  const survivingToolCallIds = new Set<string>();
+  for (const message of messages) {
+    if (!isPlainObject(message) || !Array.isArray(message.content)) continue;
+    for (const block of message.content) {
+      if (isPlainObject(block) && block.type === "toolCall" && isValidToolCall(block)) {
+        survivingToolCallIds.add(block.id as string);
+      }
+    }
+  }
+
+  const sanitized: AgentMessage[] = [];
+  for (const message of messages) {
+    if (!isPlainObject(message) || typeof message.role !== "string") continue;
+    const next: Record<string, unknown> = { ...message };
+    if (typeof message.content === "string") {
+      sanitized.push(next as AgentMessage);
+      continue;
+    }
+    if (!Array.isArray(message.content)) {
+      next.content = "";
+      sanitized.push(next as AgentMessage);
+      continue;
+    }
+    if (
+      message.role === "toolResult" &&
+      (typeof message.toolCallId !== "string" ||
+        !survivingToolCallIds.has(message.toolCallId))
+    ) {
+      continue;
+    }
+    const blocks: Record<string, unknown>[] = [];
+    for (const block of message.content) {
+      if (!isPlainObject(block) || typeof block.type !== "string") continue;
+      if (block.type === "toolCall" && !isValidToolCall(block)) continue;
+      const repaired: Record<string, unknown> = { ...block };
+      if (block.type === "toolCall" && repaired.arguments === undefined) {
+        repaired.arguments = {};
+      }
+      if (block.type === "text" && typeof repaired.text !== "string") {
+        repaired.text = "";
+      }
+      blocks.push(repaired);
+    }
+    if (blocks.length === 0 && message.role === "assistant") continue;
+    next.content = blocks;
+    sanitized.push(next as AgentMessage);
+  }
+  return sanitized;
+}
 export function classifyProviderError(message: string): ProviderErrorClass {
   const text = message.toLowerCase();
+  if (isInternalAgentErrorText(text)) {
+    return "internal_error";
+  }
   if (
     text.includes("model access is disabled") ||
     text.includes("model access disabled") ||
@@ -203,7 +294,7 @@ export function classifyAiErrorCategory(error: unknown): AiErrorCategory {
 export function connectionStatusForCategory(
   category: AiErrorCategory,
   message?: string
-): Exclude<ProviderErrorClass, "provider_error"> | "provider_error" {
+): Exclude<ProviderErrorClass, "provider_error" | "internal_error"> | "provider_error" {
   switch (category) {
     case "auth":
       return message && classifyProviderError(message) === "model_access_disabled"

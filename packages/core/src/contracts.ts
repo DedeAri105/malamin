@@ -488,6 +488,7 @@ const captureProviderErrorSchema = z.object({
     "model_access_disabled",
     "model_unavailable",
     "timeout",
+    "internal_error",
     "provider_error"
   ]),
   message: z.string().max(300)

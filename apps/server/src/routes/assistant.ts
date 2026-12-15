@@ -557,7 +557,12 @@ export function registerAssistantRoutes(
                     accountId: auth.accountId,
                     role: "assistant",
                     content: assistantText,
-                    providerStatus: turn.status === "failed" ? "unavailable" : "used",
+                    providerStatus:
+                      turn.status === "failed"
+                        ? turn.reason === "internal_error"
+                          ? "partial"
+                          : "unavailable"
+                        : "used",
                     toolsUsed: turn.diagnostics.tools_used,
                     createdAt: assistantCreatedAt
                   });
@@ -590,7 +595,12 @@ export function registerAssistantRoutes(
                     statusCode: 200,
                     details: {
                       intent: "unified",
-                      provider_status: turn.status === "failed" ? "unavailable" : "used",
+                      provider_status:
+                        turn.status === "failed"
+                          ? turn.reason === "internal_error"
+                            ? "partial"
+                            : "unavailable"
+                          : "used",
                       provider: selection.provider,
                       model: selection.model,
                       tools_used: turn.diagnostics.tools_used,
@@ -608,7 +618,12 @@ export function registerAssistantRoutes(
                     user_message: toAssistantMessage(userMsg),
                     assistant_message: toAssistantMessage(assistantMsg),
                     proposals: staged.proposals.map(toAssistantProposal),
-                    provider_status: turn.status === "failed" ? "unavailable" : "used",
+                    provider_status:
+                      turn.status === "failed"
+                        ? turn.reason === "internal_error"
+                          ? "partial"
+                          : "unavailable"
+                        : "used",
                     provider_error:
                       turn.status === "failed"
                         ? { code: turn.errorCode, message: turn.errorMessage.slice(0, 300) }

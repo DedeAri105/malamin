@@ -5,7 +5,7 @@ import {
   fauxToolCall
 } from "@earendil-works/pi-ai";
 import { describe, expect, it, vi } from "vitest";
-import { classifyProviderError } from "../src/ai/agent-helpers";
+import { classifyProviderError, sanitizeAgentMessages } from "../src/ai/agent-helpers";
 import { createAiRuntime } from "../src/ai/catalog";
 import { EncryptedCredentialStore } from "../src/ai/credential-store";
 import { createEnvMasterKeyProtector } from "../src/ai/env-key-protector";
@@ -361,6 +361,56 @@ describe("Provider error classification", () => {
     expect(classifyProviderError("404: model not found")).toBe("model_unavailable");
     expect(classifyProviderError("Provider AI melebihi batas waktu.")).toBe("timeout");
     expect(classifyProviderError("koneksi terputus")).toBe("provider_error");
+  });
+
+  it("classifies local runtime TypeErrors as internal_error, never provider review", () => {
+    expect(
+      classifyProviderError("undefined is not an object (evaluating 'block.name.length')")
+    ).toBe("internal_error");
+    expect(classifyProviderError("Cannot read properties of undefined (reading 'id')")).toBe(
+      "internal_error"
+    );
+    expect(classifyProviderError("x is not a function")).toBe("internal_error");
+  });
+
+  it("drops toolCall blocks that lost their name/id together with orphan toolResults", () => {
+    const repaired = sanitizeAgentMessages([
+      {
+        role: "assistant",
+        content: [
+          { type: "toolCall", id: "tc_ok", name: "upsert_event", arguments: { title: "X" } },
+          { type: "toolCall", id: "tc_broken", arguments: {} },
+          { type: "toolCall", name: "resolve_time", arguments: {} },
+          { type: "text" }
+        ]
+      },
+      {
+        role: "toolResult",
+        toolCallId: "tc_ok",
+        toolName: "upsert_event",
+        content: [{ type: "text", text: "ok" }],
+        isError: false
+      },
+      {
+        role: "toolResult",
+        toolCallId: "tc_broken",
+        toolName: "upsert_event",
+        content: [{ type: "text", text: "orphan" }],
+        isError: false
+      },
+      { role: "user", content: "halo" },
+      "bukan pesan",
+      { content: [{ type: "text", text: "tanpa role" }] }
+    ]) as unknown as Array<Record<string, unknown>>;
+
+    // assistant (2 blok bertahan) + toolResult valid + user; orphan & rusak dibuang
+    expect(repaired).toHaveLength(3);
+    const blocks = repaired[0]!.content as Array<Record<string, unknown>>;
+    expect(blocks).toHaveLength(2);
+    expect(blocks[0]).toMatchObject({ type: "toolCall", name: "upsert_event", id: "tc_ok" });
+    expect(blocks[1]).toMatchObject({ type: "text", text: "" });
+    expect(repaired[1]).toMatchObject({ role: "toolResult", toolCallId: "tc_ok" });
+    expect(repaired[2]).toMatchObject({ role: "user", content: "halo" });
   });
 });
 

@@ -460,6 +460,39 @@ describe("unified harness", () => {
     expect(result.proposals).toEqual([]);
     expect(harness.faux.state.callCount).toBe(1);
   });
+
+  it("does not crash on restored history whose toolCall block lost its name", async () => {
+    const harness = createHarness();
+    harness.faux.setResponses([fauxAssistantMessage("Baik, jadwalmu sudah kupahami.")]);
+
+    const brokenHistory = [
+      { role: "user", content: "Ujian Jumat 13.00–15.00", timestamp: Date.now() },
+      {
+        role: "assistant",
+        content: [{ type: "toolCall", id: "tc_broken", arguments: {} }],
+        api: "faux-ai",
+        provider: "faux-ai",
+        model: "faux-chat-1",
+        usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0, cost: { total: 0 } },
+        stopReason: "toolUse",
+        timestamp: Date.now()
+      },
+      {
+        role: "toolResult",
+        toolCallId: "tc_broken",
+        toolName: "unknown_tool",
+        content: [{ type: "text", text: "" }],
+        isError: false,
+        timestamp: Date.now()
+      }
+    ] as unknown as UnifiedTurnInput["history"];
+
+    const result = await runUnifiedTurn(
+      turnInput(harness, { content: "Lanjut, jadwalkan persiapannya", history: brokenHistory })
+    );
+
+    expect(result.status).toBe("completed");
+  });
 });
 
 describe("unified skill prompt", () => {

@@ -471,4 +471,25 @@ describe("AssistantScreen stream cancel", () => {
     ).toBe(false);
   });
 });
+
+describe("AssistantScreen prefilled composer", () => {
+  it("shows the prefilled draft focused and does not auto-send it", async () => {
+    const prefill = "Atur ulang rencana untuk: Persiapan presentasi";
+    render(
+      <AssistantScreen
+        controller={createStubController({ draftInput: prefill, composerFocusNonce: 1 })}
+        onOpenAiSettings={() => undefined}
+      />
+    );
+
+    const textarea = screen.getByLabelText(
+      "Tulis pesan untuk Asisten MalamIn"
+    ) as HTMLTextAreaElement;
+    expect(textarea.value).toBe(prefill);
+    await waitFor(() => {
+      expect(document.activeElement).toBe(textarea);
+    });
+    expect(sendAssistantMessageMock).not.toHaveBeenCalled();
+  });
+});
 });

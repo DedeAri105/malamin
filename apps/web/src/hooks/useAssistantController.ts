@@ -166,6 +166,8 @@ export interface AssistantController {
   clearError: () => void;
   draftInput: string;
   setDraftInput: (next: string) => void;
+  composerFocusNonce?: number;
+  prefillComposer?: (text: string) => Promise<void>;
   decidingProposalId: string | null;
   revisingProposalId: string | null;
   deletingSessionId: string | null;
@@ -259,6 +261,7 @@ export function useAssistantController(
   const [error, setError] = useState<ApiError | string | null>(null);
   const [lastFailedContent, setLastFailedContent] = useState<string | null>(null);
   const [draftInput, setDraftInput] = useState("");
+  const [composerFocusNonce, setComposerFocusNonce] = useState(0);
   const [decidingProposalId, setDecidingProposalId] = useState<string | null>(null);
   const [revisingProposalId, setRevisingProposalId] = useState<string | null>(null);
   const [deletingSessionId, setDeletingSessionId] = useState<string | null>(null);
@@ -475,6 +478,21 @@ export function useAssistantController(
       }
     },
     [commitActiveSessionId]
+  );
+
+  /**
+   * Starts a fresh session and fills the composer with `text` WITHOUT sending
+   * it. Used by the agent-first entry points (Rencanakan/Jadwalkan/Atur ulang
+   * dengan AI) so the user completes the details before pressing Kirim.
+   * The focus nonce lets AssistantScreen focus the textarea once it is shown.
+   */
+  const prefillComposer = useCallback(
+    async (text: string) => {
+      await createSession();
+      setDraftInput(text);
+      setComposerFocusNonce((nonce) => nonce + 1);
+    },
+    [createSession]
   );
 
   const deleteSession = useCallback(
@@ -1240,6 +1258,8 @@ export function useAssistantController(
     clearError,
     draftInput,
     setDraftInput,
+    composerFocusNonce,
+    prefillComposer,
     decidingProposalId,
     revisingProposalId,
     deletingSessionId,

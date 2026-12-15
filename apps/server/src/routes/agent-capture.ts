@@ -260,7 +260,12 @@ function providerFromUnifiedResult(
   selection: { provider: string; model: string }
 ): StoredProposal["provider"] {
   return {
-    status: result.status === "failed" ? "unavailable" : "used",
+    status:
+      result.status === "failed"
+        ? result.reason === "internal_error"
+          ? "partial"
+          : "unavailable"
+        : "used",
     error:
       result.status === "failed"
         ? { code: result.errorCode, message: result.errorMessage.slice(0, 300) }
@@ -620,7 +625,12 @@ export function registerAgentCaptureRoutes(
           : input.result.status === "failed"
             ? input.result.errorMessage
             : "Perubahan sudah diterapkan."),
-      providerStatus: input.result.status === "failed" ? "unavailable" : "used",
+      providerStatus:
+        input.result.status === "failed"
+          ? input.result.reason === "internal_error"
+            ? "partial"
+            : "unavailable"
+          : "used",
       toolsUsed: input.result.diagnostics.tools_used,
       createdAt: input.now
     });
