@@ -10,6 +10,7 @@ import {
   validationFailed,
   z,
   type Energy,
+  type PlanDraftInputStep,
   type PlanSession,
   type Priority,
   type TaskStatus
@@ -44,6 +45,8 @@ import {
   insertApproval,
   insertPlanDraft,
   insertPlanRevision,
+  insertPreparationProposal,
+  insertPreparationStep,
   insertReminder,
   markTasksScheduled,
   nextPlanRevisionNumber,
@@ -601,10 +604,57 @@ function applyStrategyPlan(params: {
   const orderedBlocks = [...plan.blocks].sort(
     (left, right) => (left.order ?? 0) - (right.order ?? 0)
   );
+  // Blok strategi yang sudah disetujui lewat approval proposal langsung
+  // terjadwal: proposal mengikuti pola planning.ts ("proposed" saat dibuat),
+  // step-nya "scheduled" + needs_confirmation = 0 seperti
+  // markPreparationStepsScheduled pada apply PlanDraft. step_order memakai
+  // index + 1 (selaras chunk_index sesi) agar selalu >= 1 dan mempertahankan
+  // urutan blok terurut, dan estimated_minutes dijepit ke rentang CHECK DB
+  // 5..1440 tanpa mengubah durasi blok yang normal.
+  const preparationProposalId = createId("prp");
+  insertPreparationProposal(db, {
+    id: preparationProposalId,
+    account_id: accountId,
+    task_id: taskId,
+    source: "ai_proposal",
+    status: "proposed",
+    created_at: now,
+    updated_at: now
+  });
+  const newStepRows = orderedBlocks.map((block, index) =>
+    insertPreparationStep(db, {
+      id: createId("step"),
+      account_id: accountId,
+      proposal_id: preparationProposalId,
+      task_id: taskId,
+      title: block.title,
+      description: block.reason,
+      estimated_minutes: Math.min(
+        1440,
+        Math.max(5, Math.round((Date.parse(block.end_at) - Date.parse(block.start_at)) / 60_000))
+      ),
+      step_order: index + 1,
+      status: "scheduled",
+      energy_requirement: "medium",
+      source: "ai_proposal",
+      needs_confirmation: 0,
+      version: 1,
+      created_at: now,
+      updated_at: now
+    })
+  );
+  const newPlanSteps: PlanDraftInputStep[] = newStepRows.map((row) => ({
+    id: row.id,
+    task_id: row.task_id,
+    title: row.title,
+    estimated_minutes: row.estimated_minutes,
+    order: row.step_order,
+    energy_requirement: row.energy_requirement as Energy
+  }));
   const newSessions: PlanSession[] = orderedBlocks.map((block, index) => ({
     id: createId("ses"),
     task_id: taskId,
-    preparation_step_id: null,
+    preparation_step_id: newStepRows[index]!.id,
     title: block.title,
     start_at: block.start_at,
     end_at: block.end_at,
@@ -632,6 +682,12 @@ function applyStrategyPlan(params: {
 
   const finalTaskIds = [...preservedTaskIds, taskId];
   const finalSessions = sortSessions([...newSessions, ...preservedSessions]);
+  const finalSteps: PlanDraftInputStep[] = [...preservedSteps, ...newPlanSteps].sort(
+    (left, right) =>
+      left.task_id.localeCompare(right.task_id) ||
+      left.order - right.order ||
+      left.id.localeCompare(right.id)
+  );
   const finalWindow = windowOfSessions(finalSessions, {
     start_at: ranges[0]!.start_at,
     end_at: latestBlockEnd,
@@ -642,7 +698,7 @@ function applyStrategyPlan(params: {
   const policy = DEFAULT_PLANNER_POLICY;
   const planHash = computePlanHash({
     task_ids: finalTaskIds,
-    preparation_steps: preservedSteps,
+    preparation_steps: finalSteps,
     sessions: finalSessions,
     window: finalWindow,
     current_energy: "medium",
@@ -684,7 +740,7 @@ function applyStrategyPlan(params: {
     current_energy: "medium",
     policy_json: JSON.stringify(policy),
     task_ids_json: JSON.stringify(finalTaskIds),
-    preparation_steps_json: JSON.stringify(preservedSteps),
+    preparation_steps_json: JSON.stringify(finalSteps),
     sessions_json: JSON.stringify(finalSessions),
     reasons_json: JSON.stringify(reasons),
     assumptions_json: JSON.stringify([]),
@@ -740,7 +796,7 @@ function applyStrategyPlan(params: {
     window_end_at: finalWindow.end_at,
     window_timezone: finalWindow.timezone,
     task_ids_json: JSON.stringify(finalTaskIds),
-    preparation_steps_json: JSON.stringify(preservedSteps),
+    preparation_steps_json: JSON.stringify(finalSteps),
     sessions_json: JSON.stringify(finalSessions),
     reasons_json: JSON.stringify(reasons),
     assumptions_json: JSON.stringify([]),
@@ -1220,6 +1276,18 @@ export function undoUnifiedSnapshot(params: {
         });
       }
       discardTaskDraft(db, accountId, snapshot.created_draft_id, now);
+      // Task strategi hanya diarsipkan (bukan dihapus) saat Undo, jadi
+      // ON DELETE CASCADE tidak berjalan: hapus proposal + step persiapan
+      // task ini agar tidak menjadi yatim yang muncul lagi lewat
+      // listPreparationStepsForTasks sebagai proposal terbaru task tersebut.
+      db.prepare("DELETE FROM preparation_steps WHERE account_id = ? AND task_id = ?").run(
+        accountId,
+        snapshot.created_task_id
+      );
+      db.prepare("DELETE FROM preparation_proposals WHERE account_id = ? AND task_id = ?").run(
+        accountId,
+        snapshot.created_task_id
+      );
       if (snapshot.anchor_commitment_id) {
         const anchor = getCommitment(db, accountId, snapshot.anchor_commitment_id);
         if (anchor && anchor.status !== "cancelled") {

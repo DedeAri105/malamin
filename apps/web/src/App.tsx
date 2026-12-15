@@ -1231,6 +1231,12 @@ export function App() {
                 setPlanPreviewInitialSteps(null);
                 setPlanPreviewTask(task);
               }}
+              onPlanWithAi={(prefill) =>
+                handleAskAssistant(
+                  prefill ??
+                    "Rencanakan kegiatan baruku — ceritakan kegiatan, tenggat, dan persiapan yang dibutuhkan."
+                )
+              }
             />
           )}
 

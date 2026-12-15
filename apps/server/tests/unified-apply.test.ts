@@ -9,7 +9,12 @@ import {
   insertAssistantProposal,
   type AssistantProposalRow
 } from "../src/repositories/assistant";
-import { getActivePlanRevision, getPlanningContextVersion, toPlanRevision } from "../src/repositories/planning";
+import {
+  getActivePlanRevision,
+  getPlanningContextVersion,
+  listPreparationStepsForTasks,
+  toPlanRevision
+} from "../src/repositories/planning";
 import { getCommitment, insertCommitment } from "../src/repositories/routine";
 import { getTask } from "../src/repositories/drafts";
 import {
@@ -288,10 +293,54 @@ describe("unified apply: strategy_plan", () => {
     expect(Date.parse(task.deadline!)).toBe(Date.parse("2026-12-05T09:00:00Z"));
     expect(task.status).toBe("scheduled");
 
+    // (a) Satu PreparationStep per blok strategi, dengan judul dan urutan tepat.
+    const stepRows = listPreparationStepsForTasks(db, ACCOUNT_ID, [task.id]);
+    expect(stepRows.map((step) => step.title)).toEqual(["Latihan soal", "Review catatan"]);
+    expect(stepRows.map((step) => step.step_order)).toEqual([1, 2]);
+    expect(stepRows.map((step) => step.description)).toEqual(["Latihan pagi", "Review sore"]);
+    expect(stepRows.map((step) => step.estimated_minutes)).toEqual([60, 60]);
+    expect(stepRows.map((step) => step.status)).toEqual(["scheduled", "scheduled"]);
+    expect(stepRows.map((step) => step.needs_confirmation)).toEqual([0, 0]);
+    expect(stepRows.map((step) => step.source)).toEqual(["ai_proposal", "ai_proposal"]);
+    expect(new Set(stepRows.map((step) => step.proposal_id)).size).toBe(1);
+    const proposalRow = db
+      .query(
+        "SELECT source, status FROM preparation_proposals WHERE account_id = ? AND task_id = ?"
+      )
+      .get(ACCOUNT_ID, task.id) as { source: string; status: string };
+    expect(proposalRow).toEqual({ source: "ai_proposal", status: "proposed" });
+
+    // (b) Setiap sesi pada revision aktif menunjuk step pasangannya (bukan null).
+    expect(revision.sessions.map((session) => session.preparation_step_id)).toEqual(
+      stepRows.map((step) => step.id)
+    );
+
+    // (c) preparation_steps pada revision aktif memuat step yang sama.
+    expect(revision.preparation_steps.map((step) => step.id)).toEqual(
+      stepRows.map((step) => step.id)
+    );
+    expect(revision.preparation_steps.map((step) => step.title)).toEqual([
+      "Latihan soal",
+      "Review catatan"
+    ]);
+    expect(revision.preparation_steps.map((step) => step.order)).toEqual([1, 2]);
+    expect(revision.preparation_steps.map((step) => step.task_id)).toEqual([task.id, task.id]);
+
     undoLatestProposal(proposal.id);
     expect(getActivePlanRevision(db, ACCOUNT_ID)).toBeNull();
     expect(getTask(db, ACCOUNT_ID, task.id)?.status).toBe("archived");
     expect(getCommitment(db, ACCOUNT_ID, anchor.id)?.status).toBe("cancelled");
+    // Undo menghapus proposal + steps task strategi: tidak ada baris yatim
+    // yang bisa muncul lagi lewat listPreparationStepsForTasks.
+    expect(listPreparationStepsForTasks(db, ACCOUNT_ID, [task.id])).toEqual([]);
+    const remainingProposals = db
+      .query("SELECT COUNT(*) AS c FROM preparation_proposals WHERE account_id = ? AND task_id = ?")
+      .get(ACCOUNT_ID, task.id) as { c: number };
+    expect(remainingProposals.c).toBe(0);
+    const remainingSteps = db
+      .query("SELECT COUNT(*) AS c FROM preparation_steps WHERE account_id = ? AND task_id = ?")
+      .get(ACCOUNT_ID, task.id) as { c: number };
+    expect(remainingSteps.c).toBe(0);
   });
 
   it("throws 409 on a revalidated conflict and on a stale context version", () => {

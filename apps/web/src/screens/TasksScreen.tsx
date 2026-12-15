@@ -1,32 +1,28 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type {
   PlanRevision,
-  Priority,
   TagSummary,
   Task,
   TaskDraft,
   TaskDraftStatus,
   TaskStatus
 } from "@malamin/core";
-import { api, ApiError, type UpdateTaskPayload } from "../api/client";
+import { api, ApiError } from "../api/client";
 import {
+  AssistantIcon,
   CheckCircleIcon,
   ClockIcon,
   DraftsIcon,
-  EditIcon,
   FlagIcon,
   LayersIcon,
-  PlusIcon,
   TrashIcon
 } from "../components/Icons";
-import { TagInput } from "../components/TagInput";
 import {
   Button,
   ConfirmDialog,
   EmptyState,
   ErrorBanner,
   INPUT_CLASSES,
-  LABEL_CLASSES,
   LoadingSkeleton,
   StatusPill,
   SuccessBanner,
@@ -37,12 +33,7 @@ import {
   PRIORITY_LABELS,
   TASK_STATUS_LABELS
 } from "../utils/labels";
-import {
-  formatDateTimeInZone,
-  formatTimeInZone,
-  localDateTimeToUtcIso,
-  utcIsoToLocalDateTimeInput
-} from "../utils/time";
+import { formatDateTimeInZone, formatTimeInZone } from "../utils/time";
 
 export type DeadlineFilter = "all" | "with_deadline" | "without_deadline" | "next_7_days";
 
@@ -70,6 +61,7 @@ export interface TasksScreenProps {
   activeRevision: PlanRevision | null;
   onOpenComposer: () => void;
   onOpenPlanPreview: (task: Task) => void;
+  onPlanWithAi?: (prefillText?: string) => void;
 }
 
 const STATUS_PILL_TONE: Record<TaskStatus, PillTone> = {
@@ -103,32 +95,17 @@ export function TasksScreen({
   onTaskStaged,
   activeRevision,
   onOpenComposer,
-  onOpenPlanPreview
+  onOpenPlanPreview,
+  onPlanWithAi
 }: TasksScreenProps) {
   const [deadlineFilter, setDeadlineFilter] = useState<DeadlineFilter>("all");
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const [stagingDraftId, setStagingDraftId] = useState<string | null>(null);
   const [discardTarget, setDiscardTarget] = useState<TaskDraft | null>(null);
   const [discarding, setDiscarding] = useState(false);
-  const [editingDraftId, setEditingDraftId] = useState<string | null>(null);
-  const [draftEditTitle, setDraftEditTitle] = useState("");
-  const [draftEditTags, setDraftEditTags] = useState<string[]>([]);
-  const [draftEditDeadline, setDraftEditDeadline] = useState("");
-  const [draftEditEstimate, setDraftEditEstimate] = useState("");
-  const [draftEditPriority, setDraftEditPriority] = useState<Priority>("medium");
-  const [draftEditNotes, setDraftEditNotes] = useState("");
-  const [savingDraft, setSavingDraft] = useState(false);
   const selectedDraftRef = useRef<HTMLLIElement | null>(null);
   const [error, setError] = useState<ApiError | string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
-  const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
-  const [editTitle, setEditTitle] = useState("");
-  const [editTags, setEditTags] = useState<string[]>([]);
-  const [editDeadline, setEditDeadline] = useState("");
-  const [editEstimate, setEditEstimate] = useState("");
-  const [editPriority, setEditPriority] = useState<Priority>("medium");
-  const [editNotes, setEditNotes] = useState("");
-  const [savingTask, setSavingTask] = useState(false);
   const [confirmingTaskAction, setConfirmingTaskAction] = useState<
     { action: "archive" | "complete"; task: Task } | null
   >(null);
@@ -206,65 +183,6 @@ export function TasksScreen({
     selectedDraftRef.current?.scrollIntoView({ block: "nearest" });
   }, [selectedDraftId, activeDrafts.length]);
 
-  const startEditingDraft = (draft: TaskDraft) => {
-    setError(null);
-    setSuccess(null);
-    onSelectDraft?.(draft.id);
-    setEditingDraftId(draft.id);
-    setDraftEditTitle(draft.title);
-    setDraftEditTags(draft.tags ?? []);
-    setDraftEditDeadline(utcIsoToLocalDateTimeInput(draft.deadline, timezone));
-    setDraftEditEstimate(draft.estimate_minutes === null ? "" : String(draft.estimate_minutes));
-    setDraftEditPriority(draft.priority);
-    setDraftEditNotes(draft.notes);
-  };
-
-  const handleSaveDraft = async (event: FormEvent<HTMLFormElement>, draft: TaskDraft) => {
-    event.preventDefault();
-    const title = draftEditTitle.trim();
-    if (!title) {
-      setError("Judul draft wajib diisi.");
-      return;
-    }
-
-    let estimate: number | null = null;
-    if (draftEditEstimate.trim()) {
-      const parsed = Number(draftEditEstimate);
-      if (!Number.isInteger(parsed) || parsed < 5 || parsed > 1440) {
-        setError("Estimasi durasi draft harus 5–1440 menit.");
-        return;
-      }
-      estimate = parsed;
-    }
-
-    const deadline = draftEditDeadline ? localDateTimeToUtcIso(draftEditDeadline, timezone) : null;
-    if (draftEditDeadline && !deadline) {
-      setError("Format deadline draft tidak valid.");
-      return;
-    }
-
-    setSavingDraft(true);
-    setError(null);
-    setSuccess(null);
-    try {
-      await api.updateTaskDraft(draft.id, draft.version, {
-        title,
-        tags: draftEditTags,
-        deadline: deadline ? deadline.replace(/\.\d{3}Z$/, "Z") : null,
-        estimate_minutes: estimate,
-        priority: draftEditPriority,
-        notes: draftEditNotes
-      });
-      setEditingDraftId(null);
-      setSuccess(`Draft "${title}" diperbarui.`);
-      await onDraftMutated();
-    } catch (err) {
-      setError(err instanceof ApiError ? err : "Gagal menyimpan perubahan draft.");
-    } finally {
-      setSavingDraft(false);
-    }
-  };
-
   const handleStageDraft = async (draft: TaskDraft) => {
     setError(null);
     setSuccess(null);
@@ -303,68 +221,6 @@ export function TasksScreen({
     }
   };
 
-  const startEditingTask = (task: Task) => {
-    setError(null);
-    setSuccess(null);
-    setEditingTaskId(task.id);
-    setEditTitle(task.title);
-    setEditTags(task.tags ?? []);
-    setEditDeadline(utcIsoToLocalDateTimeInput(task.deadline, timezone));
-    setEditEstimate(task.estimate_minutes === null ? "" : String(task.estimate_minutes));
-    setEditPriority(task.priority);
-    setEditNotes(task.notes);
-  };
-
-  const handleSaveTask = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!selectedTask) return;
-
-    const title = editTitle.trim();
-    if (!title) {
-      setError("Judul kegiatan wajib diisi.");
-      return;
-    }
-
-    let estimate: number | null = null;
-    if (editEstimate.trim()) {
-      const parsed = Number(editEstimate);
-      if (!Number.isInteger(parsed) || parsed < 5 || parsed > 1440) {
-        setError("Estimasi durasi harus 5–1440 menit.");
-        return;
-      }
-      estimate = parsed;
-    }
-
-    const deadline = editDeadline ? localDateTimeToUtcIso(editDeadline, timezone) : null;
-    if (editDeadline && !deadline) {
-      setError("Format deadline tidak valid.");
-      return;
-    }
-
-    const payload: UpdateTaskPayload = {
-      title,
-      tags: editTags,
-      deadline: deadline ? deadline.replace(/\.\d{3}Z$/, "Z") : null,
-      estimate_minutes: estimate,
-      priority: editPriority,
-      notes: editNotes
-    };
-
-    setSavingTask(true);
-    setError(null);
-    setSuccess(null);
-    try {
-      await api.updateTask(selectedTask.id, selectedTask.version, payload);
-      await onRefreshTasks();
-      setEditingTaskId(null);
-      setSuccess(`Kegiatan "${title}" diperbarui.`);
-    } catch (err) {
-      setError(err instanceof ApiError ? err : "Gagal memperbarui kegiatan.");
-    } finally {
-      setSavingTask(false);
-    }
-  };
-
   const handleConfirmTaskAction = async () => {
     if (!confirmingTaskAction) return;
     const { task, action } = confirmingTaskAction;
@@ -379,7 +235,6 @@ export function TasksScreen({
         await api.completeTask(task.id, task.version);
       }
       setConfirmingTaskAction(null);
-      setEditingTaskId(null);
       setSuccess(
         action === "archive"
           ? `Kegiatan "${task.title}" diarsipkan.`
@@ -411,211 +266,75 @@ export function TasksScreen({
       <SuccessBanner message={success} onDismiss={() => setSuccess(null)} />
 
       {/* Kotak Masuk Draft (above Task list) */}
-      <section
-        aria-label="Kotak masuk draft kegiatan"
-        className="rounded-xl border border-border bg-surface p-4 sm:p-5 space-y-3.5 sm:space-y-4"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-base font-semibold text-ink">
-              Kotak Masuk Draft ({activeDrafts.length})
-            </h2>
-            <p className="mt-0.5 text-xs text-muted">
-              Draft disimpan sementara sebelum dijadikan kegiatan terdaftar. Membuang draft
-              memerlukan konfirmasi.
-            </p>
-          </div>
-          <select
-            aria-label="Filter status draft"
-            value={draftStatusFilter}
-            onChange={(e) =>
-              onDraftStatusFilterChange(e.target.value as TaskDraftStatus | "all")
-            }
-            className="rounded-lg border border-border bg-canvas px-3 py-1.5 text-xs font-semibold text-ink"
-          >
-            <option value="all">Draft Aktif</option>
-            {(Object.keys(DRAFT_STATUS_LABELS) as TaskDraftStatus[]).map((st) => (
-              <option key={st} value={st}>
-                {DRAFT_STATUS_LABELS[st]}
-              </option>
-            ))}
-          </select>
-        </div>
+      {activeDrafts.length > 0 && (
+        <details
+          aria-label="Kotak masuk draft kegiatan"
+          className="rounded-xl border border-border bg-surface p-4 sm:p-5"
+        >
+          <summary className="cursor-pointer text-base font-semibold text-ink">
+            Kotak Masuk Draft ({activeDrafts.length})
+          </summary>
+          <div className="mt-3 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs text-muted">
+                Draft disimpan sementara sebelum dijadikan kegiatan terdaftar. Membuang draft
+                memerlukan konfirmasi.
+              </p>
+              <select
+                aria-label="Filter status draft"
+                value={draftStatusFilter}
+                onChange={(e) =>
+                  onDraftStatusFilterChange(e.target.value as TaskDraftStatus | "all")
+                }
+                className="rounded-lg border border-border bg-canvas px-3 py-1.5 text-xs font-semibold text-ink"
+              >
+                <option value="all">Draft Aktif</option>
+                {(Object.keys(DRAFT_STATUS_LABELS) as TaskDraftStatus[]).map((st) => (
+                  <option key={st} value={st}>
+                    {DRAFT_STATUS_LABELS[st]}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-        {draftsLoading ? (
-          <LoadingSkeleton rows={2} embedded />
-        ) : activeDrafts.length === 0 ? (
-          <div className="rounded-xl bg-sand p-4 text-xs text-muted">
-            Tidak ada draft yang menunggu untuk dijadikan kegiatan.
-          </div>
-        ) : (
-          <ul className="grid gap-3 sm:grid-cols-2">
-            {activeDrafts.map((draft) => {
-              const canMutate = draft.status !== "staged" && draft.status !== "discarded";
-              const isSelectedDraft = selectedDraftId === draft.id;
-              const isEditingThisDraft = editingDraftId === draft.id;
-              return (
-                <li
-                  key={draft.id}
-                  ref={isSelectedDraft ? selectedDraftRef : undefined}
-                  aria-current={isSelectedDraft ? "true" : undefined}
-                  className={`rounded-xl p-4 space-y-2.5 flex flex-col justify-between min-w-0 ${
-                    isSelectedDraft
-                      ? "border-2 border-primary bg-primary-soft/30"
-                      : "draft-dashed bg-canvas"
-                  }`}
-                >
-                  <div className="space-y-1.5 min-w-0">
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <button
-                        type="button"
-                        onClick={() => onSelectDraft?.(draft.id)}
-                        className="min-w-0 flex-1 text-left text-sm font-semibold text-ink break-words hover:text-primary cursor-pointer"
-                      >
-                        {draft.title}
-                      </button>
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {isSelectedDraft && <StatusPill tone="primary">Terpilih</StatusPill>}
-                        <StatusPill tone="draft">{DRAFT_STATUS_LABELS[draft.status]}</StatusPill>
-                      </div>
-                    </div>
-
-                    {draft.tags.length > 0 && (
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {draft.tags.map((tag) => (
-                          <span
-                            key={tag}
-                            className="rounded-full border border-primary/35 bg-primary-soft px-2 py-0.5 text-[11px] font-semibold text-ink-teal"
-                          >
-                            #{tag}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-
-                    <p className="text-xs text-muted">
-                      Prioritas {PRIORITY_LABELS[draft.priority]}
-                      {draft.estimate_minutes ? ` · ${draft.estimate_minutes}m` : ""}
-                    </p>
-                    {draft.deadline && (
-                      <p className="tabular-time text-xs text-ink-coral">
-                        Target: {formatDateTimeInZone(draft.deadline, timezone)}
-                      </p>
-                    )}
-                    {draft.notes && !isEditingThisDraft && (
-                      <p className="text-xs text-muted line-clamp-2 break-words">{draft.notes}</p>
-                    )}
-                  </div>
-
-                  {isEditingThisDraft ? (
-                    <form
-                      onSubmit={(e) => void handleSaveDraft(e, draft)}
-                      aria-label="Ubah draft kegiatan"
-                      className="space-y-2.5 border-t border-border pt-3"
+            {draftsLoading ? (
+              <LoadingSkeleton rows={2} embedded />
+            ) : (
+              <ul className="grid gap-3 sm:grid-cols-2">
+                {activeDrafts.map((draft) => {
+                  const canMutate = draft.status !== "staged" && draft.status !== "discarded";
+                  const isSelectedDraft = selectedDraftId === draft.id;
+                  return (
+                    <li
+                      key={draft.id}
+                      ref={isSelectedDraft ? selectedDraftRef : undefined}
+                      aria-current={isSelectedDraft ? "true" : undefined}
+                      className={`rounded-xl p-4 space-y-2.5 flex flex-col justify-between min-w-0 ${
+                        isSelectedDraft
+                          ? "border-2 border-primary bg-primary-soft/30"
+                          : "draft-dashed bg-canvas"
+                      }`}
                     >
-                      <div>
-                        <label htmlFor={`draft-title-${draft.id}`} className={LABEL_CLASSES}>
-                          Judul draft
-                        </label>
-                        <input
-                          id={`draft-title-${draft.id}`}
-                          className={INPUT_CLASSES}
-                          value={draftEditTitle}
-                          onChange={(e) => setDraftEditTitle(e.target.value)}
-                          maxLength={240}
-                          required
-                          disabled={savingDraft}
-                        />
+                      <div className="space-y-1.5 min-w-0">
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <button
+                            type="button"
+                            onClick={() => onSelectDraft?.(draft.id)}
+                            className="min-w-0 flex-1 text-left text-sm font-semibold text-ink break-words hover:text-primary cursor-pointer"
+                          >
+                            {draft.title}
+                          </button>
+                          <StatusPill tone="draft">{DRAFT_STATUS_LABELS[draft.status]}</StatusPill>
+                        </div>
+                        {draft.deadline && (
+                          <p className="tabular-time text-xs text-ink-coral">
+                            Target: {formatDateTimeInZone(draft.deadline, timezone)}
+                          </p>
+                        )}
                       </div>
 
-                      <TagInput
-                        id={`draft-tags-${draft.id}`}
-                        label="Tag"
-                        tags={draftEditTags}
-                        onChange={setDraftEditTags}
-                        availableTags={tagFilterOptions}
-                        disabled={savingDraft}
-                      />
-
-                      <div className="grid gap-2 sm:grid-cols-2">
-                        <div>
-                          <label htmlFor={`draft-estimate-${draft.id}`} className={LABEL_CLASSES}>
-                            Estimasi (menit)
-                          </label>
-                          <input
-                            id={`draft-estimate-${draft.id}`}
-                            type="number"
-                            min={5}
-                            max={1440}
-                            className={INPUT_CLASSES}
-                            value={draftEditEstimate}
-                            onChange={(e) => setDraftEditEstimate(e.target.value)}
-                            disabled={savingDraft}
-                          />
-                        </div>
-                        <div>
-                          <label htmlFor={`draft-deadline-${draft.id}`} className={LABEL_CLASSES}>
-                            Target / Deadline ({timezone})
-                          </label>
-                          <input
-                            id={`draft-deadline-${draft.id}`}
-                            type="datetime-local"
-                            className={INPUT_CLASSES}
-                            value={draftEditDeadline}
-                            onChange={(e) => setDraftEditDeadline(e.target.value)}
-                            disabled={savingDraft}
-                          />
-                        </div>
-                      </div>
-                      <div>
-                        <label htmlFor={`draft-priority-${draft.id}`} className={LABEL_CLASSES}>
-                          Prioritas
-                        </label>
-                        <select
-                          id={`draft-priority-${draft.id}`}
-                          className={INPUT_CLASSES}
-                          value={draftEditPriority}
-                          onChange={(e) => setDraftEditPriority(e.target.value as Priority)}
-                          disabled={savingDraft}
-                        >
-                          {(Object.keys(PRIORITY_LABELS) as Priority[]).map((p) => (
-                            <option key={p} value={p}>
-                              {PRIORITY_LABELS[p]}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                      <div>
-                        <label htmlFor={`draft-notes-${draft.id}`} className={LABEL_CLASSES}>
-                          Catatan
-                        </label>
-                        <textarea
-                          id={`draft-notes-${draft.id}`}
-                          rows={2}
-                          className={INPUT_CLASSES}
-                          value={draftEditNotes}
-                          onChange={(e) => setDraftEditNotes(e.target.value)}
-                          disabled={savingDraft}
-                        />
-                      </div>
-                      <div className="flex flex-wrap gap-2">
-                        <Button type="submit" variant="primary" size="sm" loading={savingDraft}>
-                          Simpan Draft
-                        </Button>
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          onClick={() => setEditingDraftId(null)}
-                          disabled={savingDraft}
-                        >
-                          Batal
-                        </Button>
-                      </div>
-                    </form>
-                  ) : (
-                    canMutate && (
-                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                        <div className="flex flex-wrap gap-2">
+                      {canMutate && (
+                        <div className="flex flex-wrap items-center gap-2 pt-1">
                           <Button
                             variant="primary"
                             size="sm"
@@ -625,31 +344,23 @@ export function TasksScreen({
                             Jadikan Kegiatan
                           </Button>
                           <Button
-                            variant="secondary"
+                            variant="danger-outline"
                             size="sm"
-                            onClick={() => startEditingDraft(draft)}
+                            onClick={() => setDiscardTarget(draft)}
                           >
-                            <EditIcon size={13} />
-                            <span>Edit Draft</span>
+                            <TrashIcon size={13} />
+                            <span>Buang Draft</span>
                           </Button>
                         </div>
-                        <Button
-                          variant="danger-outline"
-                          size="sm"
-                          onClick={() => setDiscardTarget(draft)}
-                        >
-                          <TrashIcon size={13} />
-                          <span>Buang Draft</span>
-                        </Button>
-                      </div>
-                    )
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+        </details>
+      )}
 
       {/* Filter Bar */}
       <section
@@ -719,9 +430,13 @@ export function TasksScreen({
           </div>
         </div>
 
-        <Button variant="primary" onClick={onOpenComposer} className="w-full sm:w-auto">
-          <PlusIcon size={16} />
-          <span>Tambah Kegiatan</span>
+        <Button
+          variant="primary"
+          onClick={() => (onPlanWithAi ? onPlanWithAi() : onOpenComposer())}
+          className="w-full sm:w-auto"
+        >
+          <AssistantIcon size={16} />
+          <span>Rencanakan dengan AI</span>
         </Button>
       </section>
 
@@ -749,9 +464,13 @@ export function TasksScreen({
               }
               action={
                 tasks.length === 0 ? (
-                  <Button variant="primary" size="sm" onClick={onOpenComposer}>
-                    <PlusIcon size={15} />
-                    <span>Tambah Kegiatan</span>
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={() => (onPlanWithAi ? onPlanWithAi() : onOpenComposer())}
+                  >
+                    <AssistantIcon size={15} />
+                    <span>Rencanakan dengan AI</span>
                   </Button>
                 ) : undefined
               }
@@ -899,119 +618,9 @@ export function TasksScreen({
                 )}
               </div>
 
-              {editingTaskId === selectedTask.id ? (
-                <form
-                  onSubmit={(event) => void handleSaveTask(event)}
-                  aria-label="Ubah kegiatan"
-                  className="space-y-3 rounded-xl border border-border p-3.5"
-                >
-                  <div>
-                    <label htmlFor="task-edit-title" className={LABEL_CLASSES}>
-                      Judul kegiatan
-                    </label>
-                    <input
-                      id="task-edit-title"
-                      className={INPUT_CLASSES}
-                      value={editTitle}
-                      onChange={(event) => setEditTitle(event.target.value)}
-                      maxLength={240}
-                      required
-                      disabled={savingTask}
-                    />
-                  </div>
-
-                  <TagInput
-                    id="task-edit-tags"
-                    label="Tag"
-                    tags={editTags}
-                    onChange={setEditTags}
-                    availableTags={tagFilterOptions}
-                    disabled={savingTask}
-                  />
-
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <div>
-                      <label htmlFor="task-edit-priority" className={LABEL_CLASSES}>
-                        Prioritas
-                      </label>
-                      <select
-                        id="task-edit-priority"
-                        className={INPUT_CLASSES}
-                        value={editPriority}
-                        onChange={(event) => setEditPriority(event.target.value as Priority)}
-                        disabled={savingTask}
-                      >
-                        {(Object.keys(PRIORITY_LABELS) as Priority[]).map((priority) => (
-                          <option key={priority} value={priority}>
-                            {PRIORITY_LABELS[priority]}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div>
-                      <label htmlFor="task-edit-estimate" className={LABEL_CLASSES}>
-                        Estimasi durasi (menit)
-                      </label>
-                      <input
-                        id="task-edit-estimate"
-                        type="number"
-                        min={5}
-                        max={1440}
-                        className={INPUT_CLASSES}
-                        value={editEstimate}
-                        onChange={(event) => setEditEstimate(event.target.value)}
-                        disabled={savingTask}
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label htmlFor="task-edit-deadline" className={LABEL_CLASSES}>
-                      Target / Deadline ({timezone})
-                    </label>
-                    <input
-                      id="task-edit-deadline"
-                      type="datetime-local"
-                      className={INPUT_CLASSES}
-                      value={editDeadline}
-                      onChange={(event) => setEditDeadline(event.target.value)}
-                      disabled={savingTask}
-                    />
-                  </div>
-
-                  <div>
-                    <label htmlFor="task-edit-notes" className={LABEL_CLASSES}>
-                      Catatan
-                    </label>
-                    <textarea
-                      id="task-edit-notes"
-                      className={INPUT_CLASSES}
-                      rows={3}
-                      maxLength={4000}
-                      value={editNotes}
-                      onChange={(event) => setEditNotes(event.target.value)}
-                      disabled={savingTask}
-                    />
-                  </div>
-
-                  <div className="flex flex-wrap gap-2">
-                    <Button type="submit" variant="primary" size="sm" loading={savingTask}>
-                      Simpan Perubahan
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => setEditingTaskId(null)}
-                      disabled={savingTask}
-                    >
-                      Batal
-                    </Button>
-                  </div>
-                </form>
-              ) : (
-                <div className="space-y-2">
-                  {selectedTask.status !== "completed" && selectedTask.status !== "archived" && (
+              <div className="space-y-2">
+                {selectedTask.status !== "completed" && selectedTask.status !== "archived" && (
+                  <>
                     <Button
                       variant="primary"
                       className="w-full"
@@ -1020,49 +629,50 @@ export function TasksScreen({
                       <LayersIcon size={15} />
                       <span>Planning Plan &amp; Pratinjau</span>
                     </Button>
-                  )}
+                    <Button
+                      variant="secondary"
+                      className="w-full"
+                      onClick={() =>
+                        onPlanWithAi
+                          ? onPlanWithAi(`Atur ulang rencana untuk: ${selectedTask.title}`)
+                          : onOpenPlanPreview(selectedTask)
+                      }
+                    >
+                      <AssistantIcon size={15} />
+                      <span>Atur ulang dengan AI</span>
+                    </Button>
+                  </>
+                )}
 
-                  {selectedTask.status !== "archived" && (
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {selectedTask.status !== "completed" && (
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          onClick={() => startEditingTask(selectedTask)}
-                          disabled={mutatingTask}
-                          className="px-2.5"
-                        >
-                          Ubah Kegiatan
-                        </Button>
-                      )}
-                      {selectedTask.status !== "completed" && (
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          onClick={() =>
-                            setConfirmingTaskAction({ action: "complete", task: selectedTask })
-                          }
-                          disabled={mutatingTask}
-                          className="px-2.5"
-                        >
-                          Selesaikan
-                        </Button>
-                      )}
+                {selectedTask.status !== "archived" && (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {selectedTask.status !== "completed" && (
                       <Button
-                        variant="danger-outline"
+                        variant="secondary"
                         size="sm"
                         onClick={() =>
-                          setConfirmingTaskAction({ action: "archive", task: selectedTask })
+                          setConfirmingTaskAction({ action: "complete", task: selectedTask })
                         }
                         disabled={mutatingTask}
                         className="px-2.5"
                       >
-                        Arsipkan
+                        Selesaikan
                       </Button>
-                    </div>
-                  )}
-                </div>
-              )}
+                    )}
+                    <Button
+                      variant="danger-outline"
+                      size="sm"
+                      onClick={() =>
+                        setConfirmingTaskAction({ action: "archive", task: selectedTask })
+                      }
+                      disabled={mutatingTask}
+                      className="px-2.5"
+                    >
+                      Arsipkan
+                    </Button>
+                  </div>
+                )}
+              </div>
 
               <div className="rounded-xl bg-sand p-3.5 space-y-2 text-xs">
                 <div className="flex justify-between">
@@ -1114,8 +724,9 @@ export function TasksScreen({
 
                 {selectedTaskSteps.length === 0 ? (
                   <p className="text-xs leading-5 text-muted">
-                    Belum ada langkah persiapan yang disetujui untuk kegiatan ini. Buka Planning Plan &amp;
-                    Pratinjau untuk menyusun langkah dan meninjau jadwalnya.
+                    {selectedTaskSessions.length > 0
+                      ? "Langkah persiapan belum tercatat untuk kegiatan ini. Blok terjadwal dari strategi tetap tampil di bawah."
+                      : "Belum ada langkah persiapan atau blok terjadwal. Ceritakan kebutuhanmu ke Asisten, atau buka Planning Plan untuk menyusunnya."}
                   </p>
                 ) : (
                   <ol className="space-y-1.5">
