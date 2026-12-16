@@ -377,7 +377,7 @@ export function buildUnifiedTurnContext(
   const snapshot = buildWorkspaceSnapshot(db, accountId, nowIso);
   const availability = getAvailability(db, accountId);
   const nowMs = Date.parse(nowIso);
-  const commitments = listActiveCommitmentsInRange(
+  const activeCommitments = listActiveCommitmentsInRange(
     db,
     accountId,
     new Date(nowMs - 24 * 60 * 60 * 1000).toISOString(),
@@ -403,7 +403,10 @@ export function buildUnifiedTurnContext(
         }
       : {}),
     workspace: {
-      events: commitments.map((commitment) => ({
+      // Keep commitments in `events` as well so the existing event-edit tools
+      // (upsert_event/manage_schedule with event_id) can still resolve them;
+      // the harness deduplicates the two views for digest and tool output.
+      events: activeCommitments.map((commitment) => ({
         id: commitment.id,
         title: commitment.title,
         start_at: commitment.start_at,
@@ -416,7 +419,13 @@ export function buildUnifiedTurnContext(
         start_at: session.start_at,
         end_at: session.end_at
       })),
-      commitments: []
+      commitments: activeCommitments.map((commitment) => ({
+        id: commitment.id,
+        title: commitment.title,
+        start_at: commitment.start_at,
+        end_at: commitment.end_at,
+        block_kind: commitment.block_kind === "flexible" ? "flexible" : "fixed"
+      }))
     },
     contextVersion: getPlanningContextVersion(db, accountId)
   };

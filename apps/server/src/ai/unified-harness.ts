@@ -193,6 +193,40 @@ export interface UnifiedWorkspaceSnapshot {
   commitments: DigestCommitment[];
 }
 
+/**
+ * Merges persisted commitments with calendar events into one deduplicated
+ * list for the context digest and schedule tool output. The same DB record
+ * may arrive in both buckets across callers; prefer the commitment entry and
+ * skip archived events.
+ */
+function mergeScheduleCommitments(
+  commitments: readonly DigestCommitment[],
+  events: readonly UnifiedCalendarEvent[]
+): DigestCommitment[] {
+  const seen = new Set<string>();
+  const merged: DigestCommitment[] = [];
+  const push = (item: DigestCommitment) => {
+    const key = item.id
+      ? `id:${item.id}`
+      : `range:${item.title}|${item.start_at}|${item.end_at}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    merged.push(item);
+  };
+  for (const commitment of commitments) push(commitment);
+  for (const event of events) {
+    if (event.archived) continue;
+    push({
+      id: event.id,
+      title: event.title,
+      start_at: event.start_at,
+      end_at: event.end_at,
+      block_kind: event.kind
+    });
+  }
+  return merged;
+}
+
 export interface UnifiedQuestion {
   id: string;
   prompt: string;
@@ -614,6 +648,7 @@ async function executeTurn(
   const state = createTurnState();
   const nextId = input.nextId ?? createId;
   const events = input.workspace.events.map((event) => ({ ...event }));
+  const digestCommitments = mergeScheduleCommitments(input.workspace.commitments, events);
   const contextVersion = input.contextVersion ?? 1;
   const emit = input.emit;
 
@@ -639,7 +674,7 @@ async function executeTurn(
     now: input.nowIso,
     timezone: input.timezone,
     profile: input.profile,
-    commitments: input.workspace.commitments,
+    commitments: digestCommitments,
     sessions: input.workspace.sessions,
     windowDays:
       parameters.contextProfile === "compact"
@@ -660,17 +695,21 @@ async function executeTurn(
   const guard = (options: {
     candidates: SoftGuardBlock[];
     excludeEventId?: string;
-  }) =>
-    runSoftGuard({
+  }) => {
+    const active = activeEvents();
+    const eventIds = new Set(active.map((event) => event.id));
+    return runSoftGuard({
       timezone: input.timezone,
       sleep: sleepWindow(input.profile),
       fixedEvents: [
-        ...input.workspace.commitments.map((commitment) => ({
-          title: commitment.title,
-          start_at: commitment.start_at,
-          end_at: commitment.end_at
-        })),
-        ...activeEvents()
+        ...input.workspace.commitments
+          .filter((commitment) => !commitment.id || !eventIds.has(commitment.id))
+          .map((commitment) => ({
+            title: commitment.title,
+            start_at: commitment.start_at,
+            end_at: commitment.end_at
+          })),
+        ...active
           .filter((event) => event.kind === "fixed" && event.id !== options.excludeEventId)
           .map((event) => ({ title: event.title, start_at: event.start_at, end_at: event.end_at }))
       ],
@@ -680,13 +719,14 @@ async function executeTurn(
           start_at: session.start_at,
           end_at: session.end_at
         })),
-        ...activeEvents()
+        ...active
           .filter((event) => event.kind === "flexible" && event.id !== options.excludeEventId)
           .map((event) => ({ title: event.title, start_at: event.start_at, end_at: event.end_at }))
       ],
       candidates: options.candidates,
       maxSuggestions: 4
     });
+  };
 
   const stageProposal = (options: {
     kind: UnifiedProposal["kind"];
@@ -808,11 +848,21 @@ async function executeTurn(
       },
       execute: async (_toolCallId, rawArgs) => {
         const args = getScheduleContextArgsSchema.parse(rawArgs);
+        const active = activeEvents();
+        const scheduleCommitments = mergeScheduleCommitments(
+          input.workspace.commitments,
+          active
+        );
+        const commitmentIds = new Set(
+          input.workspace.commitments
+            .map((commitment) => commitment.id)
+            .filter((id): id is string => typeof id === "string" && id.length > 0)
+        );
         const contextDigest = buildContextDigest({
           now: input.nowIso,
           timezone: input.timezone,
           profile: input.profile,
-          commitments: input.workspace.commitments,
+          commitments: scheduleCommitments,
           sessions: input.workspace.sessions,
           windowDays: args.window_days ?? 7
         });
@@ -827,7 +877,7 @@ async function executeTurn(
               days: contextDigest.days
             },
             digest_text: contextDigest.text,
-            events: activeEvents(),
+            events: active.filter((event) => !commitmentIds.has(event.id)),
             sessions: input.workspace.sessions,
             commitments: input.workspace.commitments
           },

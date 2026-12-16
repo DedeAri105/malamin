@@ -344,8 +344,9 @@ function formatInterval(interval: DigestInterval, timezone: string): string {
 }
 
 /**
- * Renders a digest as compact Indonesian text. Standard digests list busy
- * blocks per day; compact digests keep only free slots to stay small.
+ * Renders a digest as compact Indonesian text. Standard digests cover the
+ * full weekly horizon; compact digests cover a shorter horizon. Both list
+ * busy blocks per day and keep free slots so commitments are never hidden.
  */
 export function renderContextDigest(digest: ContextDigest): string {
   const lines: string[] = [];
@@ -391,27 +392,28 @@ export function renderContextDigest(digest: ContextDigest): string {
     lines.push(`Asumsi: ${digest.assumptions.join(" ")}`);
   }
   lines.push(`Peta ${digest.window_days} hari:`);
+  const formatBusy = (day: DigestDay): string =>
+    day.busy.length > 0
+      ? day.busy
+          .map(
+            (item) =>
+              `${clockInZone(Date.parse(item.start_at), digest.timezone)}–${clockInZone(
+                Date.parse(item.end_at),
+                digest.timezone
+              )} ${item.title}${item.block_kind ? ` (${item.block_kind})` : ""}`
+          )
+          .join(", ")
+      : "tidak ada";
   for (const day of digest.days) {
     const free =
       day.free.length > 0
         ? day.free.map((interval) => formatInterval(interval, digest.timezone)).join(", ")
         : "tidak ada";
+    const busy = formatBusy(day);
     if (digest.compact) {
-      lines.push(`- ${shortDateLabel(day.date)}: kosong ${free}`);
+      lines.push(`- ${shortDateLabel(day.date)}: terisi ${busy}; kosong ${free}`);
       continue;
     }
-    const busy =
-      day.busy.length > 0
-        ? day.busy
-            .map(
-              (item) =>
-                `${clockInZone(Date.parse(item.start_at), digest.timezone)}–${clockInZone(
-                  Date.parse(item.end_at),
-                  digest.timezone
-                )} ${item.title}${item.block_kind ? ` (${item.block_kind})` : ""}`
-            )
-            .join(", ")
-        : "tidak ada";
     lines.push(`- ${shortDateLabel(day.date)}: sibuk ${busy}; kosong ${free}`);
   }
   return lines.join("\n");
