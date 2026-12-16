@@ -24,7 +24,12 @@ import {
 import { buildWorkspaceSnapshot } from "../services/workspace-context";
 import { sanitizeAgentMessages } from "../ai/agent-helpers";
 import type { AiRuntime } from "../ai/catalog";
-import type { DigestProfile, DigestWeeklyWindow } from "../ai/context-digest";
+import {
+  DEFAULT_SCHEDULE_HORIZON_DAYS,
+  getScheduleHorizonRange,
+  type DigestProfile,
+  type DigestWeeklyWindow
+} from "../ai/context-digest";
 import {
   createMemoryTurnStore,
   resumeUnifiedTurn,
@@ -377,12 +382,16 @@ export function buildUnifiedTurnContext(
 ): { profile?: DigestProfile; workspace: UnifiedWorkspaceSnapshot; contextVersion: number } {
   const snapshot = buildWorkspaceSnapshot(db, accountId, nowIso);
   const availability = getAvailability(db, accountId);
-  const nowMs = Date.parse(nowIso);
+  const horizon = getScheduleHorizonRange(
+    nowIso,
+    snapshot.today.timezone,
+    DEFAULT_SCHEDULE_HORIZON_DAYS
+  );
   const activeCommitments = listActiveCommitmentsInRange(
     db,
     accountId,
-    new Date(nowMs - 24 * 60 * 60 * 1000).toISOString(),
-    new Date(nowMs + 14 * 24 * 60 * 60 * 1000).toISOString()
+    horizon.startIso,
+    horizon.endIso
   ).map(toCommitment);
   const weeklyWindows = availability ? parseWeeklyWindows(availability.weekly_windows) : [];
   return {

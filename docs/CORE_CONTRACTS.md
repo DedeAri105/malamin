@@ -447,7 +447,7 @@ Intent router berjalan sebelum harness. Intent out-of-scope mendapat respons bou
 | Tool | Jenis | Batas |
 |---|---|---|
 | `ask_user` | interruptible | Hanya pertanyaan blocking, 1–2 per giliran; menghentikan turn sampai dijawab lewat `tool_result` |
-| `get_schedule_context` | read-only | Window 1–7 hari di luar digest default |
+| `get_schedule_context` | read-only | Window 1–14 hari (default 14); tanggal di luar horizon tidak boleh dianggap kosong |
 | `resolve_time` | read-only | Maksimal 4 kali; argumen sama tidak diulang |
 | `upsert_event` | write sempit | Blok baru bebas konflik auto-apply; bentrok/perubahan lama approval |
 | `propose_strategy_plan` | proposal | Melewati soft guard; proposal, bukan active data |

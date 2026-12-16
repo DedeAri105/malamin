@@ -701,6 +701,8 @@ describe("unified skill prompt", () => {
     expect(quick).toContain("Contoh A");
     expect(quick).toContain("Contoh D");
     expect(quick).toMatch(/nol tool call/i);
+    expect(quick).toContain("14 hari ke depan");
+    expect(quick).toContain("JANGAN menyimpulkan hari itu kosong");
     expect(buildUnifiedSystemPrompt("chat")).toContain("MODE: chat");
   });
 });

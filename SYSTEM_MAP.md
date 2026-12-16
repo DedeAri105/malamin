@@ -76,7 +76,7 @@ Pilar prompt: identitas/scope, lima arketipe kegiatan, aturan `ask_user`, pemili
 | Tool | Jenis | Fungsi |
 |---|---|---|
 | `ask_user` | interruptible | Pertanyaan blocking (1–2 per giliran) dengan chip opsi; menghentikan giliran. |
-| `get_schedule_context` | read-only | Konteks jadwal di luar digest default (window 1–7 hari). |
+| `get_schedule_context` | read-only | Konteks jadwal di luar digest default (window 1–14 hari, default 14; horizon digest 14 hari). |
 | `resolve_time` | read-only | Ekspresi waktu relatif/ambigu → ISO + IANA timezone; maksimal 4 kali. |
 | `upsert_event` | write sempit | Tambah/ubah satu blok kalender; blok baru bebas konflik auto-apply, bentrok/perubahan lama menunggu approval. |
 | `propose_strategy_plan` | proposal | `anchor_event` opsional + blok strategi beralasan; melewati soft guard. |

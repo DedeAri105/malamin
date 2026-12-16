@@ -155,7 +155,7 @@ describe("context digest routine", () => {
           { day: 5, start: "08:00", end: "12:00" }
         ]
       },
-      windowDays: 7
+      windowDays: 14
     });
 
     expect(digest.profile.preferred_break_minutes).toBe(15);
@@ -191,7 +191,7 @@ describe("context digest routine", () => {
         sleep_end: "06:00",
         preferred_break_minutes: 10
       },
-      windowDays: 7
+      windowDays: 14
     });
 
     expect(digest.profile.weekly_windows).toEqual([]);

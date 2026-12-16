@@ -43,8 +43,7 @@ import {
 } from "./agent-helpers.js";
 import { MALAMIN_AI_IDENTITY, type AiRuntime } from "./catalog.js";
 import {
-  DIGEST_COMPACT_WINDOW_DAYS,
-  DIGEST_STANDARD_WINDOW_DAYS,
+  DEFAULT_SCHEDULE_HORIZON_DAYS,
   buildContextDigest,
   type DigestCommitment,
   type DigestProfile,
@@ -97,7 +96,12 @@ const askUserArgsSchema = z.object({
 });
 
 const getScheduleContextArgsSchema = z.object({
-  window_days: z.number().int().min(1).max(7).optional()
+  window_days: z
+    .number()
+    .int()
+    .min(1)
+    .max(DEFAULT_SCHEDULE_HORIZON_DAYS)
+    .optional()
 });
 
 const resolveTimeArgsSchema = z
@@ -721,10 +725,8 @@ async function executeTurn(
     profile: input.profile,
     commitments: digestCommitments,
     sessions: input.workspace.sessions,
-    windowDays:
-      parameters.contextProfile === "compact"
-        ? DIGEST_COMPACT_WINDOW_DAYS
-        : DIGEST_STANDARD_WINDOW_DAYS
+    windowDays: DEFAULT_SCHEDULE_HORIZON_DAYS,
+    compact: parameters.contextProfile === "compact"
   });
   const systemPrompt = [
     buildUnifiedSystemPrompt(input.mode),
@@ -882,15 +884,15 @@ async function executeTurn(
       name: "get_schedule_context",
       label: "Get Schedule Context",
       description:
-        "Baca konteks jadwal lengkap (blok kalender, sesi aktif, komitmen, profil) di luar digest default. Read-only.",
+        "Baca konteks jadwal lengkap (blok kalender, sesi aktif, komitmen, profil) hingga 14 hari ke depan. Read-only.",
       parameters: {
         type: "object",
         properties: {
           window_days: {
             type: "integer",
             minimum: 1,
-            maximum: 7,
-            description: "Panjang peta hari yang ingin dibaca, 1-7. Default 7."
+            maximum: DEFAULT_SCHEDULE_HORIZON_DAYS,
+            description: `Panjang peta hari yang ingin dibaca, 1-${DEFAULT_SCHEDULE_HORIZON_DAYS}. Default ${DEFAULT_SCHEDULE_HORIZON_DAYS}.`
           }
         },
         additionalProperties: false
@@ -913,8 +915,10 @@ async function executeTurn(
           profile: input.profile,
           commitments: scheduleCommitments,
           sessions: input.workspace.sessions,
-          windowDays: args.window_days ?? 7
+          windowDays: args.window_days ?? DEFAULT_SCHEDULE_HORIZON_DAYS
         });
+        const horizonStart = contextDigest.days[0]?.date ?? null;
+        const horizonEnd = contextDigest.days.at(-1)?.date ?? null;
         return makeToolResult(
           {
             digest: {
@@ -926,6 +930,10 @@ async function executeTurn(
               days: contextDigest.days
             },
             digest_text: contextDigest.text,
+            horizon_days: contextDigest.window_days,
+            horizon_start_date: horizonStart,
+            horizon_end_date: horizonEnd,
+            scope_note: `Jadwal dimuat untuk ${horizonStart ?? "-"} s.d. ${horizonEnd ?? "-"} (${contextDigest.window_days} hari). Tanggal di luar rentang ini belum dimuat; jangan menganggapnya kosong.`,
             events: active.filter((event) => !commitmentIds.has(event.id)),
             sessions: input.workspace.sessions,
             commitments: input.workspace.commitments

@@ -1,5 +1,9 @@
 import type { Database } from "bun:sqlite";
 import { getLocalDayBounds, isValidIanaZone } from "@malamin/core";
+import {
+  DEFAULT_SCHEDULE_HORIZON_DAYS,
+  getScheduleHorizonRange
+} from "../ai/context-digest";
 import { getUserById } from "../repositories/accounts";
 import {
   listAllTasksForAccount,
@@ -20,8 +24,6 @@ import {
   toAvailability,
   toCommitment
 } from "../repositories/routine";
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 function formatIsoBrief(iso: string | null, timezone: string): string {
   if (!iso) return "(tidak ada)";
@@ -74,11 +76,16 @@ export function buildWorkspaceSnapshot(db: Database, accountId: string, nowIso: 
 
   const nowMs = Date.parse(nowIso);
   const todayBounds = getLocalDayBounds(new Date(nowMs), effectiveTimezone);
+  const horizon = getScheduleHorizonRange(
+    new Date(nowMs),
+    effectiveTimezone,
+    DEFAULT_SCHEDULE_HORIZON_DAYS
+  );
   const commitmentsAll = listActiveCommitmentsInRange(
     db,
     accountId,
-    new Date(nowMs - DAY_MS).toISOString(),
-    new Date(nowMs + 14 * DAY_MS).toISOString()
+    horizon.startIso,
+    horizon.endIso
   );
   const commitments = commitmentsAll.slice(0, 25).map((row) => {
     const c = toCommitment(row);

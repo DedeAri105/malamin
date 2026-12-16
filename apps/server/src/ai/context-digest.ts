@@ -6,11 +6,13 @@ import {
   type IntervalMs
 } from "@malamin/core";
 
-/** Default planning horizon for the standard digest map. */
-export const DIGEST_STANDARD_WINDOW_DAYS = 7;
-/** Shorter horizon used when the model context is compact. */
-export const DIGEST_COMPACT_WINDOW_DAYS = 4;
-/** At or below this many days the digest is rendered in compact form. */
+/** Default schedule horizon shared by loaders, digest, tool, and conflict guard. */
+export const DEFAULT_SCHEDULE_HORIZON_DAYS = 14;
+/** Horizon for the standard digest map (today through the 14th local day). */
+export const DIGEST_STANDARD_WINDOW_DAYS = DEFAULT_SCHEDULE_HORIZON_DAYS;
+/** Compact models still read the full horizon; only rendering gets terser. */
+export const DIGEST_COMPACT_WINDOW_DAYS = DEFAULT_SCHEDULE_HORIZON_DAYS;
+/** At or below this many days the digest auto-selects compact rendering. */
 export const DIGEST_COMPACT_MAX_DAYS = 4;
 
 const DAY_NAMES = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"] as const;
@@ -73,8 +75,10 @@ export interface ContextDigestInput {
   profile?: DigestProfile;
   commitments?: readonly DigestCommitment[];
   sessions?: readonly DigestSession[];
-  /** Planning horizon in days, clamped to 1..7. Defaults to 7. */
+  /** Planning horizon in days, clamped to 1..14. Defaults to 14. */
   windowDays?: number;
+  /** Forces compact per-day rendering (terisi/kosong) without shrinking the horizon. */
+  compact?: boolean;
 }
 
 export interface DigestInterval {
@@ -188,6 +192,33 @@ function clampWindowDays(value: number | undefined): number {
 }
 
 /**
+ * Returns the exact local-day bounds for a schedule horizon. The end is the
+ * local midnight after the last day, so UTC offsets never cut that day early.
+ */
+export function getScheduleHorizonRange(
+  now: Date | string,
+  timezone: string,
+  windowDays = DEFAULT_SCHEDULE_HORIZON_DAYS
+): { startIso: string; endIso: string; dates: string[] } {
+  if (!isValidIanaZone(timezone)) {
+    throw new Error(`Timezone IANA tidak valid: ${timezone}`);
+  }
+  const days = clampWindowDays(windowDays);
+  let probeMs = toInstantMs(now);
+  let startIso = "";
+  let endIso = "";
+  const dates: string[] = [];
+  for (let offset = 0; offset < days; offset += 1) {
+    const bounds = getLocalDayBounds(new Date(probeMs), timezone);
+    if (offset === 0) startIso = bounds.dayStartIso;
+    endIso = bounds.dayEndIso;
+    dates.push(bounds.localDate);
+    probeMs = Date.parse(bounds.dayEndIso) + 12 * 60 * 60 * 1000;
+  }
+  return { startIso, endIso, dates };
+}
+
+/**
  * Keeps only well-formed weekly windows (day 0..6, HH:MM start/end, no
  * zero-length window) and sorts them by day then start time so rendering is
  * deterministic regardless of stored order.
@@ -216,8 +247,10 @@ function normalizeWeeklyWindows(
  * horizon. Pure: the caller supplies now, timezone, profile, commitments,
  * sessions, and window length.
  *
- * A horizon of up to {@link DIGEST_COMPACT_MAX_DAYS} days is rendered in the
- * compact form (free slots only); longer horizons include busy blocks too.
+ * A horizon of up to {@link DIGEST_COMPACT_MAX_DAYS} days is auto-rendered in
+ * compact form; callers can also force compact rendering while keeping the
+ * full horizon (for small-context models). Both forms include busy/terisi and
+ * free/kosong slots per day.
  */
 export function buildContextDigest(input: ContextDigestInput): ContextDigest {
   if (!isValidIanaZone(input.timezone)) {
@@ -226,7 +259,7 @@ export function buildContextDigest(input: ContextDigestInput): ContextDigest {
   const timezone = input.timezone;
   const nowMs = toInstantMs(input.now);
   const windowDays = clampWindowDays(input.windowDays);
-  const compact = windowDays <= DIGEST_COMPACT_MAX_DAYS;
+  const compact = input.compact ?? windowDays <= DIGEST_COMPACT_MAX_DAYS;
 
   const assumptions: string[] = [];
   const profile = input.profile ?? {};
@@ -344,9 +377,9 @@ function formatInterval(interval: DigestInterval, timezone: string): string {
 }
 
 /**
- * Renders a digest as compact Indonesian text. Standard digests cover the
- * full weekly horizon; compact digests cover a shorter horizon. Both list
- * busy blocks per day and keep free slots so commitments are never hidden.
+ * Renders a digest as compact Indonesian text. Standard and compact digests
+ * both cover the full horizon; compact uses terser per-day wording. Both list
+ * busy/terisi blocks per day and keep free/kosong slots so commitments are never hidden.
  */
 export function renderContextDigest(digest: ContextDigest): string {
   const lines: string[] = [];
