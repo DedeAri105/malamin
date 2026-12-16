@@ -50,8 +50,10 @@ export interface CaptureController {
   outOfScope: OutOfScopeState | null;
   clearOutOfScope: () => void;
   submitCapture: () => Promise<void>;
-  /** Aborts the in-flight capture request without surfacing an error banner. */
+  /** Aborts the in-flight capture request, unlocks the composer, and surfaces a retryable error. */
   cancelSubmit?: () => void;
+  /** Clears dangling submit/error/capture state unless a valid user action is still pending. */
+  recoverStaleState?: () => void;
   reset: (options?: { keepText?: boolean }) => void;
 }
 
@@ -61,6 +63,25 @@ function isAbortError(err: unknown, signal?: AbortSignal): boolean {
   if (signal?.aborted) return true;
   if (typeof err !== "object" || err === null || !("name" in err)) return false;
   return err.name === "AbortError";
+}
+
+function retryableCaptureError(message: string): ApiError {
+  return new ApiError({
+    status: 0,
+    code: "INTERNAL_ERROR",
+    message,
+    retryable: true,
+    requestId: "local_capture"
+  });
+}
+
+function hasRenderableAgentAction(session: AgentCaptureSessionResponse): boolean {
+  return (
+    (session.status === "waiting_for_user" &&
+      Array.isArray(session.questions) &&
+      session.questions.length > 0) ||
+    (session.status === "waiting_for_confirmation" && session.proposal !== null)
+  );
 }
 
 function nextAgentActionKey(current: AgentActionKey | null, identity: string): AgentActionKey {
@@ -100,7 +121,15 @@ export function useCaptureController(options: UseCaptureControllerOptions): Capt
   const abortRef = useRef<AbortController | null>(null);
 
   const cancelSubmit = useCallback(() => {
-    abortRef.current?.abort();
+    const inFlight = abortRef.current;
+    if (!submittingRef.current && !inFlight) return;
+    abortRef.current = null;
+    inFlight?.abort();
+    runGenerationRef.current += 1;
+    submittingRef.current = false;
+    setSubmitting(false);
+    setRevisingAgentProposal(false);
+    setError(retryableCaptureError("Proses dihentikan sebelum selesai. Coba kirim lagi."));
   }, []);
 
   const setText = useCallback((nextText: string) => {
@@ -141,7 +170,18 @@ export function useCaptureController(options: UseCaptureControllerOptions): Capt
   ) => {
     if (runGenerationRef.current !== runId) return;
     lastSessionIdRef.current = session.session_id;
-    if (session.status === "completed" && session.result) {
+    const settleFailure = (message: string) => {
+      const normalized = retryableCaptureError(message);
+      setAgentCapture(null);
+      setError(normalized);
+      latestOptionsRef.current.onSettled?.({ kind: "error", error: normalized });
+    };
+
+    if (session.status === "completed") {
+      if (!session.result) {
+        settleFailure("AI selesai tanpa hasil yang bisa ditampilkan. Coba kirim lagi.");
+        return;
+      }
       const result = session.result;
       const unified = session.proposal?.unified;
       const rawReceipts =
@@ -168,18 +208,31 @@ export function useCaptureController(options: UseCaptureControllerOptions): Capt
       return;
     }
     if (session.status === "cancelled") {
-      setAgentCapture(null);
+      settleFailure("Proses capture dibatalkan sebelum selesai. Coba kirim lagi.");
       return;
     }
     if (session.status === "failed") {
-      setAgentCapture(null);
-      setError(session.error?.message ?? "AI gagal menyusun kegiatan.");
+      settleFailure(session.error?.message ?? "AI gagal menyusun kegiatan. Coba kirim lagi.");
       return;
     }
-    if (session.error) {
-      setError(session.error.message ?? "AI belum selesai menyimpan kegiatan. Coba lagi.");
+    if (session.status === "waiting_for_user" || session.status === "waiting_for_confirmation") {
+      if (!hasRenderableAgentAction(session)) {
+        const fallback =
+          session.status === "waiting_for_user"
+            ? "AI meminta klarifikasi tetapi pertanyaan tidak terbaca. Coba kirim lagi."
+            : "AI menyiapkan usulan tetapi detailnya tidak terbaca. Coba kirim lagi.";
+        settleFailure(session.error?.message ?? fallback);
+        return;
+      }
+      if (session.error) {
+        setError(session.error.message ?? "AI belum selesai menyimpan kegiatan. Coba lagi.");
+      }
+      setAgentCapture((prev) => ({ session, answers: prev?.answers ?? {} }));
+      return;
     }
-    setAgentCapture((prev) => ({ session, answers: prev?.answers ?? {} }));
+    settleFailure(
+      session.error?.message ?? "AI berhenti tanpa tindakan lanjutan yang bisa diproses. Coba kirim lagi."
+    );
   }, []);
 
   const submitAgentAnswers = useCallback(async (explicitAnswers?: Record<string, string>) => {
@@ -209,11 +262,16 @@ export function useCaptureController(options: UseCaptureControllerOptions): Capt
       await applyAgentSession(session, runId);
     } catch (err) {
       if (runGenerationRef.current !== runId) return;
-      if (isAbortError(err, abortController.signal)) return;
       if (err instanceof ApiError && !err.retryable && answerActionKeyRef.current?.key === action.key) {
         answerActionKeyRef.current = null;
       }
-      setError(err instanceof ApiError ? err : "Gagal mengirim jawaban ke AI.");
+      const normalizedError = isAbortError(err, abortController.signal)
+        ? retryableCaptureError("Koneksi AI terputus saat mengirim jawaban. Coba lagi.")
+        : err instanceof ApiError
+          ? err
+          : "Gagal mengirim jawaban ke AI.";
+      setError(normalizedError);
+      latestOptionsRef.current.onSettled?.({ kind: "error", error: normalizedError });
     } finally {
       if (abortRef.current === abortController) abortRef.current = null;
       if (runGenerationRef.current === runId) {
@@ -250,11 +308,16 @@ export function useCaptureController(options: UseCaptureControllerOptions): Capt
         await applyAgentSession(session, runId);
       } catch (err) {
         if (runGenerationRef.current !== runId) return;
-        if (isAbortError(err, abortController.signal)) return;
         if (err instanceof ApiError && !err.retryable && confirmActionKeyRef.current?.key === action.key) {
           confirmActionKeyRef.current = null;
         }
-        setError(err instanceof ApiError ? err : "Gagal memproses persetujuan AI.");
+        const normalizedError = isAbortError(err, abortController.signal)
+          ? retryableCaptureError("Koneksi AI terputus saat memproses persetujuan. Coba lagi.")
+          : err instanceof ApiError
+            ? err
+            : "Gagal memproses persetujuan AI.";
+        setError(normalizedError);
+        latestOptionsRef.current.onSettled?.({ kind: "error", error: normalizedError });
       } finally {
         if (abortRef.current === abortController) abortRef.current = null;
         if (runGenerationRef.current === runId) {
@@ -288,8 +351,13 @@ export function useCaptureController(options: UseCaptureControllerOptions): Capt
         await applyAgentSession(session, runId);
       } catch (err) {
         if (runGenerationRef.current !== runId) return;
-        if (isAbortError(err, abortController.signal)) return;
-        setError(err instanceof ApiError ? err : "Gagal meminta AI mengubah usulan.");
+        const normalizedError = isAbortError(err, abortController.signal)
+          ? retryableCaptureError("Koneksi AI terputus saat mengubah usulan. Coba lagi.")
+          : err instanceof ApiError
+            ? err
+            : "Gagal meminta AI mengubah usulan.";
+        setError(normalizedError);
+        latestOptionsRef.current.onSettled?.({ kind: "error", error: normalizedError });
       } finally {
         if (abortRef.current === abortController) abortRef.current = null;
         if (runGenerationRef.current === runId) {
@@ -361,6 +429,28 @@ export function useCaptureController(options: UseCaptureControllerOptions): Capt
     }
   }, []);
 
+  const recoverStaleState = useCallback(() => {
+    const active = submittingRef.current || abortRef.current !== null;
+    const hasValidPending =
+      !active && agentCapture !== null && hasRenderableAgentAction(agentCapture.session);
+    if (hasValidPending) return;
+    if (!active && agentCapture === null && error === null) return;
+    const inFlight = abortRef.current;
+    abortRef.current = null;
+    inFlight?.abort();
+    runGenerationRef.current += 1;
+    submittingRef.current = false;
+    createActionKeyRef.current = null;
+    answerActionKeyRef.current = null;
+    confirmActionKeyRef.current = null;
+    lastSessionIdRef.current = null;
+    setSubmitting(false);
+    setRevisingAgentProposal(false);
+    setAgentCapture(null);
+    setOutOfScope(null);
+    setError(null);
+  }, [agentCapture, error]);
+
   const submitCapture = useCallback(async () => {
     const trimmedText = textRef.current.trim();
     if (!trimmedText || submittingRef.current) return;
@@ -412,16 +502,12 @@ export function useCaptureController(options: UseCaptureControllerOptions): Capt
         latestOptionsRef.current.onSettled?.({ kind: "out_of_scope", response });
         return;
       }
-      if (agentSession.status === "completed" && agentSession.result) {
-        await applyAgentSession(agentSession, runId);
-        return;
-      }
-      setAgentCapture({ session: agentSession, answers: {} });
+      await applyAgentSession(agentSession, runId);
     } catch (err) {
       if (runGenerationRef.current !== runId) return;
-      if (isAbortError(err, abortController.signal)) return;
-      const normalizedError =
-        err instanceof ApiError
+      const normalizedError = isAbortError(err, abortController.signal)
+        ? retryableCaptureError("Koneksi AI terputus sebelum selesai. Coba kirim lagi.")
+        : err instanceof ApiError
           ? err
           : "Gagal memproses tangkapan kegiatan. Periksa koneksi server lokal lalu coba lagi.";
       setError(normalizedError);
@@ -457,6 +543,7 @@ export function useCaptureController(options: UseCaptureControllerOptions): Capt
     clearOutOfScope,
     submitCapture,
     cancelSubmit,
+    recoverStaleState,
     reset
   };
 }

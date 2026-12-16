@@ -92,6 +92,15 @@ export function CaptureComposer({
 
   const trimmedText = text.trim();
   const canSubmit = !submitting && !controller.agentCapture && trimmedText.length > 0;
+  const agentCapture = controller.agentCapture;
+  const hasRenderableAgentCapture =
+    agentCapture !== null &&
+    ((agentCapture.session.status === "waiting_for_user" &&
+      (agentCapture.session.questions?.length ?? 0) > 0) ||
+      (agentCapture.session.status === "waiting_for_confirmation" &&
+        agentCapture.session.proposal !== null));
+  const staleAgentCapture =
+    !submitting && agentCapture !== null && !hasRenderableAgentCapture;
 
   const handleFormSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -254,6 +263,33 @@ export function CaptureComposer({
           </div>
         )}
       </form>
+
+      {staleAgentCapture && (
+        <div
+          role="status"
+          aria-live="polite"
+          data-testid="stale-capture-status"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning bg-warning-soft px-3.5 py-3 text-xs text-ink"
+        >
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="relative flex h-2.5 w-2.5 shrink-0" aria-hidden="true">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-60 motion-reduce:animate-none" />
+              <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-primary" />
+            </span>
+            <span className="font-semibold leading-5">
+              Sesi AI berhenti tanpa pertanyaan atau usulan yang bisa ditindaklanjuti.
+            </span>
+          </div>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => controller.reset({ keepText: true })}
+          >
+            Reset
+          </Button>
+        </div>
+      )}
 
       {!isProviderNotConfigured(error) && (
         <ErrorBanner

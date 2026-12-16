@@ -1000,7 +1000,10 @@ export function App() {
         account={account}
         activeTimezone={activeTimezone}
         syncing={syncing}
-        onRefresh={() => void loadAllData(false)}
+        onRefresh={() => {
+          if (activeSection === "today") captureController.recoverStaleState?.();
+          void loadAllData(false);
+        }}
         onLogout={() => void handleLogout()}
         loggingOut={loggingOut}
         wide={activeSection === "calendar" && calendarView === "week"}
@@ -1130,7 +1133,10 @@ export function App() {
               error={todayError}
               tasks={allTasks}
               hasAvailability={availability !== null}
-              onRetry={() => void loadToday(activeTimezone)}
+              onRetry={() => {
+                captureController.recoverStaleState?.();
+                void loadToday(activeTimezone);
+              }}
               onNavigate={handleNavigate}
               onQuickCreateActivity={() => handleOpenComposer("")}
               captureController={captureController}
