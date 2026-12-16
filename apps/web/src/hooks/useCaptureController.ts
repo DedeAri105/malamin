@@ -4,7 +4,8 @@ import {
   api,
   ApiError,
   type AgentCaptureReceipt,
-  type AgentCaptureSessionResponse
+  type AgentCaptureSessionResponse,
+  type AgentCaptureUnifiedState
 } from "../api/client";
 import { receiptFromCapture } from "../components/hybrid/viewModels";
 import type { ReceiptCardModel } from "../components/hybrid/types";
@@ -106,6 +107,7 @@ function mergeCaptureReceipts(input: {
   finalReceipts?: AgentCaptureReceipt[] | null;
   streamedReceipts: AgentCaptureReceipt[];
   aggregateReceipt?: AgentCaptureReceipt | null;
+  appliedProposalIds?: string[];
 }): AgentCaptureReceipt[] {
   const merged: AgentCaptureReceipt[] = [];
   const seen = new Set<string>();
@@ -118,7 +120,8 @@ function mergeCaptureReceipts(input: {
   for (const receipt of input.streamedReceipts) push(receipt);
   if (merged.length === 0) push(input.aggregateReceipt);
 
-  const appliedProposalIds = input.aggregateReceipt?.applied_proposal_ids ?? [];
+  const appliedProposalIds =
+    input.appliedProposalIds ?? input.aggregateReceipt?.applied_proposal_ids ?? [];
   return merged.map((receipt, index) => {
     const fallbackProposalId =
       appliedProposalIds.length === merged.length
@@ -240,6 +243,26 @@ export function useCaptureController(options: UseCaptureControllerOptions): Capt
       setError(normalized);
       latestOptionsRef.current.onSettled?.({ kind: "error", error: normalized });
     };
+    const appendReceiptCards = (
+      rawReceipts: AgentCaptureReceipt[],
+      unified: AgentCaptureUnifiedState | undefined,
+      fallbackTitle: string | undefined,
+      appliedChanges?: AgentCaptureUnifiedState["applied_changes"]
+    ) => {
+      if (rawReceipts.length === 0) return;
+      const models = rawReceipts.map((receipt) =>
+        receiptFromCapture({
+          receipt,
+          appliedChanges: appliedChanges ?? unified?.applied_changes ?? [],
+          proposals: unified?.proposals ?? [],
+          ...(fallbackTitle ? { fallbackTitle } : {})
+        })
+      );
+      setReceipts((prev) => {
+        const seen = new Set(prev.map((item) => item.receiptId));
+        return [...prev, ...models.filter((item) => !seen.has(item.receiptId))];
+      });
+    };
 
     if (session.status === "completed") {
       if (!session.result) {
@@ -253,20 +276,7 @@ export function useCaptureController(options: UseCaptureControllerOptions): Capt
         streamedReceipts,
         aggregateReceipt: result.receipt
       });
-      if (rawReceipts.length > 0) {
-        const models = rawReceipts.map((receipt) =>
-          receiptFromCapture({
-            receipt,
-            appliedChanges: result.applied_changes ?? unified?.applied_changes ?? [],
-            proposals: unified?.proposals ?? [],
-            ...(result.text ? { fallbackTitle: result.text } : {})
-          })
-        );
-        setReceipts((prev) => {
-          const seen = new Set(prev.map((item) => item.receiptId));
-          return [...prev, ...models.filter((item) => !seen.has(item.receiptId))];
-        });
-      }
+      appendReceiptCards(rawReceipts, unified, result.text, result.applied_changes);
       setAgentCapture(null);
       await latestOptionsRef.current.onDraftCreated(result);
       if (runGenerationRef.current !== runId) return;
@@ -293,6 +303,13 @@ export function useCaptureController(options: UseCaptureControllerOptions): Capt
       if (session.error) {
         setError(session.error.message ?? "AI belum selesai menyimpan kegiatan. Coba lagi.");
       }
+      const unified = session.proposal?.unified;
+      const pendingRawReceipts = mergeCaptureReceipts({
+        finalReceipts: unified?.receipts,
+        streamedReceipts,
+        appliedProposalIds: unified?.applied_proposal_ids
+      });
+      appendReceiptCards(pendingRawReceipts, unified, unified?.text);
       setAgentCapture((prev) => ({ session, answers: prev?.answers ?? {} }));
       return;
     }

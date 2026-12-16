@@ -2,6 +2,8 @@ import {
   createModels,
   fauxAssistantMessage,
   fauxProvider,
+  fauxText,
+  fauxThinking,
   fauxToolCall,
   type FauxProviderHandle,
   type TranscriptContext
@@ -459,6 +461,92 @@ describe("unified harness", () => {
     expect(result.receipts).toEqual([]);
     expect(result.proposals).toEqual([]);
     expect(harness.faux.state.callCount).toBe(1);
+  });
+
+  it("strips reasoning_details and thinking from follow-up LLM step in a multi-step tool loop", async () => {
+    const harness = createHarness();
+    const capturedContexts: TranscriptContext[] = [];
+    harness.faux.setResponses([
+      (context) => {
+        capturedContexts.push(JSON.parse(JSON.stringify(context)) as TranscriptContext);
+        const response = fauxAssistantMessage([
+          fauxThinking("Analisis jadwal dulu"),
+          fauxText("Saya cek jadwal dulu."),
+          fauxToolCall("get_schedule_context", { window_days: 3 }, { id: "tc_reasoning_step1" })
+        ]);
+        const thinking = response.content[0] as unknown as Record<string, unknown>;
+        thinking.thinkingSignature = "sig-opaque";
+        thinking.reasoning_details = [{ type: "reasoning.encrypted", data: "opaque" }];
+        const raw = response as unknown as Record<string, unknown>;
+        raw.reasoning = "high";
+        raw.reasoning_details = [{ type: "reasoning.encrypted", data: "opaque" }];
+        raw.thinking = "raw thinking";
+        raw.thinkingSignature = "msg-sig";
+        return response;
+      },
+      (context) => {
+        capturedContexts.push(JSON.parse(JSON.stringify(context)) as TranscriptContext);
+        return fauxAssistantMessage("Jadwal sudah dicek.");
+      }
+    ]);
+
+    const result = await runUnifiedTurn(
+      turnInput(harness, { content: "Cek jadwalku tiga hari ke depan" })
+    );
+
+    expect(result.status).toBe("completed");
+    expect(capturedContexts).toHaveLength(2);
+    const stepTwoMessages = capturedContexts[1]!.messages as unknown as Array<Record<string, unknown>>;
+    const stepOneAssistant = stepTwoMessages.find((message) => message.role === "assistant");
+    expect(stepOneAssistant).toBeDefined();
+    expect(stepOneAssistant).not.toHaveProperty("reasoning");
+    expect(stepOneAssistant).not.toHaveProperty("reasoning_details");
+    expect(stepOneAssistant).not.toHaveProperty("thinking");
+    expect(stepOneAssistant).not.toHaveProperty("thinkingSignature");
+
+    const blocks = stepOneAssistant!.content as Array<Record<string, unknown>>;
+    expect(blocks.some((block) => block.type === "thinking" || block.type === "reasoning" || block.type === "redacted_thinking")).toBe(false);
+    expect(blocks.find((block) => block.type === "text")).toMatchObject({
+      type: "text",
+      text: "Saya cek jadwal dulu."
+    });
+    expect(blocks.find((block) => block.type === "toolCall")).toMatchObject({
+      type: "toolCall",
+      id: "tc_reasoning_step1",
+      name: "get_schedule_context"
+    });
+    for (const block of blocks) {
+      expect(block).not.toHaveProperty("reasoning");
+      expect(block).not.toHaveProperty("reasoning_details");
+      expect(block).not.toHaveProperty("thinking");
+      expect(block).not.toHaveProperty("thinkingSignature");
+    }
+    const toolResult = stepTwoMessages.find((message) => message.role === "toolResult");
+    expect(toolResult).toMatchObject({
+      role: "toolResult",
+      toolCallId: "tc_reasoning_step1"
+    });
+  });
+
+  it("keeps non-network invalid_request_error provider errors informative", async () => {
+    const harness = createHarness();
+    harness.faux.setResponses([
+      fauxAssistantMessage("Provider gagal", {
+        stopReason: "error",
+        errorMessage:
+          '400: {"type":"invalid_request_error","message":"messages[2].reasoning_details: invalid Responses continuation"}'
+      })
+    ]);
+
+    const result = await runUnifiedTurn(turnInput(harness, { content: "Halo" }));
+
+    expect(result.status).toBe("failed");
+    if (result.status !== "failed") return;
+    expect(result.reason).toBe("provider_unavailable");
+    expect(result.errorCode).toBe("provider_error");
+    expect(result.errorMessage).toContain("invalid_request_error");
+    expect(result.errorMessage).toContain("invalid Responses continuation");
+    expect(result.errorMessage).not.toContain("Terjadi kesalahan internal");
   });
 
   it("does not crash on restored history whose toolCall block lost its name", async () => {

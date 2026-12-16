@@ -215,4 +215,123 @@ describe("TodayScreen multi-receipt auto-apply", () => {
       (captureCall?.[1]?.headers as Record<string, string>).Accept
     ).toBe("text/event-stream");
   });
+
+  it("renders an auto-applied receipt and a pending proposal from the same turn", async () => {
+    const finalBody = {
+      session_id: "ags_mixed",
+      status: "waiting_for_confirmation",
+      questions: [],
+      proposal: {
+        title: "Rencana belajar",
+        tags: [],
+        deadline: null,
+        start_at: null,
+        end_at: null,
+        estimate_minutes: null,
+        priority: "medium",
+        notes: "",
+        assumptions: [],
+        steps: [],
+        unified: {
+          unified: true,
+          assistant_session_id: "asx_mixed",
+          assistant_message_id: "ams_mixed",
+          proposal_ids: ["prp_strategy"],
+          applied_proposal_ids: ["apr_event"],
+          proposals: [
+            {
+              id: "prp_strategy",
+              kind: "strategy_plan",
+              action_type: "propose_strategy_plan",
+              title: "Strategi Ujian",
+              summary: "Blok belajar menunggu persetujuan.",
+              payload: {
+                blocks: [
+                  {
+                    title: "Latihan soal",
+                    start_at: "2026-12-17T05:00:00Z",
+                    end_at: "2026-12-17T06:00:00Z",
+                    reason: "Persiapan ujian."
+                  }
+                ]
+              },
+              diff: [],
+              proposal_hash: "sha256:mixed",
+              created_at: "2026-12-12T03:00:00Z"
+            }
+          ],
+          receipts: [
+            {
+              receipt_id: "rct_lari",
+              status: "applied",
+              summary: "Lari pagi (fixed) tercatat. Bisa dibatalkan.",
+              undoable: true,
+              proposal_id: null,
+              created_at: "2026-12-12T03:00:00Z"
+            }
+          ],
+          applied_changes: [
+            {
+              receipt_id: "rct_lari",
+              event_id: "evt_lari",
+              action: "added",
+              before: null,
+              after: {
+                title: "Lari pagi",
+                start_at: "2026-12-17T00:00:00.000Z",
+                end_at: "2026-12-17T01:30:00.000Z",
+                kind: "fixed"
+              }
+            }
+          ],
+          text: "Satu kegiatan tercatat; rencana belajar menunggu persetujuan."
+        }
+      },
+      result: null,
+      error: null
+    };
+    const sse = `event: final\ndata: ${JSON.stringify(finalBody)}\n\n`;
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, _init?: RequestInit) => {
+      const url = String(input);
+      if (url === "/v1/ai/status") {
+        return new Response(JSON.stringify({ providers: [], selection: null }), {
+          status: 200,
+          headers: { "content-type": "application/json" }
+        });
+      }
+      if (url.startsWith("/v1/agent/capture-sessions?stream=true")) {
+        const encoder = new TextEncoder();
+        const stream = new ReadableStream<Uint8Array>({
+          start(controller) {
+            controller.enqueue(encoder.encode(sse));
+            controller.close();
+          }
+        });
+        return new Response(stream, {
+          status: 200,
+          headers: { "content-type": "text/event-stream" }
+        });
+      }
+      return new Response(JSON.stringify({ code: "NOT_FOUND", message: "not mocked" }), {
+        status: 404,
+        headers: { "content-type": "application/json" }
+      });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<TodayHarness />);
+    const textarea = (await screen.findByLabelText(
+      /Ada rencana atau kegiatan apa\?/
+    )) as HTMLTextAreaElement;
+    fireEvent.change(textarea, {
+      target: { value: "Hari Minggu lari pagi 07.00–08.30 dan siapkan strategi ujian" }
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Jadwalkan" }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("region", { name: "Usulan AI: Strategi Ujian" })).toBeTruthy();
+    });
+    expect(screen.getByRole("region", { name: "Tercatat: Lari pagi" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Batalkan" })).toBeTruthy();
+  });
 });

@@ -1424,14 +1424,19 @@ async function executeTurn(
       messages: initialMessages
     },
     toolExecution: "sequential",
-    streamFn: (model, context, options) =>
-      input.ai.models.streamSimple(model, context, {
+    streamFn: (model, context, options) => {
+      const sanitizedContext = {
+        ...context,
+        messages: sanitizeAgentMessages(context.messages) as unknown as typeof context.messages
+      };
+      return input.ai.models.streamSimple(model, sanitizedContext, {
         ...options,
         sessionId: input.sessionId,
         identity: MALAMIN_AI_IDENTITY,
         maxTokens: parameters.maxTokens,
         ...(parameters.temperature !== undefined ? { temperature: parameters.temperature } : {})
-      }),
+      });
+    },
     beforeToolCall: async (ctx: BeforeToolCallContext) => {
       const toolName = ctx.toolCall.name;
       if (!UNIFIED_TOOL_NAMES.includes(toolName as (typeof UNIFIED_TOOL_NAMES)[number])) {

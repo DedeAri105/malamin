@@ -64,20 +64,21 @@ export function isInternalAgentErrorText(text: string): boolean {
 }
 
 /**
- * Defensively cleans transcript messages restored from storage before they
- * are handed back to the agent SDK. A persisted toolCall block whose `name`
- * (or `id`) was lost crashes the SDK while it normalizes history
- * (`block.name.length`). Invalid toolCall blocks are DROPPED together with
- * their toolResult pair — never renamed or re-ided, which would break the
- * toolCall/toolResult pairing strict providers enforce. Orphaned toolResults
- * (toolCallId without a surviving toolCall) and assistant messages emptied
- * by filtering are dropped as well; other blocks pass through, with missing
- * text coerced to "".
+ * Defensively cleans transcript messages restored from storage and every
+ * provider-facing transcript snapshot before an LLM request. A persisted or
+ * in-loop toolCall block whose `name` (or `id`) was lost crashes the SDK while
+ * it normalizes history (`block.name.length`). Invalid toolCall blocks are
+ * DROPPED together with their toolResult pair — never renamed or re-ided,
+ * which would break the toolCall/toolResult pairing strict providers enforce.
+ * Orphaned toolResults (toolCallId without a surviving toolCall) and assistant
+ * messages emptied by filtering are dropped as well; other blocks pass
+ * through, with missing text coerced to "".
  *
- * Historical reasoning cannot be replayed safely across turns: thinking /
- * reasoning / redacted_thinking blocks and any reasoning metadata fields
- * (including `reasoning_details`) are removed so strict providers never see
- * an invalid Responses continuation. Valid text and toolCall blocks remain.
+ * Historical reasoning cannot be replayed safely across turns or across tool
+ * steps inside one turn: thinking / reasoning / redacted_thinking blocks and
+ * any reasoning metadata fields (including `reasoning_details`) are removed
+ * so strict providers never see an invalid Responses continuation. Valid text
+ * and toolCall blocks remain.
  */
 const REASONING_BLOCK_TYPES: Readonly<Record<string, true>> = {
   thinking: true,

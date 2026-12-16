@@ -9,7 +9,7 @@ Diukur pada 16 Desember 2026, Bun 1.4.4, branch `main`:
 | Pemeriksaan | Hasil |
 |---|---|
 | File test Vitest | **91 file** |
-| Test Vitest | **672 lulus** |
+| Test Vitest | **675 lulus** |
 | Typecheck + build | lulus |
 | E2E Playwright | **9 test**, dijalankan **19 kali** (9 × 2 project desktop/mobile + 1 setup auth) — terakhir sebelum checkpoint ini, belum dijalankan ulang |
 | `bun run check:fast` | **±8 detik** (typecheck + 131 test core; diukur 8,1 dtk pada 2026-12-16) |
