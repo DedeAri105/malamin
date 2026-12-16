@@ -264,6 +264,124 @@ describe("AssistantScreen", () => {
     expect(html).not.toContain("Coba lagi");
   });
 
+  it("deduplicates an SSE receipt with its approved auto-applied proposal and shows local time plus undo", () => {
+    const receipt = {
+      receiptId: "rct_sse_1",
+      title: "Lari pagi",
+      startAt: null,
+      endAt: null,
+      flexibility: "fixed" as const,
+      summary: "Lari pagi (Tetap) tercatat Kam, 17 Des 2026, 16.30–18.30 WIB. Bisa dibatalkan.",
+      undoable: false,
+      proposalId: null
+    };
+    const proposal = {
+      ...sampleProposal,
+      id: "prop_auto_1",
+      action_type: "schedule_direct_block" as const,
+      title: "Lari pagi",
+      summary: "Menambahkan blok jadwal.",
+      status: "approved" as const,
+      auto_applied: true,
+      can_undo: true,
+      diff: [
+        {
+          field: "waktu",
+          label: "Waktu",
+          before: null,
+          after: "2026-12-17T09:30:00Z – 2026-12-17T11:30:00Z"
+        },
+        {
+          field: "block_kind",
+          label: "Jenis blok",
+          before: null,
+          after: "Tetap"
+        }
+      ]
+    };
+    const undoReceipt = vi.fn();
+    const setDraftInput = vi.fn();
+    render(
+      <AssistantScreen
+        controller={createStubController({
+          sessions: [sampleSession],
+          activeSessionId: sampleSession.id,
+          messages: sampleMessages,
+          proposals: [proposal],
+          receipts: [receipt],
+          undoReceipt,
+          setDraftInput
+        })}
+        timezone="Asia/Jakarta"
+        onOpenAiSettings={() => undefined}
+      />
+    );
+
+    expect(screen.getAllByRole("region", { name: /Tercatat:/ })).toHaveLength(1);
+    expect(screen.getByRole("region", { name: "Tercatat: Lari pagi" })).toBeTruthy();
+    expect(screen.getAllByText(/16\.30–18\.30/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByText(/09:30|2026-12-17T/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Batalkan" }));
+    expect(undoReceipt).toHaveBeenCalledWith("rct_sse_1");
+    fireEvent.click(screen.getByRole("button", { name: "Ubah" }));
+    expect(setDraftInput).toHaveBeenCalledWith('Ubah jadwal "Lari pagi": ');
+  });
+
+  it("deduplicates a receipt that already carries the approved proposal_id", () => {
+    const proposal = {
+      ...sampleProposal,
+      id: "prop_direct_1",
+      action_type: "schedule_direct_block" as const,
+      title: "Belajar malam",
+      status: "approved" as const,
+      auto_applied: true,
+      can_undo: true,
+      diff: [
+        {
+          field: "waktu",
+          label: "Waktu",
+          before: null,
+          after: "2026-12-17T15:00:00Z – 2026-12-17T16:00:00Z"
+        },
+        {
+          field: "block_kind",
+          label: "Jenis blok",
+          before: null,
+          after: "Fleksibel"
+        }
+      ]
+    };
+    render(
+      <AssistantScreen
+        controller={createStubController({
+          sessions: [sampleSession],
+          activeSessionId: sampleSession.id,
+          messages: sampleMessages,
+          proposals: [proposal],
+          receipts: [
+            {
+              receiptId: "rct_direct_1",
+              title: "Belajar malam",
+              startAt: "2026-12-17T15:00:00Z",
+              endAt: "2026-12-17T16:00:00Z",
+              flexibility: "flexible",
+              summary: "Belajar malam (Fleksibel) tercatat Kam, 17 Des 2026, 22.00–23.00 WIB.",
+              undoable: true,
+              proposalId: "prop_direct_1"
+            }
+          ]
+        })}
+        timezone="Asia/Jakarta"
+        onOpenAiSettings={() => undefined}
+      />
+    );
+
+    expect(screen.getAllByRole("region", { name: "Tercatat: Belajar malam" })).toHaveLength(1);
+    expect(screen.getByText("Fleksibel")).toBeTruthy();
+    expect(screen.getAllByText(/22\.00–23\.00/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByRole("button", { name: "Batalkan" })).toBeTruthy();
+  });
+
   it("renders an applied undoable proposal as a receipt card without the legacy card", () => {
     const html = renderToStaticMarkup(
       <AssistantScreen

@@ -135,6 +135,69 @@ describe("unified harness", () => {
     expect(harness.sseText()).not.toContain("event: proposal_preview");
   });
 
+  it("formats auto-applied receipt summary in local time without raw ISO timestamps", async () => {
+    const harness = createHarness();
+    harness.faux.setResponses([
+      fauxAssistantMessage(
+        fauxToolCall("upsert_event", {
+          title: "Lomba FIK Got Talent",
+          start_at: "2026-12-17T09:30:00Z",
+          end_at: "2026-12-17T11:30:00Z",
+          kind: "fixed"
+        })
+      ),
+      fauxAssistantMessage("Lomba sudah tercatat.")
+    ]);
+
+    const result = await runUnifiedTurn(
+      turnInput(harness, {
+        timezone: "Asia/Jakarta",
+        content: "Kamis 17 Des 2026 jam 16.30–18.30 lomba FIK Got Talent"
+      })
+    );
+
+    expect(result.status).toBe("completed");
+    const summary = result.receipts[0]?.summary ?? "";
+    expect(summary).toContain("(Tetap)");
+    expect(summary).toContain("Kam, 17 Des 2026, 16.30–18.30 WIB");
+    expect(summary).not.toMatch(/2026-12-17T\d{2}:\d{2}/);
+  });
+
+  it("formats cross-midnight flexible receipts with both local dates", async () => {
+    const harness = createHarness();
+    harness.faux.setResponses([
+      fauxAssistantMessage(
+        fauxToolCall("upsert_event", {
+          title: "Rebutan tiket",
+          start_at: "2026-12-17T15:00:00Z",
+          end_at: "2026-12-17T18:00:00Z",
+          kind: "flexible"
+        })
+      ),
+      fauxAssistantMessage("Tiket sudah dijadwalkan.")
+    ]);
+
+    const result = await runUnifiedTurn(
+      turnInput(harness, {
+        timezone: "Asia/Jakarta",
+        content: "Malam ini siapkan tiket sampai lewat tengah malam",
+        profile: {
+          sleep_start: "02:00",
+          sleep_end: "06:00",
+          focus_start: "08:00",
+          focus_end: "17:00",
+          preferred_session_minutes: 45
+        }
+      })
+    );
+
+    expect(result.status).toBe("completed");
+    const summary = result.receipts[0]?.summary ?? "";
+    expect(summary).toContain("(Fleksibel)");
+    expect(summary).toContain("Kam, 17 Des 2026, 22.00 – Jum, 18 Des 2026, 01.00 WIB");
+    expect(summary).not.toMatch(/2026-12-17T\d{2}:\d{2}/);
+  });
+
   it("auto-applies a light text edit but requires approval to shift a block", async () => {
     const harness = createHarness();
     harness.faux.setResponses([

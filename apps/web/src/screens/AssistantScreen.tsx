@@ -15,7 +15,8 @@ import { ProposalPreviewCard } from "../components/hybrid/ProposalPreviewCard";
 import {
   askUserQuestionsFromCore,
   proposalPreviewFromAssistant,
-  receiptFromProposal
+  receiptFromProposal,
+  reconcileReceiptCards
 } from "../components/hybrid/viewModels";
 import {
   ChevronLeftIcon,
@@ -287,8 +288,9 @@ export function AssistantScreen({
   const activeSession = sessions.find((s) => s.id === activeSessionId) ?? null;
   const turnActive = sending || answeringAskUser;
   const pendingProposalCount = proposals.filter((p) => p.status === "pending").length;
+  const displayReceipts = reconcileReceiptCards(receipts ?? [], proposals);
   const receiptProposalIds = new Set(
-    (receipts ?? [])
+    displayReceipts
       .map((receipt) => receipt.proposalId)
       .filter((id): id is string => id !== null)
   );
@@ -744,7 +746,7 @@ export function AssistantScreen({
                     />
                   )}
 
-                  {(receipts ?? []).map((receipt) => (
+                  {displayReceipts.map((receipt) => (
                     <AutoAppliedReceiptCard
                       key={receipt.receiptId}
                       receipt={receipt}

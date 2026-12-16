@@ -446,6 +446,7 @@ export function unifiedAppliedChangeProposal(change: UnifiedAppliedChange): {
   title: string;
   summary: string;
   payload: Record<string, unknown>;
+  diff: AssistantProposalDiffItem[];
 } {
   const payload =
     change.action === "added" && change.after
@@ -487,7 +488,25 @@ export function unifiedAppliedChangeProposal(change: UnifiedAppliedChange): {
         : change.action === "updated"
           ? "Memperbarui blok jadwal."
           : "Membatalkan blok jadwal.",
-    payload
+    payload,
+    diff: change.after
+      ? [
+          {
+            field: "waktu",
+            label: "Waktu",
+            before: change.before
+              ? `${change.before.start_at} – ${change.before.end_at}`
+              : null,
+            after: `${change.after.start_at} – ${change.after.end_at}`
+          },
+          {
+            field: "block_kind",
+            label: "Jenis blok",
+            before: change.before ? (change.before.kind === "fixed" ? "Tetap" : "Fleksibel") : null,
+            after: change.after.kind === "fixed" ? "Tetap" : "Fleksibel"
+          }
+        ]
+      : []
   };
 }
 
@@ -674,7 +693,7 @@ export function registerAgentCaptureRoutes(
         title: staged.title,
         summary: staged.summary,
         payloadJson: JSON.stringify(staged.payload),
-        diff: [],
+        diff: staged.diff,
         proposalHash: `sha256:${createId("unh")}`,
         expectedContextVersion: input.contextVersion,
         status: "pending",

@@ -61,6 +61,31 @@ function looksConflicting(text: string): boolean {
   return /bentrok|konflik|tergeser|menabrak|tabrak/i.test(text);
 }
 
+function flexibilityFromText(text: string | null | undefined): HybridFlexibility | null {
+  if (!text) return null;
+  if (/\b(fleksibel|flexible)\b/i.test(text)) return "flexible";
+  if (/\b(tetap|fixed)\b/i.test(text)) return "fixed";
+  return null;
+}
+
+function flexibilityOfProposal(proposal: AssistantProposal): HybridFlexibility {
+  const kindDiff = proposal.diff.find((item) =>
+    /jenis|kind|block_kind/i.test(`${item.field} ${item.label}`)
+  );
+  return (
+    flexibilityFromText(kindDiff?.after) ??
+    flexibilityFromText(proposal.summary) ??
+    (proposal.action_type === "schedule_direct_block" ? "flexible" : "fixed")
+  );
+}
+
+function titleFromReceiptSummary(summary: string | undefined): string | null {
+  if (!summary) return null;
+  const match = summary.match(/^(.+?)\s*\((?:Tetap|Fleksibel|fixed|flexible)\)\s+tercatat\b/i);
+  const title = match?.[1]?.trim();
+  return title && title.length > 0 ? title : null;
+}
+
 function flexibilityOfChange(change: AgentCaptureAppliedChange | undefined): HybridFlexibility {
   return change?.after?.kind === "fixed" ? "fixed" : "flexible";
 }
@@ -149,11 +174,17 @@ export function receiptFromAssistant(
   const endAt = changed?.after?.end_at ?? diffRange.endAt;
   return {
     receiptId: receipt.receipt_id,
-    title: proposal?.title ?? receipt.summary ?? "Perubahan tercatat",
+    title:
+      proposal?.title ??
+      titleFromReceiptSummary(receipt.summary) ??
+      receipt.summary ??
+      "Perubahan tercatat",
     startAt,
     endAt,
     flexibility:
-      proposal?.action_type === "schedule_direct_block" ? "flexible" : "fixed",
+      flexibilityFromText(receipt.summary) ??
+      (proposal ? flexibilityOfProposal(proposal) : null) ??
+      "fixed",
     summary: receipt.summary,
     undoable: Boolean(receipt.proposal_id),
     proposalId: receipt.proposal_id ?? null
@@ -172,11 +203,98 @@ export function receiptFromProposal(proposal: AssistantProposal): ReceiptCardMod
     title: proposal.title,
     startAt: changed?.after?.start_at ?? diffRange.startAt,
     endAt: changed?.after?.end_at ?? diffRange.endAt,
-    flexibility: proposal.action_type === "schedule_direct_block" ? "flexible" : "fixed",
+    flexibility: flexibilityOfProposal(proposal),
     summary: proposal.summary,
     undoable: proposal.can_undo,
     proposalId: proposal.id
   };
+}
+
+function receiptMatchesProposal(receipt: ReceiptCardModel, proposal: AssistantProposal): boolean {
+  const title = proposal.title.trim().toLowerCase();
+  if (!title) return false;
+  const summary = (receipt.summary ?? "").toLowerCase();
+  if (summary.startsWith(`${title} (`) || summary.includes(`"${title}"`)) return true;
+  const haystack = `${receipt.title} ${receipt.summary ?? ""}`.toLowerCase();
+  return haystack.includes(title);
+}
+
+function sameReceiptCard(left: ReceiptCardModel, right: ReceiptCardModel): boolean {
+  return (
+    left.receiptId === right.receiptId &&
+    left.title === right.title &&
+    left.startAt === right.startAt &&
+    left.endAt === right.endAt &&
+    left.flexibility === right.flexibility &&
+    left.summary === right.summary &&
+    left.undoable === right.undoable &&
+    left.proposalId === right.proposalId
+  );
+}
+
+/**
+ * Reconciles ephemeral SSE receipts with approved auto-applied proposals from
+ * the same turn. Matches by proposal id first, then by the event title embedded
+ * in the receipt summary, enriches missing date/kind fields, and keeps at most
+ * one card per applied proposal.
+ */
+export function reconcileReceiptCards(
+  receipts: readonly ReceiptCardModel[],
+  proposals: readonly AssistantProposal[]
+): ReceiptCardModel[] {
+  if (receipts.length === 0 || proposals.length === 0) return [...receipts];
+  const approved = proposals.filter((proposal) => proposal.status === "approved");
+  if (approved.length === 0) return [...receipts];
+  const claimed = new Set<string>();
+  for (const receipt of receipts) {
+    if (receipt.proposalId && approved.some((proposal) => proposal.id === receipt.proposalId)) {
+      claimed.add(receipt.proposalId);
+    }
+  }
+  let changed = false;
+  const seen = new Set<string>();
+  const next: ReceiptCardModel[] = [];
+  for (const receipt of receipts) {
+    let proposal = receipt.proposalId
+      ? approved.find((item) => item.id === receipt.proposalId)
+      : undefined;
+    if (!proposal && !receipt.proposalId) {
+      proposal = approved.find(
+        (item) => !claimed.has(item.id) && receiptMatchesProposal(receipt, item)
+      );
+      if (proposal) claimed.add(proposal.id);
+    }
+    if (!proposal) {
+      next.push(receipt);
+      continue;
+    }
+    if (seen.has(proposal.id)) {
+      changed = true;
+      continue;
+    }
+    seen.add(proposal.id);
+    const modeled = receiptFromProposal(proposal);
+    const merged: ReceiptCardModel = {
+      receiptId: receipt.receiptId,
+      title: proposal.title,
+      startAt: receipt.startAt ?? modeled.startAt,
+      endAt: receipt.endAt ?? modeled.endAt,
+      flexibility:
+        flexibilityFromText(receipt.summary) ??
+        flexibilityFromText(receipt.title) ??
+        modeled.flexibility,
+      summary:
+        receipt.summary && receipt.summary.trim().length > 0
+          ? receipt.summary
+          : modeled.summary,
+      undoable: receipt.undoable || modeled.undoable,
+      proposalId: proposal.id
+    };
+    if (!sameReceiptCard(receipt, merged)) changed = true;
+    next.push(merged);
+  }
+  if (next.length !== receipts.length) changed = true;
+  return changed ? next : [...receipts];
 }
 
 function blocksFromPayload(payload: Record<string, unknown>): ProposalPreviewBlockModel[] {

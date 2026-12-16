@@ -50,7 +50,8 @@ import {
   type DigestProfile,
   type DigestSession
 } from "./context-digest.js";
-import { resolveStreamParameters } from "./parameter-resolver.js";
+import { formatBlockKindLabel, formatLocalScheduleRange } from "./receipt-format";
+import { resolveStreamParameters } from "./parameter-resolver";
 import { redactString } from "./redaction.js";
 import { buildUnifiedSystemPrompt, type UnifiedPromptMode } from "./skills/malamin-unified.skill.js";
 import { runSoftGuard, type SoftGuardBlock } from "./soft-guard.js";
@@ -1051,7 +1052,7 @@ async function executeTurn(
         };
         events.push(event);
         const receipt = recordReceipt({
-          summary: `${args.title} (${args.kind}) tercatat ${args.start_at} – ${args.end_at}. Bisa dibatalkan.`,
+          summary: `${args.title} (${formatBlockKindLabel(args.kind)}) tercatat ${formatLocalScheduleRange(args.start_at, args.end_at, input.timezone)}. Bisa dibatalkan.`,
           undoable: true
         });
         state.appliedChanges.push({

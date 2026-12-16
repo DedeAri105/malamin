@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type {
   ApproveAssistantProposalResponse,
   AskUserQuestion,
@@ -10,7 +10,7 @@ import type {
   SessionOverride
 } from "@malamin/core";
 import { api, ApiError } from "../api/client";
-import { receiptFromAssistant } from "../components/hybrid/viewModels";
+import { receiptFromAssistant, reconcileReceiptCards } from "../components/hybrid/viewModels";
 import type { ReceiptCardModel } from "../components/hybrid/types";
 
 export interface AssistantStreamStep {
@@ -303,6 +303,10 @@ export function useAssistantController(
     activeSessionIdRef.current = nextId;
     setActiveSessionId(nextId);
   }, []);
+
+  useEffect(() => {
+    setReceipts((prev) => reconcileReceiptCards(prev, proposals));
+  }, [proposals]);
 
   const clearError = useCallback(() => {
     setError(null);

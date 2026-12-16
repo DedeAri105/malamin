@@ -241,7 +241,7 @@ export function registerAssistantRoutes(
         title: staged.title,
         summary: staged.summary,
         payloadJson: JSON.stringify(staged.payload),
-        diff: [],
+        diff: staged.diff,
         proposalHash: `sha256:${createId("unh")}`,
         expectedContextVersion: input.contextVersion,
         status: "pending",
