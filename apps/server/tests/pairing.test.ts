@@ -58,6 +58,24 @@ async function createPairingToken(
 }
 
 describe("device pairing routes", () => {
+  it("uses the forwarded HTTPS protocol for pairing_url_hint behind a proxy", async () => {
+    const { app } = await setup();
+    const { token } = await registerAccount(app);
+
+    const created = await app.inject({
+      method: "POST",
+      url: "/v1/auth/pairing-tokens",
+      headers: {
+        ...bearer(token),
+        host: "localhost:3040",
+        "x-forwarded-proto": "https"
+      }
+    });
+
+    expect(created.statusCode).toBe(200);
+    expect(created.json().pairing_url_hint).toBe("https://localhost:3040/v1/auth/pair");
+  });
+
   it("creates a one-time token, pairs a device, and the new session works", async () => {
     const { app } = await setup();
     const { token, body } = await registerAccount(app);

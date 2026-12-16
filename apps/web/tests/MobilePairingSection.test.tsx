@@ -15,6 +15,7 @@ import {
   buildPairingPayload,
   formatPairingCountdown,
   MobilePairingSection,
+  pairingServerOrigin,
   renderPairingQrSvg,
   type PairingTokenView
 } from "../src/components/MobilePairingSection";
@@ -38,20 +39,41 @@ describe("MobilePairingSection", () => {
     vi.useRealTimers();
   });
 
-  it("builds a deep-link payload from the server hint and keeps the token when no hint exists", () => {
+  it("builds a deep-link payload with server and token using the server hint on localhost", () => {
     const payload = buildPairingPayload(pairing);
-    expect(payload.startsWith("malamin://pair?v=1&base=")).toBe(true);
-    expect(payload).toContain(encodeURIComponent("http://192.168.1.20:3040"));
+    expect(payload.startsWith("malamin://pair?server=")).toBe(true);
+    expect(payload).toContain(`server=${encodeURIComponent("http://192.168.1.20:3040")}`);
     expect(payload).toContain(encodeURIComponent("pair_tok_abc"));
-    expect(buildPairingPayload({ token: "pair_tok_abc", expires_at: pairing.expires_at })).toBe(
-      "pair_tok_abc"
+    expect(payload).not.toContain("&base=");
+  });
+
+  it("uses the browser origin when it is authoritative, including HTTPS behind a proxy", () => {
+    const httpsPayload = buildPairingPayload(
+      { ...pairing, pairing_url_hint: "http://malamin.wawuhost.my.id/v1/auth/pair" },
+      "https://malamin.wawuhost.my.id/settings"
+    );
+    expect(httpsPayload).toContain(
+      `server=${encodeURIComponent("https://malamin.wawuhost.my.id")}`
+    );
+    expect(httpsPayload).not.toContain(encodeURIComponent("http://malamin.wawuhost.my.id"));
+    expect(pairingServerOrigin("http://192.168.1.20:3040/v1/auth/pair", "https://malamin.wawuhost.my.id/settings")).toBe(
+      "https://malamin.wawuhost.my.id"
+    );
+    expect(buildPairingPayload({ token: "pair_tok_abc", expires_at: pairing.expires_at }, "https://malamin.example/app")).toBe(
+      "malamin://pair?server=https%3A%2F%2Fmalamin.example&token=pair_tok_abc"
     );
   });
 
-  it("renders a valid QR SVG for the pairing payload", () => {
+  it("renders a valid, explicitly sized QR SVG for the pairing payload", () => {
     const svg = renderPairingQrSvg(buildPairingPayload(pairing));
     expect(svg.trimStart().startsWith("<svg")).toBe(true);
     expect(svg).toContain("</svg>");
+    expect(svg).toContain('role="img"');
+    expect(svg).toContain('aria-label="Kode QR pairing MalamIn"');
+    expect(svg).toContain('width="184"');
+    expect(svg).toContain('height="184"');
+    expect(svg).toContain('viewBox="0 0 ');
+    expect(svg).toContain('fill="white"');
   });
 
   it("counts down to expiry with fake timers", () => {
@@ -71,9 +93,15 @@ describe("MobilePairingSection", () => {
     });
 
     expect(createPairingToken).toHaveBeenCalledTimes(1);
-    const qr = screen.getByRole("img");
-    expect(qr.innerHTML).toContain("<svg");
+    const qr = screen.getByRole("img", { name: "Kode QR pairing MalamIn" });
+    expect(qr.tagName.toLowerCase()).toBe("svg");
+    expect(qr.getAttribute("width")).toBe("184");
+    expect(qr.getAttribute("height")).toBe("184");
+    expect(qr.getAttribute("viewBox")).toMatch(/^0 0 \d+ \d+$/);
+    expect(qr.innerHTML).toContain("<rect");
+    expect(qr.innerHTML).toContain("<path");
     expect(screen.getByText("pair_tok_abc")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Salin" })).toBeTruthy();
     expect(screen.getByText(/Berlaku 05:00/)).toBeTruthy();
     expect(screen.getByText(/192\.168\.1\.20:3040/)).toBeTruthy();
   });

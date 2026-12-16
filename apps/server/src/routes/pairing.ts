@@ -1,5 +1,5 @@
 import type { Database } from "bun:sqlite";
-import type { FastifyInstance, preHandlerHookHandler } from "fastify";
+import type { FastifyInstance, FastifyRequest, preHandlerHookHandler } from "fastify";
 import {
   AppError,
   authRequired,
@@ -18,6 +18,19 @@ import { consumePairingToken, createPairingToken, deleteExpiredPairingTokens } f
 
 /** Pairing tokens are short-lived because they are typed/transferred by hand. */
 export const PAIRING_TOKEN_TTL_MS = 5 * 60 * 1000;
+
+function pairingPublicOrigin(request: FastifyRequest): string {
+  const rawProto = request.headers["x-forwarded-proto"];
+  const forwardedProto = (Array.isArray(rawProto) ? rawProto[0] : rawProto)
+    ?.split(",")[0]
+    ?.trim()
+    .toLowerCase();
+  const protocol =
+    forwardedProto === "https" || forwardedProto === "http"
+      ? forwardedProto
+      : request.protocol;
+  return `${protocol}://${request.host}`;
+}
 
 export function registerPairingRoutes(
   app: FastifyInstance,
@@ -50,7 +63,7 @@ export function registerPairingRoutes(
       return createPairingTokenResponseSchema.parse({
         token,
         expires_at: expiresAt,
-        pairing_url_hint: `${request.protocol}://${request.host}/v1/auth/pair`
+        pairing_url_hint: `${pairingPublicOrigin(request)}/v1/auth/pair`
       });
     }
   );

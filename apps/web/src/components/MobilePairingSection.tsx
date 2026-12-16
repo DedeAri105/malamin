@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { renderSVG } from "uqr";
 import { ApiError, createPairingToken } from "../api/client";
 import { Button, ErrorBanner, LABEL_CLASSES, StatusPill } from "./ui";
@@ -9,24 +9,76 @@ export interface PairingTokenView {
   pairing_url_hint?: string;
 }
 
-/** The QR carries the server origin plus the one-time token, never a session token. */
-export function buildPairingPayload(input: PairingTokenView): string {
-  const origin = pairingServerOrigin(input.pairing_url_hint);
-  if (!origin) return input.token;
-  return `malamin://pair?v=1&base=${encodeURIComponent(origin)}&token=${encodeURIComponent(input.token)}`;
-}
+const PAIRING_QR_DIMENSION = 184;
 
-export function pairingServerOrigin(hint?: string): string | null {
-  if (!hint) return null;
+function parseHttpOrigin(value?: string): URL | null {
+  if (!value) return null;
   try {
-    return new URL(hint).origin;
+    const parsed = new URL(value);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+    return parsed;
   } catch {
     return null;
   }
 }
 
+function isLoopbackHost(hostname: string): boolean {
+  const normalized = hostname.toLowerCase();
+  return (
+    normalized === "localhost" ||
+    normalized === "127.0.0.1" ||
+    normalized === "::1" ||
+    normalized === "[::1]"
+  );
+}
+
+/**
+ * The browser origin is authoritative in production (including HTTPS behind a
+ * reverse proxy); LAN hints stay useful when the web app runs on localhost.
+ */
+export function pairingServerOrigin(
+  hint?: string,
+  currentOrigin?: string
+): string | null {
+  const hinted = parseHttpOrigin(hint);
+  const browserOrigin = parseHttpOrigin(
+    currentOrigin ?? (typeof window !== "undefined" ? window.location.origin : undefined)
+  );
+  if (!browserOrigin) return hinted?.origin ?? null;
+  if (!hinted) return browserOrigin.origin;
+  if (browserOrigin.origin === hinted.origin) return browserOrigin.origin;
+  if (browserOrigin.protocol === "https:" && hinted.protocol === "http:") {
+    return browserOrigin.origin;
+  }
+  if (
+    hinted.protocol === "https:" &&
+    browserOrigin.protocol === "http:" &&
+    !isLoopbackHost(browserOrigin.hostname)
+  ) {
+    return hinted.origin;
+  }
+  if (isLoopbackHost(browserOrigin.hostname) && !isLoopbackHost(hinted.hostname)) {
+    return hinted.origin;
+  }
+  if (!isLoopbackHost(browserOrigin.hostname) && isLoopbackHost(hinted.hostname)) {
+    return browserOrigin.origin;
+  }
+  return browserOrigin.origin;
+}
+
+/** The QR carries the server origin plus the one-time token, never a session token. */
+export function buildPairingPayload(input: PairingTokenView, currentOrigin?: string): string {
+  const serverUrl = pairingServerOrigin(input.pairing_url_hint, currentOrigin);
+  if (!serverUrl) return input.token;
+  return `malamin://pair?server=${encodeURIComponent(serverUrl)}&token=${encodeURIComponent(input.token)}`;
+}
+
 export function renderPairingQrSvg(payload: string): string {
-  return renderSVG(payload, { ecc: "M", border: 2 });
+  const svg = renderSVG(payload, { ecc: "M", border: 4, pixelSize: 5 });
+  return svg.replace(
+    "<svg ",
+    `<svg width="${PAIRING_QR_DIMENSION}" height="${PAIRING_QR_DIMENSION}" role="img" aria-label="Kode QR pairing MalamIn" focusable="false" `
+  );
 }
 
 export function formatPairingCountdown(
@@ -88,8 +140,11 @@ export function MobilePairingSection() {
 
   const countdown = pairing ? formatPairingCountdown(pairing.expires_at, nowMs) : "";
   const expired = countdown === "Kedaluwarsa";
-  const qrSvg = pairing && !expired ? renderPairingQrSvg(buildPairingPayload(pairing)) : null;
-  const serverOrigin = pairingServerOrigin(pairing?.pairing_url_hint);
+  const serverOrigin = pairing ? pairingServerOrigin(pairing.pairing_url_hint) : null;
+  const qrSvg = useMemo(
+    () => (pairing && !expired ? renderPairingQrSvg(buildPairingPayload(pairing)) : null),
+    [pairing, expired]
+  );
 
   return (
     <section
@@ -133,9 +188,7 @@ export function MobilePairingSection() {
           <div className="space-y-2">
             {qrSvg ? (
               <div
-                role="img"
-                aria-label="Kode QR pairing"
-                className="w-fit rounded-xl bg-white p-3"
+                className="inline-flex h-52 w-52 items-center justify-center overflow-hidden rounded-xl border border-border bg-white p-3 [&>svg]:block [&>svg]:h-full [&>svg]:w-full"
                 dangerouslySetInnerHTML={{ __html: qrSvg }}
               />
             ) : (

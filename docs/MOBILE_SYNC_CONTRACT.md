@@ -177,11 +177,13 @@ Bentuk sesi sukses: `{token, expires_at, account}`. Mobile menyimpan `token` di 
 
 1. Server (web/desktop) memanggil `POST /v1/auth/pairing-tokens` → `{token, expires_at, pairing_url_hint}`.
    `pairing_url_hint` hanya berisi `` `${origin}/v1/auth/pair` `` **tanpa token**.
-2. Web membentuk isi QR di klien: `` `malamin://pair?v=1&base=${origin}&token=${token}` ``
-   (fallback label teks hanya token mentah). **Format QR adalah konvensi klien** — mobile wajib
-   mengurai skema `malamin://pair` dengan query `base` + `token`, dan juga menerima token mentah
-   bila user menempel manual.
-3. Mobile memanggil `POST {base}/v1/auth/pair` `{token, device_name}` → menerima sesi Bearer.
+2. Web membentuk isi QR di klien: `` `malamin://pair?server=${serverUrl}&token=${token}` ``
+   (`serverUrl` memakai `window.location.origin` browser di produksi, termasuk HTTPS di balik
+   reverse proxy; `pairing_url_hint` menjadi fallback untuk localhost/LAN). Fallback label teks
+   hanya token mentah. **Format QR adalah konvensi klien** — mobile wajib mengurai skema
+   `malamin://pair` dengan query `server` + `token`, dan juga menerima token mentah bila user
+   menempel manual.
+3. Mobile memanggil `POST {server}/v1/auth/pair` `{token, device_name}` → menerima sesi Bearer.
    Konsumsi token atomik satu kali di server.
 4. Fallback bila kamera/QR gagal: `POST /v1/devices/pair` dengan nama tampilan + PIN + `device_name`.
 
@@ -778,7 +780,7 @@ Tidak ada tombol Lewati di Step 2; tidak ada input jam-mulai/selesai fokus di St
 **Cabang First-Run Mobile** (gerbang masuk aplikasi, sebelum wizard): panggil
 `GET /v1/auth/status` terhadap server yang dituju user. Bila `account_exists: true`, mobile
 **tidak** menampilkan wizard — tampilkan layar sambung: **Scan QR** (urai
-`malamin://pair?v=1&base=…&token=…`, Bab 3.2) atau **Fallback PIN** (form nama tampilan + PIN +
+`malamin://pair?server=…&token=…`, Bab 3.2) atau **Fallback PIN** (form nama tampilan + PIN +
 nama perangkat → `POST /v1/devices/pair`); bila sesi tersimpan & valid, langsung `GET
 /v1/bootstrap` menuju layar utama. Bila `account_exists: false` (server kosong, belum ada akun),
 mobile menampilkan **Wizard 4 Step** pada bab ini (register pada Step 1 membuat akun pertama;
