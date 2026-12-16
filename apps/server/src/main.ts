@@ -4,6 +4,7 @@ import { readDeploymentConfig } from "./runtime-config";
 
 const config = readDeploymentConfig();
 const app = await createApp({
+  logger: true,
   allowedHosts: config.allowedHosts,
   allowedOrigins: config.allowedOrigins,
   secureCookies: config.secureCookies,

@@ -428,7 +428,51 @@ export interface UnifiedTurnInput {
   store?: UnifiedTurnStore;
   emit?: SseEmitter;
   signal?: AbortSignal;
+  log?: UnifiedTurnLogger;
   nextId?: (prefix: string) => string;
+}
+
+export interface UnifiedTurnLogger {
+  error(details: Record<string, unknown>, message?: string): void;
+}
+
+function logInternalAgentFailure(input: {
+  log?: UnifiedTurnLogger;
+  sessionId: string;
+  mode: UnifiedMode;
+  error: unknown;
+  fallbackMessage?: string;
+}): void {
+  if (!input.log) return;
+  let name = "Error";
+  let message = "";
+  let stack: string | undefined;
+  if (input.error instanceof Error) {
+    name = input.error.name || "Error";
+    message = input.error.message;
+    stack = input.error.stack;
+  } else if (typeof input.error === "string") {
+    message = input.error;
+  } else if (input.error && typeof input.error === "object") {
+    const record = input.error as Record<string, unknown>;
+    if (typeof record.name === "string" && record.name) name = record.name;
+    if (typeof record.message === "string") message = record.message;
+    if (typeof record.stack === "string") stack = record.stack;
+  }
+  if (!message) message = input.fallbackMessage ?? "Unknown agent failure";
+  const safeStack = stack
+    ? redactString(stack.split("\n").slice(0, 8).join("\n")).slice(0, 1600)
+    : undefined;
+  input.log.error(
+    {
+      session_id: input.sessionId,
+      mode: input.mode,
+      error_name: name.slice(0, 120),
+      error_message: redactString(message).slice(0, 800),
+      ...(safeStack ? { error_stack: safeStack } : {})
+    },
+    "AI agent internal error"
+  );
 }
 
 export interface UnifiedResumeInput extends Omit<UnifiedTurnInput, "content" | "history"> {
@@ -688,6 +732,10 @@ async function executeTurn(
     "## KONTEKS GILIRAN INI",
     digest.text,
     `Tanggal lokal: ${digest.local_now} (${digest.day_of_week}).`,
+    `Pemetaan tanggal → hari: ${digest.days
+      .map((day) => `${day.date} = ${day.day_name}`)
+      .join(", ")}.`,
+    "Gunakan pemetaan tanggal → hari di atas apa adanya; jangan menebak nama hari sendiri.",
     `Zona waktu: ${input.timezone}. Sekarang: ${input.nowIso}.`
   ].join("\n");
 
@@ -1617,6 +1665,15 @@ async function executeTurn(
     }
     const errorClass = timedOut ? "timeout" : classifyProviderError(message);
     const internal = errorClass === "internal_error";
+    if (internal) {
+      logInternalAgentFailure({
+        log: input.log,
+        sessionId: input.sessionId,
+        mode: input.mode,
+        error,
+        fallbackMessage: message
+      });
+    }
     return failureResult(
       internal ? "internal_error" : "provider_unavailable",
       errorClass,
@@ -1675,9 +1732,19 @@ async function executeTurn(
     lastAssistant.stopReason === "error" ||
     lastAssistant.stopReason === "aborted"
   ) {
-    const message = redactString(lastAssistant?.errorMessage ?? "Provider AI tidak tersedia.");
+    const rawErrorMessage = lastAssistant?.errorMessage ?? "Provider AI tidak tersedia.";
+    const message = redactString(rawErrorMessage);
     const errorClass = timedOut ? "timeout" : classifyProviderError(message);
     const internal = errorClass === "internal_error";
+    if (internal) {
+      logInternalAgentFailure({
+        log: input.log,
+        sessionId: input.sessionId,
+        mode: input.mode,
+        error: { name: "AgentStreamError", message: rawErrorMessage },
+        fallbackMessage: message
+      });
+    }
     return failureResult(
       internal ? "internal_error" : "provider_unavailable",
       errorClass,

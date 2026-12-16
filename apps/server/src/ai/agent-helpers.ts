@@ -107,7 +107,7 @@ export function sanitizeAgentMessages(messages: readonly unknown[]): AgentMessag
     block.name.trim() !== "" &&
     (block.arguments === undefined || isPlainObject(block.arguments));
 
-  const survivingToolCallIds = new Set<string>();
+  const toolCallNames = new Map<string, string>();
   for (const message of messages) {
     if (!isPlainObject(message) || !Array.isArray(message.content)) continue;
     for (const block of message.content) {
@@ -116,7 +116,7 @@ export function sanitizeAgentMessages(messages: readonly unknown[]): AgentMessag
         block.type === "toolCall" &&
         isValidToolCall(block)
       ) {
-        survivingToolCallIds.add(block.id as string);
+        toolCallNames.set(block.id as string, block.name as string);
       }
     }
   }
@@ -126,20 +126,60 @@ export function sanitizeAgentMessages(messages: readonly unknown[]): AgentMessag
     if (!isPlainObject(message) || typeof message.role !== "string") continue;
     const next: Record<string, unknown> = { ...message };
     stripReasoningProperties(next);
+
+    if (message.role === "toolResult") {
+      const toolCallId = message.toolCallId;
+      if (typeof toolCallId !== "string" || !toolCallNames.has(toolCallId)) continue;
+      const toolName = toolCallNames.get(toolCallId) ?? "unknown_tool";
+      const rawBlocks =
+        typeof message.content === "string"
+          ? [{ type: "text", text: message.content }]
+          : Array.isArray(message.content)
+            ? message.content
+            : [];
+      const blocks: Record<string, unknown>[] = [];
+      for (const rawBlock of rawBlocks) {
+        if (!isPlainObject(rawBlock) || typeof rawBlock.type !== "string") continue;
+        if (rawBlock.type === "text") {
+          blocks.push({
+            ...rawBlock,
+            text: typeof rawBlock.text === "string" ? rawBlock.text : ""
+          });
+        } else if (
+          rawBlock.type === "image" &&
+          typeof rawBlock.data === "string" &&
+          typeof rawBlock.mimeType === "string"
+        ) {
+          const image: Record<string, unknown> = { ...rawBlock };
+          stripReasoningProperties(image);
+          blocks.push(image);
+        }
+      }
+      next.toolCallId = toolCallId;
+      next.toolName =
+        typeof message.toolName === "string" && message.toolName.trim() !== ""
+          ? message.toolName
+          : toolName;
+      next.content = blocks;
+      next.isError = typeof message.isError === "boolean" ? message.isError : false;
+      sanitized.push(next as AgentMessage);
+      continue;
+    }
+
     if (typeof message.content === "string") {
+      if (message.role === "assistant") {
+        if (message.content.trim().length === 0) continue;
+        // pi-ai only accepts assistant content as blocks; a legacy DB fallback
+        // row can carry a plain string and crashes convertMessages on `.filter`.
+        next.content = [{ type: "text", text: message.content }];
+      }
       sanitized.push(next as AgentMessage);
       continue;
     }
     if (!Array.isArray(message.content)) {
+      if (message.role === "assistant") continue;
       next.content = "";
       sanitized.push(next as AgentMessage);
-      continue;
-    }
-    if (
-      message.role === "toolResult" &&
-      (typeof message.toolCallId !== "string" ||
-        !survivingToolCallIds.has(message.toolCallId))
-    ) {
       continue;
     }
     const blocks: Record<string, unknown>[] = [];
@@ -157,8 +197,22 @@ export function sanitizeAgentMessages(messages: readonly unknown[]): AgentMessag
       }
       blocks.push(repaired);
     }
-    if (blocks.length === 0 && message.role === "assistant") continue;
-    next.content = blocks;
+    if (message.role === "assistant") {
+      const meaningful = blocks.some(
+        (block) =>
+          block.type === "toolCall" ||
+          (block.type === "text" &&
+            typeof block.text === "string" &&
+            block.text.trim().length > 0) ||
+          (block.type !== "text" && block.type !== "toolCall")
+      );
+      if (!meaningful) continue;
+    }
+    if (blocks.length === 0 && message.role !== "assistant") {
+      next.content = "";
+    } else {
+      next.content = blocks;
+    }
     sanitized.push(next as AgentMessage);
   }
   return sanitized;

@@ -10,7 +10,11 @@ import type {
   SessionOverride
 } from "@malamin/core";
 import { api, ApiError } from "../api/client";
-import { receiptFromAssistant, reconcileReceiptCards } from "../components/hybrid/viewModels";
+import {
+  isAppliedReceiptCard,
+  receiptFromAssistant,
+  reconcileReceiptCards
+} from "../components/hybrid/viewModels";
 import type { ReceiptCardModel } from "../components/hybrid/types";
 
 export interface AssistantStreamStep {
@@ -355,10 +359,12 @@ export function useAssistantController(
         return;
       }
       if (rawEvent.event === "receipt") {
+        if (rawEvent.data.status && rawEvent.data.status !== "applied") return;
         const model = receiptFromAssistant(rawEvent.data, [
           ...proposalsRef.current,
           ...streamedProposalsRef.current
         ]);
+        if (!isAppliedReceiptCard(model)) return;
         setReceipts((prev) =>
           prev.some((item) => item.receiptId === model.receiptId) ? prev : [...prev, model]
         );

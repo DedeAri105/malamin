@@ -403,6 +403,89 @@ describe("AssistantScreen", () => {
     expect(html).not.toContain("Setujui Perubahan");
   });
 
+  it("keeps a pending strategy as a proposal preview and never as a Tercatat + Tetap receipt", () => {
+    const pendingStrategy: AssistantProposal = {
+      ...sampleProposal,
+      id: "prop_strategy_pending",
+      action_type: "reschedule_plan",
+      title: "Deadline tugas Grid and Co",
+      summary: "Strategi berisi 5 blok (660 menit) menunggu persetujuan.",
+      diff: [
+        { field: "blok", label: "Blok strategi", before: null, after: "Grid 1, Grid 2" }
+      ],
+      status: "pending",
+      can_undo: false
+    };
+    render(
+      <AssistantScreen
+        controller={createStubController({
+          sessions: [sampleSession],
+          activeSessionId: sampleSession.id,
+          messages: sampleMessages,
+          proposals: [pendingStrategy],
+          proposalPreview: pendingStrategy,
+          receipts: [
+            {
+              receiptId: "rct_pending_strategy",
+              title: pendingStrategy.title,
+              startAt: null,
+              endAt: null,
+              flexibility: "fixed",
+              kind: "strategy_plan",
+              status: "pending",
+              summary: pendingStrategy.summary,
+              undoable: false,
+              proposalId: pendingStrategy.id
+            }
+          ]
+        })}
+        timezone="Asia/Jakarta"
+        onOpenAiSettings={() => undefined}
+      />
+    );
+
+    expect(screen.getByRole("region", { name: /Usulan AI:/ })).toBeTruthy();
+    expect(screen.queryByRole("region", { name: /Tercatat:/ })).toBeNull();
+    expect(screen.queryByText("Tetap")).toBeNull();
+  });
+
+  it("renders an approved strategy with an applied summary and Strategi badge, not Tetap", () => {
+    const approvedStrategy: AssistantProposal = {
+      ...sampleProposal,
+      id: "prop_strategy_approved",
+      action_type: "reschedule_plan",
+      title: "Deadline tugas Grid and Co",
+      summary: "Strategi berisi 5 blok (660 menit) menunggu persetujuan.",
+      diff: [
+        { field: "blok", label: "Blok strategi", before: null, after: "Grid 1, Grid 2" }
+      ],
+      status: "approved",
+      auto_applied: false,
+      can_undo: true
+    };
+    render(
+      <AssistantScreen
+        controller={createStubController({
+          sessions: [sampleSession],
+          activeSessionId: sampleSession.id,
+          messages: sampleMessages,
+          proposals: [approvedStrategy],
+          receipts: []
+        })}
+        timezone="Asia/Jakarta"
+        onOpenAiSettings={() => undefined}
+      />
+    );
+
+    const card = screen.getByRole("region", {
+      name: "Tercatat: Deadline tugas Grid and Co"
+    });
+    expect(card.textContent).toContain("Strategi");
+    expect(card.textContent).toContain("sudah diterapkan");
+    expect(card.textContent).not.toContain("menunggu persetujuan");
+    expect(card.textContent).not.toContain("Tetap");
+  });
+
   it("renders retry action in footer ErrorBanner when send fails and lastFailedContent is present", () => {
     const html = renderToStaticMarkup(
       <AssistantScreen

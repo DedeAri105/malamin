@@ -7,6 +7,8 @@ export interface ReceiptCardModel {
   startAt: string | null;
   endAt: string | null;
   flexibility: HybridFlexibility;
+  kind?: "event" | "strategy_plan" | "schedule_change";
+  status?: "applied" | "pending" | "rejected" | "failed";
   summary?: string;
   undoable: boolean;
   proposalId: string | null;

@@ -112,4 +112,28 @@ describe("context digest", () => {
       /Timezone IANA tidak valid/
     );
   });
+
+  it("maps local dates to accurate weekday names around Thursday 17 Dec 2026", () => {
+    const digest = buildContextDigest({
+      now: "2026-12-16T22:36:00Z", // Kamis, 17 Des 2026 05:36 WIB
+      timezone: TIMEZONE,
+      windowDays: 7
+    });
+    expect(digest.local_now).toBe("2026-12-17 05:36");
+    expect(digest.day_of_week).toBe("Kamis");
+    expect(digest.days.map((day) => `${day.date}=${day.day_name}`).slice(0, 4)).toEqual([
+      "2026-12-17=Kamis",
+      "2026-12-18=Jumat",
+      "2026-12-19=Sabtu",
+      "2026-12-20=Minggu"
+    ]);
+    expect(digest.text).toContain(
+      "Pemetaan tanggal → hari: 2026-12-17 = Kamis, 2026-12-18 = Jumat, 2026-12-19 = Sabtu"
+    );
+    expect(digest.text).toContain("- Kamis 17 Des 2026 (2026-12-17):");
+    expect(digest.text).toContain("- Jumat 18 Des 2026 (2026-12-18):");
+    expect(digest.text).toContain("- Sabtu 19 Des 2026 (2026-12-19):");
+    expect(digest.text).not.toContain("Kam 18 Des");
+    expect(digest.text).not.toContain("Jum 19 Des");
+  });
 });

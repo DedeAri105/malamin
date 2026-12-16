@@ -22,6 +22,7 @@ import {
   type Priority
 } from "@malamin/core";
 import { buildWorkspaceSnapshot } from "../services/workspace-context";
+import { sanitizeAgentMessages } from "../ai/agent-helpers";
 import type { AiRuntime } from "../ai/catalog";
 import type { DigestProfile, DigestWeeklyWindow } from "../ai/context-digest";
 import {
@@ -711,6 +712,15 @@ export function registerAgentCaptureRoutes(
           })
         : null;
 
+    if (input.result.status !== "failed") {
+      updateAssistantSessionHarnessState(db, {
+        accountId: input.accountId,
+        sessionId: assistantSessionId,
+        messages: sanitizeAgentMessages(input.result.messages),
+        updatedAt: input.now
+      });
+    }
+
     for (const previousId of input.previous?.proposal_ids ?? []) {
       if (proposalIds.includes(previousId)) continue;
       updateAssistantProposalStatus(db, {
@@ -768,7 +778,9 @@ export function registerAgentCaptureRoutes(
           ? { expectedCommitToken: input.expected.commitToken }
           : {}),
         proposal: legacyView,
-        ...(input.result.status !== "failed" ? { messages: input.result.messages } : {}),
+        ...(input.result.status !== "failed"
+          ? { messages: sanitizeAgentMessages(input.result.messages) }
+          : {}),
         pendingToolCallId:
           input.result.status === "awaiting_user" ? input.result.pending_tool_call_id : null,
         pendingToolName: input.result.status === "awaiting_user" ? "ask_user" : null,
@@ -848,6 +860,7 @@ export function registerAgentCaptureRoutes(
                 contextVersion: context.contextVersion,
                 selection: harnessSelectionFromRow(runtime.selection),
                 store: createMemoryTurnStore(),
+                log: request.log,
                 ...(context.profile ? { profile: context.profile } : {}),
                 ...(sse ? { emit: sse } : {})
               });
@@ -972,6 +985,7 @@ export function registerAgentCaptureRoutes(
                 pending_tool_name: row.pending_tool_name ?? "ask_user",
                 pending_questions: parseAgentCapturePendingQuestions(row) as UnifiedQuestion[]
               },
+              log: request.log,
               ...(context.profile ? { profile: context.profile } : {}),
               ...(sse ? { emit: sse } : {})
             });
@@ -1178,6 +1192,7 @@ export function registerAgentCaptureRoutes(
               selection: harnessSelectionFromRow(selection),
               history: parseAgentCaptureMessages(row) as AgentMessage[],
               store: createMemoryTurnStore(),
+              log: request.log,
               ...(context.profile ? { profile: context.profile } : {}),
               ...(sse ? { emit: sse } : {})
             });

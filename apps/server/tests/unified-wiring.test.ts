@@ -6,6 +6,7 @@ import {
 } from "@earendil-works/pi-ai";
 import { describe, expect, it } from "vitest";
 import { openDatabase } from "../src/db";
+import { insertAssistantMessage } from "../src/repositories/assistant";
 import {
   bearer,
   idempotencyKey,
@@ -340,6 +341,140 @@ describe("unified wiring: Chat", () => {
           .get(assistantSessionId)
       ).toMatchObject({ pending_tool_call_id: null });
     });
+  });
+
+  it("continues a mobile Quick Prompt session with a pending strategy after an empty harness transcript", async () => {
+    const { app, token, faux } = await setup();
+    const blocks = [
+      {
+        title: "Grid 1",
+        start_at: "2026-12-15T01:00:00Z",
+        end_at: "2026-12-15T03:12:00Z",
+        reason: "Sesi pagi"
+      },
+      {
+        title: "Grid 2",
+        start_at: "2026-12-15T05:00:00Z",
+        end_at: "2026-12-15T07:12:00Z",
+        reason: "Sesi siang"
+      },
+      {
+        title: "Grid 3",
+        start_at: "2026-12-15T09:00:00Z",
+        end_at: "2026-12-15T11:12:00Z",
+        reason: "Sesi sore"
+      },
+      {
+        title: "Grid 4",
+        start_at: "2026-12-16T01:00:00Z",
+        end_at: "2026-12-16T03:12:00Z",
+        reason: "Sesi pagi kedua"
+      },
+      {
+        title: "Grid 5",
+        start_at: "2026-12-16T05:00:00Z",
+        end_at: "2026-12-16T07:12:00Z",
+        reason: "Sesi siang kedua"
+      }
+    ];
+    faux.setResponses([
+      fauxAssistantMessage(
+        fauxToolCall("propose_strategy_plan", {
+          title: "Deadline tugas Grid and Co",
+          blocks,
+          summary: "Rencana persiapan tugas."
+        })
+      ),
+      fauxAssistantMessage("Strategi 5 blok menunggu persetujuan.")
+    ]);
+
+    const created = await createCapture(
+      app,
+      token,
+      "Tanggal itu saya ada deadline tugas untuk matkul grid and co",
+      "uw-quick-pending-strategy"
+    );
+    expect(created.statusCode).toBe(200);
+    const body = created.json();
+    expect(body.status).toBe("waiting_for_confirmation");
+    const assistantSessionId = body.proposal.unified.assistant_session_id as string;
+
+    withDatabase((db) => {
+      const stored = db
+        .query("SELECT messages_json FROM assistant_sessions WHERE id = ?")
+        .get(assistantSessionId) as { messages_json: string };
+      expect(JSON.parse(stored.messages_json).length).toBeGreaterThan(0);
+      db.query("UPDATE assistant_sessions SET messages_json = '[]' WHERE id = ?").run(
+        assistantSessionId
+      );
+    });
+
+    const account = app.db.query("SELECT id FROM users LIMIT 1").get() as { id: string };
+    for (const index of [1, 2]) {
+      insertAssistantMessage(app.db, {
+        id: `ams_quick_legacy_${index}`,
+        sessionId: assistantSessionId,
+        accountId: account.id,
+        role: "assistant",
+        content: `Catatan Quick Prompt ${index}`,
+        providerStatus: "used",
+        toolsUsed: [],
+        createdAt: `2026-12-12T03:00:0${index}Z`
+      });
+    }
+
+    let capturedSystem = "";
+    let assistantContentKinds: string[] = [];
+    faux.setResponses([
+      (modelContext) => {
+        const messages = (modelContext as {
+          messages: Array<{ role: string; content: unknown }>;
+        }).messages;
+        const system = messages.find((message) => message.role === "system");
+        capturedSystem = typeof system?.content === "string" ? system.content : "";
+        assistantContentKinds = messages
+          .filter((message) => message.role === "assistant")
+          .map((message) => (Array.isArray(message.content) ? "array" : typeof message.content));
+        if (assistantContentKinds.some((kind) => kind !== "array")) {
+          throw new TypeError("msg.content.filter is not a function");
+        }
+        return fauxAssistantMessage("Besok Jumat, 18 Des 2026 belum ada jadwal tambahan.");
+      }
+    ]);
+
+    const chat = await app.inject({
+      method: "POST",
+      url: `/v1/assistant/sessions/${assistantSessionId}/messages`,
+      headers: auth(token, "uw-chat-quick-continuation"),
+      payload: {
+        content: "besok jadwalnya apa?",
+        timezone: TIMEZONE,
+        now: "2026-12-16T22:36:00Z"
+      }
+    });
+
+    expect(chat.statusCode).toBe(200);
+    const chatBody = chat.json();
+    expect(chatBody.provider_status).toBe("used");
+    expect(chatBody.assistant_message.content).toContain("Jumat, 18 Des 2026");
+    expect(assistantContentKinds.length).toBeGreaterThan(0);
+    expect(assistantContentKinds.every((kind) => kind === "array")).toBe(true);
+    expect(capturedSystem).toContain("2026-12-17 = Kamis");
+    expect(capturedSystem).toContain("2026-12-18 = Jumat");
+    expect(capturedSystem).toContain("2026-12-19 = Sabtu");
+
+    const detail = await app.inject({
+      method: "GET",
+      url: `/v1/assistant/sessions/${assistantSessionId}`,
+      headers: bearer(token)
+    });
+    expect(detail.statusCode).toBe(200);
+    expect(detail.json().proposals).toEqual([
+      expect.objectContaining({
+        status: "pending",
+        summary: expect.stringContaining("menunggu persetujuan")
+      })
+    ]);
   });
 
   it("keeps out-of-scope requests at zero tool calls on both endpoints", async () => {

@@ -63,6 +63,7 @@ export function buildUnifiedSystemPrompt(mode: UnifiedPromptMode): string {
     "- Setelah `ask_user`, berhenti. Jangan memanggil tool lain pada giliran yang sama.",
     "",
     "## 4. PEMILIHAN JAM NATURAL",
+    "- Gunakan pemetaan tanggal → hari dari konteks apa adanya. Jangan menebak atau menghitung ulang nama hari sendiri; \"besok\" adalah baris tanggal berikutnya pada Peta hari.",
     "- Pilih jam KONKRET dari Peta Slot Kosong dan Profil Kebiasaan (jam fokus, jam tidur, durasi sesi favorit) yang diberikan di konteks. Jangan mengarang slot yang tidak ada.",
     "- Sebelum menyatakan suatu hari tidak punya jadwal atau kosong penuh, baca blok terisi/sibuk pada Peta hari di konteks. Jika data hari itu berada di luar peta atau belum yakin, panggil `get_schedule_context` lebih dulu dan sebutkan blok yang tercatat.",
     "- Setiap blok membawa SATU kalimat `reason` yang menjelaskan pilihan jamnya secara manusiawi, mis. \"Materi padat lebih aman di jam fokus pagi.\"",

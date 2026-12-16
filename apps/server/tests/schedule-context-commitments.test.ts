@@ -136,7 +136,7 @@ describe("active commitments in schedule context", () => {
       );
       const tomorrowDigestLine = digest.text
         .split("\n")
-        .find((line) => line.startsWith("- Kam 17 Des 2026:"));
+        .find((line) => line.startsWith("- Kamis 17 Des 2026 (2026-12-17):"));
       expect(tomorrowDigestLine).toContain("08:00–16:00 Lomba FIK Got Talent");
       expect(tomorrowDigestLine).toContain("06:00–08:00");
       expect(tomorrowDigestLine).toContain("16:00–22:30");
@@ -153,7 +153,7 @@ describe("active commitments in schedule context", () => {
       expect(compact.compact).toBe(true);
       const compactTomorrowLine = compact.text
         .split("\n")
-        .find((line) => line.startsWith("- Kam 17 Des 2026:"));
+        .find((line) => line.startsWith("- Kamis 17 Des 2026 (2026-12-17):"));
       expect(compactTomorrowLine).toContain("terisi 08:00–16:00 Lomba FIK Got Talent");
       expect(compactTomorrowLine).not.toContain("06:00–22:30");
 
@@ -186,7 +186,7 @@ describe("active commitments in schedule context", () => {
       if (result.status !== "completed") return;
       const systemTomorrowLine = systemTexts[0]!
         .split("\n")
-        .find((line) => line.startsWith("- Kam 17 Des 2026:"));
+        .find((line) => line.startsWith("- Kamis 17 Des 2026 (2026-12-17):"));
       expect(systemTomorrowLine).toContain("08:00–16:00 Lomba FIK Got Talent");
       expect(systemTomorrowLine).not.toContain("kosong 06:00–22:30");
 
@@ -204,7 +204,7 @@ describe("active commitments in schedule context", () => {
         };
         const toolTomorrowLine = payload.digest_text
           .split("\n")
-          .find((line) => line.startsWith("- Kam 17 Des 2026:"));
+          .find((line) => line.startsWith("- Kamis 17 Des 2026 (2026-12-17):"));
         expect(toolTomorrowLine).toContain("08:00–16:00 Lomba FIK Got Talent");
         expect(toolTomorrowLine).toContain("06:00–08:00");
         expect(toolTomorrowLine).toContain("16:00–22:30");

@@ -114,4 +114,46 @@ describe("AutoAppliedReceiptCard", () => {
     const text = collectText(render({ undoError: "Undo gagal diproses." }));
     expect(text).toContain("Undo gagal diproses.");
   });
+
+  it("renders a pending strategy as waiting for approval instead of Tercatat + Tetap", () => {
+    const text = collectText(
+      render({
+        receipt: {
+          ...receipt,
+          title: "Deadline tugas Grid and Co",
+          flexibility: "fixed",
+          kind: "strategy_plan",
+          status: "pending",
+          summary: "Strategi berisi 5 blok (660 menit) menunggu persetujuan.",
+          undoable: false
+        },
+        onUndo: vi.fn(),
+        onEdit: vi.fn()
+      })
+    );
+    expect(text).toContain("Menunggu Persetujuan");
+    expect(text).toContain("Strategi berisi 5 blok (660 menit) menunggu persetujuan.");
+    expect(text).not.toContain("Tercatat");
+    expect(text).not.toContain("Tetap");
+    expect(text).not.toContain("Batalkan");
+    expect(text).not.toContain("Ubah");
+  });
+
+  it("labels an applied strategy plan as Strategi rather than Tetap", () => {
+    const text = collectText(
+      render({
+        receipt: {
+          ...receipt,
+          title: "Deadline tugas Grid and Co",
+          flexibility: "fixed",
+          kind: "strategy_plan",
+          status: "applied",
+          summary: "Strategi berisi 5 blok (660 menit) sudah diterapkan."
+        }
+      })
+    );
+    expect(text).toContain("Tercatat");
+    expect(text).toContain("Strategi");
+    expect(text).not.toContain("Tetap");
+  });
 });

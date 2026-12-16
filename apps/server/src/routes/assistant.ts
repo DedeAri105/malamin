@@ -114,6 +114,27 @@ function historyForRetry(
   return [...messages];
 }
 
+function legacyAssistantHistory(
+  messages: readonly { role: "user" | "assistant"; content: string; created_at: string }[]
+): AgentMessage[] {
+  return messages.map((message) => {
+    const parsed = Date.parse(message.created_at);
+    const timestamp = Number.isFinite(parsed) ? parsed : 0;
+    if (message.role === "assistant") {
+      return {
+        role: "assistant",
+        content: [{ type: "text", text: message.content }],
+        timestamp
+      } as unknown as AgentMessage;
+    }
+    return {
+      role: "user",
+      content: message.content,
+      timestamp
+    } as unknown as AgentMessage;
+  });
+}
+
 function computeProposalHash(staged: StagedAssistantProposal): string {
   return `sha256:${sha256Hex(
     canonicalJson({
@@ -475,13 +496,14 @@ export function registerAssistantRoutes(
                 if (!reply.raw.writableEnded) abortController.abort();
               };
               reply.raw.on("close", onClose);
-              const storedMessages = parseAssistantSessionMessages(session) as AgentMessage[];
-              const sessionMessages: AgentMessage[] =
+              const storedMessages = parseAssistantSessionMessages(session);
+              const restoredMessages =
                 storedMessages.length > 0
                   ? storedMessages
-                  : listRecentAssistantMessages(db, session.account_id, session.id, 50).map(
-                      (message) => ({ role: message.role, content: message.content }) as AgentMessage
+                  : legacyAssistantHistory(
+                      listRecentAssistantMessages(db, session.account_id, session.id, 50)
                     );
+              const sessionMessages = sanitizeAgentMessages(restoredMessages);
               const turn = await (session.pending_tool_call_id
                 ? resumeUnifiedTurn({
                     ai,
@@ -504,6 +526,7 @@ export function registerAssistantRoutes(
                       ) as UnifiedQuestion[]
                     },
                     signal: abortController.signal,
+                    log: request.log,
                     ...(context.profile ? { profile: context.profile } : {}),
                     ...(emit ? { emit } : {})
                   })
@@ -524,6 +547,7 @@ export function registerAssistantRoutes(
                       input.retry_of_message_id !== undefined
                     ),
                     signal: abortController.signal,
+                    log: request.log,
                     ...(context.profile ? { profile: context.profile } : {}),
                     ...(emit ? { emit } : {})
                   })
@@ -722,6 +746,7 @@ export function registerAssistantRoutes(
               applied_context_version: contextVersion,
               undo_snapshot: result.undoSnapshot
             }),
+            summary: proposalRow.summary.replace(/\bmenunggu persetujuan\b\.?/gi, "sudah diterapkan."),
             appliedResourceId: result.appliedResourceId,
             decidedAt: now
           });

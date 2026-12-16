@@ -137,7 +137,7 @@ export function toAssistantProposal(row: AssistantProposalRow): AssistantProposa
     summary: row.summary,
     diff: parseJsonArray<AssistantProposalDiffItem>(row.diff_json),
     schedule_diff: meta.scheduleDiff,
-    auto_applied: meta.autoApplied,
+    auto_applied: row.status === "approved" && meta.autoApplied,
     can_undo: row.status === "approved" && meta.hasUndoSnapshot,
     proposal_hash: row.proposal_hash,
     expected_context_version: row.expected_context_version,
@@ -484,22 +484,39 @@ export function updateAssistantProposalPayloadAndStatus(
     accountId: string;
     status: AssistantProposalStatus;
     payloadJson: string;
+    summary?: string;
     appliedResourceId: string | null;
     decidedAt: string;
   }
 ): AssistantProposalRow {
-  db.prepare(
-    `UPDATE assistant_proposals
-     SET status = ?, payload_json = ?, applied_resource_id = ?, decided_at = ?
-     WHERE account_id = ? AND id = ?`
-  ).run(
-    values.status,
-    values.payloadJson,
-    values.appliedResourceId,
-    values.decidedAt,
-    values.accountId,
-    values.id
-  );
+  if (values.summary !== undefined) {
+    db.prepare(
+      `UPDATE assistant_proposals
+       SET status = ?, payload_json = ?, summary = ?, applied_resource_id = ?, decided_at = ?
+       WHERE account_id = ? AND id = ?`
+    ).run(
+      values.status,
+      values.payloadJson,
+      values.summary,
+      values.appliedResourceId,
+      values.decidedAt,
+      values.accountId,
+      values.id
+    );
+  } else {
+    db.prepare(
+      `UPDATE assistant_proposals
+       SET status = ?, payload_json = ?, applied_resource_id = ?, decided_at = ?
+       WHERE account_id = ? AND id = ?`
+    ).run(
+      values.status,
+      values.payloadJson,
+      values.appliedResourceId,
+      values.decidedAt,
+      values.accountId,
+      values.id
+    );
+  }
 
   const row = getAssistantProposal(db, values.accountId, values.id);
   if (!row) throw storageFailure(new Error("Assistant proposal hilang setelah update payload"));

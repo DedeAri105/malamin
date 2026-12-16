@@ -7,7 +7,7 @@ import {
   type AgentCaptureSessionResponse,
   type AgentCaptureUnifiedState
 } from "../api/client";
-import { receiptFromCapture } from "../components/hybrid/viewModels";
+import { isAppliedReceiptCard, receiptFromCapture } from "../components/hybrid/viewModels";
 import type { ReceiptCardModel } from "../components/hybrid/types";
 
 export type { CaptureResponse } from "@malamin/core";
@@ -113,6 +113,7 @@ function mergeCaptureReceipts(input: {
   const seen = new Set<string>();
   const push = (receipt: AgentCaptureReceipt | null | undefined) => {
     if (!receipt?.receipt_id || seen.has(receipt.receipt_id)) return;
+    if (receipt.status && receipt.status !== "applied") return;
     seen.add(receipt.receipt_id);
     merged.push(receipt);
   };
@@ -258,9 +259,11 @@ export function useCaptureController(options: UseCaptureControllerOptions): Capt
           ...(fallbackTitle ? { fallbackTitle } : {})
         })
       );
+      const appliedModels = models.filter(isAppliedReceiptCard);
+      if (appliedModels.length === 0) return;
       setReceipts((prev) => {
         const seen = new Set(prev.map((item) => item.receiptId));
-        return [...prev, ...models.filter((item) => !seen.has(item.receiptId))];
+        return [...prev, ...appliedModels.filter((item) => !seen.has(item.receiptId))];
       });
     };
 

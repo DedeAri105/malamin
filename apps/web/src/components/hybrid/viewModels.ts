@@ -142,10 +142,44 @@ export function receiptFromCapture(input: {
     startAt: range.startAt,
     endAt: range.endAt,
     flexibility: range.flexibility,
+    kind: "event",
+    status: receipt.status ?? "applied",
     summary: receipt.summary,
     undoable: Boolean(receipt.proposal_id),
     proposalId: receipt.proposal_id ?? null
   };
+}
+
+function kindOfProposal(proposal: AssistantProposal | null): ReceiptCardModel["kind"] {
+  if (!proposal) return "event";
+  if (
+    proposal.action_type === "reschedule_plan" ||
+    /blok strategi|rencana strategi/i.test(
+      `${proposal.title} ${proposal.summary} ${proposal.diff
+        .map((item) => `${item.label} ${item.after ?? ""}`)
+        .join(" ")}`
+    )
+  ) {
+    return "strategy_plan";
+  }
+  return proposal.schedule_diff && proposal.schedule_diff.changes.length > 0
+    ? "schedule_change"
+    : "event";
+}
+
+function appliedSummary(summary: string): string {
+  return summary.replace(/\bmenunggu persetujuan\b\.?/gi, "sudah diterapkan.").trim();
+}
+
+function hasPendingSummary(summary: string | undefined): boolean {
+  return Boolean(
+    summary && /\b(menunggu persetujuan|menunggu approval|belum disetujui)\b/i.test(summary)
+  );
+}
+
+export function isAppliedReceiptCard(receipt: ReceiptCardModel): boolean {
+  if (receipt.status !== undefined && receipt.status !== "applied") return false;
+  return !hasPendingSummary(receipt.summary);
 }
 
 function parseRangeFromDiff(after: string | null, before: string | null): {
@@ -172,6 +206,8 @@ export function receiptFromAssistant(
   );
   const startAt = changed?.after?.start_at ?? diffRange.startAt;
   const endAt = changed?.after?.end_at ?? diffRange.endAt;
+  const kind = kindOfProposal(proposal);
+  const status = receipt.status ?? "applied";
   return {
     receiptId: receipt.receipt_id,
     title:
@@ -185,7 +221,12 @@ export function receiptFromAssistant(
       flexibilityFromText(receipt.summary) ??
       (proposal ? flexibilityOfProposal(proposal) : null) ??
       "fixed",
-    summary: receipt.summary,
+    kind,
+    status,
+    summary:
+      status === "applied" && receipt.summary
+        ? appliedSummary(receipt.summary)
+        : receipt.summary,
     undoable: Boolean(receipt.proposal_id),
     proposalId: receipt.proposal_id ?? null
   };
@@ -198,14 +239,21 @@ export function receiptFromProposal(proposal: AssistantProposal): ReceiptCardMod
     proposal.diff.find((item) => /waktu|jadwal/i.test(item.label))?.after ?? null,
     proposal.diff.find((item) => /waktu|jadwal/i.test(item.label))?.before ?? null
   );
+  const kind = kindOfProposal(proposal);
+  const status = proposal.status === "approved" ? "applied" : "pending";
   return {
     receiptId: `proposal:${proposal.id}`,
     title: proposal.title,
     startAt: changed?.after?.start_at ?? diffRange.startAt,
     endAt: changed?.after?.end_at ?? diffRange.endAt,
     flexibility: flexibilityOfProposal(proposal),
-    summary: proposal.summary,
-    undoable: proposal.can_undo,
+    kind,
+    status,
+    summary:
+      proposal.status === "approved"
+        ? appliedSummary(proposal.summary)
+        : proposal.summary,
+    undoable: proposal.status === "approved" && proposal.can_undo,
     proposalId: proposal.id
   };
 }
@@ -226,6 +274,8 @@ function sameReceiptCard(left: ReceiptCardModel, right: ReceiptCardModel): boole
     left.startAt === right.startAt &&
     left.endAt === right.endAt &&
     left.flexibility === right.flexibility &&
+    left.kind === right.kind &&
+    left.status === right.status &&
     left.summary === right.summary &&
     left.undoable === right.undoable &&
     left.proposalId === right.proposalId
@@ -242,19 +292,21 @@ export function reconcileReceiptCards(
   receipts: readonly ReceiptCardModel[],
   proposals: readonly AssistantProposal[]
 ): ReceiptCardModel[] {
-  if (receipts.length === 0 || proposals.length === 0) return [...receipts];
+  const applicable = receipts.filter(isAppliedReceiptCard);
+  if (applicable.length === 0) return [];
+  if (proposals.length === 0) return [...applicable];
   const approved = proposals.filter((proposal) => proposal.status === "approved");
-  if (approved.length === 0) return [...receipts];
+  if (approved.length === 0) return [...applicable];
   const claimed = new Set<string>();
-  for (const receipt of receipts) {
+  for (const receipt of applicable) {
     if (receipt.proposalId && approved.some((proposal) => proposal.id === receipt.proposalId)) {
       claimed.add(receipt.proposalId);
     }
   }
-  let changed = false;
+  let changed = applicable.length !== receipts.length;
   const seen = new Set<string>();
   const next: ReceiptCardModel[] = [];
-  for (const receipt of receipts) {
+  for (const receipt of applicable) {
     let proposal = receipt.proposalId
       ? approved.find((item) => item.id === receipt.proposalId)
       : undefined;
@@ -283,9 +335,11 @@ export function reconcileReceiptCards(
         flexibilityFromText(receipt.summary) ??
         flexibilityFromText(receipt.title) ??
         modeled.flexibility,
+      kind: modeled.kind,
+      status: "applied",
       summary:
         receipt.summary && receipt.summary.trim().length > 0
-          ? receipt.summary
+          ? appliedSummary(receipt.summary)
           : modeled.summary,
       undoable: receipt.undoable || modeled.undoable,
       proposalId: proposal.id
@@ -293,7 +347,7 @@ export function reconcileReceiptCards(
     if (!sameReceiptCard(receipt, merged)) changed = true;
     next.push(merged);
   }
-  if (next.length !== receipts.length) changed = true;
+  if (next.length !== applicable.length) changed = true;
   return changed ? next : [...receipts];
 }
 

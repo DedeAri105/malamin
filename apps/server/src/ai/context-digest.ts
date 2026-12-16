@@ -171,7 +171,7 @@ function dayNameForDateKey(dateKey: string): string {
 function shortDateLabel(dateKey: string): string {
   const [year, month, day] = dateKey.split("-").map(Number);
   const monthName = MONTH_NAMES[(month ?? 1) - 1] ?? String(month);
-  return `${dayNameForDateKey(dateKey).slice(0, 3)} ${day ?? "-"} ${monthName} ${year ?? ""}`.trim();
+  return `${dayNameForDateKey(dateKey)} ${day ?? "-"} ${monthName} ${year ?? ""} (${dateKey})`.trim();
 }
 
 function toDigestInterval(interval: IntervalMs): DigestInterval {
@@ -391,6 +391,11 @@ export function renderContextDigest(digest: ContextDigest): string {
   if (digest.assumptions.length > 0) {
     lines.push(`Asumsi: ${digest.assumptions.join(" ")}`);
   }
+  lines.push(
+    `Pemetaan tanggal → hari: ${digest.days
+      .map((day) => `${day.date} = ${day.day_name}`)
+      .join(", ")}.`
+  );
   lines.push(`Peta ${digest.window_days} hari:`);
   const formatBusy = (day: DigestDay): string =>
     day.busy.length > 0

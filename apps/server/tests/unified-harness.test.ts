@@ -591,6 +591,43 @@ describe("unified harness", () => {
     });
   });
 
+  it("logs the actual internal stream error with secrets redacted", async () => {
+    const harness = createHarness();
+    const logged: Array<{ details: Record<string, unknown>; message?: string }> = [];
+    harness.faux.setResponses([
+      fauxAssistantMessage("Gagal", {
+        stopReason: "error",
+        errorMessage:
+          "Cannot read properties of undefined (reading 'x') for sk-abcdefghijklmnop"
+      })
+    ]);
+
+    const result = await runUnifiedTurn(
+      turnInput(harness, {
+        content: "Halo",
+        log: {
+          error(details, message) {
+            logged.push({ details, ...(message ? { message } : {}) });
+          }
+        }
+      })
+    );
+
+    expect(result.status).toBe("failed");
+    expect(logged).toHaveLength(1);
+    expect(logged[0]?.message).toBe("AI agent internal error");
+    expect(logged[0]?.details).toMatchObject({
+      session_id: "ags_unified_test",
+      mode: "chat",
+      error_name: "AgentStreamError"
+    });
+    expect(String(logged[0]?.details.error_message)).toContain(
+      "Cannot read properties of undefined"
+    );
+    expect(String(logged[0]?.details.error_message)).toContain("[REDACTED]");
+    expect(JSON.stringify(logged[0])).not.toContain("sk-abcdefghijklmnop");
+  });
+
   it("keeps non-network invalid_request_error provider errors informative", async () => {
     const harness = createHarness();
     harness.faux.setResponses([

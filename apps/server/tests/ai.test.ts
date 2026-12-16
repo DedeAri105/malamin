@@ -483,8 +483,53 @@ describe("Provider error classification", () => {
       expect(block).not.toHaveProperty("thinking");
       expect(block).not.toHaveProperty("thinkingSignature");
     }
-    expect(repaired[1]).toEqual({ role: "assistant", content: "Balasan teks lama" });
+    expect(repaired[1]).toEqual({
+      role: "assistant",
+      content: [{ type: "text", text: "Balasan teks lama" }]
+    });
     expect(repaired[2]).toEqual({ role: "user", content: "Halo" });
+  });
+
+  it("normalizes legacy assistant string content and incomplete toolResult fields", () => {
+    const repaired = sanitizeAgentMessages([
+      { role: "assistant", content: "Balasan teks lama" },
+      { role: "assistant", content: "   " },
+      {
+        role: "assistant",
+        content: [{ type: "toolCall", id: "tc_bad", arguments: {} }]
+      },
+      { role: "toolResult", toolCallId: "tc_bad" },
+      {
+        role: "assistant",
+        content: [{ type: "toolCall", id: "tc_ok", name: "resolve_time", arguments: {} }]
+      },
+      {
+        role: "toolResult",
+        toolCallId: "tc_ok",
+        content: "ok",
+        reasoning_details: [{ type: "reasoning.text", text: "trace" }]
+      }
+    ]) as unknown as Array<Record<string, unknown>>;
+
+    expect(repaired).toHaveLength(3);
+    expect(repaired[0]).toEqual({
+      role: "assistant",
+      content: [{ type: "text", text: "Balasan teks lama" }]
+    });
+    expect(repaired[1]).toEqual({
+      role: "assistant",
+      content: [
+        { type: "toolCall", id: "tc_ok", name: "resolve_time", arguments: {} }
+      ]
+    });
+    expect(repaired[2]).toEqual({
+      role: "toolResult",
+      toolCallId: "tc_ok",
+      toolName: "resolve_time",
+      content: [{ type: "text", text: "ok" }],
+      isError: false
+    });
+    expect(repaired[2]).not.toHaveProperty("reasoning_details");
   });
 });
 

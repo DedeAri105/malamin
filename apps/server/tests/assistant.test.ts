@@ -563,6 +563,8 @@ describe("Unified Chat harness", () => {
     });
     expect(approve.statusCode, approve.body).toBe(200);
     expect(approve.json().applied_resource_id).toMatch(/^rev_/);
+    expect(approve.json().proposal.summary).toContain("sudah diterapkan");
+    expect(approve.json().proposal.summary).not.toContain("menunggu persetujuan");
 
     const revisions = await activeRevisions(app, token);
     expect(revisions).toHaveLength(1);
