@@ -486,6 +486,23 @@ describe("AssistantScreen", () => {
     expect(card.textContent).not.toContain("Tetap");
   });
 
+  it("opens ModelSwitcher popover upward above the composer", async () => {
+    render(
+      <AssistantScreen
+        controller={createStubController()}
+        timezone="Asia/Jakarta"
+        onOpenAiSettings={() => undefined}
+      />
+    );
+
+    fireEvent.click(await screen.findByRole("button", { name: /Model AI aktif/ }));
+
+    const dialog = await screen.findByRole("dialog", { name: "Pilih model AI" });
+    expect(dialog.getAttribute("data-placement")).toBe("top");
+    expect(dialog.className).toContain("bottom-full");
+    expect(dialog.className).not.toContain("top-full");
+  });
+
   it("renders retry action in footer ErrorBanner when send fails and lastFailedContent is present", () => {
     const html = renderToStaticMarkup(
       <AssistantScreen

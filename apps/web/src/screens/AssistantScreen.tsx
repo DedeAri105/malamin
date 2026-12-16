@@ -832,7 +832,7 @@ export function AssistantScreen({
               />
 
               <div className="flex justify-start">
-                <ModelSwitcher onChanged={() => refreshAiStatus()} />
+                <ModelSwitcher placement="top" onChanged={() => refreshAiStatus()} />
               </div>
 
               <div className="flex min-h-9 sm:min-h-10 flex-wrap items-center justify-between gap-2">

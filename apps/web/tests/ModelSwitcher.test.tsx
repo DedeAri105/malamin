@@ -98,6 +98,28 @@ describe("ModelSwitcher", () => {
     expect(onChanged).toHaveBeenCalledWith({ provider: "openai", model: "gpt-4o" });
   });
 
+  it("membuka popover ke atas saat placement top dan sejajar kiri trigger", async () => {
+    render(<ModelSwitcher placement="top" />);
+    fireEvent.click(await screen.findByRole("button", { name: /Model AI aktif/ }));
+
+    const dialog = await screen.findByRole("dialog", { name: "Pilih model AI" });
+    expect(dialog.getAttribute("data-placement")).toBe("top");
+    expect(dialog.className).toContain("bottom-full");
+    expect(dialog.className).not.toContain("top-full");
+    expect(dialog.className).toContain("left-0");
+    expect(dialog.className).not.toContain("right-0");
+  });
+
+  it("membuka popover ke bawah saat placement bottom", async () => {
+    render(<ModelSwitcher placement="bottom" />);
+    fireEvent.click(await screen.findByRole("button", { name: /Model AI aktif/ }));
+
+    const dialog = await screen.findByRole("dialog", { name: "Pilih model AI" });
+    expect(dialog.getAttribute("data-placement")).toBe("bottom");
+    expect(dialog.className).toContain("top-full");
+    expect(dialog.className).not.toContain("bottom-full");
+  });
+
   it("tidak menampilkan input Model ID Kustom", async () => {
     render(<ModelSwitcher />);
     fireEvent.click(await screen.findByRole("button", { name: /Model AI aktif/ }));

@@ -15,14 +15,19 @@ export interface ModelSwitcherSelection {
   model: string;
 }
 
+export type ModelSwitcherPlacement = "top" | "bottom" | "auto";
+
 export interface ModelSwitcherProps {
   /** Called after a new selection is saved successfully. */
   onChanged?: (selection: ModelSwitcherSelection) => void;
   className?: string;
+  /** Popover direction; "auto" flips upward when space below is insufficient. */
+  placement?: ModelSwitcherPlacement;
 }
 
 type ThinkingLevel = "low" | "medium" | "high";
 const EFFORT_LEVELS: ThinkingLevel[] = ["low", "medium", "high"];
+const POPOVER_APPROX_HEIGHT = 360;
 
 type SelectionExt = AiSelection & { reasoning?: boolean; overrides?: { thinking_level?: string } };
 
@@ -41,7 +46,11 @@ const SEARCH_INPUT_CLASSES = INPUT_CLASSES.split(" ")
  * (`putAiSelection` when the client provides it, else the existing
  * `saveAiSelection`), then fires `onChanged`.
  */
-export function ModelSwitcher({ onChanged, className = "" }: ModelSwitcherProps) {
+export function ModelSwitcher({
+  onChanged,
+  className = "",
+  placement = "auto"
+}: ModelSwitcherProps) {
   const [selection, setSelection] = useState<SelectionExt | null>(null);
   const [configuredProviders, setConfiguredProviders] = useState<string[]>([]);
   const [statusLoaded, setStatusLoaded] = useState(false);
@@ -54,7 +63,21 @@ export function ModelSwitcher({ onChanged, className = "" }: ModelSwitcherProps)
   const [effort, setEffort] = useState<ThinkingLevel>("medium");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [resolvedPlacement, setResolvedPlacement] = useState<"top" | "bottom">(
+    placement === "top" ? "top" : "bottom"
+  );
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+
+  const resolvePlacement = useCallback((): "top" | "bottom" => {
+    if (placement === "top") return "top";
+    if (placement === "bottom") return "bottom";
+    const rect = triggerRef.current?.getBoundingClientRect();
+    if (!rect || rect.height <= 0 || typeof window === "undefined") return "bottom";
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const spaceAbove = rect.top;
+    return spaceBelow < POPOVER_APPROX_HEIGHT && spaceAbove > spaceBelow ? "top" : "bottom";
+  }, [placement]);
 
   const loadStatus = useCallback(async () => {
     try {
@@ -77,6 +100,15 @@ export function ModelSwitcher({ onChanged, className = "" }: ModelSwitcherProps)
   useEffect(() => {
     void loadStatus();
   }, [loadStatus]);
+
+  useEffect(() => {
+    if (!open) return;
+    setResolvedPlacement(resolvePlacement());
+    if (typeof window === "undefined") return;
+    const onResize = () => setResolvedPlacement(resolvePlacement());
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [open, resolvePlacement]);
 
   useEffect(() => {
     if (!open) return;
@@ -201,6 +233,7 @@ export function ModelSwitcher({ onChanged, className = "" }: ModelSwitcherProps)
   return (
     <div ref={rootRef} className={`relative inline-block ${className}`}>
       <button
+        ref={triggerRef}
         type="button"
         aria-haspopup="dialog"
         aria-expanded={open}
@@ -210,7 +243,9 @@ export function ModelSwitcher({ onChanged, className = "" }: ModelSwitcherProps)
             : "Pilih model AI"
         }
         onClick={() => {
-          setOpen((prev) => !prev);
+          const nextOpen = !open;
+          if (nextOpen) setResolvedPlacement(resolvePlacement());
+          setOpen(nextOpen);
           setPending(null);
           setError(null);
         }}
@@ -225,13 +260,16 @@ export function ModelSwitcher({ onChanged, className = "" }: ModelSwitcherProps)
         <div
           role="dialog"
           aria-label="Pilih model AI"
+          data-placement={resolvedPlacement}
           onKeyDown={(event) => {
             if (event.key === "Escape") {
               event.preventDefault();
               setOpen(false);
             }
           }}
-          className="absolute right-0 z-30 mt-2 w-72 max-w-[90vw] space-y-2.5 rounded-xl border border-border bg-surface p-3 shadow-xl sm:w-80"
+          className={`absolute left-0 z-50 w-72 max-w-[calc(100vw-2rem)] space-y-2.5 rounded-xl border border-border bg-surface p-3 shadow-xl sm:w-80 ${
+            resolvedPlacement === "top" ? "bottom-full mb-2" : "top-full mt-2"
+          }`}
         >
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-sm font-semibold text-ink">Model AI</h3>
