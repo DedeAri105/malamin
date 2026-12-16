@@ -1,6 +1,11 @@
 import { useCallback, useRef, useState } from "react";
-import type { CaptureActivity, CaptureResponse } from "@malamin/core";
-import { api, ApiError, type AgentCaptureSessionResponse } from "../api/client";
+import type { AssistantStreamEvent, CaptureActivity, CaptureResponse } from "@malamin/core";
+import {
+  api,
+  ApiError,
+  type AgentCaptureReceipt,
+  type AgentCaptureSessionResponse
+} from "../api/client";
 import { receiptFromCapture } from "../components/hybrid/viewModels";
 import type { ReceiptCardModel } from "../components/hybrid/types";
 
@@ -84,6 +89,52 @@ function hasRenderableAgentAction(session: AgentCaptureSessionResponse): boolean
   );
 }
 
+function captureReceiptFromStream(event: AssistantStreamEvent): AgentCaptureReceipt | null {
+  if (event.event !== "receipt") return null;
+  const data = event.data;
+  if (!data.receipt_id) return null;
+  return {
+    receipt_id: data.receipt_id,
+    ...(data.status ? { status: data.status } : {}),
+    ...(data.summary ? { summary: data.summary } : {}),
+    ...(data.proposal_id !== undefined ? { proposal_id: data.proposal_id } : {}),
+    ...(data.created_at ? { created_at: data.created_at } : {})
+  };
+}
+
+function mergeCaptureReceipts(input: {
+  finalReceipts?: AgentCaptureReceipt[] | null;
+  streamedReceipts: AgentCaptureReceipt[];
+  aggregateReceipt?: AgentCaptureReceipt | null;
+}): AgentCaptureReceipt[] {
+  const merged: AgentCaptureReceipt[] = [];
+  const seen = new Set<string>();
+  const push = (receipt: AgentCaptureReceipt | null | undefined) => {
+    if (!receipt?.receipt_id || seen.has(receipt.receipt_id)) return;
+    seen.add(receipt.receipt_id);
+    merged.push(receipt);
+  };
+  for (const receipt of input.finalReceipts ?? []) push(receipt);
+  for (const receipt of input.streamedReceipts) push(receipt);
+  if (merged.length === 0) push(input.aggregateReceipt);
+
+  const appliedProposalIds = input.aggregateReceipt?.applied_proposal_ids ?? [];
+  return merged.map((receipt, index) => {
+    const fallbackProposalId =
+      appliedProposalIds.length === merged.length
+        ? appliedProposalIds[index] ?? null
+        : merged.length === 1
+          ? input.aggregateReceipt?.proposal_id ?? appliedProposalIds[0] ?? null
+          : null;
+    const proposalId = receipt.proposal_id ?? fallbackProposalId;
+    return {
+      ...receipt,
+      ...(proposalId !== null ? { proposal_id: proposalId } : {}),
+      undoable: proposalId !== null ? true : receipt.undoable
+    };
+  });
+}
+
 function nextAgentActionKey(current: AgentActionKey | null, identity: string): AgentActionKey {
   if (current?.identity === identity) return current;
   const suffix =
@@ -119,11 +170,22 @@ export function useCaptureController(options: UseCaptureControllerOptions): Capt
   const textRef = useRef(text);
   textRef.current = text;
   const abortRef = useRef<AbortController | null>(null);
+  const streamReceiptsRef = useRef<AgentCaptureReceipt[]>([]);
+
+  const collectStreamReceipt = useCallback((event: AssistantStreamEvent) => {
+    const receipt = captureReceiptFromStream(event);
+    if (!receipt) return;
+    if (streamReceiptsRef.current.some((item) => item.receipt_id === receipt.receipt_id)) {
+      return;
+    }
+    streamReceiptsRef.current = [...streamReceiptsRef.current, receipt];
+  }, []);
 
   const cancelSubmit = useCallback(() => {
     const inFlight = abortRef.current;
     if (!submittingRef.current && !inFlight) return;
     abortRef.current = null;
+    streamReceiptsRef.current = [];
     inFlight?.abort();
     runGenerationRef.current += 1;
     submittingRef.current = false;
@@ -170,6 +232,8 @@ export function useCaptureController(options: UseCaptureControllerOptions): Capt
   ) => {
     if (runGenerationRef.current !== runId) return;
     lastSessionIdRef.current = session.session_id;
+    const streamedReceipts = streamReceiptsRef.current;
+    streamReceiptsRef.current = [];
     const settleFailure = (message: string) => {
       const normalized = retryableCaptureError(message);
       setAgentCapture(null);
@@ -184,8 +248,11 @@ export function useCaptureController(options: UseCaptureControllerOptions): Capt
       }
       const result = session.result;
       const unified = session.proposal?.unified;
-      const rawReceipts =
-        result.receipts ?? (result.receipt ? [result.receipt] : unified?.receipts ?? []);
+      const rawReceipts = mergeCaptureReceipts({
+        finalReceipts: result.receipts,
+        streamedReceipts,
+        aggregateReceipt: result.receipt
+      });
       if (rawReceipts.length > 0) {
         const models = rawReceipts.map((receipt) =>
           receiptFromCapture({
@@ -200,7 +267,6 @@ export function useCaptureController(options: UseCaptureControllerOptions): Capt
           return [...prev, ...models.filter((item) => !seen.has(item.receiptId))];
         });
       }
-      setTextState("");
       setAgentCapture(null);
       await latestOptionsRef.current.onDraftCreated(result);
       if (runGenerationRef.current !== runId) return;
@@ -250,12 +316,14 @@ export function useCaptureController(options: UseCaptureControllerOptions): Capt
     setError(null);
     const abortController = new AbortController();
     abortRef.current = abortController;
+    streamReceiptsRef.current = [];
     try {
       const session = await api.answerAgentCaptureSession(
         current.session.session_id,
         answersToSend,
         action.key,
-        abortController.signal
+        abortController.signal,
+        collectStreamReceipt
       );
       if (runGenerationRef.current !== runId) return;
       if (answerActionKeyRef.current?.key === action.key) answerActionKeyRef.current = null;
@@ -279,7 +347,7 @@ export function useCaptureController(options: UseCaptureControllerOptions): Capt
         setSubmitting(false);
       }
     }
-  }, [agentCapture, applyAgentSession]);
+  }, [agentCapture, applyAgentSession, collectStreamReceipt]);
 
   const confirmAgentCapture = useCallback(
     async (approved: boolean) => {
@@ -296,12 +364,14 @@ export function useCaptureController(options: UseCaptureControllerOptions): Capt
       setError(null);
       const abortController = new AbortController();
       abortRef.current = abortController;
+      streamReceiptsRef.current = [];
       try {
         const session = await api.confirmAgentCaptureSession(
           current.session.session_id,
           approved,
           action.key,
-          abortController.signal
+          abortController.signal,
+          collectStreamReceipt
         );
         if (runGenerationRef.current !== runId) return;
         if (confirmActionKeyRef.current?.key === action.key) confirmActionKeyRef.current = null;
@@ -326,7 +396,7 @@ export function useCaptureController(options: UseCaptureControllerOptions): Capt
         }
       }
     },
-    [agentCapture, applyAgentSession]
+    [agentCapture, applyAgentSession, collectStreamReceipt]
   );
 
   const reviseAgentProposal = useCallback(
@@ -340,12 +410,14 @@ export function useCaptureController(options: UseCaptureControllerOptions): Capt
       setError(null);
       const abortController = new AbortController();
       abortRef.current = abortController;
+      streamReceiptsRef.current = [];
       try {
         const session = await api.reviseAgentCapture(
           current.session.session_id,
           instruction.trim(),
           undefined,
-          abortController.signal
+          abortController.signal,
+          collectStreamReceipt
         );
         if (runGenerationRef.current !== runId) return;
         await applyAgentSession(session, runId);
@@ -367,7 +439,7 @@ export function useCaptureController(options: UseCaptureControllerOptions): Capt
         }
       }
     },
-    [agentCapture, applyAgentSession]
+    [agentCapture, applyAgentSession, collectStreamReceipt]
   );
 
   const escalateAgentCapture = useCallback(async (): Promise<string | null> => {
@@ -410,6 +482,7 @@ export function useCaptureController(options: UseCaptureControllerOptions): Capt
   const reset = useCallback((resetOptions?: { keepText?: boolean }) => {
     abortRef.current?.abort();
     abortRef.current = null;
+    streamReceiptsRef.current = [];
     runGenerationRef.current += 1;
     submittingRef.current = false;
     createActionKeyRef.current = null;
@@ -437,6 +510,7 @@ export function useCaptureController(options: UseCaptureControllerOptions): Capt
     if (!active && agentCapture === null && error === null) return;
     const inFlight = abortRef.current;
     abortRef.current = null;
+    streamReceiptsRef.current = [];
     inFlight?.abort();
     runGenerationRef.current += 1;
     submittingRef.current = false;
@@ -462,6 +536,7 @@ export function useCaptureController(options: UseCaptureControllerOptions): Capt
     setOutOfScope(null);
     const abortController = new AbortController();
     abortRef.current = abortController;
+    streamReceiptsRef.current = [];
 
     try {
       const timezone = latestOptionsRef.current.timezone;
@@ -475,7 +550,8 @@ export function useCaptureController(options: UseCaptureControllerOptions): Capt
         agentSession = await api.createAgentCaptureSession(
           { text: trimmedText, timezone },
           action.key,
-          abortController.signal
+          abortController.signal,
+          collectStreamReceipt
         );
       } catch (agentError) {
         if (
@@ -519,7 +595,7 @@ export function useCaptureController(options: UseCaptureControllerOptions): Capt
         setSubmitting(false);
       }
     }
-  }, [applyAgentSession]);
+  }, [applyAgentSession, collectStreamReceipt]);
 
   return {
     activity: null,

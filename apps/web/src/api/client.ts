@@ -1372,14 +1372,18 @@ export const api = {
   async createAgentCaptureSession(
     payload: { text: string; timezone: string },
     idempotencyKey?: string,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    onStream?: (event: AssistantStreamEvent) => void
   ): Promise<AgentCaptureSessionResponse> {
+    const wantsStream = Boolean(onStream);
     return request<AgentCaptureSessionResponse>({
       method: "POST",
-      path: "/agent/capture-sessions",
+      path: `/agent/capture-sessions${wantsStream ? "?stream=true" : ""}`,
       body: payload,
       idempotencyKey,
-      signal
+      signal,
+      stream: wantsStream,
+      onStream
     });
   },
 
@@ -1387,14 +1391,18 @@ export const api = {
     sessionId: string,
     answers: Record<string, string>,
     idempotencyKey?: string,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    onStream?: (event: AssistantStreamEvent) => void
   ): Promise<AgentCaptureSessionResponse> {
+    const wantsStream = Boolean(onStream);
     return request<AgentCaptureSessionResponse>({
       method: "POST",
-      path: `/agent/capture-sessions/${encodeURIComponent(sessionId)}/answers`,
+      path: `/agent/capture-sessions/${encodeURIComponent(sessionId)}/answers${wantsStream ? "?stream=true" : ""}`,
       body: { answers },
       idempotencyKey,
-      signal
+      signal,
+      stream: wantsStream,
+      onStream
     });
   },
 
@@ -1402,14 +1410,18 @@ export const api = {
     sessionId: string,
     approved: boolean,
     idempotencyKey?: string,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    onStream?: (event: AssistantStreamEvent) => void
   ): Promise<AgentCaptureSessionResponse> {
+    const wantsStream = Boolean(onStream);
     return request<AgentCaptureSessionResponse>({
       method: "POST",
-      path: `/agent/capture-sessions/${encodeURIComponent(sessionId)}/confirm`,
+      path: `/agent/capture-sessions/${encodeURIComponent(sessionId)}/confirm${wantsStream ? "?stream=true" : ""}`,
       body: { approved },
       idempotencyKey,
-      signal
+      signal,
+      stream: wantsStream,
+      onStream
     });
   },
 
@@ -1417,14 +1429,18 @@ export const api = {
     sessionId: string,
     instruction: string,
     idempotencyKey?: string,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    onStream?: (event: AssistantStreamEvent) => void
   ): Promise<AgentCaptureSessionResponse> {
+    const wantsStream = Boolean(onStream);
     return request<AgentCaptureSessionResponse>({
       method: "POST",
-      path: `/agent/capture-sessions/${encodeURIComponent(sessionId)}/revise`,
+      path: `/agent/capture-sessions/${encodeURIComponent(sessionId)}/revise${wantsStream ? "?stream=true" : ""}`,
       body: { instruction },
       idempotencyKey,
-      signal
+      signal,
+      stream: wantsStream,
+      onStream
     });
   },
 

@@ -267,13 +267,17 @@ export function TodayScreen({
               timezone={timezone}
               undoing={captureController.undoingReceiptId === receipt.receiptId}
               undoError={captureController.receiptError}
-              onUndo={(receiptId) => {
-                const pending = captureController.undoReceipt?.(receiptId);
-                if (!pending) return;
-                void pending.then((undone) => {
-                  if (undone) void onLifecycleChanged?.();
-                });
-              }}
+              onUndo={
+                receipt.undoable && receipt.proposalId
+                  ? (receiptId) => {
+                      const pending = captureController.undoReceipt?.(receiptId);
+                      if (!pending) return;
+                      void pending.then((undone) => {
+                        if (undone) void onLifecycleChanged?.();
+                      });
+                    }
+                  : undefined
+              }
               onEdit={escalateToChat}
             />
           ))}
