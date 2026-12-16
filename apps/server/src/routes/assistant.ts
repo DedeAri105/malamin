@@ -49,6 +49,7 @@ import {
   type UnifiedTurnResult,
   type UnifiedQuestion,
 } from "../ai/unified-harness";
+import { sanitizeAgentMessages } from "../ai/agent-helpers";
 import type { AiRuntime } from "../ai/catalog";
 import { AI_RATE_LIMITS, DEFAULT_PLANNER_POLICY, type AgentLimits } from "../config";
 import { nowIso } from "../db";
@@ -259,7 +260,9 @@ export function registerAssistantRoutes(
     updateAssistantSessionHarnessState(db, {
       accountId: input.accountId,
       sessionId: input.sessionId,
-      ...(input.result.status !== "failed" ? { messages: input.result.messages } : {}),
+      ...(input.result.status !== "failed"
+        ? { messages: sanitizeAgentMessages(input.result.messages) }
+        : {}),
       pendingToolCallId:
         input.result.status === "awaiting_user" ? input.result.pending_tool_call_id : null,
       pendingToolName: input.result.status === "awaiting_user" ? "ask_user" : null,

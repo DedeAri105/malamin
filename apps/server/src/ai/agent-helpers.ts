@@ -73,7 +73,31 @@ export function isInternalAgentErrorText(text: string): boolean {
  * (toolCallId without a surviving toolCall) and assistant messages emptied
  * by filtering are dropped as well; other blocks pass through, with missing
  * text coerced to "".
+ *
+ * Historical reasoning cannot be replayed safely across turns: thinking /
+ * reasoning / redacted_thinking blocks and any reasoning metadata fields
+ * (including `reasoning_details`) are removed so strict providers never see
+ * an invalid Responses continuation. Valid text and toolCall blocks remain.
  */
+const REASONING_BLOCK_TYPES: Readonly<Record<string, true>> = {
+  thinking: true,
+  reasoning: true,
+  redacted_thinking: true
+};
+const isReasoningBlockType = (type: string): boolean => REASONING_BLOCK_TYPES[type] === true;
+const REASONING_PROPERTY_KEYS = [
+  "reasoning",
+  "reasoning_details",
+  "thinking",
+  "thinkingSignature"
+] as const;
+
+function stripReasoningProperties(target: Record<string, unknown>): void {
+  for (const key of REASONING_PROPERTY_KEYS) {
+    delete target[key];
+  }
+}
+
 export function sanitizeAgentMessages(messages: readonly unknown[]): AgentMessage[] {
   const isValidToolCall = (block: Record<string, unknown>): boolean =>
     typeof block.id === "string" &&
@@ -86,7 +110,11 @@ export function sanitizeAgentMessages(messages: readonly unknown[]): AgentMessag
   for (const message of messages) {
     if (!isPlainObject(message) || !Array.isArray(message.content)) continue;
     for (const block of message.content) {
-      if (isPlainObject(block) && block.type === "toolCall" && isValidToolCall(block)) {
+      if (
+        isPlainObject(block) &&
+        block.type === "toolCall" &&
+        isValidToolCall(block)
+      ) {
         survivingToolCallIds.add(block.id as string);
       }
     }
@@ -96,6 +124,7 @@ export function sanitizeAgentMessages(messages: readonly unknown[]): AgentMessag
   for (const message of messages) {
     if (!isPlainObject(message) || typeof message.role !== "string") continue;
     const next: Record<string, unknown> = { ...message };
+    stripReasoningProperties(next);
     if (typeof message.content === "string") {
       sanitized.push(next as AgentMessage);
       continue;
@@ -115,8 +144,10 @@ export function sanitizeAgentMessages(messages: readonly unknown[]): AgentMessag
     const blocks: Record<string, unknown>[] = [];
     for (const block of message.content) {
       if (!isPlainObject(block) || typeof block.type !== "string") continue;
+      if (isReasoningBlockType(block.type)) continue;
       if (block.type === "toolCall" && !isValidToolCall(block)) continue;
       const repaired: Record<string, unknown> = { ...block };
+      stripReasoningProperties(repaired);
       if (block.type === "toolCall" && repaired.arguments === undefined) {
         repaired.arguments = {};
       }

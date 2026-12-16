@@ -412,6 +412,80 @@ describe("Provider error classification", () => {
     expect(repaired[1]).toMatchObject({ role: "toolResult", toolCallId: "tc_ok" });
     expect(repaired[2]).toMatchObject({ role: "user", content: "halo" });
   });
+
+  it("strips historical thinking/reasoning blocks and reasoning metadata while preserving text and toolCall", () => {
+    const repaired = sanitizeAgentMessages([
+      {
+        role: "assistant",
+        content: [
+          { type: "thinking", thinking: "rahasia", thinkingSignature: "sig-1", signature: "x" },
+          { type: "reasoning", text: "reasoning block" },
+          { type: "redacted_thinking", data: "opaque" },
+          {
+            type: "text",
+            text: "Saya cek jadwalmu.",
+            reasoning_details: [{ type: "reasoning.encrypted", data: "enc" }],
+            thinkingSignature: "legacy-sig"
+          },
+          {
+            type: "toolCall",
+            id: "tc_history_ok",
+            name: "get_schedule_context",
+            arguments: { window_days: 7 },
+            thinking: "legacy-block-thinking",
+            reasoning_details: [{ type: "reasoning.text", text: "trace" }]
+          }
+        ],
+        reasoning: "level trace",
+        reasoning_details: [{ type: "reasoning.summary", summary: "old" }],
+        thinking: "old thinking",
+        thinkingSignature: "msg-sig"
+      },
+      {
+        role: "assistant",
+        content: [
+          { type: "thinking", thinking: "hanya reasoning" },
+          { type: "redacted_thinking", data: "opaque-only" }
+        ],
+        reasoning_details: [{ type: "reasoning.encrypted", data: "only" }]
+      },
+      {
+        role: "assistant",
+        content: "Balasan teks lama",
+        reasoning_details: [{ type: "reasoning.text", text: "old" }],
+        thinking: "old"
+      },
+      {
+        role: "user",
+        content: "Halo",
+        reasoning_details: [{ type: "reasoning.text", text: "user noise" }]
+      }
+    ]) as unknown as Array<Record<string, unknown>>;
+
+    expect(repaired).toHaveLength(3);
+    const assistant = repaired[0]!;
+    expect(assistant).not.toHaveProperty("reasoning");
+    expect(assistant).not.toHaveProperty("reasoning_details");
+    expect(assistant).not.toHaveProperty("thinking");
+    expect(assistant).not.toHaveProperty("thinkingSignature");
+    const blocks = assistant.content as Array<Record<string, unknown>>;
+    expect(blocks).toHaveLength(2);
+    expect(blocks[0]).toEqual({ type: "text", text: "Saya cek jadwalmu." });
+    expect(blocks[1]).toEqual({
+      type: "toolCall",
+      id: "tc_history_ok",
+      name: "get_schedule_context",
+      arguments: { window_days: 7 }
+    });
+    for (const block of blocks) {
+      expect(block).not.toHaveProperty("reasoning");
+      expect(block).not.toHaveProperty("reasoning_details");
+      expect(block).not.toHaveProperty("thinking");
+      expect(block).not.toHaveProperty("thinkingSignature");
+    }
+    expect(repaired[1]).toEqual({ role: "assistant", content: "Balasan teks lama" });
+    expect(repaired[2]).toEqual({ role: "user", content: "Halo" });
+  });
 });
 
 describe("AI agent capture sessions", () => {
