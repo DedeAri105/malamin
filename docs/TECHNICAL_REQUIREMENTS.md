@@ -419,7 +419,7 @@ Pi bukan sandbox. Setiap run wajib memiliki:
 - audit.
 - redaction.
 
-Numeric default harus diputuskan sebelum agent diaktifkan (batas operasional terpusat di `apps/server/src/config.ts`: `maxSteps: 6`, `maxToolCalls: 8`, `timeoutMs: 90_000`, `maxOutputTokens: 1_024`, `maxCostUsd: 0.05`, `maxToolOutputChars: 8_000`).
+Numeric default harus diputuskan sebelum agent diaktifkan (batas operasional terpusat di `apps/server/src/config.ts`: `maxSteps: 6`, `maxToolCalls: 8`, `timeoutMs: 180_000`, `maxOutputTokens: 1_024`, `maxCostUsd: 0.05`, `maxToolOutputChars: 8_000`).
 
 Aturan Unified Agent Harness v2.0 (`apps/server/src/ai/unified-harness.ts`, prompt `apps/server/src/ai/skills/malamin-unified.skill.ts`):
 

@@ -56,6 +56,7 @@ import {
   createSseEmitter,
   SSE_CONTENT_TYPE,
   SSE_HEADERS,
+  startSseHeartbeat,
   type SseEmitter
 } from "../http/sse";
 import { getAiSelection, type AiSelectionRow } from "../repositories/ai";
@@ -581,35 +582,56 @@ export function registerAgentCaptureRoutes(
     return row;
   };
 
+  type ManagedSseEmitter = SseEmitter & { close: () => void };
+
   const openSse = (
     request: FastifyRequest,
     reply: FastifyReply
-  ): SseEmitter | null => {
+  ): ManagedSseEmitter | null => {
     const stream = (request.query as { stream?: string } | undefined)?.stream === "true";
     if (!stream) return null;
     reply.hijack();
     reply.raw.writeHead(200, { "Content-Type": SSE_CONTENT_TYPE, ...SSE_HEADERS });
-    return createSseEmitter(reply.raw);
+    const emitter = createSseEmitter(reply.raw);
+    let stopHeartbeat: () => void = () => {};
+    function cleanup(): void {
+      stopHeartbeat();
+      reply.raw.off("close", onClose);
+      reply.raw.off("error", onClose);
+    }
+    function onClose(): void {
+      cleanup();
+    }
+    reply.raw.once("close", onClose);
+    reply.raw.once("error", onClose);
+    stopHeartbeat = startSseHeartbeat(reply.raw);
+    emitter.event("activity", {
+      stage: "reading_input",
+      label: "Menghubungi asisten AI..."
+    });
+    return Object.assign(emitter, { close: cleanup });
   };
 
   const finishSse = (
-    sse: SseEmitter | null,
+    sse: ManagedSseEmitter | null,
     reply: FastifyReply,
     outcome: IdempotentOutcome
   ): FastifyReply | null => {
     if (!sse) return null;
+    sse.close();
     sse.event("final", outcome.body);
     reply.raw.end();
     return reply;
   };
 
   const failSse = (
-    sse: SseEmitter | null,
+    sse: ManagedSseEmitter | null,
     reply: FastifyReply,
     request: FastifyRequest,
     error: unknown
   ): FastifyReply | null => {
     if (!sse) return null;
+    sse.close();
     const appError = error instanceof AppError ? error : null;
     sse.event("error", {
       code: appError?.code ?? "INTERNAL_ERROR",
@@ -927,6 +949,8 @@ export function registerAgentCaptureRoutes(
         const handled = failSse(sse, reply, request, error);
         if (handled) return handled;
         throw error;
+      } finally {
+        sse?.close();
       }
       return finishSse(sse, reply, outcome) ?? sendOutcome(reply, outcome);
     }
@@ -1023,6 +1047,8 @@ export function registerAgentCaptureRoutes(
         const handled = failSse(sse, reply, request, error);
         if (handled) return handled;
         throw error;
+      } finally {
+        sse?.close();
       }
       return finishSse(sse, reply, outcome) ?? sendOutcome(reply, outcome);
     }
@@ -1142,6 +1168,8 @@ export function registerAgentCaptureRoutes(
         const handled = failSse(sse, reply, request, error);
         if (handled) return handled;
         throw error;
+      } finally {
+        sse?.close();
       }
     }
   );
@@ -1229,6 +1257,8 @@ export function registerAgentCaptureRoutes(
         const handled = failSse(sse, reply, request, error);
         if (handled) return handled;
         throw error;
+      } finally {
+        sse?.close();
       }
       return finishSse(sse, reply, outcome) ?? sendOutcome(reply, outcome);
     }

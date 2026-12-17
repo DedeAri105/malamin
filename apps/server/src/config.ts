@@ -42,7 +42,7 @@ export type AgentLimits = {
 export const DEFAULT_AGENT_LIMITS: AgentLimits = {
   maxSteps: 6,
   maxToolCalls: 8,
-  timeoutMs: 90_000,
+  timeoutMs: 180_000,
   maxOutputTokens: 1_024,
   maxCostUsd: 0.05,
   maxClarificationQuestions: 3,

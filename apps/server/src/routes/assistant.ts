@@ -57,7 +57,14 @@ import { recordAudit } from "../http/audit";
 import { authOf } from "../http/context";
 import { executeIdempotent, executeIdempotentAsync, type IdempotentOutcome } from "../http/idempotency";
 import { sendOutcome } from "../http/respond";
-import { createSseEmitter, writeSseRaw, type SseEventName } from "../http/sse";
+import {
+  createSseEmitter,
+  SSE_HEADERS,
+  startSseHeartbeat,
+  writeSseRaw,
+  type SseEmitter,
+  type SseEventName
+} from "../http/sse";
 import { sha256Hex } from "../http/security";
 import type { RateLimit } from "../http/security-controls";
 import { getAiSelection } from "../repositories/ai";
@@ -413,17 +420,32 @@ export function registerAssistantRoutes(
       }
 
       const stream = (request.query as { stream?: string } | undefined)?.stream === "true";
+      const abortController = new AbortController();
+      let sseEmitter: SseEmitter | null = null;
+      let stopHeartbeat: () => void = () => {};
+      function cleanupStream(): void {
+        stopHeartbeat();
+        reply.raw.off("close", onClose);
+        reply.raw.off("error", onClose);
+      }
+      function onClose(): void {
+        cleanupStream();
+        if (!reply.raw.writableEnded) abortController.abort();
+      }
       const writeSse = (event: SseEventName, data: unknown) => {
         if (!stream) return;
         writeSseRaw(reply.raw, event, data);
       };
       if (stream) {
         reply.hijack();
-        reply.raw.writeHead(200, {
-          "Content-Type": "text/event-stream; charset=utf-8",
-          "Cache-Control": "no-cache, no-transform",
-          Connection: "keep-alive",
-          "X-Accel-Buffering": "no"
+        reply.raw.writeHead(200, { ...SSE_HEADERS });
+        reply.raw.once("close", onClose);
+        reply.raw.once("error", onClose);
+        stopHeartbeat = startSseHeartbeat(reply.raw);
+        sseEmitter = createSseEmitter(reply.raw);
+        sseEmitter.event("activity", {
+          stage: "reading_input",
+          label: "Menghubungi asisten AI..."
         });
       }
 
@@ -490,12 +512,7 @@ export function registerAssistantRoutes(
             const model = selection ? ai.getModel(selection.provider, selection.model) : null;
             if (selection && model && (await ai.hasConfiguredCredential(selection.provider))) {
               const context = buildUnifiedTurnContext(db, auth.accountId, runNowIso);
-              const emit = stream ? createSseEmitter(reply.raw) : undefined;
-              const abortController = new AbortController();
-              const onClose = () => {
-                if (!reply.raw.writableEnded) abortController.abort();
-              };
-              reply.raw.on("close", onClose);
+              const emit = stream && sseEmitter ? sseEmitter : undefined;
               const storedMessages = parseAssistantSessionMessages(session);
               const restoredMessages =
                 storedMessages.length > 0
@@ -551,7 +568,7 @@ export function registerAssistantRoutes(
                     ...(context.profile ? { profile: context.profile } : {}),
                     ...(emit ? { emit } : {})
                   })
-              ).finally(() => reply.raw.off("close", onClose));
+              );
               if (turn.status === "failed" && turn.reason === "cancelled") {
                 throw new AppError(409, "CONSTRAINT_VIOLATION", "Permintaan dibatalkan oleh klien.");
               }
@@ -680,6 +697,8 @@ export function registerAssistantRoutes(
         });
         reply.raw.end();
         return reply;
+      } finally {
+        cleanupStream();
       }
 
       if (stream) {

@@ -52,6 +52,44 @@ export function encodeSseComment(comment: string): string {
   return `: ${comment.replace(/[\r\n]+/g, " ")}\n\n`;
 }
 
+/** Interval for SSE keep-alive comments while a slow AI stream is active. */
+export const SSE_HEARTBEAT_INTERVAL_MS = 12_000;
+
+/** Comment frame written on each heartbeat tick. */
+export const SSE_HEARTBEAT_FRAME = encodeSseComment("keepalive");
+
+/**
+ * Starts SSE keep-alive comments on a fixed interval. Returns an idempotent
+ * cleanup function; callers must invoke it in `finally` and on socket close so
+ * no timer survives a completed or aborted stream.
+ */
+export function startSseHeartbeat(
+  sink: SseSink,
+  intervalMs: number = SSE_HEARTBEAT_INTERVAL_MS
+): () => void {
+  if (!Number.isFinite(intervalMs) || intervalMs <= 0) return () => {};
+  let stopped = false;
+  const stop = (): void => {
+    if (stopped) return;
+    stopped = true;
+    clearInterval(timer);
+  };
+  const timer = setInterval(() => {
+    if (stopped || !isSseSinkWritable(sink)) {
+      stop();
+      return;
+    }
+    try {
+      sink.write(SSE_HEARTBEAT_FRAME);
+    } catch {
+      stop();
+    }
+  }, intervalMs);
+  const maybeTimer = timer as unknown as { unref?: () => void };
+  if (typeof maybeTimer.unref === "function") maybeTimer.unref();
+  return stop;
+}
+
 /**
  * Writes one raw event frame. Returns false when the sink is closed or the
  * write failed; callers can use that to stop producing further events.
